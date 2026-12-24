@@ -18,4 +18,13 @@ export function RichText({ text, className }) {
   return className ? <span className={className}>{nodes}</span> : <>{nodes}</>;
 }
 
+// For strings already rendered via dangerouslySetInnerHTML (keeps existing HTML,
+// just converts **bold**/*italic* markdown to <strong>/<em>).
+export function mdToHtml(text) {
+  let s = String(text ?? '');
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, '$1<em>$2</em>');
+  return s;
+}
+
 export default RichText;

@@ -2,7 +2,9 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { runOcr, scanWithClaudeVision, scanMultiCardImage } from '../../utils/cardOcr';
 import { saveScannedEnemy } from '../../firebase/scannedEnemiesStore';
-import { saveScannedCard } from '../../firebase/scannedCardsStore';
+import { saveScannedCard, fetchScannedCards } from '../../firebase/scannedCardsStore';
+import { fetchScannedEnemies } from '../../firebase/scannedEnemiesStore';
+import { builtInNames, normName, cardName } from '../../utils/cardCatalog';
 import { localMode } from '../../firebase/firebaseConfig';
 
 // Map the scanner's world names to the ENEMY_CARDS keys the game reads.
@@ -1010,6 +1012,27 @@ export default function DMScanCards({ addGroup, combatGroups }) {
     const worldKey = isEnemy ? enemyWorldKey(world) : (NEEDS_WORLD.has(deckType) ? world : '');
     const label = DECK_TYPES.find(d => d.id === deckType)?.label || deckType;
     const where = worldKey ? ` under "${worldKey}"` : '';
+
+    // Duplicate detection: warn if a card name already exists (built-in or already scanned).
+    try {
+      const existing = builtInNames(deckType);
+      const scanned = isEnemy
+        ? await fetchScannedEnemies()
+        : (await fetchScannedCards()).filter((c) => c._type === deckType);
+      scanned.forEach((c) => existing.add(normName(cardName(c))));
+      const dups = currentPending.filter((c) => {
+        const n = normName(cardName(c));
+        return n && existing.has(n);
+      });
+      if (dups.length) {
+        const names = dups.map((c) => cardName(c)).filter(Boolean).slice(0, 8).join(', ');
+        const more = dups.length > 8 ? ` +${dups.length - 8} more` : '';
+        if (!window.confirm(`${dups.length} of these already exist in the game (${names}${more}). Save duplicates anyway?`)) {
+          return;
+        }
+      }
+    } catch { /* non-fatal — fall through to normal save */ }
+
     if (!window.confirm(`Save ${currentPending.length} ${label} card(s) to the game${where}? They'll appear in play across your devices.`)) return;
     setSavingToGame(true);
     let saved = 0;

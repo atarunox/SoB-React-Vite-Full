@@ -4,12 +4,12 @@
 // Lieutenants are "extra Scafford Gang models" that augment the gang during a
 // Fight; they inherit the base gang's combat profile and add the Health / stat
 // mods and special abilities below. They are kept as a distinct deck so they do
-// not collide with any full-enemy "Scaffold" entries already in mineEnemies.js.
+// not collide with any full-enemy "Scafford" entries already in mineEnemies.js.
 //
 // Keywords carry both spellings seen in the project ("Scafford" on the cards,
-// "Scaffold" in the older data) so either routes/groups correctly.
+// "Scafford" in the older data) so either routes/groups correctly.
 
-const KW = ["Scafford", "Scaffold", "Lieutenant", "Outlaw", "Human"];
+const KW = ["Scafford", "Lieutenant", "Outlaw", "Human"];
 
 export const scaffordLieutenants = [
   {

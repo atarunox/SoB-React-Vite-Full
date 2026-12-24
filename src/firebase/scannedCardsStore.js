@@ -10,7 +10,7 @@
 // error the UI can show. (Enemies keep their own store for back-compat.)
 
 import { db, localMode } from './firebaseConfig';
-import { collection, onSnapshot, getDocs, addDoc, deleteDoc, doc, serverTimestamp } from 'firebase/firestore';
+import { collection, onSnapshot, getDocs, addDoc, deleteDoc, updateDoc, doc, serverTimestamp } from 'firebase/firestore';
 
 const COLLECTION = 'scannedCards';
 
@@ -59,4 +59,10 @@ export async function saveScannedCard(type, card, world = '') {
 export async function deleteScannedCard(docId) {
   if (localMode || !db || !docId) return;
   await deleteDoc(doc(db, COLLECTION, docId));
+}
+
+/** Update fields on a scanned card by its document id. */
+export async function updateScannedCard(docId, fields) {
+  if (localMode || !db || !docId || !fields) return;
+  await updateDoc(doc(db, COLLECTION, docId), fields);
 }

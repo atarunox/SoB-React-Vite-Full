@@ -29,7 +29,7 @@ export const mineEnemies = [
   },
   {
     name: "Captain Burns",
-    keywords: ["Mutant", "Outlaw", "Scaffold", "Legendary"],
+    keywords: ["Mutant", "Outlaw", "Scafford", "Legendary"],
     initiative: 5,
     Size: "Medium",
     health: 28,
@@ -41,18 +41,18 @@ export const mineEnemies = [
     ranged: { toHit: "4+", damage: 3 },
     abilities: [
       "Assault: May Ranged Attack and then Move.",
-      "Scaffold Pistol – Ranged Attack: Range 8, Shots 4, Damage 3.",
+      "Scafford Pistol – Ranged Attack: Range 8, Shots 4, Damage 3.",
       "Firefight: At Initiative 1, if not adjacent, makes additional Ranged Attack using Shootout.",
-      "Give 'em Hell Boys – All Scaffold models (including himself) gain +2 Shots during Firefight.",
+      "Give 'em Hell Boys – All Scafford models (including himself) gain +2 Shots during Firefight.",
       "Tough – Immune to Critical Hits."
     ],
     eliteChart: [
       "Hardened Veteran – +8 Health, +2 Combat.",
       "Iron Will – +1 Defense.",
       "Dark Stone Greed – +2 Damage vs targets with 2 or more Dark Stone Icons.",
-      "Bitter Feud – All Scaffold gain +1 Health and +1 Shot/Combat vs Heroes with Law or Outlaw keyword.",
+      "Bitter Feud – All Scafford gain +1 Health and +1 Shot/Combat vs Heroes with Law or Outlaw keyword.",
       "Rebel Bite – Melee To Hit rolls of 6 cause Bleeding Marker; +3 Health; Use 1 Grit to discard and redo the Hit.",
-      "Burns' Charge – If other Scaffold models are on the board, gains Endurance (2) (max 2 Wounds per Hit)."
+      "Burns' Charge – If other Scafford models are on the board, gains Endurance (2) (max 2 Wounds per Hit)."
     ]
   },
   {
@@ -242,8 +242,8 @@ export const mineEnemies = [
     ]
   },
   {
-    name: "Silver Back Pa Scaffold",
-    keywords: ["Mutant", "Outlaw", "Scaffold", "Legendary"],
+    name: "Silver Back Pa Scafford",
+    keywords: ["Mutant", "Outlaw", "Scafford", "Legendary"],
     initiative: 2,
     Size: "Medium",
     health: 12,

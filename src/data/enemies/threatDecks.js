@@ -10,9 +10,9 @@ export const THREAT_DECKS = {
     medium: [
       { name: "4x Ancient Spiders", enemies: [{ name: "Ancient Spiders", count: 4 }] },
       { name: "2x Mutant Brutes", enemies: [{ name: "Mutant Brute", count: 2 }] },
-      { name: "Captain Burns + 2x Scaffold", enemies: [
+      { name: "Captain Burns + 2x Scafford", enemies: [
           { name: "Captain Burns", count: 1 },
-          { name: "Silver Back Pa Scaffold", count: 2 }
+          { name: "Silver Back Pa Scafford", count: 2 }
         ]
       }
     ],
@@ -32,7 +32,7 @@ export const THREAT_DECKS = {
     epic: [
       { name: "Captain Burns + Silver Back Pa + 2x Void Hounds", enemies: [
           { name: "Captain Burns", count: 1 },
-          { name: "Silver Back Pa Scaffold", count: 1 },
+          { name: "Silver Back Pa Scafford", count: 1 },
           { name: "Void Hounds", count: 2 }
         ]
       },

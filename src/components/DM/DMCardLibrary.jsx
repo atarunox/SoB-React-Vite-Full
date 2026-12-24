@@ -18,8 +18,8 @@ import { mineCards } from '../../data/maps/mineCards';
 import { blastedWastesCards } from '../../data/maps/blastedWastesCards';
 import { ruinousNightmares } from '../../data/ruinousNightmares';
 import { useScannedCards } from '../../hooks/useScannedCards';
-import { deleteScannedCard } from '../../firebase/scannedCardsStore';
-import { deleteScannedEnemy } from '../../firebase/scannedEnemiesStore';
+import { deleteScannedCard, updateScannedCard } from '../../firebase/scannedCardsStore';
+import { deleteScannedEnemy, updateScannedEnemy } from '../../firebase/scannedEnemiesStore';
 import { RichText } from '../../utils/richText.jsx';
 
 const nameOf = (c) => c?.name || c?.title || c?.id || 'Unnamed';
@@ -29,6 +29,102 @@ const textOf = (c) => {
 };
 const flatten = (val, world) =>
   (Array.isArray(val) ? val : []).map((c) => ({ ...c, __world: c.__world || world || c._world || '' }));
+
+const SKIP_EDIT = new Set(['_docId', '_type', '_createdAt', 'id', '__world']);
+
+function CardDetailModal({ card, catId, onClose }) {
+  const scanned = !!card._docId;
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState(() => ({ ...card }));
+  const [saving, setSaving] = useState(false);
+
+  const setField = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const updates = {};
+      Object.keys(form).forEach((k) => {
+        if (k === '_docId' || k === '_type' || k === '_createdAt') return;
+        updates[k] = form[k];
+      });
+      if (catId === 'enemy') await updateScannedEnemy(card._docId, updates);
+      else await updateScannedCard(card._docId, updates);
+      onClose();
+    } catch (e) {
+      alert(`Couldn't save: ${e?.message || e}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const entries = Object.entries(editing ? form : card).filter(
+    ([k]) => k !== '_docId' && k !== '_createdAt'
+  );
+
+  const renderValue = (k, v) => {
+    if (!editing || SKIP_EDIT.has(k)) {
+      const text = Array.isArray(v)
+        ? v.join(', ')
+        : typeof v === 'object' && v
+        ? JSON.stringify(v)
+        : String(v ?? '');
+      return <div className="text-sm break-words"><RichText text={text} /></div>;
+    }
+    if (Array.isArray(v)) {
+      return (
+        <input className="input input-bordered input-sm w-full" value={v.join(', ')}
+          onChange={(e) => setField(k, e.target.value.split(',').map((s) => s.trim()).filter(Boolean))} />
+      );
+    }
+    if (typeof v === 'boolean') {
+      return <input type="checkbox" checked={v} onChange={(e) => setField(k, e.target.checked)} />;
+    }
+    if (typeof v === 'object' && v) {
+      return (
+        <textarea className="textarea textarea-bordered textarea-sm w-full font-mono text-xs"
+          value={JSON.stringify(v, null, 2)}
+          onChange={(e) => { try { setField(k, JSON.parse(e.target.value)); } catch { /* keep typing */ } }} />
+      );
+    }
+    const long = String(v ?? '').length > 60;
+    return long
+      ? <textarea className="textarea textarea-bordered textarea-sm w-full" value={String(v ?? '')} onChange={(e) => setField(k, e.target.value)} />
+      : <input className="input input-bordered input-sm w-full" value={String(v ?? '')} onChange={(e) => setField(k, e.target.value)} />;
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-2" onClick={onClose}>
+      <div className="bg-[#fdf6e3] rounded-xl w-full max-w-lg max-h-[85vh] overflow-y-auto p-4 border-2 border-[#5c3a1e]" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-2">
+          <h3 className="text-lg font-bold break-words">
+            {card.name || card.title || 'Card'}
+            {scanned && <span className="ml-1 text-xs text-blue-600">☁</span>}
+          </h3>
+          <button className="btn btn-xs shrink-0" onClick={onClose}>Close</button>
+        </div>
+        <div className="space-y-2">
+          {entries.map(([k, v]) => (
+            <div key={k}>
+              <div className="text-[11px] font-semibold text-gray-500 uppercase">{k}</div>
+              {renderValue(k, v)}
+            </div>
+          ))}
+        </div>
+        <div className="flex gap-2 mt-3">
+          {scanned && !editing && <button className="btn btn-sm btn-info" onClick={() => { setForm({ ...card }); setEditing(true); }}>Edit</button>}
+          {scanned && editing && (
+            <>
+              <button className="btn btn-sm btn-success" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+              <button className="btn btn-sm" onClick={() => setEditing(false)}>Cancel</button>
+            </>
+          )}
+          {!scanned && <span className="text-xs text-gray-500 self-center">Built-in card (read-only)</span>}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function DMCardLibrary() {
   const enemyMap = useEnemyCards();
@@ -70,6 +166,7 @@ export default function DMCardLibrary() {
 
   const [active, setActive] = useState('enemy');
   const [q, setQ] = useState('');
+  const [detail, setDetail] = useState(null);
   const cat = categories.find((c) => c.id === active) || categories[0];
 
   const rows = useMemo(() => {
@@ -132,7 +229,11 @@ export default function DMCardLibrary() {
       <div className="space-y-1.5 max-h-[60vh] overflow-y-auto pr-1">
         {rows.length === 0 && <p className="text-sm text-gray-500">No cards.</p>}
         {rows.map((c, i) => (
-          <div key={c._docId || c.id || `${nameOf(c)}_${i}`} className="border rounded-lg p-2 bg-base-100">
+          <div
+            key={c._docId || c.id || `${nameOf(c)}_${i}`}
+            className="border rounded-lg p-2 bg-base-100 cursor-pointer hover:bg-amber-50"
+            onClick={() => setDetail({ card: c, catId: active })}
+          >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="font-semibold text-sm break-words">
@@ -148,7 +249,7 @@ export default function DMCardLibrary() {
               {c._docId && (
                 <button
                   type="button"
-                  onClick={() => handleDelete(c)}
+                  onClick={(e) => { e.stopPropagation(); handleDelete(c); }}
                   className="btn btn-xs btn-danger shrink-0"
                 >
                   Delete
@@ -158,6 +259,14 @@ export default function DMCardLibrary() {
           </div>
         ))}
       </div>
+
+      {detail && (
+        <CardDetailModal
+          card={detail.card}
+          catId={detail.catId}
+          onClose={() => setDetail(null)}
+        />
+      )}
     </div>
   );
 }

@@ -25,7 +25,7 @@ import { hasKeyword, removeKeyword } from '../../utils/keywords';
 
 // --- Service Executors ---
 import { performSaloonService } from '../../utils/locationHandlers/saloonServices.js';
-import { RichText } from '../../utils/richText.jsx';
+import { RichText, mdToHtml } from '../../utils/richText.jsx';
 import { performGamblingHallService } from '../../utils/locationHandlers/gamblingHallServices.js';
 import { performSheriffsOfficeService } from '../../utils/locationHandlers/sheriffsOfficeServices.js';
 import { performMiningOperationService } from '../../utils/locationHandlers/miningOperationServices.js';
@@ -3170,7 +3170,7 @@ const foWorldArtifactOffer =
                         <li
                           key={`desc_${i}`}
                           dangerouslySetInnerHTML={{
-                            __html: t,
+                            __html: mdToHtml(t),
                           }}
                         />
                       )
@@ -3193,7 +3193,7 @@ const foWorldArtifactOffer =
                           <li
                             key={`out_${i}`}
                             dangerouslySetInnerHTML={{
-                              __html: t,
+                              __html: mdToHtml(t),
                             }}
                           />
                         )

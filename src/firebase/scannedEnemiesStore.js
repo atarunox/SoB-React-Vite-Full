@@ -6,7 +6,7 @@
 // a clear error the UI can show.
 
 import { db, localMode } from './firebaseConfig';
-import { collection, onSnapshot, getDocs, addDoc, deleteDoc, doc, serverTimestamp } from 'firebase/firestore';
+import { collection, onSnapshot, getDocs, addDoc, deleteDoc, updateDoc, doc, serverTimestamp } from 'firebase/firestore';
 
 const COLLECTION = 'scannedEnemies';
 
@@ -44,4 +44,10 @@ export async function saveScannedEnemy(enemy) {
 export async function deleteScannedEnemy(docId) {
   if (localMode || !db || !docId) return;
   await deleteDoc(doc(db, COLLECTION, docId));
+}
+
+/** Update fields on a cloud scanned enemy by its document id. */
+export async function updateScannedEnemy(docId, fields) {
+  if (localMode || !db || !docId || !fields) return;
+  await updateDoc(doc(db, COLLECTION, docId), fields);
 }
