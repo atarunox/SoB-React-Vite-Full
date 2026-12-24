@@ -59,6 +59,18 @@ html[data-btn-size="lg"] .btn {
   color: #3a2e1f;
 }
 
+/* Solid colored button variants. !important so they override the plain `.btn`
+   cream background AND the `.btn:hover` cream — otherwise a `.btn` with a color
+   showed white text on cream (unreadable). */
+.btn-brown   { background-color: #5c3a1e !important; color: #fff; }
+.btn-dark    { background-color: #374151 !important; color: #fff; }
+.btn-danger  { background-color: #c0392b !important; color: #fff; }
+.btn-info    { background-color: #2563eb !important; color: #fff; }
+.btn-success { background-color: #15803d !important; color: #fff; }
+.btn-warn    { background-color: #b45309 !important; color: #fff; }
+.btn-brown:hover, .btn-dark:hover, .btn-danger:hover,
+.btn-info:hover, .btn-success:hover, .btn-warn:hover { filter: brightness(1.12); }
+
 /* Scrollbar Styling */
 .hide-scrollbar::-webkit-scrollbar { display: none; }
 .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }

@@ -381,7 +381,7 @@ export default function MiscTab() {
                 key={preset.value}
                 className={`px-3 py-1 rounded-md border text-sm font-medium transition-colors ${
                   Math.round(scale * 100) === Math.round(preset.value * 100)
-                    ? 'bg-[#5c3a1e] text-white border-[#5c3a1e]'
+                    ? 'btn-brown border-[#5c3a1e]'
                     : 'bg-[#f5f0da] text-[#5c3a1e] border-[#5c3a1e]/40 hover:bg-[#f6e7c1]'
                 }`}
                 onClick={() => setScale(preset.value)}
@@ -431,7 +431,7 @@ export default function MiscTab() {
                 key={size}
                 className={`px-4 py-1.5 rounded-md border text-sm font-medium transition-colors ${
                   buttonSize === size
-                    ? 'bg-[#5c3a1e] text-white border-[#5c3a1e]'
+                    ? 'btn-brown border-[#5c3a1e]'
                     : 'bg-[#f5f0da] text-[#5c3a1e] border-[#5c3a1e]/40 hover:bg-[#f6e7c1]'
                 }`}
                 onClick={() => setButtonSize(size)}
@@ -466,7 +466,7 @@ export default function MiscTab() {
                 key={preset.value}
                 className={`px-3 py-1 rounded-md border text-sm font-medium transition-colors ${
                   Math.round(statsScale * 100) === Math.round(preset.value * 100)
-                    ? 'bg-[#5c3a1e] text-white border-[#5c3a1e]'
+                    ? 'btn-brown border-[#5c3a1e]'
                     : 'bg-[#f5f0da] text-[#5c3a1e] border-[#5c3a1e]/40 hover:bg-[#f6e7c1]'
                 }`}
                 onClick={() => setStatsScale(preset.value)}
@@ -515,7 +515,7 @@ export default function MiscTab() {
             <button
               className={`px-4 py-1.5 rounded-md border text-sm font-medium transition-colors ${
                 layoutEditMode
-                  ? 'bg-[#5c3a1e] text-white border-[#5c3a1e]'
+                  ? 'btn-brown border-[#5c3a1e]'
                   : 'bg-[#f5f0da] text-[#5c3a1e] border-[#5c3a1e]/40 hover:bg-[#f6e7c1]'
               }`}
               onClick={() => setLayoutEditMode(!layoutEditMode)}
@@ -528,7 +528,7 @@ export default function MiscTab() {
       </div>
 
       {/* tiny diagnostics */}
-      <div className="text-xs text-gray-300">
+      <div className="text-xs text-gray-600">
         Heroes found: {heroList.length}&nbsp;
         <button
           className="btn btn-xs"
@@ -552,7 +552,7 @@ export default function MiscTab() {
 
       {/* --- Hero Management toggle --- */}
       <button
-        className="btn bg-gray-700 text-white"
+        className="btn btn-dark"
         onClick={() => setShowHeroMgmt((v) => !v)}
       >
         {showHeroMgmt ? 'Hide' : 'Show'} Hero Management
@@ -563,7 +563,7 @@ export default function MiscTab() {
           <h2 className="text-xl font-bold">Hero Management</h2>
 
           <button
-            className="btn bg-[#5C3A21] text-white"
+            className="btn btn-brown"
             onClick={() => setShowCreateHero(true)}
           >
             Create a New Hero
@@ -616,13 +616,13 @@ export default function MiscTab() {
 
           {/* Per-hero actions */}
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={handleDelete} disabled={!selectedKey} className="btn bg-red-600 text-white">
+            <button type="button" onClick={handleDelete} disabled={!selectedKey} className="btn btn-danger">
               Delete
             </button>
-            <button type="button" onClick={handleExport} disabled={!selectedKey} className="btn bg-blue-600 text-white">
+            <button type="button" onClick={handleExport} disabled={!selectedKey} className="btn btn-info">
               Export
             </button>
-            <label className="btn bg-green-600 text-white cursor-pointer">
+            <label className="btn btn-success cursor-pointer">
               Import
               <input type="file" accept=".json" onChange={handleImport} hidden />
             </label>
@@ -630,14 +630,14 @@ export default function MiscTab() {
 
           {/* Backup/restore all + purge dups */}
           <div className="flex flex-wrap gap-2 pt-2 border-t">
-            <button className="btn bg-blue-700 text-white" onClick={exportAllHeroes}>
+            <button className="btn btn-info" onClick={exportAllHeroes}>
               Export All (Backup)
             </button>
-            <label className="btn bg-green-700 text-white cursor-pointer">
+            <label className="btn btn-success cursor-pointer">
               Import Backup
               <input type="file" accept=".json" onChange={importBackup} hidden />
             </label>
-            <button className="btn bg-amber-600 text-white" onClick={purgeDuplicateLocalHeroes}>
+            <button className="btn btn-warn" onClick={purgeDuplicateLocalHeroes}>
               Purge Duplicates (by name/class)
             </button>
           </div>
@@ -646,7 +646,7 @@ export default function MiscTab() {
 
       {/* --- Current Posse toggle --- */}
       <button
-        className="btn bg-gray-700 text-white"
+        className="btn btn-dark"
         onClick={() => setShowPosse((v) => !v)}
       >
         {showPosse ? 'Hide' : 'Show'} Current Posse
@@ -665,7 +665,7 @@ export default function MiscTab() {
                   <span>{displayName}</span>
                   <button
                     type="button"
-                    className="btn btn-xs bg-red-500 text-white"
+                    className="btn btn-xs btn-danger"
                     onClick={(e) => {
                       e?.preventDefault?.();
                       e?.stopPropagation?.();
@@ -697,7 +697,7 @@ export default function MiscTab() {
               })}
             </select>
             <button
-              className="btn btn-xs bg-green-600 text-white"
+              className="btn btn-xs btn-success"
               onClick={() => {
                 const h = heroList.find((hh) => getId(hh) === posseAddId);
                 if (!h) return;
@@ -715,7 +715,7 @@ export default function MiscTab() {
 
       {/* --- Active Effects toggle --- */}
       <button
-        className="btn bg-gray-700 text-white"
+        className="btn btn-dark"
         onClick={() => setShowActiveEffects((v) => !v)}
       >
         {showActiveEffects ? 'Hide' : 'Show'} Active Effects
@@ -764,7 +764,7 @@ export default function MiscTab() {
       <div>
         <button
           onClick={() => setShowLibrary(!showLibrary)}
-          className="btn bg-gray-700 text-white"
+          className="btn btn-dark"
         >
           {showLibrary ? 'Hide' : 'Show'} Reference Library
         </button>
