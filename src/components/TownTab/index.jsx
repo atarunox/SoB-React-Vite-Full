@@ -25,6 +25,7 @@ import { hasKeyword, removeKeyword } from '../../utils/keywords';
 
 // --- Service Executors ---
 import { performSaloonService } from '../../utils/locationHandlers/saloonServices.js';
+import { RichText } from '../../utils/richText.jsx';
 import { performGamblingHallService } from '../../utils/locationHandlers/gamblingHallServices.js';
 import { performSheriffsOfficeService } from '../../utils/locationHandlers/sheriffsOfficeServices.js';
 import { performMiningOperationService } from '../../utils/locationHandlers/miningOperationServices.js';
@@ -3684,7 +3685,7 @@ const foWorldArtifactOffer =
                             <p
                               key={`rt_${i}`}
                             >
-                              {line}
+                              <RichText text={line} />
                             </p>
                           )
                         )}
@@ -3692,10 +3693,7 @@ const foWorldArtifactOffer =
                     )}
                   {item?.rules?.description && (
                     <div className="text-xs text-gray-700 mt-1">
-                      {
-                        item.rules
-                          .description
-                      }
+                      <RichText text={item.rules.description} />
                     </div>
                   )}
                   {item?.note && (
@@ -3733,12 +3731,12 @@ const foWorldArtifactOffer =
                     )}
                   {item?.effect && (
                     <div className="text-xs text-gray-700 mt-1">
-                      {item.effect}
+                      <RichText text={item.effect} />
                     </div>
                   )}
                   {item?.description && (
                     <div className="text-xs text-gray-700 mt-1">
-                      {item.description}
+                      <RichText text={item.description} />
                     </div>
                   )}
 
