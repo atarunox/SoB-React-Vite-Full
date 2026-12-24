@@ -84,7 +84,7 @@ function mergeBaseStats(hero = {}) {
       s.Sanity ??
       s.sanity ??
       0,
-    Grit: hero.maxGrit ?? s.Grit ?? s.grit ?? 0,
+    Grit: hero.maxGrit ?? hero.Grit ?? s.Grit ?? s.grit ?? 2,
 
     // Max Corruption (numeric)
     'Max Corruption':

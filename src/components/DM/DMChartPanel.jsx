@@ -68,6 +68,10 @@ const makeId = (type, roll) => {
   return `${String(type || 'Cond').toLowerCase()}_${rand}_${roll || 'xx'}`;
 };
 
+// D66 = two d6 read as tens/ones (11–66, 36 outcomes)
+const d6 = () => 1 + Math.floor(Math.random() * 6);
+const rollD66 = () => d6() * 10 + d6();
+
 export default function DMChartPanel() {
   const { posse, updateHero } = usePosse();
 
@@ -120,6 +124,16 @@ export default function DMChartPanel() {
     setInflictedIdx(null);
   };
 
+  // Auto-roll a D66 into a slot, avoiding a tie with the other slot
+  const autoRoll = (idx) => {
+    if (resolved) return;
+    const other = idx === 0 ? 1 : 0;
+    let v = rollD66();
+    let guard = 0;
+    while (String(v) === rolls[other] && guard++ < 12) v = rollD66();
+    handleRollChange(idx, String(v));
+  };
+
   const handleInflict = (idx) => {
     if (!selectedHero || !entries[idx]) return;
     const entry = entries[idx];
@@ -147,7 +161,11 @@ export default function DMChartPanel() {
     // MERGE into existing conditions (do not overwrite other buckets like 'temporary')
     const nextConditions = withConditionAppended(selectedHero.conditions, bucket, newCondition);
 
-    updateHero({ id, conditions: nextConditions, updatedAt: Date.now() });
+    const patch = { id, conditions: nextConditions, updatedAt: Date.now() };
+    // Gaining a Mutation clears accumulated Corruption Points back to 0
+    if (type === 'Mutation') patch.currentCorruption = 0;
+
+    updateHero(patch);
 
     setResolved(true);
     setInflictedIdx(idx);
@@ -185,38 +203,61 @@ export default function DMChartPanel() {
           <option>Mutation</option>
         </select>
 
-        <input
-          type="number"
-          min={11}
-          max={66}
-          value={rolls[0]}
-          onChange={e => handleRollChange(0, e.target.value)}
-          className="input input-bordered"
-          placeholder="Roll (D66 → 11–66)"
-          disabled={resolved}
-        />
+        <div className="flex gap-2">
+          <input
+            type="number"
+            min={11}
+            max={66}
+            value={rolls[0]}
+            onChange={e => handleRollChange(0, e.target.value)}
+            className="input input-bordered flex-1 min-w-0"
+            placeholder="Roll or type (11–66)"
+            disabled={resolved}
+          />
+          <button
+            type="button"
+            onClick={() => autoRoll(0)}
+            className="btn btn-accent whitespace-nowrap"
+            disabled={resolved}
+            title="Roll D66 (two d6 read as tens/ones)"
+          >
+            Roll D66
+          </button>
+        </div>
 
         {!showSecond && isValidD66(toInt(rolls[0])) && entries[0] && (
           <button
-            onClick={() => setShowSecond(true)}
+            onClick={() => { setShowSecond(true); autoRoll(1); }}
             className="btn btn-secondary"
             disabled={resolved}
+            title="For reroll gear/abilities: roll a second result and keep either one"
           >
             Hear 2, Choose 1
           </button>
         )}
 
         {showSecond && (
-          <input
-            type="number"
-            min={11}
-            max={66}
-            value={rolls[1]}
-            onChange={e => handleRollChange(1, e.target.value)}
-            className="input input-bordered"
-            placeholder="Second Roll (11–66)"
-            disabled={resolved}
-          />
+          <div className="flex gap-2">
+            <input
+              type="number"
+              min={11}
+              max={66}
+              value={rolls[1]}
+              onChange={e => handleRollChange(1, e.target.value)}
+              className="input input-bordered flex-1 min-w-0"
+              placeholder="Second roll (11–66)"
+              disabled={resolved}
+            />
+            <button
+              type="button"
+              onClick={() => autoRoll(1)}
+              className="btn btn-accent whitespace-nowrap"
+              disabled={resolved}
+              title="Roll D66 (two d6 read as tens/ones)"
+            >
+              Roll D66
+            </button>
+          </div>
         )}
       </div>
 

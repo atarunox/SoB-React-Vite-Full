@@ -7,6 +7,7 @@ import DMMapDrawer from './DMMapDrawer';
 import DMEncounterDrawer from './DMEncounterDrawer';
 import DMGrowingDreadDrawer from './DMGrowingDreadDrawer';
 import DMChartPanel from './DMChartPanel';
+import DMUpkeepPanel from './DMUpkeepPanel';
 import DMPlayerList from './DMPlayerList';
 import TownPhaseTab from './TownPhaseTab';
 import DMLootPoolPanel from './DMLootPoolPanel';
@@ -129,6 +130,7 @@ const TABS = [
   { id: 'trade',        label: 'Trade Items',      component: DMTradePanel },
   { id: 'itemGen',      label: 'Item Generator',   component: DMItemGenerator },
   { id: 'charts',       label: 'Charts',           component: DMChartPanel },
+  { id: 'upkeep',       label: 'Upkeep',           component: DMUpkeepPanel },
   { id: 'townPhase',    label: 'Town Phase',       component: TownPhaseTab },
   { id: 'scan',         label: 'Scan Cards',       component: DMScanCards },
   { id: 'options',      label: 'Options',          component: OptionsPanel },

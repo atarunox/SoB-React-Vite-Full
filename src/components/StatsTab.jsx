@@ -590,7 +590,7 @@ export default function StatsTab({
       case 'Sanity':
         return hero?.maxSanity ?? hero?.sanity ?? hero?.stats?.Sanity ?? null;
       case 'Grit':
-        return hero?.maxGrit ?? hero?.stats?.Grit ?? null;
+        return hero?.maxGrit ?? hero?.Grit ?? hero?.stats?.Grit ?? null;
 
       case 'Melee To-Hit':
         return hero?.toHit?.melee ?? hero?.stats?.melee ?? null;
@@ -656,7 +656,7 @@ export default function StatsTab({
         return activeHero.maxSanity ?? activeHero.sanity ?? activeHero.stats?.Sanity ?? 0;
       }
       case 'Grit': {
-        return activeHero.maxGrit ?? activeHero.stats?.Grit ?? 0;
+        return activeHero.maxGrit ?? activeHero.Grit ?? activeHero.stats?.Grit ?? 0;
       }
       case 'Move': {
         return activeHero.move ?? activeHero.stats?.Move ?? 0;
@@ -734,6 +734,7 @@ export default function StatsTab({
     toNum(
       getProp(mergedStats, 'Grit') ??
         activeHero.maxGrit ??
+        activeHero.Grit ??
         activeHero.stats?.Grit ??
         0,
       0
