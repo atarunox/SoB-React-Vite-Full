@@ -55,6 +55,13 @@ service cloud.firestore {
       allow write: if isAllowed() && reasonableSize();
     }
 
+    // Scanned enemy cards saved from the DM card scanner (world-tagged).
+    match /scannedEnemies/{docId} {
+      allow read: if isAllowed();
+      allow create, update: if isAllowed() && reasonableSize();
+      allow delete: if isAllowed();
+    }
+
     // Everything else is denied by default — no arbitrary collections.
     match /{document=**} {
       allow read, write: if false;

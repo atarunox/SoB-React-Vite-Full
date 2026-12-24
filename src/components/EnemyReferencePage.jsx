@@ -1,9 +1,10 @@
 // src/components/EnemyReferencePage.jsx
 
 import React from 'react';
-import { ENEMY_CARDS } from '../data/enemyCards';
+import { useEnemyCards } from '../hooks/useEnemyCards';
 
 export default function EnemyReferencePage() {
+  const ENEMY_CARDS = useEnemyCards();
   const difficulties = Object.keys(ENEMY_CARDS);
 
   return (

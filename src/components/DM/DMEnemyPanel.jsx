@@ -3,7 +3,7 @@ import { useWorld } from '../../context/WorldContext';
 import { usePosse } from '../../context/PosseContext';
 import { useCombatState } from "../../hooks/useCombatState";
 
-import { ENEMY_CARDS } from '../../data/enemyCards';
+import { useEnemyCards } from '../../hooks/useEnemyCards';
 import { THREAT_DECKS, getThreatDeck } from '../../data/enemies/threatDecks';
 import { normalizeEnemyData } from '../../utils/enemyUtils';
 
@@ -59,6 +59,7 @@ function getEliteAndBrutal(posse) {
 }
 
 export default function DMEnemyPanel() {
+  const ENEMY_CARDS = useEnemyCards();
   const { world } = useWorld();
   const { posse } = usePosse();
   const { combatGroups, setCombatGroups } = useCombatState();

@@ -1,6 +1,17 @@
 // src/components/DM/DMScanCards.jsx
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { runOcr, scanWithClaudeVision, scanMultiCardImage } from '../../utils/cardOcr';
+import { saveScannedEnemy } from '../../firebase/scannedEnemiesStore';
+import { localMode } from '../../firebase/firebaseConfig';
+
+// Map the scanner's world names to the ENEMY_CARDS keys the game reads.
+const WORLD_TO_ENEMY_KEY = {
+  'Mines': 'Mines',
+  'Forest of the Dead': 'OtherWorld: Forest of the Dead',
+  'Cursed Mountain': 'OtherWorld: Cursed Mountain',
+  'Valley of the Serpent Kings': 'OtherWorld: Valley of the Serpent Kings',
+};
+const enemyWorldKey = (w) => WORLD_TO_ENEMY_KEY[w] || w;
 
 // ── Deck type definitions ────────────────────────────────────────────────────
 
@@ -989,6 +1000,31 @@ export default function DMScanCards({ addGroup, combatGroups }) {
     savePending(updated);
   }, [pending, pendingKey, currentPending.length]);
 
+  const [savingToGame, setSavingToGame] = useState(false);
+  const handleSaveToGame = useCallback(async () => {
+    if (!currentPending.length) { alert('No cards to save yet.'); return; }
+    if (localMode) { alert('Cloud saving is unavailable — no Firebase is configured (local mode).'); return; }
+    const worldKey = enemyWorldKey(world);
+    if (!window.confirm(`Save ${currentPending.length} enemy card(s) to the game under "${worldKey}"? They'll appear in play across your devices.`)) return;
+    setSavingToGame(true);
+    let saved = 0;
+    try {
+      for (const card of currentPending) {
+        await saveScannedEnemy({ ...formatEnemyForExport(card), world: worldKey });
+        saved++;
+      }
+      // Saved to the cloud — clear the local queue so it isn't double-added.
+      const updated = { ...pending, [pendingKey]: [] };
+      setPending(updated);
+      savePending(updated);
+      alert(`Saved ${saved} card(s) to the game under "${worldKey}". Reload the app to see them in play.`);
+    } catch (err) {
+      alert(`Saved ${saved} of ${currentPending.length}. Stopped on an error: ${err?.message || err}`);
+    } finally {
+      setSavingToGame(false);
+    }
+  }, [currentPending, world, pending, pendingKey]);
+
   const handleAddToCombat = useCallback((card, idx) => {
     if (!addGroup) {
       alert('Combat integration not available (addGroup missing)');
@@ -1494,6 +1530,16 @@ export default function DMScanCards({ addGroup, combatGroups }) {
               Queued — {NEEDS_WORLD.has(deckType) ? `${world} ` : ''}{DECK_TYPES.find(d => d.id === deckType)?.label} ({currentPending.length})
             </h3>
             <div className="flex gap-2">
+              {deckType === 'enemy' && (
+                <button
+                  className="btn btn-sm btn-primary"
+                  onClick={handleSaveToGame}
+                  disabled={savingToGame || localMode}
+                  title={localMode ? 'Unavailable in local mode (no Firebase configured)' : 'Save these enemies to the game (cloud, syncs across devices)'}
+                >
+                  {savingToGame ? 'Saving…' : '☁ Save to Game'}
+                </button>
+              )}
               <button className="btn btn-sm btn-accent" onClick={handleExport}>
                 ⬇ Export JSON
               </button>
