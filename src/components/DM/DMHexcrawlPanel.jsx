@@ -6,6 +6,7 @@
 // encounter thresholds, etc.) come from House Rules.
 import React, { useEffect, useState } from 'react';
 import { useHouseRules } from '../../utils/houseRules';
+import { rollWildernessEncounter } from '../../data/hexcrawl/hexcrawlTables';
 
 const LS_KEY = 'sob:hexcrawlState';
 const d = (n) => 1 + Math.floor(Math.random() * n);
@@ -50,9 +51,11 @@ export default function DMHexcrawlPanel() {
   const movement = st.onFoot ? hr.hexMoveFoot : hr.hexMoveMounted;
   const encThreshold = st.onFoot ? hr.hexEncFoot : hr.hexEncMounted;
 
+  const rerollEntry = () => patch({ lastEncounter: { ...st.lastEncounter, entry: rollWildernessEncounter() } });
   const rollEncounter = () => {
     const roll = d(8);
-    patch({ lastEncounter: { roll, threshold: encThreshold, triggered: roll <= encThreshold } });
+    const triggered = roll <= encThreshold;
+    patch({ lastEncounter: { roll, threshold: encThreshold, triggered, entry: triggered ? rollWildernessEncounter() : null } });
   };
 
   const advanceDay = (passed) => {
@@ -154,7 +157,20 @@ export default function DMHexcrawlPanel() {
         {st.lastEncounter && (
           <div className={`mt-2 text-sm ${st.lastEncounter.triggered ? 'text-red-700 font-semibold' : 'text-gray-700'}`}>
             Rolled <b>{st.lastEncounter.roll}</b> vs ≤{st.lastEncounter.threshold} —{' '}
-            {st.lastEncounter.triggered ? 'Wilderness Encounter! Draw one in the Encounters tab.' : 'no encounter.'}
+            {st.lastEncounter.triggered ? 'Wilderness Encounter!' : 'no encounter.'}
+          </div>
+        )}
+        {st.lastEncounter?.entry && (
+          <div className="mt-2 rounded border border-amber-300 bg-amber-50 p-2 text-sm text-gray-800">
+            <div>
+              <span className="font-mono font-bold">D100 → {String(st.lastEncounter.entry.n).padStart(2, '0')}</span>{' '}
+              <b>{st.lastEncounter.entry.title}</b>
+            </div>
+            {st.lastEncounter.entry.kw?.length > 0 && (
+              <div className="text-xs text-gray-600">{st.lastEncounter.entry.kw.join(' • ')}</div>
+            )}
+            <div className="mt-1 text-xs text-gray-600">Look up the full encounter in the Hexcrawl Encounters Book.</div>
+            <button className="btn btn-sm btn-dark mt-1" onClick={rerollEntry}>Reroll D100</button>
           </div>
         )}
       </Section>
