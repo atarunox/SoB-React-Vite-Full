@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { LOOT_DECKS } from "../../data/lootDecks";
 import { ARTIFACT_DECKS } from "../../data/artifactDecks"; // unchanged manual button
 import { useDeckRegistry } from "../../context/DeckRegistryContext";
+import { useScannedCards } from "../../hooks/useScannedCards";
 
 /* =========================================================
    Helpers: Item details panel
@@ -202,6 +203,7 @@ function makeExpandedItemEntry(item, kind, sourceLootName, drawnFor) {
 ========================================================= */
 export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHero }) {
   const [lootPool, setLootPool] = useState([]);
+  const scannedLoot = useScannedCards("loot", world);
   const [claimed, setClaimed] = useState({});
   const [lootHistory, setLootHistory] = useState([]);
   const deck = useDeckRegistry();
@@ -250,7 +252,7 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
   }
 
   function drawLoot() {
-    const deckDef = LOOT_DECKS[world] || LOOT_DECKS["Mines"] || [];
+    const deckDef = [...(LOOT_DECKS[world] || LOOT_DECKS["Mines"] || []), ...scannedLoot];
     if (!deckDef.length) return;
 
     const newLoot = posse.map((hero) => {
@@ -284,7 +286,7 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
     const old = lootPool[idx];
     if (!old || old.claimedBy) return;
     if (old._isExpanded && old.id) deck.release(old.id);
-    const deckDef = LOOT_DECKS[world] || LOOT_DECKS["Mines"] || [];
+    const deckDef = [...(LOOT_DECKS[world] || LOOT_DECKS["Mines"] || []), ...scannedLoot];
     if (!deckDef.length) return;
     const base = deckDef[Math.floor(Math.random() * deckDef.length)];
     const replacement = preExpandCard(base, old.drawnFor, world);

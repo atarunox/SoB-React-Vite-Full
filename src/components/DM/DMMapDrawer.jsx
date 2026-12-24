@@ -5,6 +5,7 @@ import { mineCards } from '../../data/maps/mineCards';
 import { blastedWastesCards } from '../../data/maps/blastedWastesCards';
 import { blastedWastesEncounters } from '../../data/encounters/wastesEncounters';
 import { canyonEncounters } from '../../data/encounters/canyonEncounters';
+import { useScannedCards } from '../../hooks/useScannedCards';
 
 function shuffle(arr) {
   const a = [...arr];
@@ -36,6 +37,7 @@ export default function DMMapDrawer({ world = 'Mines' }) {
   const [enlarged, setEnlarged] = useState(null); // {tile, encounter}
 
   const encounters = WORLD_TO_ENCOUNTERS[world] || [];
+  const scanned = useScannedCards('map', world);
   const LS_KEY = `sob_mapDrawerState_${world}`;
 
   // --- Load from storage on mount/world change
@@ -48,12 +50,12 @@ export default function DMMapDrawer({ world = 'Mines' }) {
         setDeck(Array.isArray(k) ? k : []);
       } catch {
         // If parse fails, rebuild a fresh deck (keeping drawn empty)
-        const cards = WORLD_TO_MAP_CARDS[world] || mineCards;
+        const cards = [...(WORLD_TO_MAP_CARDS[world] || mineCards), ...scanned];
         setDeck(shuffle(cards));
         setDrawn([]);
       }
     } else {
-      const cards = WORLD_TO_MAP_CARDS[world] || mineCards;
+      const cards = [...(WORLD_TO_MAP_CARDS[world] || mineCards), ...scanned];
       setDeck(shuffle(cards));
       setDrawn([]);
     }
@@ -84,7 +86,7 @@ export default function DMMapDrawer({ world = 'Mines' }) {
 
   // Rebuild deck from full card list minus already drawn (keep drawn)
   const resetDeck = () => {
-    const all = WORLD_TO_MAP_CARDS[world] || mineCards;
+    const all = [...(WORLD_TO_MAP_CARDS[world] || mineCards), ...scanned];
     const remaining = computeRemainingDeck(all, drawn);
     setDeck(shuffle(remaining));
     // IMPORTANT: do NOT clear drawn here — they persist until explicitly cleared
@@ -92,7 +94,7 @@ export default function DMMapDrawer({ world = 'Mines' }) {
 
   // Clear drawn tiles and rebuild a full fresh deck
   const clearMap = () => {
-    const all = WORLD_TO_MAP_CARDS[world] || mineCards;
+    const all = [...(WORLD_TO_MAP_CARDS[world] || mineCards), ...scanned];
     setDrawn([]);
     setDeck(shuffle(all));
     setEnlarged(null);

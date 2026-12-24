@@ -1,6 +1,7 @@
 // src/components/DM/DMGrowingDreadDrawer.jsx
 import React, { useState } from "react";
 import { GROWING_DREAD_CARDS } from "../../data/growingDreadCards";
+import { useScannedCards } from "../../hooks/useScannedCards";
 import { useCombatState } from "../../hooks/useCombatState";
 
 function shuffleFY(arr) {
@@ -31,17 +32,19 @@ export default function DMGrowingDreadDrawer({ world = "Mines" }) {
     addToHand,
   } = useCombatState();
 
+  const scanned = useScannedCards('growingDread');
+
   // Index for cycling through hand cards
   const [handIndex, setHandIndex] = useState(0);
 
   // Seed / reseed deck on world change
   React.useEffect(() => {
-    const pool = filterByWorld(GROWING_DREAD_CARDS, world);
+    const pool = [...filterByWorld(GROWING_DREAD_CARDS, world), ...scanned];
     const seeded = shuffleFY(pool);
     setGrowingDreadDeck(seeded);
     setGrowingDreadHand([]);
     setGrowingDreadActive([]);
-  }, [world, setGrowingDreadDeck, setGrowingDreadHand, setGrowingDreadActive]);
+  }, [world, scanned, setGrowingDreadDeck, setGrowingDreadHand, setGrowingDreadActive]);
 
   // Draw card and add directly to hand (held until played or end of mission)
   const drawCard = () => {
@@ -76,12 +79,12 @@ export default function DMGrowingDreadDrawer({ world = "Mines" }) {
   };
 
   const reshuffle = () => {
-    const pool = filterByWorld(GROWING_DREAD_CARDS, world);
+    const pool = [...filterByWorld(GROWING_DREAD_CARDS, world), ...scanned];
     setGrowingDreadDeck(shuffleFY(pool));
   };
 
   const resetAll = () => {
-    const pool = filterByWorld(GROWING_DREAD_CARDS, world);
+    const pool = [...filterByWorld(GROWING_DREAD_CARDS, world), ...scanned];
     setGrowingDreadDeck(shuffleFY(pool));
     setGrowingDreadHand([]);
     setGrowingDreadActive([]);

@@ -1,8 +1,9 @@
 // src/context/DeckRegistryContext.js
-import React, { createContext, useContext, useMemo, useRef } from "react";
+import React, { createContext, useContext, useMemo, useRef, useEffect } from "react";
 import { gearCards } from "../data/items/gearCards";
 import { mineArtifacts } from "../data/items/mineArtifacts";
 import { otherWorldArtifacts } from "../data/items/otherWorldArtifacts";
+import { useScannedCards } from "../hooks/useScannedCards";
 
 // Worlds we route OW artifacts by. Must match tags used in otherWorldArtifacts.
 const OW_TAGS = new Set([
@@ -31,6 +32,10 @@ function pickRandomFromSet(s) {
 const DeckRegistryCtx = createContext(null);
 
 export function DeckRegistryProvider({ children }) {
+  // Cloud-scanned additions merged into the draw pools (empty until saved).
+  const scannedGear = useScannedCards("gear");
+  const scannedArtifacts = useScannedCards("artifact");
+
   // Build immutable maps of id -> item for each family
   const { maps, sets, idIndex } = useMemo(() => {
     const gearMap = new Map();
@@ -38,8 +43,12 @@ export function DeckRegistryProvider({ children }) {
     const owMap = new Map(); // id -> item
     const idIndex = new Map(); // id -> { deck: 'GEAR'|'MINE'|'OW', tag?: 'Jargono'|... }
 
-    // GEAR
-    gearCards.forEach((it) => {
+    const ensureId = (it, prefix) =>
+      it?.id || `${prefix}_${String(it?.name || "card").replace(/\s+/g, "_").toLowerCase()}`;
+
+    // GEAR (static + scanned)
+    [...gearCards, ...scannedGear].forEach((raw) => {
+      const it = raw?.id ? raw : { ...raw, id: ensureId(raw, "scangear") };
       if (!it?.id) return;
       gearMap.set(it.id, it);
       idIndex.set(it.id, { deck: "GEAR" });
@@ -64,6 +73,20 @@ export function DeckRegistryProvider({ children }) {
       idIndex.set(it.id, { deck: "OW", tag: tag || null });
     });
 
+    // SCANNED ARTIFACTS — route to Mine or OtherWorld by their saved _world tag
+    scannedArtifacts.forEach((raw) => {
+      const it = raw?.id ? raw : { ...raw, id: ensureId(raw, "scanart") };
+      if (!it?.id) return;
+      const w = String(it._world || "").trim();
+      if (w && OW_TAGS.has(w)) {
+        owMap.set(it.id, it);
+        idIndex.set(it.id, { deck: "OW", tag: w });
+      } else {
+        mineMap.set(it.id, it);
+        idIndex.set(it.id, { deck: "MINE" });
+      }
+    });
+
     // Availability sets
     const gearIds = new Set(gearMap.keys());
     const mineIds = new Set(mineMap.keys());
@@ -82,7 +105,7 @@ export function DeckRegistryProvider({ children }) {
       sets: { gearIds, mineIds, owByTag },
       idIndex,
     };
-  }, []);
+  }, [scannedGear, scannedArtifacts]);
 
   // Mutable working copies of availability
   const gearAvailRef = useRef(new Set(sets.gearIds));
@@ -90,6 +113,15 @@ export function DeckRegistryProvider({ children }) {
   const owAvailRef = useRef(
     new Map([...sets.owByTag.entries()].map(([k, v]) => [k, new Set(v)]))
   );
+
+  // When scanned cards arrive, refresh availability so new cards are drawable.
+  useEffect(() => {
+    gearAvailRef.current = new Set(sets.gearIds);
+    mineAvailRef.current = new Set(sets.mineIds);
+    owAvailRef.current = new Map(
+      [...sets.owByTag.entries()].map(([k, v]) => [k, new Set(v)])
+    );
+  }, [sets]);
 
   // Drawers (remove from availability and return the item)
   const drawGear = () => {
@@ -157,7 +189,7 @@ export function DeckRegistryProvider({ children }) {
       drawOtherWorldArtifact,
       release,
     }),
-    []
+    [maps]
   );
 
   return (

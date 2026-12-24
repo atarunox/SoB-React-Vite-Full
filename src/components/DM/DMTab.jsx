@@ -8,6 +8,7 @@ import DMEncounterDrawer from './DMEncounterDrawer';
 import DMGrowingDreadDrawer from './DMGrowingDreadDrawer';
 import DMChartPanel from './DMChartPanel';
 import DMUpkeepPanel from './DMUpkeepPanel';
+import DMDepthEventPanel from './DMDepthEventPanel';
 import DMPlayerList from './DMPlayerList';
 import TownPhaseTab from './TownPhaseTab';
 import DMLootPoolPanel from './DMLootPoolPanel';
@@ -124,6 +125,7 @@ const TABS = [
   { id: 'enemies',      label: 'Enemies',          component: DMEnemyPanel },
   { id: 'darkness',     label: 'Darkness',         component: DMDarknessDrawer },
   { id: 'growingDread', label: 'Growing Dread',    component: DMGrowingDreadDrawer },
+  { id: 'depthEvents',  label: 'Depth Events',     component: DMDepthEventPanel },
   { id: 'map',          label: 'Map',              component: MapWithWorld },
   { id: 'encounters',   label: 'Encounters',       component: EncounterWithWorld },
   { id: 'loot',         label: 'Loot Pool',        component: DMLootPoolPanel },

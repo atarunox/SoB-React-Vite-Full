@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { DARKNESS_CARDS } from "../../data/darknessCards";
+import { useScannedCards } from "../../hooks/useScannedCards";
 import { useCombatState } from "../../hooks/useCombatState";
 
 function shuffleFY(arr) {
@@ -47,6 +48,8 @@ export default function DMDarknessDrawer({ world = "Mines" }) {
     darknessActive, setDarknessActive,
     addToHand,
   } = useCombatState();
+
+  const scanned = useScannedCards('darkness');
 
   // Queue for drawing multiple cards and resolving them 1 by 1
   const [drawQueue, setDrawQueue] = useState([]);
@@ -126,7 +129,7 @@ export default function DMDarknessDrawer({ world = "Mines" }) {
   };
 
   const reshuffle = () => {
-    setDarknessDeck(shuffleFY([...DARKNESS_CARDS]));
+    setDarknessDeck(shuffleFY([...DARKNESS_CARDS, ...scanned]));
     setCurrent(null);
     setDrawQueue([]);
   };
