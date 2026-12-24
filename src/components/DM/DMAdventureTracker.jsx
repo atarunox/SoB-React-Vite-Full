@@ -1,5 +1,18 @@
 import React, { useState, useMemo, useCallback } from 'react';
+import { ruinousNightmareDeck } from '../../data/ruinousNightmares';
 import { useAdventure } from '../../context/AdventureContext';
+
+const DEFAULT_MODIFIERS = { nightmare: { enabled: false, level: 1 } };
+
+// Shuffle a copy and take the first n.
+function drawN(deck, n) {
+  const a = [...deck];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a.slice(0, Math.max(0, n));
+}
 import { usePosse } from '../../context/PosseContext';
 import { useCombatState } from '../../hooks/useCombatState';
 
@@ -79,6 +92,14 @@ export default function DMAdventureTracker({ posse: posseProp = [] }) {
   const { updateHero } = usePosse();
   const [showConfig, setShowConfig] = useState(false);
   const [configDraft, setConfigDraft] = useState({});
+  const [drawnNightmares, setDrawnNightmares] = useState([]);
+
+  const nightmareDraft = configDraft.modifiers?.nightmare ?? state.modifiers?.nightmare ?? DEFAULT_MODIFIERS.nightmare;
+  const setNightmareDraft = (patch) => setConfigDraft(p => ({
+    ...p,
+    modifiers: { ...(p.modifiers ?? state.modifiers ?? DEFAULT_MODIFIERS), nightmare: { ...nightmareDraft, ...patch } },
+  }));
+  const activeNightmare = state.modifiers?.nightmare ?? DEFAULT_MODIFIERS.nightmare;
   const [lanternUsedThisTurn, setLanternUsedThisTurn] = useState(false);
 
   const posse = posseProp;
@@ -109,8 +130,10 @@ export default function DMAdventureTracker({ posse: posseProp = [] }) {
       hbtdThreshold: configDraft.hbtdThreshold || state.hbtdThreshold,
       growingDreadSpaces: state.growingDreadSpaces,
       bloodSpatterSpaces: state.bloodSpatterSpaces,
+      modifiers: configDraft.modifiers ?? state.modifiers ?? DEFAULT_MODIFIERS,
     };
     resetAdventure(config);
+    setDrawnNightmares([]);
     setLanternUsedThisTurn(false);
   }, [resetAdventure, configDraft, state]);
 
@@ -199,6 +222,37 @@ export default function DMAdventureTracker({ posse: posseProp = [] }) {
           </div>
         )}
 
+        {/* Run modifiers */}
+        <div className="border-t pt-3">
+          <label className="text-xs font-semibold text-gray-600">Run Modifiers</label>
+          <div className="mt-1 rounded border border-gray-200 p-2 space-y-2">
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input
+                type="checkbox"
+                className="checkbox checkbox-sm"
+                checked={!!nightmareDraft.enabled}
+                onChange={e => setNightmareDraft({ enabled: e.target.checked })}
+              />
+              ☠ Ruinous Nightmares
+            </label>
+            {nightmareDraft.enabled && (
+              <div className="pl-6 flex items-center gap-2">
+                <span className="text-xs text-gray-600">Nightmare Level</span>
+                <select
+                  className="select select-xs"
+                  value={nightmareDraft.level}
+                  onChange={e => setNightmareDraft({ level: Number(e.target.value) || 1 })}
+                >
+                  <option value={1}>1</option>
+                  <option value={2}>2</option>
+                  <option value={3}>3</option>
+                </select>
+                <span className="text-xs text-gray-400">draw {nightmareDraft.level} per Fight</span>
+              </div>
+            )}
+          </div>
+        </div>
+
         <button className="btn btn-primary w-full" onClick={handleStartAdventure}>
           Start Adventure
         </button>
@@ -252,7 +306,47 @@ export default function DMAdventureTracker({ posse: posseProp = [] }) {
             Lantern: <strong>{currentBearer.heroName}</strong> ({currentBearer.lantern.name})
           </span>
         )}
+        {activeNightmare.enabled && (
+          <span className="bg-purple-50 px-2 py-1 rounded border border-purple-300 text-purple-800">
+            ☠ Ruinous Nightmares: <strong>Level {activeNightmare.level}</strong>
+          </span>
+        )}
       </div>
+
+      {/* Ruinous Nightmares — per-fight draw */}
+      {activeNightmare.enabled && (
+        <div className="rounded border border-purple-200 bg-purple-50/50 p-3 space-y-2">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <span className="text-sm font-semibold text-purple-800">
+              ☠ Ruinous Nightmares — Level {activeNightmare.level}
+            </span>
+            <div className="flex gap-2">
+              <button
+                className="btn btn-xs btn-primary"
+                onClick={() => setDrawnNightmares(drawN(ruinousNightmareDeck, activeNightmare.level))}
+              >
+                {drawnNightmares.length ? 'Shuffle & Redraw' : `Draw ${activeNightmare.level} for this Fight`}
+              </button>
+              {drawnNightmares.length > 0 && (
+                <button className="btn btn-xs btn-ghost" onClick={() => setDrawnNightmares([])}>Clear</button>
+              )}
+            </div>
+          </div>
+          <p className="text-xs text-gray-500">
+            Draw {activeNightmare.level} at the start of each Fight; they apply for the whole Fight. Afterward, per card used, each Hero may take +20 XP or $200. (No discard pile — reshuffle each Fight.)
+          </p>
+          {drawnNightmares.length > 0 && (
+            <ul className="space-y-1">
+              {drawnNightmares.map((c, i) => (
+                <li key={i} className="text-sm bg-white rounded border border-purple-100 p-2">
+                  <strong className="text-purple-900">{c.name}</strong>
+                  <span className="block text-xs text-gray-600 mt-0.5">{c.text}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       {/* Track visualization */}
       <div className="overflow-x-auto">
