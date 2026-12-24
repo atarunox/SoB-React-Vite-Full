@@ -6,7 +6,7 @@
 // encounter thresholds, etc.) come from House Rules.
 import React, { useEffect, useState } from 'react';
 import { useHouseRules } from '../../utils/houseRules';
-import { rollWildernessEncounter, rollTerrainEncounter, TERRAIN_TYPES } from '../../data/hexcrawl/hexcrawlTables';
+import { rollWildernessEncounter, rollTerrainEncounter, TERRAIN_TYPES, rollJobBoard } from '../../data/hexcrawl/hexcrawlTables';
 
 const LS_KEY = 'sob:hexcrawlState';
 const d = (n) => 1 + Math.floor(Math.random() * n);
@@ -31,6 +31,7 @@ const DEFAULT_STATE = {
   caughtUp: false,
   terrainSel: 'desert', // selected terrain for the Terrain Encounter roller
   lastTerrainEnc: null, // { roll, entry }
+  lastJobs: null,       // { roll, postings[] }
 };
 
 function loadState() {
@@ -58,6 +59,7 @@ export default function DMHexcrawlPanel() {
     const entry = rollTerrainEncounter(st.terrainSel);
     patch({ lastTerrainEnc: { roll: entry.n, entry } });
   };
+  const rollJobs = () => patch({ lastJobs: rollJobBoard() });
   const rollEncounter = () => {
     const roll = d(8);
     const triggered = roll <= encThreshold;
@@ -232,6 +234,44 @@ export default function DMHexcrawlPanel() {
           ))}
         </div>
         <p className="mt-2 text-[11px] text-gray-500">Goal: Seal or Destroy every mine on the map.</p>
+      </Section>
+
+      {/* Jobs Board */}
+      <Section title="Jobs Board">
+        <div className="text-sm text-gray-700">
+          Roll 2D10 for the Jobs Board. You may take the job rolled or either neighbour (rolled ±1).
+          <b> Mandatory!</b> jobs must be taken. Read full job text in the Encounters Book.
+        </div>
+        <button className="btn btn-sm btn-primary mt-2" onClick={rollJobs}>Roll 2D10 for Jobs Board</button>
+        {st.lastJobs && (
+          <div className="mt-2">
+            <div className="text-xs text-gray-600">Rolled <b>{String(st.lastJobs.roll).padStart(2, '0')}</b> — choose one of:</div>
+            <div className="mt-1 space-y-2">
+              {st.lastJobs.postings.map((j) => (
+                <div
+                  key={j.n}
+                  className={`rounded border p-2 text-sm ${
+                    j.n === st.lastJobs.roll
+                      ? 'border-amber-400 bg-amber-50'
+                      : 'border-gray-300 bg-gray-50'
+                  }`}
+                >
+                  <div>
+                    <span className="font-mono font-bold">{String(j.n).padStart(2, '0')}</span>{' '}
+                    <b>{j.title}</b>
+                    {j.kw.includes('Mandatory!') && (
+                      <span className="ml-2 rounded bg-red-600 px-1 text-xs font-semibold text-white">Mandatory!</span>
+                    )}
+                  </div>
+                  {j.kw.length > 0 && <div className="text-xs text-gray-600">{j.kw.join(' • ')}</div>}
+                  <div className="text-xs text-gray-700">
+                    <span className="font-semibold">Location:</span> {j.loc} · <span className="font-semibold">Time:</span> {j.time}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </Section>
     </div>
   );

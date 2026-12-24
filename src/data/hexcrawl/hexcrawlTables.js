@@ -395,3 +395,123 @@ export function rollTerrainEncounter(terrainId) {
   const [title, kw] = rows[n] || [`Entry ${n + 1}`, ''];
   return { n: n + 1, title, kw: kw ? kw.split(' • ') : [], terrain: terrain[0] };
 }
+
+// Jobs Board — D100 (00–99). Each row is [title, keywords, location, timeLimit].
+// Mechanically the DM rolls 2D10 and may pick the job rolled or either neighbour
+// (rolled ±1), so rollJobBoard returns those postings. "Mandatory!" jobs in the
+// keywords must be taken. Full job text lives in the Encounters Book.
+const JOBS = [
+  ['Wanted: An Ugly, No Good Bandido', 'Law • Bounty', 'Mountain Hex', 'No Time Limit'],
+  ['X Marks the Spot', 'Frontier • Find', 'Random Mine', 'No Time Limit'],
+  ['Inexplicable Murder', 'Law • Murder • Investigate', 'Random Town', '14 days'],
+  ['Last Stand', 'Frontier • Rescue', 'Random Mine', 'No Time Limit'],
+  ['The Charon Express', 'Supernatural • Train', 'Random Town on Rail Line', 'No Time Limit'],
+  ["Arzhakov's Gate", 'Supernatural • Fight • Mandatory!', "Arzhakov's Gate", 'No Time Limit'],
+  ['Slave Labor', 'Rumor • Investigate', 'Fallen Fort (any)', 'No Time Limit'],
+  ['Derailed Train', 'Train • Delivery', 'Rail Hex + Random Town on Rail Line', '10 days'],
+  ["The Dead Don't Stay Dead", 'Undead', 'Local Town', '3 days'],
+  ['Indian War Party', 'Tribal • Fight • Mandatory!', 'Random Mine', 'No Time Limit'],
+  ['At Loggerheads', 'Frontier • Tribal • Negotiate', 'Forest Hex', '14 days'],
+  ['Gunfighting Competition', 'Showman • Contest', 'Random Town', '7 days'],
+  ["Bounty Huntin'", 'Law • Bounty', 'Random Clue Site', '14 days'],
+  ['Raging River Rescue', 'Settler • Rescue', 'River Hex', '4 days'],
+  ['Cowboys and Aliens', 'Strange • Investigate', 'Any Medium Terrain', '14 days'],
+  ["Grave Diggin'", 'Labor', 'Local Town', 'No Time Limit'],
+  ['Election Season', 'Politics', 'Random Town', '14 days'],
+  ['Slumbering Gods', 'Occult • Mandatory!', 'Random Town + Random Mine', '4 days + 7 days'],
+  ['Brimstone Poker Tournament', 'Performer • Contest', 'Random Town', '5 days'],
+  ['Fugitive on the Run', 'Law • Hunt', 'Local Town', '7 days'],
+  ['An Innocent Man', 'Law', 'Random Town', '4 days'],
+  ['Orphan Outlaws', 'Youth • Outlaw • Fight', 'Road Hex', 'No Time Limit'],
+  ['Acquisitions Incorporated', 'Occult • Find', 'Random Other World', 'No Time Limit'],
+  ['Cult Following', 'Occult • Mandatory!', 'Mine Hexes', '9 days / 12 days'],
+  ['An Illicit Affair', 'Investigate', 'Local Town', '4 days'],
+  ['Shull Party Massacre', 'Tribal • Supernatural', 'Shull Party Massacre', 'No Time Limit'],
+  ['The Slow and the Undead', 'Undead • Mandatory!', 'Random Mine', 'No Time Limit'],
+  ['Going to the Promised Land', 'Holy • Settler', 'Any Hex on E/W map edge', 'No Time Limit'],
+  ['Occult Collector', 'Occult • Research', 'Random Mine', 'No Time Limit'],
+  ['Runaway Bride', 'Investigate', 'Random Town', '14 days'],
+  ['Betrayal!', 'Fight • Mandatory!', 'Local Town', 'Immediate'],
+  ['Cattle Rustlers!', 'Frontier • Strange', 'Any Medium Terrain', '6 days'],
+  ['Cleaning Contract', 'Outlaw • Fight', 'Random Town', '10 days'],
+  ['Archaeological Expedition', 'Science • Investigate', 'Random Mine', '7 days'],
+  ['Labor Strike', 'Labor • Negotiation • Mandatory!', 'Local Town', '7 days'],
+  ['Experiments in Disaster', 'Science • Investigate', 'Random Town (+D3 hexes away)', '4 days'],
+  ['Dangerous Excavations', 'Science • Investigate', 'Random Mine (+D3 spaces away)', '14 days'],
+  ['The Heads of Statesman', 'Rescue', 'Random Mine', '4 days'],
+  ['Exotic Travelers', 'Escort', 'Random Mine', '16 days'],
+  ['A Summoning Most Foul', 'Occult • Mandatory!', 'Random Mine', 'No Time Limit'],
+  ['Settlers of Brimstone', 'Settler • Find', 'Any Medium Terrain or Destroyed Towns', '7 days'],
+  ['Cow Herders', 'Labor • Frontier', 'Random Town', 'No Time Limit'],
+  ['Life-Saving Medicine', 'Science • Delivery', 'Random Town', '5 days'],
+  ['Dirty Cheats', 'Performer • Gambling • Investigation', 'Towns w/ Gambling Halls or Saloons', 'No Time Limit'],
+  ['Sixteen Tons', 'Labor', 'Random Mine', 'No Time Limit'],
+  ['Disappearing Travelers', 'Traveler • Investigate', 'Random Town', 'No Time Limit'],
+  ['Lost City of Gold', 'Explore', 'Mountain Hex', '10 days'],
+  ['Lawful Corruption', 'Law • Outlaw', 'Random Town', 'No Time Limit'],
+  ['Debt Collection', 'Performer • Outlaw', 'Random Town', '14 days'],
+  ['Missing Stage Coach', 'Traveler • Investigate', 'Road Hexes + Tough Terrain', '7 days'],
+  ['Memories of Aeons Past', 'Supernatural • Investigate • Mandatory!', 'Random Mine', 'No Time Limit'],
+  ['Special Delivery', 'Traveler • Delivery', 'Local Town + Random Town', '4 days'],
+  ['Crashed Sky Ship', 'Strange • Investigate', 'Mountain Hex', '5 days'],
+  ['Prairie Banshees', 'Supernatural • Rescue', 'Random Mine', '4 days'],
+  ['Prospecting', 'Frontier • Explore', 'Mountain Hex', 'No Time Limit'],
+  ['Miracle Drink', 'Merchant', 'Local Town', '16 days'],
+  ['Void Twister', 'Environment • Void • Mandatory!', 'Random Mine', '5 days'],
+  ['Savage Raiding Party', 'Tribal • Fight', 'Random Town', '7 days'],
+  ['Día de los Muertos', 'Undead • Investigate', 'Local Town', 'No Time Limit'],
+  ['Rail Workers Strike', 'Labor • Negotiation • Mandatory!', 'Random Town on Rail Line', '7 days'],
+  ['The Ancient Library', 'Ancient • Explore', 'Random Mine', 'No Time Limit'],
+  ['The Census', 'Traveler • Labor', 'Towns', 'No Time Limit'],
+  ['Journalistic Excellence', 'Escort', 'No Location', 'No Time Limit'],
+  ['The Exorcism', 'Supernatural • Investigate', 'Random Town (+D3 spaces away)', '7 days'],
+  ['Mutant Plague', 'Science • Mandatory!', 'Random Town', '10 days'],
+  ['Indian Relocation', 'Tribal • Negotiation', 'Random Mine / Random Town', '10 days'],
+  ['The Devil, John Moulton', 'Supernatural • Stranger • John Moulton', 'Random Town', '2 days'],
+  ['Cleaning Up', 'Strange', 'Local Town', 'No Time Limit'],
+  ['Road to Nowhere', 'Strange • Investigate', 'Road Hex', '5 days'],
+  ['Some Old So-and-So', 'Personal • Duel', 'Local Town', 'Immediate'],
+  ['Party Afoul', 'Mine • Rescue', 'Random Mine', '5 days'],
+  ['Ghost Rider', 'Supernatural • Ghost', 'Road Hex', '7 days'],
+  ['Spatial Anomaly', 'Strange • Explore', 'Local Town (+D3 spaces away)', '5 days'],
+  ['Sabotage!', 'Outlaw • Train', 'Railroad Hex (3+ hexes from Towns)', '3 days'],
+  ['Settling Old Scores', 'Law • Rescue', 'Random Towns', '5 days'],
+  ['Bandit Bounty', 'Law • Bounty', 'Nearest Mine hex', '7 days'],
+  ['Farmhands', 'Frontier • Labor', 'Random Hex (+D3 spaces away)', '7 days'],
+  ['Traveling Salesmen', 'Merchant', 'No Location', '14 days'],
+  ['Scientific Inquiries', 'Science • Escort', 'No Location', 'No Time Limit'],
+  ['Train Heist!', 'Outlaw • Train', 'Railroad Hex', '7 days'],
+  ['The King Walks Among Us', 'Supernatural • Mandatory!', 'Random Mine', 'No Time Limit'],
+  ['Guard Duty', 'Merchant • Escort', 'Local Town', 'No Time Limit'],
+  ['The Demon Drink', 'Supernatural • Fight', 'Random Town', '7 days'],
+  ['Deliverance', 'Merchant • Delivery', 'Local Town + Random Town', 'No Time Limit'],
+  ['Stick em Up!', 'Outlaw • Mandatory!', 'Local Town', 'Immediate'],
+  ['Wanted: Dead or… Undead?', 'Bounty', 'Random Mine', 'No Time Limit'],
+  ['Demonic Offering', 'Occult • Rescue', 'Random Mine', '14 days'],
+  ['The Bait', 'Law • Investigate', 'Road Hex', 'No Time Limit'],
+  ['Hostages!', 'Law • Rescue', 'Random Mine', '7 days'],
+  ['The Hunt', 'Merchant • Escort', 'Forest Hex', '7 days'],
+  ['The Ones We Love', 'Rescue • Mandatory!', 'Random Mine', '10 days'],
+  ['Killer on the Loose', 'Death • Investigate', 'Local Town', '7 days'],
+  ['The Weird, Weird West', 'Supernatural • Outlaw', 'Random Mine', '14 days'],
+  ['The Gate', 'Supernatural • Mandatory!', 'Random Town', '5 days'],
+  ['Gang Rivalry', 'Outlaw • Politics', 'Local Town', 'No Time Limit'],
+  ['Hell Train', 'Supernatural • Train', 'Railroad Hex', '16 days'],
+  ['Harem Caravan', 'Performer • Rescue', 'Road Hex', 'No Time Limit'],
+  ['New Sheriff in Town', 'Law • Fight', 'Random non-Outlaw Town', '10 days'],
+  ['The Fountain', 'Supernatural', 'Random Mine', '7 days'],
+  ['Brimstone', 'Find', 'Any Brimstone hexes', 'No Time Limit'],
+];
+
+function jobAt(n) {
+  const [title, kw, loc, time] = JOBS[n] || ['Entry ' + n, '', '', ''];
+  return { n, title, kw: kw ? kw.split(' • ') : [], loc, time };
+}
+
+// Roll 2D10 (00–99) for the Jobs Board and return the three postings the Posse
+// may choose from: the number rolled and either neighbour (rolled ±1, clamped).
+export function rollJobBoard() {
+  const n = Math.floor(Math.random() * 100);
+  const postings = [n - 1, n, n + 1].filter((i) => i >= 0 && i < 100).map(jobAt);
+  return { roll: n, postings };
+}
