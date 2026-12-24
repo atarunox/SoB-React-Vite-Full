@@ -6,7 +6,7 @@
 // encounter thresholds, etc.) come from House Rules.
 import React, { useEffect, useState } from 'react';
 import { useHouseRules } from '../../utils/houseRules';
-import { rollWildernessEncounter } from '../../data/hexcrawl/hexcrawlTables';
+import { rollWildernessEncounter, rollTerrainEncounter, TERRAIN_TYPES } from '../../data/hexcrawl/hexcrawlTables';
 
 const LS_KEY = 'sob:hexcrawlState';
 const d = (n) => 1 + Math.floor(Math.random() * n);
@@ -29,6 +29,8 @@ const DEFAULT_STATE = {
   lastEncounter: null,  // { roll, threshold, triggered }
   lastMineRoll: null,   // number (d20)
   caughtUp: false,
+  terrainSel: 'desert', // selected terrain for the Terrain Encounter roller
+  lastTerrainEnc: null, // { roll, entry }
 };
 
 function loadState() {
@@ -52,6 +54,10 @@ export default function DMHexcrawlPanel() {
   const encThreshold = st.onFoot ? hr.hexEncFoot : hr.hexEncMounted;
 
   const rerollEntry = () => patch({ lastEncounter: { ...st.lastEncounter, entry: rollWildernessEncounter() } });
+  const rollTerrain = () => {
+    const entry = rollTerrainEncounter(st.terrainSel);
+    patch({ lastTerrainEnc: { roll: entry.n, entry } });
+  };
   const rollEncounter = () => {
     const roll = d(8);
     const triggered = roll <= encThreshold;
@@ -173,6 +179,35 @@ export default function DMHexcrawlPanel() {
             <button className="btn btn-sm btn-dark mt-1" onClick={rerollEntry}>Reroll D100</button>
           </div>
         )}
+
+        <div className="mt-4 border-t border-gray-200 pt-3">
+          <div className="text-sm font-semibold">Terrain Encounter (on a Search)</div>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <select
+              className="rounded border border-gray-400 bg-white px-2 py-1 text-sm"
+              value={st.terrainSel}
+              onChange={(e) => patch({ terrainSel: e.target.value })}
+            >
+              {TERRAIN_TYPES.map((t) => (
+                <option key={t.id} value={t.id}>{t.label}</option>
+              ))}
+            </select>
+            <button className="btn btn-sm btn-primary" onClick={rollTerrain}>Roll D20 on this terrain</button>
+          </div>
+          {st.lastTerrainEnc?.entry && (
+            <div className="mt-2 rounded border border-sky-300 bg-sky-50 p-2 text-sm text-gray-800">
+              <div>
+                <span className="font-mono font-bold">{st.lastTerrainEnc.entry.terrain} D20 → {String(st.lastTerrainEnc.entry.n).padStart(2, '0')}</span>{' '}
+                <b>{st.lastTerrainEnc.entry.title}</b>
+              </div>
+              {st.lastTerrainEnc.entry.kw?.length > 0 && (
+                <div className="text-xs text-gray-600">{st.lastTerrainEnc.entry.kw.join(' • ')}</div>
+              )}
+              <div className="mt-1 text-xs text-gray-600">Look up the full encounter in the Hexcrawl Encounters Book.</div>
+              <button className="btn btn-sm btn-dark mt-1" onClick={rollTerrain}>Reroll D20</button>
+            </div>
+          )}
+        </div>
       </Section>
 
       {/* Mine objectives tracker */}
