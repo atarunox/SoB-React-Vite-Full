@@ -82,6 +82,7 @@ import gamblingHallHexServices from './FrontierTown/GamblingHall/gamblingHallHex
 // ---------------- Saloon ----------------
 import saloonItems from './FrontierTown/Saloon/saloonItems.js';
 import saloonServices from './FrontierTown/Saloon/saloonServices.js';
+import saloonHexServices from './FrontierTown/Saloon/saloonHexServices.js';
 
 // ---------------- General Store ----------------
 import generalStoreTokens from './FrontierTown/GeneralStore/generalStoreTokens.js';
@@ -193,6 +194,7 @@ export const makeTabsByShop = (ctx) => ({
       cat('saloon_items', 'Items', itemsTab, ctx),
       cat('saloon_entertainment', 'Entertainment', entertainmentTab, ctx),
       cat('saloon_troupe', 'Saloon Girl Troupe', troupeTab, ctx),
+      cat('hexServices', 'Hexcrawl Services', saloonHexServices, ctx),
     );
   })(),
 

@@ -247,6 +247,35 @@ export async function performHexService(serviceId, ctx = {}) {
       return { log };
     }
 
+    // ========================= SALOON =========================
+    case 'hx_saloon_rumors': {
+      const cost = 500;
+      if ((hero.gold || 0) < cost) return { log: [`Rumors costs $${cost} + 1 Whiskey Token. Not enough gold.`] };
+      payGold(ctx, id, cost);
+      const tests = [
+        await skillTest(ctx, 'Cunning', 4, 'Rumors — Cunning 4+'),
+        await skillTest(ctx, 'Luck', 5, 'Rumors — Luck 5+'),
+        await skillTest(ctx, 'Lore', 6, 'Rumors — Lore 6+'),
+      ];
+      const passedAll = tests.every((t) => t.successes > 0);
+      log.push(`Paid $${cost} (+1 Whiskey Token). Made Cunning 4+, Luck 5+, Lore 6+ tests — ${tests.filter((t) => t.successes > 0).length}/3 passed.`);
+      if (passedAll) log.push('All passed — draw a random Exploration Token. If it has a Clue Icon, keep it to spend later this Adventure.');
+      else log.push('Not all tests passed — you pick up nothing useful.');
+      toast('Rumors resolved.');
+      return { log };
+    }
+    case 'hx_saloon_betting_pool': {
+      const raw = await ctx.promptNumber?.('Betting Pool — how much ($) do you wager on the exact ending position of the Darkness marker on your next Adventure\u2019s Depth Track?');
+      const stake = Math.max(0, Number(raw) || 0);
+      if (!stake) return { log: ['Betting Pool — no wager placed.'] };
+      if ((hero.gold || 0) < stake) return { log: [`Not enough gold to wager $${stake}.`] };
+      payGold(ctx, id, stake);
+      ctx.setHeroFlag?.(id, 'bettingPool', stake);
+      log.push(`Paid $${stake} into the Betting Pool. If the Darkness marker ends your next Adventure exactly where you called it, win double ($${stake * 2}); otherwise win nothing.`);
+      toast('Bet placed.');
+      return { log };
+    }
+
     // ========================= INDIAN TRADING POST =========================
     case 'hx_itp_klutz_bartering': {
       const { successes, rolls } = await skillTest(ctx, 'Cunning', 4, 'Klutz Bartering — Cunning 4+');
