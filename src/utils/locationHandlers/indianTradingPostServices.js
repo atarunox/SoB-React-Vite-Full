@@ -8,7 +8,7 @@
 // and return { used, log }. `used` is false when nothing happened, so the
 // caller does not spend the once-per-visit limit.
 
-const SPIRIT_GUIDES = {
+export const SPIRIT_GUIDES = {
   1: ['Beaver', 'Do not discard a Side Bag Token just used.'],
   2: ['Wolf', 'Roll 5 extra dice for a Scavenge test.'],
   3: ['Eagle', 'Discard and re-draw a Threat or Darkness card.'],

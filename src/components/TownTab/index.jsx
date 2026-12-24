@@ -1375,8 +1375,8 @@ const foWorldArtifactOffer =
           outcome,
         });
 
-      // Class restriction, e.g. requiresKeyword: 'Law'. Hero class data has no
-      // keywords yet, so an untagged Hero gets a confirmation, not a hard block.
+      // Class restriction, e.g. requiresKeyword: 'Law'. Not every class's printed
+      // keywords are on file, so an untagged Hero gets a confirmation, not a block.
       if (
         svc.requiresKeyword &&
         !hasKeyword(hero, svc.requiresKeyword) &&

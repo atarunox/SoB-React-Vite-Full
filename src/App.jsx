@@ -11,6 +11,7 @@ import { UIScaleProvider, useUIScale } from './context/UIScaleContext';
 import { AdventureProvider } from './context/AdventureContext';
 
 import ErrorBoundary from './components/ErrorBoundary';
+import ClassKeywordFill from './components/ClassKeywordFill';
 import PossePanel from './components/PossePanel';
 import HeroScreen from './screens/HeroScreen';
 import DMTab from './components/DM/DMTab';
@@ -60,6 +61,7 @@ export default function App() {
           <WorldProvider>
             <CombatProvider>
               <PosseProvider>
+                <ClassKeywordFill />
                 <HeroProvider>
                   <AdventureProvider>
                     <UIScaleProvider>
