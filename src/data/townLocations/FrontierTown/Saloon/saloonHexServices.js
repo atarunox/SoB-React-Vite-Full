@@ -11,7 +11,7 @@ export default [
   },
   {
     id: 'hx_saloon_betting_pool', name: 'Betting Pool', type: 'Service', source: 'Hexcrawl',
-    cost: { gold: 0 }, tags: ['Hexcrawl', 'Gambling'], limit: 'oncePerTownStay',
+    cost: { gold: 0 }, tags: ['Hexcrawl', 'Gambling'], limit: 'oncePerHeroPerStay',
     rules: { text: [
       'Gambling. Limit once per Hero per Town Stay.',
       'Pay $X and bet on the exact ending position of the Darkness marker on the Depth Track of your next Adventure.',

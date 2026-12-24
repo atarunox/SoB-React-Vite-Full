@@ -67,7 +67,7 @@ export default [
   // ---- Tribal Tent gear ----
   {
     id: 'itp_snake_skin_belt', name: 'Snake Skin Belt', type: 'Gear', slot: 'Belt',
-    cost: { gold: 650 }, upgradeSlots: 2, tags: ['Gear', 'Clothing', 'Belt'], keywords: R,
+    cost: { gold: 650 }, upgradeSlots: 1, tags: ['Gear', 'Clothing', 'Belt'], keywords: R,
     restrictions: ['Tribal or Scout Only'],
     effects: ['Once per Adventure, transfer a single Enemy Hit you have just taken onto another model adjacent to you.'],
   },

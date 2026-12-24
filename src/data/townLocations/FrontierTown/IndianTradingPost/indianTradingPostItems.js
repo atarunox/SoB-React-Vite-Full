@@ -26,7 +26,7 @@ export default [
   {
     id: 'itp_war_glyph', name: 'War Glyph', type: 'Gear', slot: 'Upgrade',
     cost: { gold: 500, darkStone: 5 }, upgradeSlots: 0, tags: ['Upgrade', 'Rune', 'Tribal'],
-    restrictions: ['Requires open Upgrade Slot', 'Limit 1'],
+    restrictions: ['Requires 2 open Upgrade Slots', 'Limit 1'],
     effects: ['Attach to any Item. Limit 1.', 'Once per Adventure, gain +2 Combat until the end of the turn.'],
   },
   {
