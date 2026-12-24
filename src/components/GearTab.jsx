@@ -654,7 +654,7 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
           <button
             key={t}
             onClick={() => setActiveTab(t)}
-            className={`px-3 py-1 rounded font-semibold ${activeTab === t ? 'bg-[#5C3A21] text-white' : 'bg-gray-200 text-gray-900'}`}
+            className={`px-3 py-1 rounded font-semibold ${activeTab === t ? 'btn-brown' : 'bg-gray-200 text-gray-900'}`}
           >
             {t}
           </button>
@@ -686,7 +686,7 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
               <span className="font-bold text-sm">Carry Weight</span>
               <span
                 className={`ml-1 px-2 py-1 rounded text-sm ${
-                  over ? 'bg-red-600 text-white' : 'bg-gray-200 text-gray-900'
+                  over ? 'btn-danger' : 'bg-gray-200 text-gray-900'
                 }`}
               >
                 {total} / {cap}
@@ -1046,7 +1046,7 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
                 <div className="flex items-center gap-1">
                   <button className="btn btn-xs" onClick={() => changeSidebagQty(it.id, -1)}>-</button>
                   <button className="btn btn-xs" onClick={() => changeSidebagQty(it.id, +1)} disabled={sbFree <= 0}>+</button>
-                  <button className="btn btn-xs bg-red-600 text-white" onClick={() => removeSidebagToken(it.id)}>Remove</button>
+                  <button className="btn btn-xs btn-danger" onClick={() => removeSidebagToken(it.id)}>Remove</button>
                 </div>
               </div>
             ))}
