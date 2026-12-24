@@ -1,5 +1,8 @@
+import { useAdventure } from '../../context/AdventureContext';
 // src/components/DM/DMTab.jsx
 import React, { useState, useEffect, useMemo } from 'react';
+import FightResults from './FightResults';
+import { victory } from '../../utils/battle.mjs';
 import DMDarknessDrawer from './DMDarknessDrawer';
 import WorldDrawer from './WorldDrawer';
 import DMEnemyPanel from './DMEnemyPanel';
@@ -29,14 +32,27 @@ import { ENEMY_CARDS } from '../../data/enemyCards';
 import { WORLD_CARDS_BY_CAMPAIGN } from '../../data/worldCards';
 import { getActiveModifiers } from '../../utils/dynamicModifiers';
 import { useHouseRules, setHouseRule } from '../../utils/houseRules';
+import { filterHexWorlds } from '../../utils/hexContent';
 
 // --- Small wrappers to embed drawers and respect current world -------------
+function JourneyLink({openDrawer}) {
+  const {state} = useAdventure();
+  if (!state.active || !state.mission) return null;
+  return <div className="mb-2 text-sm">
+    <button className="btn btn-sm mr-2" onClick={() => openDrawer('adventure')}>
+      Shared route · {state.mission.tiles.at(-1)?.name || 'Explore'}
+    </button>
+    Draws below are separate from the mission.
+  </div>;
+}
+
 function MapWithWorld(props) {
   const { world } = useWorld();
   return (
     <div className="space-y-4">
       {/* Compact world control inline for convenience */}
       <WorldDrawer value={world} compact onChange={props.setWorld} />
+      <JourneyLink {...props} />
       <DMMapDrawer {...props} world={world} />
     </div>
   );
@@ -44,7 +60,7 @@ function MapWithWorld(props) {
 
 function EncounterWithWorld(props) {
   const { world } = useWorld();
-  return <DMEncounterDrawer {...props} world={world} />;
+  return <><JourneyLink {...props} /><DMEncounterDrawer {...props} world={world} /></>;
 }
 
 function PlayersWithConditions(props) {
@@ -185,7 +201,7 @@ function OptionsPanel({
         <div className="font-semibold mb-2">World Sources (Campaigns)</div>
         <div className="flex flex-col gap-2">
           {ALL_KEYS.map((k) => {
-            const count = (WORLD_CARDS_BY_CAMPAIGN[k] || []).length;
+            const count = filterHexWorlds(WORLD_CARDS_BY_CAMPAIGN[k], houseRules.hexEnabled).length;
             return (
               <label key={k} className="inline-flex items-center gap-2">
                 <input
@@ -221,6 +237,7 @@ const TABS = [
   { id: 'players',      label: 'Players',          component: PlayersWithConditions },
   { id: 'adventure',    label: 'Adventure',        component: DMAdventureTracker },
   { id: 'initiative',   label: 'Initiative',       component: DMTurnTracker },
+  { id: 'results',      label: 'Fight results',    component: FightResults },
   { id: 'enemies',      label: 'Enemies',          component: DMEnemyPanel },
   { id: 'darkness',     label: 'Darkness',         component: DMDarknessDrawer },
   { id: 'growingDread', label: 'Growing Dread',    component: DMGrowingDreadDrawer },
@@ -318,8 +335,8 @@ export default function DMTab({ showEndOfDayButton = false }) {
   // Merged worlds for the selected campaigns (handy to pass to drawers)
   const mergedWorlds = useMemo(() => {
     const lists = selectedCampaigns.map(k => WORLD_CARDS_BY_CAMPAIGN[k] || []);
-    return lists.flat();
-  }, [selectedCampaigns]);
+    return filterHexWorlds(lists.flat(), houseRules.hexEnabled);
+  }, [selectedCampaigns, houseRules.hexEnabled]);
 
   // Persist auto-loot toggle (used by Loot Pool)
   const [autoLootEnabledState, setAutoLootEnabledState] = useState(
@@ -356,18 +373,6 @@ export default function DMTab({ showEndOfDayButton = false }) {
     darkness, setDarkness, addDarkness, removeDarkness,
     growingDread, setGrowingDread, addGrowingDread, removeGrowingDread
   } = combat;
-
-  // Load saved combat groups (legacy shim)
-  useEffect(() => {
-    const saved = localStorage.getItem('combatGroups');
-    if (saved) {
-      try {
-        setCombatGroups(JSON.parse(saved));
-      } catch {
-        console.warn('Failed to parse combatGroups from localStorage');
-      }
-    }
-  }, [setCombatGroups]);
 
   // Elite ability count reflects combat modifiers; use proper signature
   const [eliteAbilities, setEliteAbilities] = useState(0);
@@ -437,6 +442,11 @@ export default function DMTab({ showEndOfDayButton = false }) {
       </div>
 
       {/* DM Hand - always visible when cards are held */}
+      <div className="flex items-center flex-wrap justify-between p-2 mb-2 bg-amber-50 text-stone-900 rounded">
+        <span>Battlefield · {combat.battle.mode}</span>
+        {victory(combatGroups) && currentDrawer !== 'results' &&
+          <button className="btn" onClick={() => setCurrentDrawer('results')}>Victory · Review rewards</button>}
+      </div>
       <DMHandPanel globalModifiers={getActiveModifiers(combat)?.list || []} />
 
       {/* Tabs */}
@@ -474,7 +484,8 @@ export default function DMTab({ showEndOfDayButton = false }) {
               <StableDrawer
                 component={Comp}
                 // Posse / heroes
-                posse={posse}
+                posse={['initiative', 'loot', 'results', 'adventure'].includes(tab.id) ? activePosse : posse}
+                openDrawer={setCurrentDrawer}
                 updateHero={updateHero}
                 // World
                 world={world}

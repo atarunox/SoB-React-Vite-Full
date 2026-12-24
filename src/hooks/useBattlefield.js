@@ -1,0 +1,120 @@
+import { useEffect, useRef, useState } from 'react';
+import { doc, onSnapshot, runTransaction } from 'firebase/firestore';
+import { db, localMode } from '../firebase/firebaseConfig';
+import { usePosse } from '../context/PosseContext';
+import { survivors } from '../utils/battle.mjs';
+
+export const freshTurn = () => ({ round:1, done:[], resolved:{}, excluded:{} });
+export const emptyField = () => ({ rev:0, groups:[], turn:freshTurn(), loot:[], rewards:null, healed:{} });
+const cacheKey = 'sob_field_v1';
+function loadLocal() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(cacheKey));
+    if (saved) return saved;
+    const field = emptyField();
+    field.groups = JSON.parse(localStorage.getItem('sob_combat_state_v4'))?.combatGroups
+      ?? JSON.parse(localStorage.getItem('combatGroups')) ?? [];
+    field.turn = { ...field.turn, ...JSON.parse(localStorage.getItem('sob_turnTracker')) };
+    field.loot = JSON.parse(localStorage.getItem('sob_lootPool_v1')) || [];
+    return field;
+  } catch { return emptyField(); }
+}
+const decode = snap => snap.exists() ? JSON.parse(snap.data().state) : emptyField();
+const stale = 'The fight changed on another device. Review the updated state and try again.';
+
+export function useBattlefield() {
+  const { posse, saveAwards } = usePosse();
+  const [field, setField] = useState(localMode ? loadLocal : emptyField);
+  const latest = useRef(field);
+  const [mode, setMode] = useState(localMode ? 'local' : 'connecting');
+  const [error, setError] = useState('');
+  function accept(next) {
+    if (next.rev < latest.current.rev) return;
+    latest.current = next;
+    setField(next);
+  }
+  useEffect(() => {
+    if (localMode) return;
+    return onSnapshot(doc(db,'gameState','battlefield'), snap => {
+      try {
+        accept(decode(snap));
+        setMode('shared');
+      } catch { setError('Could not read the shared battlefield.'); }
+    }, () => {
+      setMode('blocked');
+      setError('Battlefield sync unavailable. Check Firestore access to gameState/battlefield.');
+    });
+  }, []);
+
+  // Actions that depend on a particular turn, card or reward require an
+  // exact revision. Relative damage edits can rebase on the latest HP.
+  async function commit(recipe, patches = [], rebase = false, journey = null) {
+    const apply = (before, heroes) => {
+      if (!rebase && field.rev !== before.rev) throw Error(stale);
+      const next = recipe(before);
+      if (!next) throw Error(stale);
+      const changes = patches.map(({id, ...values}, i) => {
+        const now = heroes[i];
+        const original = posse.find(h => (h.id || h.localId) === id);
+        if (!original || !now) throw Error('Hero unavailable.');
+        for (const key of Object.keys(values)) {
+          if (JSON.stringify(now[key]) !== JSON.stringify(original[key])) throw Error(stale);
+        }
+        return {id, ...values};
+      });
+      return { next: { ...next, rev:before.rev + 1 }, changes };
+    };
+    try {
+      setError('');
+      if (mode === 'local') {
+        const {next, changes} = apply(latest.current, patches.map(p => posse.find(h => (h.id || h.localId) === p.id)));
+        localStorage.setItem(cacheKey, JSON.stringify(next));
+        if (journey) journey.updateAdventure(journey.patch);
+        accept(next);
+        if (changes.length) await saveAwards(changes);
+        return next;
+      }
+      if (mode !== 'shared') throw Error('Waiting for battlefield access. Check Firebase permissions.');
+      const ref = doc(db,'gameState','battlefield');
+      const next = await runTransaction(db, async tx => {
+        const before = decode(await tx.get(ref));
+        const refs = patches.map(p => doc(db,'heroes',p.id));
+        const snapshots = await Promise.all(refs.map(r => tx.get(r)));
+        const result = apply(before, snapshots.map(s => s.data()));
+        if (journey) {
+          const adventure = doc(db,'gameState','adventure');
+          const now = (await tx.get(adventure)).data();
+          const { state, patch } = journey;
+          if (!now?.active || now.mission?.id !== state.mission.id ||
+              now.mission.rev !== state.mission.rev || now.darkness !== state.darkness ||
+              now.depth !== state.depth) throw Error('Adventure changed. Review the current route and retry.');
+          tx.update(adventure, patch);
+        }
+        tx.set(ref, {rev:result.next.rev, state:JSON.stringify(result.next)});
+        result.changes.forEach(({id, ...values}, i) =>
+          tx.update(refs[i], JSON.parse(JSON.stringify({...values, updatedAt:Date.now()}))));
+        return result.next;
+      });
+      accept(next);
+      return next;
+    } catch (e) {
+      setError(e.code ? 'Battlefield save failed. Check your connection and retry.' : e.message);
+      return null;
+    }
+  }
+
+  function setCombatGroups(update, rebase = false) {
+    const newId = globalThis.crypto?.randomUUID?.() ?? String(Date.now());
+    return commit(prev => {
+      const groups = typeof update === 'function' ? update(prev.groups) : update;
+      const added = groups.filter(g => !prev.groups.some(p => p.id === g.id));
+      const start = added.length && !prev.groups.some(g => survivors(g).length);
+      if (prev.rewards && groups.length && !start) throw Error('This fight has already awarded XP.');
+      if (start || !groups.length) {
+        return { ...emptyField(), fightId:newId, loot:prev.loot, groups:start ? added : [] };
+      }
+      return { ...prev, groups };
+    }, [], rebase);
+  }
+  return { field, commit, setCombatGroups, mode, error, dismiss:() => setError('') };
+}

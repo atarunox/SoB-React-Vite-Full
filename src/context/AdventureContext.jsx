@@ -1,10 +1,13 @@
+import { arriveFromAdventure } from '../utils/townState';
+import { newMission } from '../utils/mission.mjs';
+import { saveWithHistory, TRACK, validSave } from '../utils/saveHistory.mjs';
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { db } from '../firebase/firebaseConfig';
 import { doc, setDoc, onSnapshot } from 'firebase/firestore';
 
 const AdventureContext = createContext(null);
 
-const LS_KEY = 'sob_adventure_state';
+const LS_KEY = TRACK;
 const FIRESTORE_DOC = 'gameState';
 const FIRESTORE_ID = 'adventure';
 
@@ -28,21 +31,45 @@ const DEFAULT_STATE = {
 function loadLocal() {
   try {
     const raw = localStorage.getItem(LS_KEY);
-    return raw ? { ...DEFAULT_STATE, ...JSON.parse(raw) } : { ...DEFAULT_STATE };
+    const saved = JSON.parse(raw);
+    return validSave(TRACK, saved) ? { ...DEFAULT_STATE, ...saved } : { ...DEFAULT_STATE };
   } catch {
     return { ...DEFAULT_STATE };
   }
 }
 
-function saveLocal(state) {
-  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch {}
-}
-
 export function AdventureProvider({ children }) {
   const [state, setState] = useState(loadLocal);
-  const writeTimerRef = useRef(null);
-  const lastSavedRef = useRef(null);
+  const [syncError, setSyncError] = useState('');
+  const [storageError, setStorageError] = useState('');
+
+  const initialState = useRef(state);
+  useEffect(() => {
+    if (state === initialState.current) return;
+    try {
+      saveWithHistory(TRACK, state);
+      setStorageError('');
+    } catch {
+      setStorageError('Adventure or backup could not be saved on this device.');
+    }
+  }, [state]);
+  const current = useRef(state);
+  const hasRemote = useRef(false);
   const isLocal = !db || db.localMode;
+
+  const [arrivalError, setArrivalError] = useState('');
+  useEffect(() => {
+    const id = state.mission?.arrival;
+    if (!id || state.active || (!isLocal && !hasRemote.current)) return;
+    try {
+      if (localStorage.getItem('sob_last_arrival') === id) return;
+      arriveFromAdventure(id);
+      localStorage.setItem('sob_last_arrival', id);
+      setArrivalError('');
+    } catch {
+      setArrivalError('Town arrival could not be saved here. Check browser storage and reload.');
+    }
+  }, [state, isLocal]);
 
   // Firebase real-time listener
   useEffect(() => {
@@ -51,39 +78,35 @@ export function AdventureProvider({ children }) {
     const unsub = onSnapshot(ref, (snap) => {
       if (snap.exists()) {
         const data = { ...DEFAULT_STATE, ...snap.data() };
+        current.current = data;
+        hasRemote.current = true;
         setState(data);
-        saveLocal(data);
-        lastSavedRef.current = JSON.stringify(data);
+        setSyncError('');
       }
     }, (err) => {
+      setSyncError('Adventure updates from the cloud are unavailable.');
       console.warn('[Adventure] Firestore listener error:', err.message);
     });
     return unsub;
   }, [isLocal]);
 
-  // Debounced write to Firestore
-  const syncToFirebase = useCallback((next) => {
-    saveLocal(next);
+  // Publish only the changed fields so exploring and moving darkness on
+  // separate devices do not undo each other. Resets replace the whole track.
+  const updateAdventure = useCallback((patch, replace = false) => {
+    const prev = current.current;
+    const next = typeof patch === 'function' ? patch(prev) : { ...prev, ...patch };
+    current.current = next;
+    setState(next);
     if (isLocal) return;
-    const json = JSON.stringify(next);
-    if (json === lastSavedRef.current) return;
-    lastSavedRef.current = json;
-    if (writeTimerRef.current) clearTimeout(writeTimerRef.current);
-    writeTimerRef.current = setTimeout(() => {
-      const ref = doc(db, FIRESTORE_DOC, FIRESTORE_ID);
-      setDoc(ref, next, { merge: true }).catch(err =>
-        console.warn('[Adventure] Firestore write error:', err.message)
-      );
-    }, 200);
+    const changes = replace || !hasRemote.current ? next :
+      Object.fromEntries(Object.entries(next).filter(([key, value]) => value !== prev[key]));
+    if (!Object.keys(changes).length) return;
+    return setDoc(doc(db, FIRESTORE_DOC, FIRESTORE_ID), changes, { merge: !replace })
+      .catch(err => {
+        setSyncError('The adventure could not be synced to the cloud.');
+        console.warn('[Adventure] Firestore write error:', err.message);
+      });
   }, [isLocal]);
-
-  const updateAdventure = useCallback((patch) => {
-    setState(prev => {
-      const next = typeof patch === 'function' ? patch(prev) : { ...prev, ...patch };
-      syncToFirebase(next);
-      return next;
-    });
-  }, [syncToFirebase]);
 
   const advanceDepth = useCallback(() => {
     updateAdventure(prev => ({
@@ -123,7 +146,7 @@ export function AdventureProvider({ children }) {
       roll = d6() + d6();
     }
 
-    setState(prev => {
+    updateAdventure(prev => {
       const success = roll >= prev.hbtdThreshold;
       const nextDarkness = success ? prev.darkness : Math.max(0, prev.darkness - 1);
       const landedSpace = nextDarkness;
@@ -142,12 +165,11 @@ export function AdventureProvider({ children }) {
           landedOnBS: !success && prev.bloodSpatterSpaces.includes(landedSpace),
         },
       };
-      syncToFirebase(next);
       return next;
     });
 
     return roll;
-  }, [syncToFirebase]);
+  }, [updateAdventure]);
 
   const resetAdventure = useCallback((config = {}) => {
     const next = {
@@ -159,10 +181,10 @@ export function AdventureProvider({ children }) {
       darkness: config.trackLength ?? DEFAULT_STATE.trackLength,
       modifiers: config.modifiers ?? DEFAULT_STATE.modifiers,
       active: true,
+      mission: newMission(config),
     };
-    syncToFirebase(next);
-    setState(next);
-  }, [syncToFirebase]);
+    updateAdventure(next, true);
+  }, [updateAdventure]);
 
   const endAdventure = useCallback(() => {
     updateAdventure({ active: false });
@@ -180,6 +202,9 @@ export function AdventureProvider({ children }) {
       resetAdventure,
       endAdventure,
     }}>
+      {arrivalError && <p role="alert">{arrivalError}</p>}
+      {storageError && <p role="alert">{storageError}</p>}
+      {syncError && <p role="alert">{syncError}</p>}
       {children}
     </AdventureContext.Provider>
   );

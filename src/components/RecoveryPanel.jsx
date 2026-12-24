@@ -1,0 +1,67 @@
+import React, { useState } from 'react';
+import { usePosse } from '../context/PosseContext';
+import { useAdventure } from '../context/AdventureContext';
+import { useHero } from '../context/HeroContext';
+import { localMode } from '../firebase/firebaseConfig';
+import { historyFor, readRoster, ROSTER, TRACK } from '../utils/saveHistory.mjs';
+
+export default function RecoveryPanel() {
+  const { ready, addHero } = usePosse();
+  const { setActiveHeroId } = useHero();
+  const { updateAdventure } = useAdventure();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const rosters = open ? historyFor(ROSTER) : [];
+  const tracks = open ? historyFor(TRACK) : [];
+  if (open && !ready && readRoster().length) {
+    rosters.unshift({ value: readRoster() });
+  }
+
+  async function recover(hero) {
+    const name = hero.name || hero.heroName || 'Hero';
+    if (!window.confirm('Add a recovered copy of ' + name +
+      (localMode ? ' to this device?' : ' to the shared cloud roster?'))) return;
+    setBusy(true);
+    try {
+      const id = crypto.randomUUID();
+      const copy = { ...hero, id, localId: id, name: name + ' (recovered)', updatedAt: Date.now() };
+      localStorage.setItem(id, JSON.stringify(copy));
+      if (!await addHero(copy)) throw new Error('Roster write failed');
+      setActiveHeroId(id);
+      setMessage('Recovered ' + name + ' as a new hero.');
+    } catch {
+      setMessage('Recovery failed. Check storage space and cloud access.');
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <details className="my-3 rounded-lg border border-amber-900 bg-amber-50 p-3 text-left text-stone-900"
+      onToggle={e => setOpen(e.currentTarget.open)}>
+      <summary className="cursor-pointer font-bold">Save history &amp; recovery</summary>
+      <p className="my-2 text-sm">Up to three previous rosters and adventure tracks on this device. Clearing site data removes them.</p>
+      {open && !rosters.length && !tracks.length && <p>No earlier saves yet.</p>}
+      {rosters.map(({ time, value }, index) => (
+        <details key={time ?? index} className="border-t py-2">
+          <summary className="cursor-pointer">{time ? new Date(time).toLocaleString() : 'Cached roster'} · {value.length} {value.length === 1 ? 'hero' : 'heroes'}</summary>
+          {value.map(h => (
+            <div className="flex flex-wrap items-center justify-between gap-2 py-1" key={h.id || h.localId}>
+              <span>{h.name || h.heroName || 'Hero'} · HP {h.currentHealth ?? '?'} · XP {h.xp ?? 0}</span>
+              <button className="btn" disabled={busy} onClick={() => recover(h)}>Restore copy</button>
+            </div>
+          ))}
+        </details>
+      ))}
+      {tracks.map(({ time, value }) => (
+        <div key={time} className="flex flex-wrap items-center justify-between gap-2 border-t py-2">
+          <span>{new Date(time).toLocaleString()} · Turn {value.turn} · Depth {value.depth} · Darkness {value.darkness}</span>
+          <button className="btn" onClick={() => {
+            if (window.confirm(localMode ? 'Replace your current adventure track?' :
+              'Replace the shared adventure track for everyone?')) updateAdventure(() => value);
+          }}>Restore track</button>
+        </div>
+      ))}
+      <p role="status">{message}</p>
+    </details>
+  );
+}

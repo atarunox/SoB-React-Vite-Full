@@ -1,0 +1,234 @@
+import { createServer } from 'vite';
+import { chromium } from 'playwright-core';
+import { resolve } from 'node:path';
+import assert from 'node:assert/strict';
+
+const docs = { 'shared/world': { name: 'Targa Plateau' } };
+const writes = [], pages = [], errors = [];
+const server = await createServer({
+  configFile: false, envFile: false, logLevel: 'error',
+  server: { host: '127.0.0.1', port: 0, hmr: false, watch: null },
+  resolve: { alias: { 'firebase/firestore': resolve('tests/memoryFirestore.js') } },
+  plugins: [{
+    name: 'isolated-gameplay', enforce: 'pre',
+    load(id) {
+      if (id.endsWith('/firebase/firebaseConfig.js')) return 'export const localMode=!!window.testOffline, db={localMode}, app=null';
+    },
+    transform(code, id) {
+      if (id.endsWith('/src/App.jsx')) return code.replace('function AppShell() {',
+        "import { useAdventure } from './context/AdventureContext'; import { useWorld } from './context/WorldContext'; function AppShell() { window.game = { posse: usePosse(), active: useHero(), adventure: useAdventure(), world: useWorld() };");
+    },
+  }],
+});
+let browser, pendingCommit;
+async function raceCommits(actions) {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  let waiting = 0;
+  pendingCommit = () => {
+    if (++waiting === 2) release();
+    return gate;
+  };
+  const timer = setTimeout(release,6000);
+  try {
+    await Promise.all(actions.map(action => action()));
+    await gate;
+    assert.ok(waiting >= 2, 'Both devices must attempt the same commit');
+  } finally {
+    clearTimeout(timer);
+    pendingCommit = null;
+    release();
+  }
+}
+async function client(width, offline = false) {
+  const page = await browser.newPage({ viewport: { width, height: 850 } });
+  if (offline) await page.addInitScript(() => { window.testOffline = true; });
+  page.setDefaultTimeout(6000);
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0,180)); });
+  page.on('dialog', dialog => /^(Add a recovered copy|Close the fight|Completed\.)/.test(dialog.message()) ? dialog.accept() : dialog.dismiss());
+  await page.route('**/*', route => route.request().url().startsWith(server.resolvedUrls.local[0]) ? route.continue() : route.abort());
+  await page.exposeFunction('readStore', () => docs);
+  await page.exposeFunction('commitChanges', async (reads, changes) => {
+    if (pendingCommit) await pendingCommit();
+    if (Object.entries(reads).some(([key, value]) =>
+      JSON.stringify(docs[key] ?? null) !== JSON.stringify(value))) return false;
+    for (const [key, value] of changes) { docs[key] = value; writes.push(key); }
+    const snapshot = structuredClone(docs);
+    await Promise.all(pages.map(p => p.evaluate(([keys, data]) => {
+      for (const key of keys) window.notifyStore?.(key, data);
+    }, [changes.map(([key]) => key), snapshot])));
+    return true;
+  });
+  await page.exposeFunction('writeAwards', async updates => {
+    for (const [path, patch] of updates) {
+      assert.ok(docs[path]);
+      docs[path] = { ...docs[path], ...patch };
+      writes.push(path);
+    }
+    const snapshot = structuredClone(docs);
+    await Promise.all(pages.map(p => p.evaluate(data => window.notifyStore('heroes', data), snapshot)));
+  });
+  await page.exposeFunction('writeStore', async (path, value, merge) => {
+    writes.push(path);
+    if (!value) delete docs[path];
+    else docs[path] = merge ? { ...docs[path], ...value } : value;
+    const snapshot = structuredClone(docs);
+    await Promise.all(pages.map(p => p.evaluate(([key, data]) => window.notifyStore?.(key, data), [path, snapshot])));
+  });
+  pages.push(page);
+  await page.goto(server.resolvedUrls.local[0]);
+  await page.waitForFunction(() => window.game?.posse.ready);
+  return page;
+}
+const click = (p, name) => p.getByRole('button', {name, exact: true}).first().click();
+try {
+  await server.listen();
+  browser = await chromium.launch({channel: process.env.BROWSER_CHANNEL || 'chrome', headless: true});
+  const a = await client(390);
+  assert.equal(docs['shared/world'].name, 'Targa Plateau');
+  assert.equal(writes.length, 0);
+  await a.getByRole('button', {name:/New Hero/}).click();
+  await a.getByPlaceholder('Enter hero name').fill('Test Ranger');
+  const selects = a.locator('select');
+  await selects.nth(2).selectOption({index: 1});
+  for (let i = 3; i < await selects.count(); i++) await selects.nth(i).selectOption({index: 1});
+  await click(a, 'Create Hero');
+  await a.waitForFunction(() => window.game.active.hero?.name === 'Test Ranger');
+  console.log('Created hero', await a.evaluate(() => game.active.hero.heroClass));
+  const b = await client(1100);
+  await b.waitForFunction(() => window.game.active.hero?.name === 'Test Ranger');
+  await a.evaluate(() => game.posse.updateHero(game.active.hero.id, {gold: 321}));
+  await b.waitForFunction(() => game.posse.posse[0].gold === 321);
+  await b.waitForFunction(() => game.active.hero.gold === 321);
+  await Promise.all([
+    a.evaluate(() => game.posse.updateHero(game.active.hero.id, {gold: 250})),
+    b.evaluate(() => game.posse.updateHero(game.active.hero.id, {xp: 45})),
+  ]);
+  for (const p of pages) await p.waitForFunction(() => game.active.hero.gold === 250 && game.active.hero.xp === 45);
+  console.log('World and active hero synced, concurrent XP and gold preserved');
+  const move = () => a.getByText('Move', {exact:true}).first().locator('..').innerText().then(text => Number(text.split('\n').pop()));
+  const baseMove = await move();
+  await a.evaluate(async () => {
+    const { setHouseRule } = await import('/src/utils/houseRules.js');
+    const { hexcrawlGear } = await import('/src/data/items/hexcrawlGear.js');
+    setHouseRule('hexEnabled', true);
+    const hero = game.active.hero;
+    const boots = hexcrawlGear.find(g => g.id === 'hx_clockwork_boots');
+    await game.posse.updateHero(hero.id, {gear: {...hero.gear, Feet: boots}});
+    setHouseRule('hexEnabled', false);
+  });
+  await click(a, 'Town');
+  await a.waitForFunction(() => !document.body.innerText.includes('Loading…') && !document.body.innerText.includes('Incoming hits,'));
+  await click(a, 'Stay at Hotel');
+  await b.waitForFunction(() => game.active.hero.lodging === 'Hotel');
+  console.log('Hotel selection synced');
+  await click(a, 'Stats');
+  assert.equal(await move(), baseMove + 2);
+  await click(b, 'DM');
+  await click(b, 'Adventure');
+  await b.getByLabel('Mission objective').selectOption('fights');
+  await click(b, 'Start Adventure');
+  await a.waitForFunction(() => game.adventure.state.active);
+  await click(b, 'Roll Hold Back the Darkness');
+  await a.waitForFunction(() => game.adventure.state.turn === 2);
+  const darkness = await a.evaluate(() => game.adventure.state.darkness);
+  await click(b, 'Explore →');
+  await a.waitForFunction(() => game.adventure.state.depth === 1);
+  await Promise.all([
+    a.evaluate(() => game.adventure.advanceDepth()),
+    b.evaluate(() => game.adventure.advanceDarkness()),
+  ]);
+  for (const p of pages) {
+    await p.waitForFunction(before => game.adventure.state.depth === 2 && game.adventure.state.darkness === before - 1, darkness);
+    assert.equal(await p.evaluate(() => game.active.hero.gear.Feet?.id), 'hx_clockwork_boots');
+  }
+  console.log('Adventure started, depth and darkness synced, equipped boots retained');
+  const hp = await a.evaluate(() => game.active.hero.currentHealth);
+  await a.getByText(/Incoming hits,/).click();
+  const panel = a.locator('details').filter({hasText: 'Incoming hits,'}).last();
+  await panel.locator('select').first().selectOption({label: 'Enemy attack'});
+  await panel.locator('[name=dice]').fill('2');
+  await panel.locator('[name=target]').fill('2');
+  await panel.locator('[name=damage]').fill('1');
+  await a.evaluate(() => {
+    const random = Math.random;
+    const dice = [.99,.99,0,0,0,0];
+    Math.random = () => dice.length ? dice.shift() : random();
+    window.restoreRandom = () => { Math.random = random; };
+  });
+  await click(a, 'Roll attack & apply');
+  await a.evaluate(() => window.restoreRandom());
+  await b.waitForFunction(hp => game.active.hero.currentHealth === hp - 2, hp);
+  await a.getByTitle('Undo last stat change').click();
+  await b.waitForFunction(hp => game.active.hero.currentHealth === hp, hp);
+  await a.getByTitle('Redo last undone change').click();
+  await b.waitForFunction(hp => game.active.hero.currentHealth === hp - 2, hp);
+  await panel.locator('select').first().selectOption({label:'Post-combat healing'});
+  await click(a, 'Roll D3 & heal');
+  await b.waitForFunction(hp => game.active.hero.currentHealth > hp - 2, hp);
+  await panel.locator('select').first().selectOption({label:'Hero attack'});
+  await panel.locator('[name=defense]').fill('3');
+  await click(a, 'Roll hero attack');
+  await panel.getByText(/Total wounds dealt/).waitFor();
+  console.log('Enemy attack, undo, redo and healing synced');
+  await (await import('./battleWalkthrough.mjs')).battle(a, b, click);
+  await click(b, 'Return to town');
+  await a.waitForFunction(() => !game.adventure.state.active);
+  let totalWrites = writes.length;
+  await a.reload();
+  await a.waitForFunction(() => window.game?.active.hero?.xp === 65);
+  await click(a, 'Stats');
+  assert.equal(await a.evaluate(() => game.active.hero.gear.Feet?.id), 'hx_clockwork_boots');
+  assert.equal(await move(), baseMove + 2);
+  assert.equal(writes.length, totalWrites, 'Reload must not write to the shared campaign');
+  await click(b, 'Adventure');
+  await (await import('./adventureWalkthrough.mjs')).journey(a,b,click,raceCommits);
+  totalWrites = writes.length;
+  const local = await client(375, true);
+  await local.evaluate(() => game.posse.addHero({id:'solo', name:'Solo', gold:47, xp:10}));
+  await local.waitForFunction(() => game.active.hero?.gold === 47);
+  await local.evaluate(() => game.active.updateHero({gold:50}));
+  await local.waitForFunction(() => JSON.parse(localStorage.getItem('posse'))[0]?.gold === 50);
+  await local.reload();
+  await local.waitForFunction(() => window.game?.active.hero?.gold === 50);
+  await local.evaluate(() => game.posse.removeHero('solo'));
+  await local.getByText('Save history & recovery').click();
+  await local.locator('summary').filter({hasText:'1 hero'}).first().click();
+  await click(local, 'Restore copy');
+  await local.waitForFunction(() => game.active.hero?.name === 'Solo (recovered)');
+  assert.equal(await local.evaluate(() => game.active.hero.gold), 50);
+  await click(local,'DM');
+  await click(local,'Adventure');
+  await local.getByLabel('Mission objective').selectOption('clues');
+  await click(local,'Start Adventure');
+  await click(local,'Explore →');
+  await click(local,'Clear passage');
+  await click(local,'Add clue');
+  await local.getByText(/Objective met/).waitFor();
+  await local.reload();
+  await local.waitForFunction(() => window.game?.adventure.state.mission?.clues === 1);
+  await click(local,'Adventure');
+  await click(local,'Return to town');
+  await local.getByRole('button',{name:'Roll Travel Hazard'}).waitFor();
+  await click(local,'Enemies');
+  await local.getByRole('button',{name:/Draw Threat Card/}).click();
+  await local.getByText(/standing$/).first().waitFor();
+  await local.getByRole('button',{name:'Wound',exact:true}).first().click();
+  await local.waitForFunction(() => JSON.parse(localStorage.getItem('sob_field_v1')).groups[0].figures?.[0]?.wounds === 1);
+  await local.reload();
+  await local.getByText(/#1 · .* HP/).first().waitFor();
+  assert.equal(await local.evaluate(() => JSON.parse(localStorage.getItem('sob_field_v1')).groups[0].figures[0].wounds),1);
+  assert.equal(writes.length, totalWrites, 'Local mode must not contact the shared campaign');
+  console.log('Local save, reload, removal and recovery passed');
+  assert.deepEqual(errors, []);
+  console.log('Adventure ended and hero reloaded without browser errors');
+} catch (err) {
+  console.error(err.message, errors.slice(0,5));
+  for (const p of pages) console.log((await p.locator('body').innerText()).slice(-700));
+  process.exitCode = 1;
+} finally {
+  await browser?.close();
+  await server.close();
+}
+

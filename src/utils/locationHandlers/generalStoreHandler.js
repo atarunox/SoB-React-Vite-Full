@@ -3,7 +3,7 @@ import { loadTownState, saveTownState } from '../../utils/townState';
 import { d6 as _d6 } from '../../utils/diceHelpers';
 import { getEventDisplay } from '../locationEventText';
 import { gearCards } from '../../data/items/gearCards.js';
-import { filterHexGear } from '../hexContent';
+import { filterHexGear, filterHexWorlds } from '../hexContent';
 import { WORLD_CARDS } from '../../data/worldCards';
 import { mineArtifacts } from '../../data/items/mineArtifacts';
 import { otherWorldArtifacts } from '../../data/items/otherWorldArtifacts.js';
@@ -239,7 +239,7 @@ export async function apply(roll, ctx) {
     }
 
     const availableWorlds = Array.isArray(WORLD_CARDS) && WORLD_CARDS.length > 0
-      ? WORLD_CARDS
+      ? filterHexWorlds(WORLD_CARDS)
       : Object.keys(worldArtifactMap).map(w => ({ name: w }));
 
     if (!availableWorlds.length) {

@@ -1,3 +1,4 @@
+import RecoveryPanel from './RecoveryPanel';
 // src/components/MiscTab.jsx
 import React, { useEffect, useMemo, useState } from 'react';
 import { useHero } from '../context/HeroContext';
@@ -225,7 +226,10 @@ export default function MiscTab() {
         if (h && (h.id || h.localId)) items.push(h);
       } catch {}
     }
-    const payload = { type: 'sos-heroes-backup', version: 1, exportedAt: Date.now(), heroes: items };
+    const byId = new Map(items.map(h => [getId(h), h]));
+    for (const h of posse) byId.set(getId(h), h);
+    if (getId(hero)) byId.set(getId(hero), hero);
+    const payload = { type: 'sos-heroes-backup', version: 1, exportedAt: Date.now(), heroes: [...byId.values()] };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const ts = new Date().toISOString().replace(/[:.]/g, '-');
@@ -550,6 +554,7 @@ export default function MiscTab() {
         </button>
       </div>
 
+      <RecoveryPanel />
       {/* --- Hero Management toggle --- */}
       <button
         className="btn btn-dark"

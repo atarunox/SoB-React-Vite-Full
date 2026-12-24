@@ -3,6 +3,8 @@ import React, { useState } from "react";
 import { LOOT_DECKS } from "../../data/lootDecks";
 import { ARTIFACT_DECKS } from "../../data/artifactDecks"; // unchanged manual button
 import { useDeckRegistry } from "../../context/DeckRegistryContext";
+import { useCombatState } from '../../hooks/useCombatState';
+import { scoreBattle, victory } from '../../utils/battle.mjs';
 import { useScannedCards } from "../../hooks/useScannedCards";
 
 /* =========================================================
@@ -105,7 +107,7 @@ function resolvePayoutFromName(name = "") {
 
   const m1 = name.match(RE_DIE_MULT_RES);
   if (m1) {
-    const [, sides, , multNum, resTok] = m1;
+    const [, sides, multNum, resTok] = m1;
     const field = resourceField(resTok);
     if (!field) return null;
     const roll = rollDie(sides);
@@ -129,12 +131,6 @@ function resolvePayoutFromName(name = "") {
   }
 
   return null;
-}
-
-function applyDelta(hero, delta) {
-  const next = { ...hero };
-  for (const [k, v] of Object.entries(delta)) next[k] = n(next[k]) + n(v);
-  return next;
 }
 
 function deltaFromResolved(resolved) {
@@ -202,9 +198,21 @@ function makeExpandedItemEntry(item, kind, sourceLootName, drawnFor) {
    Component
 ========================================================= */
 export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHero }) {
-  const [lootPool, setLootPool] = useState([]);
+  const { battle: {field, commit} } = useCombatState();
+  const lootPool = field.loot;
+  const [pending, setPending] = useState(false);
+  async function setLootPool(update, patches = []) {
+    if (pending) return false;
+    setPending(true);
+    const loot = typeof update === 'function' ? update(lootPool) : update;
+    try { return !!await commit(f => ({...f, loot}), patches); }
+    finally { setPending(false); }
+  }
+  async function assign(idx, card, ...patches) {
+    if (patches.some(p => !p)) return false;
+    return setLootPool(lootPool.map((item, i) => i === idx ? card : item), patches);
+  }
   const scannedLoot = useScannedCards("loot", world);
-  const [claimed, setClaimed] = useState({});
   const [lootHistory, setLootHistory] = useState([]);
   const deck = useDeckRegistry();
 
@@ -251,17 +259,22 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
     };
   }
 
-  function drawLoot() {
+  async function drawLoot() {
     const deckDef = [...(LOOT_DECKS[world] || LOOT_DECKS["Mines"] || []), ...scannedLoot];
     if (!deckDef.length) return;
 
-    const newLoot = posse.map((hero) => {
+    const bonus = victory(field.groups) && !field.bonusDrawn ? scoreBattle(field.groups).awards : {};
+    const recipients = posse.flatMap(hero => Array(1 + (bonus[hero.id || hero.localId]?.bonusLoot || 0)).fill(hero));
+    const newLoot = recipients.map((hero) => {
       const base = deckDef[Math.floor(Math.random() * deckDef.length)];
       return preExpandCard(base, hero.name, world);
     });
 
-    setLootPool(newLoot);
-    setClaimed({});
+    setPending(true);
+    const saved = await commit(f => ({...f, loot:[...f.loot, ...newLoot],
+      bonusDrawn: !!f.bonusDrawn || victory(f.groups)}));
+    setPending(false);
+    if (!saved) return;
     setLootHistory((prev) => [
       ...prev,
       ...newLoot.map((card) => ({
@@ -301,68 +314,45 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
     ]);
   }
 
-  function revertResourcesForCard(hero, card) {
-    const res = card?.resolvedResources;
-    if (!res) return hero;
-    const delta = deltaFromResolved(res);
-    const neg = Object.fromEntries(Object.entries(delta).map(([k, v]) => [k, -n(v)]));
-    return applyDelta(hero, neg);
+  function changeOwner(hero, card, sign) {
+    const patch = { id: hero.id || hero.localId };
+    if (card.resolvedResources) {
+      for (const [field, amount] of Object.entries(deltaFromResolved(card.resolvedResources))) {
+        patch[field] = n(hero[field]) + sign * amount;
+        if (patch[field] < 0) return false;
+      }
+    } else {
+      const items = [...(hero.inventory || [])];
+      if (sign > 0) items.push(card);
+      else {
+        const index = items.findIndex(item => item._instanceId === card._instanceId);
+        if (index < 0) return false;
+        items.splice(index, 1);
+      }
+      patch.inventory = items;
+      if (card.type === 'Token') {
+        const bag = [...(hero.sideBag || [])];
+        if (sign > 0) bag.push('Random Token');
+        else if (bag.includes('Random Token')) bag.splice(bag.indexOf('Random Token'), 1);
+        else return false;
+        patch.sideBag = bag;
+      }
+    }
+    return patch;
   }
 
-  function claimLoot(idx, heroId) {
-    const card = lootPool[idx];
-    if (!card) return;
-
-    const hero =
-      posse.find((h) => h.id === heroId || h.localId === heroId) || null;
-
-    if (!hero || typeof updateHero !== "function") {
-      setLootPool((prev) => {
-        const copy = [...prev];
-        copy[idx] = { ...card, claimedBy: heroId };
-        return copy;
-      });
-      return;
-    }
-
-    const patch = { id: hero.id || hero.localId };
-
-    if (card._isExpanded) {
-      patch.inventory = [...(hero.inventory || []), card];
-    } else {
-      patch.inventory = [...(hero.inventory || []), card];
-
-      if (card.type === "Token") {
-        patch.sideBag = [...(hero.sideBag || []), "Random Token"];
-      }
-
-      const resolved =
-        card.resolvedResources || resolvePayoutFromName(card.name || card.effect || "");
-      if (resolved) {
-        const delta = deltaFromResolved(resolved);
-        for (const [field, amt] of Object.entries(delta)) {
-          patch[field] = n(hero[field]) + n(amt);
-        }
-      }
-    }
-
-    updateHero(patch);
-
-    setLootPool((prev) => {
-      const copy = [...prev];
-      copy[idx] = {
-        ...card,
-        claimedBy: heroId,
-        resolvedResources: card._isExpanded ? null : (card.resolvedResources || null),
-      };
-      return copy;
-    });
-
-    setClaimed((prev) => ({
-      ...prev,
-      [heroId]: [...(prev[heroId] || []), idx],
-    }));
-
+  async function claimLoot(idx, heroId) {
+    const original = lootPool[idx];
+    if (!original || original.claimedBy) return;
+    const hero = posse.find(h => (h.id || h.localId) === heroId);
+    if (!hero || !updateHero) return;
+    const card = {
+      ...original,
+      _instanceId: original._instanceId || crypto.randomUUID(),
+      resolvedResources: original._isExpanded ? null : original.resolvedResources ||
+        resolvePayoutFromName(original.name || original.effect || ''),
+    };
+    if (!await assign(idx, {...card, claimedBy:heroId}, changeOwner(hero, card, 1))) return;
     setLootHistory((prev) => [
       ...prev,
       {
@@ -378,7 +368,7 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
     ]);
   }
 
-  function sendToTreasurePool(idx) {
+  async function sendToTreasurePool(idx) {
     const card = lootPool[idx];
     if (!card) return;
 
@@ -392,14 +382,19 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
     delete item.resolvedResources;
     delete item.drawnFor;
 
+    if (!await setLootPool(prev => prev.filter((_, i) => i !== idx))) return;
     try {
       const key = 'sob:treasurePool';
       const pool = JSON.parse(localStorage.getItem(key) || '[]');
       pool.push(item);
       localStorage.setItem(key, JSON.stringify(pool));
-    } catch {}
+    } catch {
+      const restored = await commit(f => ({...f, loot:[...f.loot, card]}), [], true);
+      alert(restored ? 'Could not save to the Treasure Pool. The card was returned.' :
+        'Could not store or restore ' + card.name + '. Record this award manually.');
+      return;
+    }
 
-    setLootPool((prev) => prev.filter((_, i) => i !== idx));
     setLootHistory((prev) => [
       ...prev,
       { action: 'treasure', card, from: 'pool', to: 'Treasure Pool', time: Date.now() },
@@ -407,8 +402,13 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
   }
 
   return (
-    <div className="space-y-4">
+    <fieldset disabled={pending} className="space-y-4 min-w-0">
+      {pending && <p role="status">Saving loot…</p>}
       <h2 className="font-bold text-lg">Loot Pool</h2>
+      {lootPool.length > 0 && <p className="mb-2 text-sm">
+        {lootPool.filter(c => !c.claimedBy).length} unclaimed · {lootPool.filter(c => c.claimedBy).length} distributed
+        {lootPool.every(c => c.claimedBy) && <button className="btn ml-2" onClick={() => setLootPool([])}>Finish distribution</button>}
+      </p>}
 
       <button className="btn btn-primary mb-2" onClick={drawLoot}>
         Draw Loot for Each Hero
@@ -477,31 +477,17 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
                   {/* Return to pool */}
                   <button
                     className="btn btn-xs btn-warning ml-1"
-                    onClick={() => {
+                    onClick={async () => {
                       const hero =
                         posse.find((h) => h.id === card.claimedBy) ||
                         posse.find((h) => h.localId === card.claimedBy);
 
-                      if (hero && updateHero && !card._isExpanded) {
-                        const reverted = revertResourcesForCard(hero, card);
-                        updateHero(reverted);
+                      const patch = hero && changeOwner(hero, card, -1);
+                      if (!patch) {
+                        alert('The loot is no longer available to return.');
+                        return;
                       }
-
-                      // Release pre-expanded items back into availability
-                      if (card._isExpanded && card.id) {
-                        deck.release(card.id);
-                      }
-
-                      setLootPool((prev) => {
-                        const copy = [...prev];
-                        copy[idx] = {
-                          ...copy[idx],
-                          claimedBy: null,
-                          resolvedResources: null,
-                        };
-                        return copy;
-                      });
-
+                      if (!await assign(idx, {...card, claimedBy:null}, patch)) return;
                       setLootHistory((prev) => [
                         ...prev,
                         {
@@ -521,8 +507,9 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
                   <div className="ml-1">
                     <select
                       className="select select-xs"
-                      defaultValue=""
-                      onChange={(e) => {
+                      value=""
+                      aria-label={'Transfer ' + card.name}
+                      onChange={async (e) => {
                         const newHeroId = e.target.value;
                         if (!newHeroId) return;
 
@@ -534,21 +521,12 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
                           posse.find((h) => h.localId === newHeroId);
                         if (!updateHero || !oldHero || !newHero) return;
 
-                        if (card.resolvedResources && !card._isExpanded) {
-                          const posDelta = deltaFromResolved(card.resolvedResources);
-                          const negDelta = Object.fromEntries(
-                            Object.entries(posDelta).map(([k, v]) => [k, -n(v)])
-                          );
-                          updateHero(applyDelta(oldHero, negDelta));
-                          updateHero(applyDelta(newHero, posDelta));
+                        const debit = changeOwner(oldHero, card, -1);
+                        if (!debit) {
+                          alert('The loot is no longer available to transfer.');
+                          return;
                         }
-
-                        setLootPool((prev) => {
-                          const copy = [...prev];
-                          copy[idx] = { ...copy[idx], claimedBy: newHeroId };
-                          return copy;
-                        });
-
+                        if (!await assign(idx, {...card, claimedBy:newHeroId}, debit, changeOwner(newHero, card, 1))) return;
                         setLootHistory((prev) => [
                           ...prev,
                           {
@@ -657,6 +635,6 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
           ))}
         </ul>
       </div>
-    </div>
+    </fieldset>
   );
 }

@@ -11,6 +11,20 @@
 // - Hold the drawn Town Daily Event for a given day.
 // - Provide small helper updaters used by TownTab and DM panels.
 
+export function arriveFromAdventure(id) {
+  const previous = loadTownState();
+  if (previous.arrivalId === id) return;
+  // Keep owned gambling items. Enemy training and other temporary perks expire.
+  const heroFlags = {};
+  for (const [hero, flags] of Object.entries(previous.heroFlags || {})) {
+    const owned = Object.fromEntries(['devilsOwnOwned','dsPokerChip']
+      .filter(key => flags?.[key]).map(key => [key,true]));
+    if (Object.keys(owned).length) heroFlags[hero] = owned;
+  }
+  saveTownState({ ...newState(), globalRules: previous.globalRules, heroFlags, arrivalId: id });
+  if (loadTownState().arrivalId !== id) throw Error('Town stay could not be saved.');
+}
+
 const STORAGE_KEY = 'sob_town_state_v3';
 
 // ---- Default / Init -------------------------------------------------------

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { WORLD_CARDS } from '../../data/worldCards';
 import { filterHexWorlds } from '../../utils/hexContent';
+import { useHouseRules } from '../../utils/houseRules';
 
 function shuffle(array) {
   const arr = [...array];
@@ -11,8 +12,13 @@ function shuffle(array) {
   return arr;
 }
 
-export default function WorldDrawer({ setWorld, onChange, value, compact }) {
-  const [deck, setDeck] = useState(shuffle(filterHexWorlds(WORLD_CARDS)));
+export default function WorldDrawer(props) {
+  const { hexEnabled } = useHouseRules();
+  return <WorldDeck key={String(hexEnabled)} {...props} worlds={filterHexWorlds(WORLD_CARDS, hexEnabled)} />;
+}
+
+function WorldDeck({ setWorld, onChange, value, compact, worlds }) {
+  const [deck, setDeck] = useState(() => shuffle(worlds));
   const [current, setCurrent] = useState(null);
 
   // Accept either setWorld or onChange prop
@@ -21,7 +27,7 @@ export default function WorldDrawer({ setWorld, onChange, value, compact }) {
   function drawWorld() {
     let currentDeck = deck;
     if (currentDeck.length === 0) {
-      currentDeck = shuffle(filterHexWorlds(WORLD_CARDS));
+      currentDeck = shuffle(worlds);
     }
     const next = currentDeck[0];
     setCurrent(next);
@@ -35,7 +41,7 @@ export default function WorldDrawer({ setWorld, onChange, value, compact }) {
   // otherwise look up the externally-set world so the card stays in sync.
   const displayCard = current?.name === value
     ? current
-    : (value ? WORLD_CARDS.find((c) => c.name === value) ?? current : current);
+    : (value ? worlds.find((c) => c.name === value) ?? current : current);
 
   if (compact) {
     return (

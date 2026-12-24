@@ -1,8 +1,8 @@
 // src/components/StatsTab.jsx
 import React, { useRef, useState, useEffect, useMemo } from 'react';
 import formatStatLabel from '../utils/formatStatLabel';
+import IncomingHits from './IncomingHits';
 import { useHero } from '../context/HeroContext';
-import { usePosse } from '../context/PosseContext';
 import { useUIScale } from '../context/UIScaleContext';
 import { calculateCurrentStats } from '../utils/calculateStats';
 
@@ -89,7 +89,7 @@ function totalOf(base, gear, skills, conditions) {
 }
 
 function handleCorruptionOverflow(hero, maxCorruption) {
-  const max = Number(maxCorruption ?? 5);
+  const max = Math.max(1, Number(maxCorruption) || 5);
   const cur = Number(hero.currentCorruption ?? 0);
   if (cur >= max) {
     const overflowCount = Math.floor(cur / max);
@@ -337,7 +337,6 @@ export default function StatsTab({
   setPositions,
 }) {
   const { hero: activeHero, updateHero } = useHero();
-  const { updateHero: updateHeroPosse } = usePosse();
   const { statsScale, setStatsScale, layoutEditMode } = useUIScale();
 
   // ---- Undo / Redo history for stat changes ----
@@ -473,8 +472,7 @@ export default function StatsTab({
     if (!activeHero) return;
     const id = activeHero.id || activeHero.localId;
     const payload = { id, ...changes, updatedAt: Date.now() };
-    if (typeof updateHeroPosse === 'function') updateHeroPosse(payload);
-    if (typeof updateHero === 'function') updateHero(payload);
+    updateHero(payload);
   };
 
   // Wrapped version that pushes an undo snapshot before applying
@@ -758,7 +756,7 @@ export default function StatsTab({
 
   return (
     <div onPointerMove={handlePointerMove}>
-      {layoutEditMode && (
+      {(layoutEditMode || undoStack.length > 0 || redoStack.length > 0) && (
         <div className="flex justify-end mb-2 gap-2 flex-wrap">
           <button
             className="btn btn-sm"
@@ -776,6 +774,7 @@ export default function StatsTab({
           >
             Redo
           </button>
+          {layoutEditMode && <>
           <button className="btn btn-sm" onClick={() => setDragLocked?.(!dragLocked)}>
             {dragLocked ? 'Unlock Drag' : 'Lock Drag'}
           </button>
@@ -805,6 +804,7 @@ export default function StatsTab({
               +
             </button>
           </div>
+          </>}
         </div>
       )}
 
@@ -1162,6 +1162,16 @@ export default function StatsTab({
             </div>
           </div>
         </div>
+
+        <IncomingHits key={activeHero.id || activeHero.localId} hero={activeHero} stat={getStatValue}
+          apply={patch => {
+            if (patch.currentCorruption >= maxCor) {
+              const result = handleCorruptionOverflow({ ...activeHero, ...patch }, maxCor);
+              patch.currentCorruption = result.currentCorruption;
+              patch.mutations = result.mutations;
+            }
+            updateHeroFunc(patch);
+          }} />
 
         {/* Dark Stone & Gold */}
         <div className="grid grid-cols-2 gap-3">

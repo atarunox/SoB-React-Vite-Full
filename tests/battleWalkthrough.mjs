@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict';
+
+// Exercise the real drawers on one DM device. A second browser observes
+// hero changes. Randomness is fixed only during the indicated test action.
+export async function battle(page, observer, click) {
+  const button = name => click(page, name);
+  async function fixed(value, action) {
+    await page.evaluate(n => { window.originalRandom = Math.random; Math.random = () => n; }, value);
+    try { await action(); }
+    finally { await page.evaluate(() => { Math.random = window.originalRandom; }); }
+  }
+  const ranger = await page.evaluate(() => game.active.hero.id);
+  await page.evaluate(async () => {
+    game.world.setWorld('Mines');
+    const h = game.active.hero;
+    await game.posse.addHero({ ...h, id: 'marshal', localId:'marshal', name:'Marshal', gold:0,
+      stats:{ ...h.stats, Initiative:5 }, currentHealth:10, markers:{ bleeding:1 } });
+  });
+  await page.waitForFunction(() => game.posse.posse.length === 2 && game.world.world === 'Mines');
+  await page.evaluate(id => game.active.setActiveHeroId(id), ranger);
+  await button('DM');
+  await button('Adventure');
+  await fixed(0, () => button('Spawn enemies · Mines'));
+  await page.getByRole('heading').filter({hasText:/Activation/}).first().waitFor();
+  await button('Enemies');
+  await page.getByText('3 of 3 standing').waitFor();
+  await click(observer,'Enemies');
+  await observer.getByText('3 of 3 standing').waitFor();
+  await Promise.all([button('Wound'), click(observer,'Wound')]);
+  for (const p of [page, observer]) await p.getByText(/#1 · 6\/8 HP/).waitFor();
+  console.log('Concurrent damage from two devices applied to the same enemy');
+  await click(observer,'Initiative');
+  await page.getByText('Markers #3').click();
+  await button('Add bleeding #3');
+  await button('Initiative');
+  const activation = name => page.getByRole('heading').filter({hasText:name}).first().waitFor();
+  const next = () => button('End Turn → Next');
+  async function strike(id, figure, dice) {
+    await page.evaluate(id => game.active.setActiveHeroId(id), id);
+    await page.waitForFunction(id => game.active.hero?.id === id, id);
+    await button('Stats');
+    await page.getByText(/Incoming hits,/).click();
+    const form = page.locator('form').filter({hasText:'Damage per hit'});
+    await form.locator('select').first().selectOption({label:'Hero attack'});
+    const attack = page.locator('form').filter({hasText:'Enemy group'});
+    await attack.locator('select').nth(1).selectOption({index:1});
+    await attack.locator('[name=figure]').selectOption(String(figure));
+    await attack.locator('[name=dice]').fill(String(dice));
+    await fixed(.99, () => button('Roll hero attack'));
+    await attack.locator('..').getByText(/Total wounds dealt/).waitFor();
+    await button('DM');
+    await button('Initiative');
+  }
+  await activation(/Test Ranger.*Activation/);
+  await strike(ranger, 0, 2);
+  await next();
+  await activation(/Marshal.*Activation/);
+  await observer.getByRole('heading').filter({hasText:/Marshal.*Activation/}).waitFor();
+  await button('Resolve start effects');
+  await observer.waitForFunction(() => game.posse.posse.find(h => h.id === 'marshal')?.currentHealth === 9);
+  await strike('marshal', 1, 2);
+  await next();
+  await activation(/Tentacles.*×1.*Activation/);
+  await button('Resolve start effects');
+  await button('Enemies');
+  await page.getByText(/#3 · 7\/8 HP/).waitFor();
+  await button('Initiative');
+  await button('← Prev');
+  await next();
+  assert.equal(await page.getByRole('button',{name:'Resolve start effects'}).count(), 0);
+  await button('Stats');
+  await page.getByText(/Incoming hits,/).click();
+  const form = page.locator('form').filter({hasText:'Damage per hit'});
+  await form.locator('select').first().selectOption({label:'Enemy attack'});
+  await form.locator('select').nth(1).selectOption({index:1});
+  assert.equal(await form.locator('[name=count]').inputValue(), '1');
+  await form.locator('[name=dice]').fill('1');
+  await fixed(.99, () => button('Roll attack & apply'));
+  await observer.waitForFunction(() => game.posse.posse.find(h => h.id === 'marshal')?.markers?.snare === 1);
+  await button('DM');
+  await button('Initiative');
+  await next();
+  await page.getByText('Round 2', {exact:true}).waitFor();
+  await strike(ranger, 2, 2);
+  await button('Enemies');
+  await page.getByText('Group defeated').waitFor();
+  await Promise.all([button('Fight results'),click(observer,'Fight results')]);
+  for (const p of [page, observer]) {
+    await p.getByText('Victory',{exact:true}).waitFor();
+    assert.equal(await p.getByLabel('Test Ranger XP award').inputValue(),'20');
+    assert.equal(await p.getByLabel('Marshal XP award').inputValue(),'10');
+  }
+  await Promise.all([page,observer].map(p => p.getByRole('button',{name:'Award posse XP'}).evaluate(el => el.click())));
+  for (const p of [page, observer]) {
+    await p.getByText('XP awarded',{exact:true}).waitFor();
+    await p.waitForFunction(id => game.posse.posse.find(h => h.id === id).xp === 65 &&
+      game.posse.posse.find(h => h.id === 'marshal').xp === 55, ranger);
+    const dismiss = p.getByRole('button',{name:'Dismiss',exact:true});
+    if (await dismiss.count()) await dismiss.first().click();
+  }
+  await button('Roll healing for Marshal');
+  await button('Heal +1 HP · +0 Sanity');
+  await observer.waitForFunction(() => game.posse.posse.find(h => h.id === 'marshal').currentHealth === 10);
+  console.log('Kill XP awarded once across simultaneous requests. Shared healing verified.');
+  await button('Loot Pool');
+  await click(observer,'Loot Pool');
+  await fixed(.2, () => button('Draw Loot for Each Hero'));
+  for (const p of [page,observer]) await p.getByText(/2 unclaimed · 0 distributed/).waitFor();
+  await Promise.all([page,observer].map(p => p.getByRole('button',{name:'Claim as Test Ranger'})
+    .first().evaluate(el => el.click())));
+  await page.getByText(/1 unclaimed · 1 distributed/).waitFor();
+  await observer.getByText(/1 unclaimed · 1 distributed/).waitFor();
+  for (const p of [page,observer]) {
+    const dismiss = p.getByRole('button',{name:'Dismiss',exact:true});
+    if (await dismiss.count()) await dismiss.first().click();
+  }
+  await click(observer,'Fight results');
+  await page.reload();
+  await page.getByText(/1 unclaimed · 1 distributed/).waitFor();
+  await button('Claim as Marshal');
+  await page.getByText(/0 unclaimed · 2 distributed/).waitFor();
+  await observer.waitForFunction(id => game.posse.posse.find(h => h.id === id)?.gold === 350 &&
+    game.posse.posse.find(h => h.id === 'marshal')?.gold === 100, ranger);
+  assert.equal(await observer.evaluate(() => game.posse.posse.find(h => h.id === 'marshal').currentHealth), 10);
+  await button('Finish distribution');
+  console.log('Two heroes defeated three Tentacles over two rounds. Both received 100 gold across a reload.');
+  // A rolled award must retain its amount if it changes hands or returns.
+  await fixed(0, () => button('Draw Loot for Each Hero'));
+  await fixed(.99, () => button('Claim as Marshal'));
+  const gold = async (id, value) => observer.waitForFunction(([key, amount]) =>
+    game.posse.posse.find(h => h.id === key)?.gold === amount, [id, value]);
+  await gold('marshal',400);
+  await page.getByLabel(/^Transfer /).first().selectOption(ranger);
+  await gold('marshal',100);
+  await gold(ranger,650);
+  await button('Return to Pool');
+  await gold(ranger,350);
+  await page.getByText(/2 unclaimed · 0 distributed/).waitFor();
+  await fixed(0, () => button('Claim as Marshal'));
+  await gold('marshal',400);
+  await button('Claim as Test Ranger');
+  await button('Finish distribution');
+  await fixed(.85, () => button('Draw Loot for Each Hero'));
+  await button('Claim as Marshal');
+  const instances = () => observer.evaluate(() => game.posse.posse.flatMap(h =>
+    (h.inventory || []).filter(item => item._instanceId).map(item => [h.id, item._instanceId])));
+  await observer.waitForFunction(() => game.posse.posse.some(h => h.inventory?.some(item => item._instanceId)));
+  const [[owner, itemId]] = await instances();
+  assert.equal(owner,'marshal');
+  await page.getByLabel(/^Transfer /).first().selectOption(ranger);
+  await page.getByText('Claimed by Test Ranger', {exact:true}).waitFor();
+  await observer.waitForFunction(id => game.posse.posse.find(h => h.id === id)?.inventory?.some(i => i._instanceId), ranger);
+  assert.deepEqual(await instances(), [[ranger,itemId]]);
+  await button('Return to Pool');
+  await observer.waitForFunction(() => !game.posse.posse.some(h => h.inventory?.some(i => i._instanceId)));
+  console.log('Rolled gold and gear survived transfer and return without duplication');
+  await button('Claim as Test Ranger');
+  await button('Claim as Marshal');
+  await page.getByText(/0 unclaimed · 2 distributed/).waitFor();
+  await button('Fight results');
+  await page.getByText('XP awarded',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(() => game.active.hero.xp),65);
+  await button('Close fight');
+  await observer.getByText('No active fight.',{exact:false}).waitFor();
+  assert.equal(await observer.evaluate(() => game.adventure.state.active), true);
+  await click(observer,'Adventure');
+  await observer.waitForFunction(() => game.adventure.state.mission.fights === 1);
+  await observer.getByText(/Objective met/).waitFor();
+}

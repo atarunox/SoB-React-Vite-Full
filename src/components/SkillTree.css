@@ -53,7 +53,7 @@ body {
 }
 
 .skill-tree-overlay {
-  background-image: url('/assets/parchment-background.jpg');
+  background-image: url('/assets/Parchment.jpg');
   background-size: cover;
   background-position: center;
   backdrop-filter: blur(2px);

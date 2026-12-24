@@ -5,12 +5,13 @@ import { useHero } from '../context/HeroContext';
 
 import StatsTab from '../components/StatsTab';
 import GearTab from '../components/GearTab';
-import UpgradeTab from '../components/UpgradeTab';
-import TownTab from '../components/TownTab/index.jsx';
+const UpgradeTab = React.lazy(() => import('../components/UpgradeTab'));
+const TownTab = React.lazy(() => import('../components/TownTab/index.jsx'));
 import ConditionsTab from '../components/ConditionsTab';
-import DMTab from '../components/DM/DMTab';
-import MiscTab from '../components/MiscTab';
+const DMTab = React.lazy(() => import('../components/DM/DMTab'));
+const MiscTab = React.lazy(() => import('../components/MiscTab'));
 import PosseTab from '../components/PosseTab';
+import RecoveryPanel from '../components/RecoveryPanel';
 import HeroSelector from '../components/HeroSelector';
 import AdventureTrackView from '../components/AdventureTrackView';
 
@@ -21,7 +22,7 @@ export default function HeroScreen({
   positions = {},
   setPositions = () => {}
 }) {
-  const { posse, activeHeroId: posseActiveHeroId, updateHero: updateHeroPosse } = usePosse();
+  const { posse, activeHeroId: posseActiveHeroId } = usePosse();
   const { hero: activeHeroCtx, setActiveHeroId, updateHero: updateHeroCtx } = useHero();
 
   const activeHero =
@@ -63,12 +64,11 @@ export default function HeroScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedTab]);
 
-  // Helper to patch hero everywhere (Posse + HeroContext)
+  // The active hero shares the roster's update path.
   const updateHeroEverywhere = (changes) => {
     if (!resolvedHeroId) return;
     const payload = { id: resolvedHeroId, ...changes, updatedAt: Date.now() };
-    try { typeof updateHeroPosse === 'function' && updateHeroPosse(payload); } catch {}
-    try { typeof updateHeroCtx   === 'function' && updateHeroCtx(payload);   } catch {}
+    return updateHeroCtx(payload);
   };
 
   if (!activeHero) {
@@ -78,6 +78,7 @@ export default function HeroScreen({
           No hero loaded. Please create or select a hero.
         </p>
         <HeroSelector placeholder="Choose a hero…" />
+        <RecoveryPanel />
       </div>
     );
   }
@@ -120,6 +121,7 @@ export default function HeroScreen({
 
       {/* Tab Content */}
       <div className="flex-1 overflow-auto p-3">
+        <React.Suspense fallback={<p role="status">Loading…</p>}>
         {selectedTab === 'Stats' && (
           <StatsTab
             heroId={resolvedHeroId}
@@ -157,6 +159,7 @@ export default function HeroScreen({
         )}
 
         {selectedTab === 'DM' && <DMTab />}
+        </React.Suspense>
       </div>
     </div>
   );

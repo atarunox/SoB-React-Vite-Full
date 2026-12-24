@@ -1,70 +1,49 @@
 rules_version = '2';
 
-// Shadows of Brimstone — Firestore Security Rules (DRAFT)
-//
-// WHY THIS EXISTS
-// The app currently ships its Firebase config in the client bundle (normal for
-// web Firebase — the API key is NOT a secret). What actually protects your data
-// is THIS file. If your project is still in test mode (`allow read, write: if true`),
-// anyone who views the site can read, overwrite, or delete every hero and the
-// shared world doc. These rules close that off while keeping the app working.
-//
-// IMPORTANT: The app does not use Firebase Auth yet, so `request.auth` is null.
-// The rules below therefore do NOT require auth — they instead (a) restrict access
-// to only the collections this app uses, and (b) validate document size/shape so a
-// bad actor can't dump arbitrary data into your project. This is strictly better
-// than open test mode, but it is NOT true per-user security.
-//
-// TO ACTUALLY LOCK IT DOWN (recommended): enable Anonymous Auth in the app
-// (firebase/auth signInAnonymously on startup), then switch the commented
-// `isSignedIn()` guards below from `true` to `request.auth != null` and add a
-// stored `ownerUid` to each hero so only its creator can edit it.
-//
-// Deploy with:  firebase deploy --only firestore:rules
-
+// One trusted posse. Enable the client gate and enroll devices before rollout.
+// See FIREBASE_SETUP.md. Membership is managed only through the admin console.
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Flip this to `request.auth != null` once Anonymous Auth is wired in.
-    function isAllowed() {
-      return true; // TODO: tighten to `request.auth != null`
+    function member() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/members/$(request.auth.uid));
     }
-
-    // Reject oversized / malformed writes regardless of auth.
-    function reasonableSize() {
-      return request.resource.data.size() < 200
-        && request.resource.data.keys().size() < 120;
+    match /members/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
     }
-
-    // Heroes: the main collection the tracker reads/writes.
-    match /heroes/{heroId} {
-      allow read: if isAllowed();
-      allow create, update: if isAllowed() && reasonableSize();
-      allow delete: if isAllowed();
+    match /heroes/{id} {
+      allow read, delete: if member();
+      allow create, update: if member() && request.resource.data.get('id', id) == id;
     }
-
-    // Shared world state (single doc the posse shares).
-    match /shared/{docId} {
-      allow read: if isAllowed();
-      allow write: if isAllowed() && reasonableSize();
+    match /shared/world {
+      allow read, create, update: if member();
     }
-
-    // App config seeded once (e.g. default draggable stat positions).
-    match /config/{docId} {
-      allow read: if isAllowed();
-      allow write: if isAllowed() && reasonableSize();
+    match /gameState/battlefield {
+      function validFight() {
+        return request.resource.data.keys().hasOnly(['rev', 'state'])
+          && request.resource.data.state is string
+          && request.resource.data.rev is int;
+      }
+      allow read: if member();
+      allow create: if member() && validFight() && request.resource.data.rev == 1;
+      allow update: if member() && validFight() && request.resource.data.rev == resource.data.rev + 1;
     }
-
-    // Scanned enemy cards saved from the DM card scanner (world-tagged).
-    match /scannedEnemies/{docId} {
-      allow read: if isAllowed();
-      allow create, update: if isAllowed() && reasonableSize();
-      allow delete: if isAllowed();
+    match /gameState/adventure {
+      allow read: if member();
+      allow create, update: if member()
+        && request.resource.data.turn is int
+        && request.resource.data.depth is int
+        && request.resource.data.darkness is int;
     }
-
-    // Everything else is denied by default — no arbitrary collections.
-    match /{document=**} {
-      allow read, write: if false;
+    match /scannedCards/{id} {
+      allow read, delete: if member();
+      allow create, update: if member() && request.resource.data._type is string;
+    }
+    match /scannedEnemies/{id} {
+      allow read, write: if member();
+    }
+    match /config/draggableStatsDefault {
+      allow read, create, update: if member();
     }
   }
 }

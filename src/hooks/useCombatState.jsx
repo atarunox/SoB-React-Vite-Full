@@ -1,3 +1,4 @@
+import { useBattlefield } from './useBattlefield';
 import React, { useState, createContext, useContext, useEffect } from "react";
 import { GROWING_DREAD_CARDS } from "../data/growingDreadCards";
 import { DARKNESS_CARDS } from "../data/darknessCards";
@@ -16,9 +17,12 @@ function shuffle(array) {
 
 export function CombatProvider({ children }) {
   // --- Standard state ---
-  const [combatGroups, setCombatGroups] = useState(() => {
-    try { const data = localStorage.getItem(LS_KEY); return data ? JSON.parse(data).combatGroups : []; } catch { return []; }
+  const battle = useBattlefield();
+  const [legacyGroups] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(LS_KEY))?.combatGroups; }
+    catch { return undefined; }
   });
+  const { field: { groups:combatGroups }, setCombatGroups } = battle;
   const [darkness, setDarkness] = useState(() => {
     try { const data = localStorage.getItem(LS_KEY); return data ? JSON.parse(data).darkness : []; } catch { return []; }
   });
@@ -64,7 +68,7 @@ export function CombatProvider({ children }) {
     localStorage.setItem(
       LS_KEY,
       JSON.stringify({
-        combatGroups,
+        combatGroups: legacyGroups,
         darkness,
         growingDread,
         growingDreadDeck,
@@ -77,7 +81,7 @@ export function CombatProvider({ children }) {
       })
     );
   }, [
-    combatGroups, darkness, growingDread,
+    darkness, growingDread,
     growingDreadDeck, growingDreadHand, growingDreadActive,
     darknessDeck, darknessHeld, darknessActive, dmHand
   ]);
@@ -101,7 +105,7 @@ export function CombatProvider({ children }) {
 
   return (
     <CombatContext.Provider value={{
-      // old state (still available)
+      battle,
       combatGroups, setCombatGroups, addGroup, removeGroup, clearCombat,
       darkness, setDarkness, growingDread, setGrowingDread,
       // New: Growing Dread full persistent state
@@ -115,6 +119,8 @@ export function CombatProvider({ children }) {
       // DM Hand
       dmHand, setDmHand, addToHand, removeFromHand, updateHandCard, clearHand,
     }}>
+      {battle.error && <div role="alert" className="bg-red-50 text-red-900 p-3">{battle.error}
+        <button className="btn ml-2" onClick={battle.dismiss}>Dismiss</button></div>}
       {children}
     </CombatContext.Provider>
   );

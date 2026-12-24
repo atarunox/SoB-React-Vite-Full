@@ -1,6 +1,6 @@
 // src/utils/diceHelpers.js
 // Consolidated dice & math utilities — import from here instead of redefining locally.
-import { loadTownState } from './townState';
+import { loadTownState } from './townState.js';
 
 /* ---------------- Basic dice helpers ---------------- */
 export const d6 = () => Math.floor(Math.random() * 6) + 1;

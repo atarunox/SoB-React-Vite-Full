@@ -11,11 +11,11 @@ import { UIScaleProvider, useUIScale } from './context/UIScaleContext';
 import { AdventureProvider } from './context/AdventureContext';
 
 import ErrorBoundary from './components/ErrorBoundary';
-import PossePanel from './components/PossePanel';
+
 import HeroScreen from './screens/HeroScreen';
-import DMTab from './components/DM/DMTab';
-import EnemyStatsPage from './components/EnemyReferencePage';
-import ActiveEnemyStatsPage from './components/ActiveEnemyStatsPage';
+const DMTab = React.lazy(() => import('./components/DM/DMTab'));
+const EnemyStatsPage = React.lazy(() => import('./components/EnemyReferencePage'));
+const ActiveEnemyStatsPage = React.lazy(() => import('./components/ActiveEnemyStatsPage'));
 
 function Home() {
   const { posse } = usePosse();                 // only posse data here
@@ -34,12 +34,15 @@ function Home() {
 
 function AppShell() {
   const { scale } = useUIScale();
+  const { saveError } = usePosse();
   return (
     <div className="min-h-screen bg-[url('/assets/Parchment.jpg')] bg-cover bg-fixed bg-center text-black">
       <div
         className="bg-[#fdf6e3]/40 min-h-screen px-2 py-4 border-[3px] border-[#5C3A21] shadow-lg rounded-lg w-full max-w-4xl mx-auto origin-top"
         style={{ transform: `scale(${scale})`, transformOrigin: 'top center' }}
       >
+        {saveError && <p role="alert" className="bg-red-50 text-red-900 p-2">{saveError}</p>}
+        <React.Suspense fallback={<p role="status">Loading…</p>}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/dm" element={<DMTab />} />
@@ -47,6 +50,7 @@ function AppShell() {
           <Route path="/enemies" element={<EnemyStatsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </React.Suspense>
       </div>
     </div>
   );
@@ -58,8 +62,8 @@ export default function App() {
       <Router>
         <DeckRegistryProvider>
           <WorldProvider>
-            <CombatProvider>
-              <PosseProvider>
+            <PosseProvider>
+              <CombatProvider>
                 <HeroProvider>
                   <AdventureProvider>
                     <UIScaleProvider>
@@ -67,8 +71,8 @@ export default function App() {
                     </UIScaleProvider>
                   </AdventureProvider>
                 </HeroProvider>
-              </PosseProvider>
-            </CombatProvider>
+              </CombatProvider>
+            </PosseProvider>
           </WorldProvider>
         </DeckRegistryProvider>
       </Router>

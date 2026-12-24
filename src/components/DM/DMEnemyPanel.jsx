@@ -5,58 +5,12 @@ import { useCombatState } from "../../hooks/useCombatState";
 
 import { useEnemyCards } from '../../hooks/useEnemyCards';
 import { THREAT_DECKS, getThreatDeck } from '../../data/enemies/threatDecks';
-import { normalizeEnemyData } from '../../utils/enemyUtils';
+import { buildThreatGroups, getEliteAndBrutal } from '../../utils/threatGroups';
 
 import DMActiveEnemiesPanel from './DMActiveEnemiesPanel';
+import { victory } from '../../utils/battle.mjs';
 
 const THREAT_LEVELS = ['low', 'medium', 'high', 'epic'];
-
-// Roll N unique abilities from an elite chart (D6 table, indices 0-5).
-// If the chart has fewer entries than needed, allow repeats.
-function rollEliteAbilities(eliteChart, count) {
-  if (!Array.isArray(eliteChart) || eliteChart.length === 0 || count <= 0) return [];
-  const results = [];
-  const available = eliteChart.map((text, i) => ({ roll: i + 1, text }));
-
-  for (let n = 0; n < count; n++) {
-    // Pick from remaining if possible, otherwise allow repeats
-    const pool = available.filter(a => !results.some(r => r.roll === a.roll));
-    const source = pool.length > 0 ? pool : available;
-    const pick = source[Math.floor(Math.random() * source.length)];
-    results.push({ ...pick });
-  }
-  return results;
-}
-
-// Official SoB Enemy Bonus by Hero Posse Level:
-//   Level 1-2: No bonus
-//   Level 3:   1 Elite Ability
-//   Level 4:   2 Elite Abilities
-//   Level 5-6: Brutal (no elite abilities from level alone)
-//   Level 7:   Brutal + 1 Elite Ability
-//   Level 8+:  Brutal + 2 Elite Abilities
-// Drifter in posse: +1 Elite Ability (Danger Magnet)
-function getEliteAndBrutal(posse) {
-  const highestLevel = Math.max(
-    ...(posse.map(h => Number(h.level || h.Level || 1) || 1)),
-    1
-  );
-
-  let elite = 0;
-  let brutal = false;
-
-  if (highestLevel >= 8)      { elite = 2; brutal = true; }
-  else if (highestLevel === 7) { elite = 1; brutal = true; }
-  else if (highestLevel >= 5)  { elite = 0; brutal = true; }
-  else if (highestLevel === 4) { elite = 2; }
-  else if (highestLevel === 3) { elite = 1; }
-
-  if (posse.some(h => /drifter/i.test(h?.class || h?.heroClass || ''))) {
-    elite += 1;
-  }
-
-  return { elite: Math.max(0, elite), brutal };
-}
 
 export default function DMEnemyPanel() {
   const ENEMY_CARDS = useEnemyCards();
@@ -78,7 +32,8 @@ export default function DMEnemyPanel() {
   );
 
   // Draw threat card and generate groups
-  const drawThreatCard = () => {
+  const drawThreatCard = async () => {
+    if (victory(combatGroups) && !window.confirm('Start a new fight and discard the previous fight results? Unawarded XP will be lost.')) return;
     const deck = getThreatDeck(world, threatLevel);
     if (!Array.isArray(deck) || deck.length === 0) {
       alert(`No threat deck for world "${world}" (${threatLevel}) or deck is empty.`);
@@ -86,36 +41,14 @@ export default function DMEnemyPanel() {
     }
     const idx = Math.floor(Math.random() * deck.length);
     const card = deck[idx];
-    setDrawnCard(card);
 
     if (!card || !Array.isArray(card.enemies)) {
       alert(`Threat card missing or has no enemies array!`);
-      setCombatGroups([]);
       return;
     }
 
-    const newGroups = card.enemies.map((eg, i) => {
-      const rawEnemyData = ENEMY_CARDS[world]?.find(e => e.name === eg.name) || {};
-      const enemyData = normalizeEnemyData(rawEnemyData, isBrutal);
-      const chart = enemyData.eliteChart || [];
-      const rolled = rollEliteAbilities(chart, eliteCount);
-
-      return {
-        id: `${Date.now()}-${card.name}-grp${i}`,
-        name: eg.name,
-        count: eg.count,
-        baseStats: { ...enemyData, world },
-        modifiers: [],
-        modifiedStats: { ...enemyData },
-        eliteAbilityList: rolled,
-        eliteChart: chart,
-        manualExtraElite: 0,
-        traits: [],
-        keywords: [...(enemyData.keywords || [])],
-        threatCard: card
-      };
-    });
-    setCombatGroups(prev => [...(prev || []), ...newGroups]);
+    const newGroups = buildThreatGroups(card, world, ENEMY_CARDS, activePosse);
+    if (await setCombatGroups(prev => [...(prev || []), ...newGroups])) setDrawnCard(card);
   };
 
   // Check for Drifter presence for display
@@ -153,7 +86,9 @@ export default function DMEnemyPanel() {
           {combatGroups.length > 0 && (
             <button
               className="btn btn-sm btn-error btn-outline"
-              onClick={() => { setCombatGroups([]); setDrawnCard(null); }}
+              onClick={async () => {
+                if (window.confirm('Clear all enemies and unawarded XP for everyone?') && await setCombatGroups([])) setDrawnCard(null);
+              }}
             >
               Clear All
             </button>

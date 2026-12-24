@@ -3,7 +3,7 @@
 @source not "./data/**";
 
 .bg-parchment {
-  background-image: url('/assets/parchment-background.jpg');
+  background-image: url('/assets/Parchment.jpg');
   background-Size: cover;
   background-repeat: repeat;
   background-position: center;

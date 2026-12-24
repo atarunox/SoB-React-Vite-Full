@@ -1,6 +1,7 @@
 // src/utils/locationHandlers/streetMarketHandler.js
 import { loadTownState, saveTownState } from '../townState';
 import { WORLD_CARDS } from '../../data/worldCards';
+import { filterHexWorlds } from '../hexContent';
 import { mineArtifacts } from '../../data/items/mineArtifacts';
 import { otherWorldArtifacts } from '../../data/items/otherWorldArtifacts';
 
@@ -433,7 +434,7 @@ export async function apply(roll, ctx) {
     }
 
     const availableWorlds = Array.isArray(WORLD_CARDS) && WORLD_CARDS.length > 0
-      ? WORLD_CARDS
+      ? filterHexWorlds(WORLD_CARDS)
       : Object.keys(worldArtifactMap).map(w => ({ name: w }));
 
     if (!availableWorlds.length) {

@@ -4,7 +4,7 @@
 // Handles both hero attacks (vs enemies) and enemy attacks (vs heroes),
 // plus post-combat healing.
 
-import { d6, d3, rollND, sum, clamp } from './diceHelpers';
+import { d6, d3, rollND, sum, clamp } from './diceHelpers.js';
 
 /* ==================== Helpers ==================== */
 
@@ -141,10 +141,11 @@ export async function resolveHeroAttack({
   const enemyDefense = Number(enemy.defense) || 0;
   const enemyArmor = parsePlusTarget(enemy.armor);
   const abilities = enemy.abilities || [];
-  const tough = isTough(abilities);
+  const tough = isTough(abilities) || (weapon.type === 'ranged' &&
+    abilities.some(a => /immune to critical hits from ranged attacks/i.test(a)));
   const endurance = getEndurance(abilities);
   const dmgReduction = getDamageReduction(abilities);
-  const cover = getCover(abilities);
+  const cover = getCover(abilities.filter(a => !/against explosives/i.test(a)));
 
   if (tough) log.push('Enemy is Tough — immune to Critical Hits (Defense still applies on 6s).');
   if (endurance != null) log.push(`Enemy has Endurance (${endurance}) — max ${endurance} wound(s) per Hit.`);
@@ -172,15 +173,6 @@ export async function resolveHeroAttack({
         critHits.push(r);
       } else if (r >= atk.toHit) {
         normalHits.push(r);
-      }
-    }
-
-    // If enemy is Tough, 6s are normal hits (Defense still applies)
-    if (tough) {
-      for (const r of rollArr) {
-        if (r >= 6 && atk.canCrit) {
-          normalHits.push(r); // treated as normal hit
-        }
       }
     }
 
@@ -269,7 +261,7 @@ export async function resolveHeroAttack({
     }
 
     totalWoundsDealt += pendingWounds;
-    log.push(`${atk.label} total: ${pendingWounds} wound(s) applied to enemy.`);
+    log.push(`${atk.label} total: ${pendingWounds} wound(s) to record.`);
   }
 
   log.push(`Total wounds dealt: ${totalWoundsDealt}`);
@@ -294,18 +286,20 @@ export async function resolveEnemyHitGeneration({ ui, attack, count = 1 }) {
   const type = attack.type || 'melee';
   const dicePerEnemy = Math.max(0, Math.floor(attack.combat ?? attack.shots ?? 1));
   const toHit = parsePlusTarget(attack.toHit);
-  const damagePerHit = Math.max(0, Math.floor(attack.damage ?? 1));
+  const damagePerHit = attack.damage === 'D8' ? 'D8' : Math.max(0, Math.floor(attack.damage ?? 1));
+  if (damagePerHit !== 'D8' && !Number.isFinite(damagePerHit)) throw new Error('Unknown damage value');
   const totalDice = dicePerEnemy * count;
+  const sides = attack.die === 8 ? 8 : 6;
 
   if (totalDice <= 0 || !Number.isFinite(toHit)) {
     log.push('Enemy has no attack dice.');
     return { hits: 0, damage: damagePerHit, rolls: [], log };
   }
 
-  log.push(`Enemy ${type} attack: ${count} enem${count === 1 ? 'y' : 'ies'} × ${dicePerEnemy} dice = ${totalDice}d6, To-Hit ${toHit}+, Damage ${damagePerHit} per hit`);
+  log.push(`Enemy ${type} attack: ${count} enem${count === 1 ? 'y' : 'ies'} × ${dicePerEnemy} dice = ${totalDice}d${sides}, To-Hit ${toHit}+, Damage ${damagePerHit} per hit`);
 
-  const rolls = await ui.roll(totalDice, 6,
-    `Enemy Attack — ${totalDice}d6 vs ${toHit}+ To-Hit`);
+  const rolls = await ui.roll(totalDice, sides,
+    `Enemy Attack — ${totalDice}d${sides} vs ${toHit}+ To-Hit`);
   const rollArr = Array.isArray(rolls) ? rolls : [rolls];
   const hits = rollArr.filter(r => r >= toHit).length;
 
@@ -335,7 +329,7 @@ export async function resolveEnemyHitGeneration({ ui, attack, count = 1 }) {
  * @param {string}   [opts.heroId]     - Hero ID for Grit deduction
  */
 export async function resolveDefensePerHitThenArmorPerWound({
-  ui, hero, hits, woundsPerHit, getStat, updateHero, heroId,
+  ui, hero, hits, woundsPerHit, getStat, updateHero, heroId, multipliers = [], graveShovels = false,
 }) {
   const log = [];
   let incomingHits = Math.max(0, Math.floor(hits));
@@ -364,7 +358,7 @@ export async function resolveDefensePerHitThenArmorPerWound({
 
     // Grit reroll for failed Defense dice
     const failedCount = arr.length - blocks;
-    if (failedCount > 0) {
+    if (failedCount > 0 && !graveShovels) {
       const gritResult = await _offerGritRerollForSaves(arr, target, hero, ui, updateHero, heroId, 'Defense');
       if (gritResult.rerolled) {
         arr = gritResult.rolls;
@@ -373,15 +367,22 @@ export async function resolveDefensePerHitThenArmorPerWound({
       }
     }
 
+    multipliers = arr.flatMap((r, i) => r < target ? [multipliers[i] ?? 1] : []);
     incomingHits = Math.max(0, incomingHits - blocks);
     await ui.toast?.(`Defense blocked ${blocks} hit(s). Hits getting through: ${incomingHits}.`);
   }
 
   // Convert remaining hits into wounds
-  let pendingWounds = incomingHits * Math.max(0, Math.floor(woundsPerHit));
+  let pendingWounds = 0;
+  if (incomingHits) {
+    const rolled = woundsPerHit === 'D8' ? await ui.roll(incomingHits, 8, 'D8 damage') : null;
+    const damage = rolled == null ? Array(incomingHits).fill(Math.max(0, Math.floor(woundsPerHit))) : [rolled].flat();
+    pendingWounds = damage.reduce((total, n, i) => total + n * (multipliers[i] ?? 1), 0);
+    if (rolled != null) log.push('D8 damage [' + damage.join(', ') + '] after multipliers: ' + pendingWounds);
+  }
 
   // ARMOR (per wound) — auto-detect
-  if (pendingWounds > 0) {
+  if (pendingWounds > 0 && !graveShovels) {
     const armorTargetGuess =
       parsePlusTarget(getStat?.(hero, 'Armor')) ||
       parsePlusTarget(hero?.armor) ||
@@ -504,7 +505,7 @@ export async function resolveWillpowerPerHitThenSpiritArmorPerWound({
 
   // KO guard: cap at current sanity
   const currentSanity = Number(hero?.currentSanity ?? hero?.sanity ?? hero?.maxSanity ?? hero?.SanityMax ?? 0);
-  if (currentSanity > 0 && pendingWounds > currentSanity) {
+  if (pendingWounds > currentSanity) {
     log.push(`Sanity KO: Hero has ${currentSanity} Sanity. Capping at ${currentSanity}.`);
     pendingWounds = currentSanity;
   }
@@ -542,9 +543,28 @@ export async function resolveFullEnemyAttack({
 
   let physicalWounds = 0;
   if (hitResult.hits > 0) {
+    const landed = hitResult.rolls.filter(n => n >= parsePlusTarget(attack.toHit));
+    const multipliers = landed.map(n => n >= attack.doubleOn ? 2 : 1);
+    if (multipliers.includes(2)) log.push('Death Blow doubles damage on qualifying hits.');
+    const markers = { ...hero.markers };
+    let changed = false;
+    for (const ability of attack.abilities || []) {
+      const trigger = String(ability).match(/(every hit|(?:melee )?to hit rolls of 6) causes? (?:a )?(snare|bleeding|poison|web|fire) marker/i);
+      if (!trigger || (/melee/i.test(trigger[1]) && attack.type !== 'melee')) continue;
+      const count = /every/i.test(trigger[1]) ? landed.length : landed.filter(n => n === 6).length;
+      if (!count) continue;
+      const key = trigger[2].toLowerCase();
+      markers[key] = Number(markers[key] || 0) + count;
+      changed = true;
+      log.push('Added ' + count + ' ' + key + ' marker(s) on hit.');
+    }
+    if (changed) updateHero?.(heroId, { markers });
+    const graveShovels = attack.type !== 'ranged' &&
+      attack.abilities?.some(a => /^Grave Shovels\b/i.test(a));
+    if (graveShovels) log.push('Grave Shovels ignores Armor and prevents Defense rerolls.');
     const defResult = await resolveDefensePerHitThenArmorPerWound({
       ui, hero, hits: hitResult.hits, woundsPerHit: hitResult.damage,
-      getStat, updateHero, heroId,
+      getStat, updateHero, heroId, multipliers, graveShovels,
     });
     physicalWounds = defResult.wounds;
     log.push(...defResult.log);
@@ -582,7 +602,8 @@ export async function resolveFullEnemyAttack({
  */
 export async function resolvePostCombatHealing({ ui, hero, updateHero, heroId }) {
   const log = [];
-  const healRoll = d3();
+  const roll = ui?.roll ? await ui.roll(1, 3, 'Post-combat healing') : d3();
+  const healRoll = Array.isArray(roll) ? roll[0] : roll;
   log.push(`Post-combat healing: Rolled D3 = ${healRoll}`);
 
   const currentHP = Number(hero?.currentHealth ?? hero?.health ?? 0);
@@ -611,8 +632,9 @@ export async function resolvePostCombatHealing({ ui, hero, updateHero, heroId })
   } else {
     // Player chooses the split
     const choices = [];
-    for (let w = 0; w <= healRoll; w++) {
-      const s = healRoll - w;
+    const usable = Math.min(healRoll, missingHP + missingSan);
+    for (let w = Math.max(0, usable - missingSan); w <= Math.min(usable, missingHP); w++) {
+      const s = usable - w;
       const wActual = Math.min(w, missingHP);
       const sActual = Math.min(s, missingSan);
       choices.push({

@@ -1,3 +1,4 @@
+import { ROSTER, readRoster, saveWithHistory } from '../utils/saveHistory.mjs';
 // src/context/PosseContext.jsx
 import React, {
   createContext,
@@ -12,6 +13,8 @@ import { db } from '../firebase/firebaseConfig';
 import {
   doc,
   setDoc,
+  updateDoc,
+  writeBatch,
   collection,
   onSnapshot,
   deleteDoc,
@@ -127,7 +130,9 @@ function equalHeroLists(a = [], b = []) {
 // ---------------------- provider -------------------------
 
 export function PosseProvider({ children }) {
-  const [posse, setPosse] = useState([]);
+  const [posse, setPosse] = useState(() => db?.localMode ? readRoster() : []);
+  const [ready, setReady] = useState(!!db?.localMode);
+  const [saveError, setSaveError] = useState('');
   const [activeHeroId, setActiveHeroId] = useState(
     () => localStorage.getItem('activeHeroId') || ''
   );
@@ -140,21 +145,14 @@ export function PosseProvider({ children }) {
 
   // Load posse (Firestore or local-only)
   useEffect(() => {
-    if (db?.localMode) {
-      console.warn('[Posse] Firestore not ready (localMode). Using local storage only.');
-      try {
-        const raw = localStorage.getItem('posse') || '[]';
-        setPosse(JSON.parse(raw));
-      } catch {
-        setPosse([]);
-      }
-      return;
-    }
+    if (db?.localMode) return;
 
     const colRef = collection(db, 'heroes');
     unsubRef.current = onSnapshot(
       colRef,
+      { includeMetadataChanges: true },
       (snap) => {
+        if (!snap.metadata.fromCache) setReady(true);
         const list = snap.docs
           .filter((d) => !String(d.id).startsWith('hero_'))
           .map((d) => ({ id: d.id, ...d.data() }));
@@ -173,6 +171,7 @@ export function PosseProvider({ children }) {
         }
       },
       (err) => {
+        setSaveError('Cloud roster unavailable. Check Firebase permissions.');
         console.error('[Posse] Firestore subscription error:', err);
       }
     );
@@ -184,10 +183,15 @@ export function PosseProvider({ children }) {
 
   // Mirror posse to localStorage (handy in localMode/offline)
   useEffect(() => {
+    if (!ready) return;
     try {
-      localStorage.setItem('posse', JSON.stringify(posse));
-    } catch {}
-  }, [posse]);
+      if (!posse.length && db?.localMode && !readRoster().length) return;
+      saveWithHistory(ROSTER, posse);
+      setSaveError('');
+    } catch {
+      setSaveError('Roster or backup save failed on this device. Export a backup.');
+    }
+  }, [posse, ready]);
 
   // Keep activeHeroId in localStorage
   useEffect(() => {
@@ -217,14 +221,9 @@ export function PosseProvider({ children }) {
         updatedAt: Date.now(),
       });
 
-      // Make new hero the active one by default
-      setActiveHeroId(id);
-      try {
-        localStorage.setItem('activeHeroId', id);
-      } catch {}
-
       if (!db || db?.localMode) {
         // Pure local mode
+        setActiveHeroId(id);
         setPosse((prev) => {
           const exists = prev.some(
             (h) =>
@@ -240,20 +239,20 @@ export function PosseProvider({ children }) {
               )
             : [...prev, merged];
 
-          try {
-            localStorage.setItem('posse', JSON.stringify(next));
-          } catch {}
           return next;
         });
-        return;
+        return true;
       }
 
       // Firestore mode
       try {
         const ref = doc(db, 'heroes', id);
         await setDoc(ref, strip(merged), { merge: true });
+        setActiveHeroId(id);
+        return true;
       } catch (err) {
         console.error('[Posse] addHero Firestore setDoc failed:', err);
+        return false;
       }
     },
     []
@@ -332,12 +331,18 @@ export function PosseProvider({ children }) {
             updatedAt: Date.now(),
           });
 
-      if (
-        current &&
-        stableStringify(strip(current)) === stableStringify(strip(merged))
-      ) {
-        // No effective change
-        return;
+      // Only transmit changed top-level fields. Never resend stale HP when
+      // a different client is adjusting gold or gear at the same time.
+      const changes = strip(merged);
+      if (current) {
+        const before = strip(current);
+        for (const key of Object.keys(changes)) {
+          if (key === 'updatedAt' || stableStringify(before[key]) === stableStringify(changes[key])) {
+            delete changes[key];
+          }
+        }
+        if (!Object.keys(changes).length) return;
+        changes.updatedAt = merged.updatedAt;
       }
 
       // Sync posseRef immediately so back-to-back writes in the same
@@ -365,16 +370,19 @@ export function PosseProvider({ children }) {
             )
           : [...prev, merged];
 
-        try {
-          localStorage.setItem('posse', JSON.stringify(next));
-        } catch {}
         return next;
       });
 
       if (db && !db.localMode) {
         // Also persist to Firestore
         const ref = doc(db, 'heroes', id);
-        await setDoc(ref, strip(merged), { merge: true });
+        try {
+          if (current) await updateDoc(ref, changes);
+          else await setDoc(ref, changes, { merge: true });
+        } catch (error) {
+          setSaveError('Could not sync hero changes. Check your cloud connection.');
+          console.error('Hero update failed', error);
+        }
       }
     },
     [activeHeroId]
@@ -399,9 +407,6 @@ export function PosseProvider({ children }) {
             else localStorage.removeItem('activeHeroId');
           } catch {}
         }
-        try {
-          localStorage.setItem('posse', JSON.stringify(next));
-        } catch {}
         return next;
       });
 
@@ -420,16 +425,34 @@ export function PosseProvider({ children }) {
     [activeHeroId]
   );
 
+  // Move loot in a single commit, with the roster listener supplying the
+  // resulting cloud snapshot. Never publish an intermediate inventory.
+  const saveAwards = useCallback(async patches => {
+    if (db?.localMode) {
+      setPosse(prev => prev.map(h => {
+        const change = patches.find(p => p.id === (h.id || h.localId));
+        return change ? { ...h, ...change, updatedAt: Date.now() } : h;
+      }));
+      return;
+    }
+    const batch = writeBatch(db);
+    for (const { id, ...patch } of patches) {
+      batch.update(doc(db, 'heroes', id), strip({ ...patch, updatedAt: Date.now() }));
+    }
+    await batch.commit();
+  }, []);
+
   const value = useMemo(
     () => ({
-      posse,
+      posse, saveError, ready,
       activeHeroId,
       setActiveHeroId,
       addHero,
       updateHero,
       removeHero,
+      saveAwards,
     }),
-    [posse, activeHeroId, addHero, updateHero, removeHero]
+    [posse, saveError, ready, activeHeroId, addHero, updateHero, removeHero, saveAwards]
   );
 
   return (

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import EnemyHealth from './EnemyHealth';
 import { getAllStatsWithBreakdown } from "../../utils/enemyModifiers";
 import { TRAIT_DECKS } from "../../data/traitDecks";
 import { DARKNESS_CARDS } from "../../data/darknessCards";
@@ -38,7 +39,7 @@ export default function EnemyGroupCard({
   const isBrutal = brutal || group.baseStats?.brutal;
 
   function setManualElite(val) {
-    const newGroups = [...allGroups];
+    const newGroups = structuredClone(allGroups);
     newGroups[groupIdx].manualExtraElite = val;
     setCombatGroups(newGroups);
   }
@@ -49,7 +50,7 @@ export default function EnemyGroupCard({
     const idx = Math.floor(Math.random() * traitDeck.length);
     const card = traitDeck[idx];
     if (!card) return;
-    const newGroups = [...allGroups];
+    const newGroups = structuredClone(allGroups);
     newGroups[groupIdx].modifiers.push({
       type: "trait", name: card.name, effect: card.effect || {},
       addKeywords: card.keywords || [], description: card.description || "",
@@ -59,7 +60,7 @@ export default function EnemyGroupCard({
   const drawDarkness = () => {
     const idx = Math.floor(Math.random() * DARKNESS_CARDS.length);
     const card = DARKNESS_CARDS[idx];
-    const newGroups = [...allGroups];
+    const newGroups = structuredClone(allGroups);
     newGroups[groupIdx].modifiers.push({
       type: "darkness", name: card.name, effect: card.effect || {},
       addKeywords: card.keywords || [], description: card.description || "",
@@ -69,7 +70,7 @@ export default function EnemyGroupCard({
   const drawGrowingDread = () => {
     const idx = Math.floor(Math.random() * GROWING_DREAD_CARDS.length);
     const card = GROWING_DREAD_CARDS[idx];
-    const newGroups = [...allGroups];
+    const newGroups = structuredClone(allGroups);
     newGroups[groupIdx].modifiers.push({
       type: "growingDread", name: card.name, effect: card.effect || {},
       addKeywords: card.keywords || [], description: card.description || "",
@@ -77,7 +78,7 @@ export default function EnemyGroupCard({
     setCombatGroups(newGroups);
   };
   const removeModifier = (i) => {
-    const newGroups = [...allGroups];
+    const newGroups = structuredClone(allGroups);
     newGroups[groupIdx].modifiers.splice(i, 1);
     setCombatGroups(newGroups);
   };
@@ -147,6 +148,7 @@ export default function EnemyGroupCard({
         </div>
       </div>
 
+      <EnemyHealth group={group} setCombatGroups={setCombatGroups} />
       {/* ── Abilities ── */}
       {Array.isArray(bs.abilities) && bs.abilities.length > 0 && (
         <div className="bg-parchment-dark border-t border-leather px-3 py-2">

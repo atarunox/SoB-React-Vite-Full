@@ -1,17 +1,22 @@
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { useCombatState } from '../../hooks/useCombatState';
+import { freshTurn } from '../../hooks/useBattlefield';
+import { survivors, activateEnemies, regeneration } from '../../utils/battle.mjs';
+import { calculateCurrentStats } from '../../utils/calculateStats';
+import { resolveWillpowerPerHitThenSpiritArmorPerWound } from '../../utils/combatResolution';
+import React, { useState, useMemo, useCallback } from 'react';
 import { resolveActivationMarkers, getAllMarkers } from '../../utils/statusMarkers';
 import { rollND } from '../../utils/diceHelpers';
 
-const LS_KEY = 'sob_turnTracker';
+
 
 function getHeroInitiative(hero) {
-  return Number(hero?.stats?.Initiative ?? hero?.initiative ?? 4);
+  return Number(calculateCurrentStats(hero).stats?.Initiative ?? hero?.stats?.Initiative ?? hero?.initiative ?? 4);
 }
 
 function parseFearFromGroup(group) {
   const abilities = group.baseStats?.abilities || [];
   for (const a of abilities) {
-    const m = a.match(/(?:Unspeakable\s+)?(?:Terror|Fear)\s*\((\d+)\)/i);
+    const m = String(a).match(/(?:Unspeakable\s+)?(?:Terror|Fear)\s*\((\d+)\)/i);
     if (m) {
       const hits = parseInt(m[1], 10);
       const isUnspeakable = /unspeakable\s+terror/i.test(a);
@@ -30,7 +35,7 @@ function buildTurnOrder(posse, combatGroups, excluded) {
 
   for (const hero of posse) {
     const id = hero.id || hero.localId;
-    if (excluded[id]) continue;
+    if (excluded[id] || hero.currentHealth === 0 || hero.currentSanity === 0) continue;
     entries.push({
       type: 'hero',
       id,
@@ -41,12 +46,13 @@ function buildTurnOrder(posse, combatGroups, excluded) {
   }
 
   for (const group of combatGroups) {
-    if (excluded[group.id]) continue;
-    const init = group.baseStats?.initiative ?? 0;
+    const living = survivors(group).length;
+    if (!living || excluded[group.id]) continue;
+    const init = group.modifiedStats?.initiative ?? group.baseStats?.initiative ?? 0;
     entries.push({
       type: 'enemy',
       id: group.id,
-      name: `${group.name} (×${group.count})`,
+      name: `${group.name} (×${living})`,
       initiative: Number(init),
       group,
       fear: parseFearFromGroup(group),
@@ -57,36 +63,25 @@ function buildTurnOrder(posse, combatGroups, excluded) {
   return entries;
 }
 
-export default function DMTurnTracker({ posse = [], combatGroups = [], updateHero }) {
-  const [round, setRound] = useState(1);
-  const [currentIdx, setCurrentIdx] = useState(0);
-  const [excluded, setExcluded] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(LS_KEY + '_excluded')) || {}; } catch { return {}; }
-  });
+export default function DMTurnTracker({ posse = [], combatGroups = [] }) {
+  const { battle: {field, commit} } = useCombatState();
+  const {round, done, resolved, excluded} = field.turn;
+  const [busy, setBusy] = useState(false);
+  const [inRange, setInRange] = useState({});
   const [showSettings, setShowSettings] = useState(false);
   const [activationLog, setActivationLog] = useState(null);
-  const [activatedThisRound, setActivatedThisRound] = useState(new Set());
-
-  useEffect(() => {
-    localStorage.setItem(LS_KEY + '_excluded', JSON.stringify(excluded));
-  }, [excluded]);
-
+  const changeTurn = patch => commit(f => ({...f, turn:{...f.turn, ...patch}}));
   const turnOrder = useMemo(
     () => buildTurnOrder(posse, combatGroups, excluded),
     [posse, combatGroups, excluded]
   );
 
-  const current = turnOrder[currentIdx] || null;
+  const currentIdx = turnOrder.findIndex(entry => !done.includes(entry.id));
+  const current = turnOrder[currentIdx];
+  const activationKey = field.fightId + ':' + round + ':' + current?.id;
+  const alreadyResolved = !!resolved[activationKey];
 
-  const toggleExclude = useCallback((id) => {
-    setExcluded(prev => {
-      const next = { ...prev };
-      if (next[id]) delete next[id];
-      else next[id] = true;
-      return next;
-    });
-  }, []);
-
+  const toggleExclude = id => changeTurn({excluded:{...excluded, [id]:!excluded[id]}});
   const getActivationEffects = useCallback((entry) => {
     const effects = [];
 
@@ -100,12 +95,14 @@ export default function DMTurnTracker({ posse = [], combatGroups = [], updateHer
       }
 
       for (const group of combatGroups) {
+        if (!survivors(group).length || excluded[group.id]) continue;
         const fear = parseFearFromGroup(group);
         if (fear) {
           effects.push({
             type: 'fear',
             label: `${group.name}: ${fear.label} — ${fear.hits} Horror Hit(s) if ${fear.range}`,
             hits: fear.hits,
+            groupId: group.id,
             enemyName: group.name,
           });
         }
@@ -113,113 +110,76 @@ export default function DMTurnTracker({ posse = [], combatGroups = [], updateHer
     }
 
     return effects;
-  }, [combatGroups]);
-
-  const advanceTurn = useCallback(() => {
-    setActivationLog(null);
-    if (turnOrder.length === 0) return;
-
-    const nextIdx = currentIdx + 1;
-    if (nextIdx >= turnOrder.length) {
-      setRound(r => r + 1);
-      setCurrentIdx(0);
-      setActivatedThisRound(new Set());
-    } else {
-      setCurrentIdx(nextIdx);
-    }
-  }, [currentIdx, turnOrder.length]);
-
-  const markActivated = useCallback(() => {
-    if (current) {
-      setActivatedThisRound(prev => new Set(prev).add(current.id));
-    }
-  }, [current]);
-
-  const handleResolveActivation = useCallback(async () => {
-    if (!current || current.type !== 'hero') return;
-
-    const hero = current.hero;
-    const heroId = current.id;
-    const markers = getAllMarkers(hero);
-
-    if (markers.length === 0) {
-      setActivationLog(['No activation markers to resolve.']);
-      return;
-    }
-
-    // Minimal UI adapter for resolveActivationMarkers
-    const ui = {
-      roll: async (count, sides, label) => {
-        const rolls = rollND(count, sides);
-        return rolls;
-      },
-      toast: (msg) => {
-        console.log(`[Activation] ${msg}`);
-      },
-    };
-
-    const getStat = (h, statName) => {
-      return h?.stats?.[statName] ?? h?.[statName?.toLowerCase()] ?? 0;
-    };
-
-    try {
-      const result = await resolveActivationMarkers({
-        ui,
-        hero,
-        getStat,
-        updateHero,
-        heroId,
-      });
-
-      // Apply wounds to hero (CRITICAL: use currentHealth, not wounds/health)
-      if (result.wounds > 0 && updateHero) {
-        updateHero(heroId, (h) => {
-          const maxHP = Number(h.maxHealth ?? 10);
-          const curHP = Number(h.currentHealth ?? maxHP);
-          const nextHP = Math.max(0, curHP - result.wounds);
-          return { ...h, currentHealth: nextHP };
-        });
-      }
-
-      // Display log
-      const logLines = result.log || [];
-      if (result.lostActivation) {
-        logLines.push('⚠️ Hero loses this activation due to Snare/Web!');
-      }
-      setActivationLog(logLines);
-
-      // Auto-advance if lost activation
-      if (result.lostActivation) {
-        setTimeout(() => {
-          markActivated();
-          advanceTurn();
-        }, 2000);
-      }
-    } catch (err) {
-      setActivationLog([`Error resolving markers: ${err.message}`]);
-      console.error(err);
-    }
-  }, [current, updateHero, markActivated, advanceTurn]);
-
-  const prevTurn = useCallback(() => {
-    setActivationLog(null);
-    if (currentIdx > 0) {
-      setCurrentIdx(currentIdx - 1);
-    } else if (round > 1) {
-      setRound(r => r - 1);
-      setCurrentIdx(Math.max(0, turnOrder.length - 1));
-    }
-  }, [currentIdx, round, turnOrder.length]);
-
-  const resetTracker = useCallback(() => {
-    setRound(1);
-    setCurrentIdx(0);
-    setActivationLog(null);
-    setActivatedThisRound(new Set());
-  }, []);
+  }, [combatGroups, excluded]);
 
   const effects = current ? getActivationEffects(current) : [];
+  const horrorHits = effects.reduce((total, effect) =>
+    total + (effect.type === 'fear' && inRange[activationKey + effect.groupId] ? effect.hits : 0), 0);
+  const hasEffects = current?.type === 'enemy'
+    ? regeneration(current.group) || survivors(current.group).some(f => getAllMarkers(f).length)
+    : horrorHits || getAllMarkers(current?.hero).some(m => m.definition.applyAtActivation);
 
+  async function finish(resolveOnly = false) {
+    if (!current || busy) return;
+    setBusy(true);
+    let lost = false;
+    let groups = combatGroups;
+    const patches = [];
+    const turn = {...field.turn};
+    try {
+      if (hasEffects && !alreadyResolved) {
+        let log;
+        if (current.type === 'enemy') {
+          const result = await activateEnemies(current.group, rollND);
+          groups = groups.map(g => g.id === current.id ? result.group : g);
+          log = result.log;
+        } else {
+          let next = current.hero;
+          const result = await resolveActivationMarkers({
+            ui: { roll: rollND }, hero: next, heroId: current.id,
+            updateHero: (_, change) => { next = change(next); },
+          });
+          const currentHealth = Math.max(0, Number(next.currentHealth ?? next.maxHealth ?? 10) - result.wounds);
+          const patch = { currentHealth };
+          if (next.markers) patch.markers = next.markers;
+          log = result.log;
+          if (horrorHits) {
+            const stats = calculateCurrentStats(next).stats;
+            const horror = await resolveWillpowerPerHitThenSpiritArmorPerWound({
+              hero: { ...next }, heroId: current.id, hits: horrorHits, woundsPerHit: 1,
+              getStat: (_, key) => stats[key], ui: { roll: rollND,
+                promptChoice: message => window.confirm(message) ? 0 : 1 },
+              updateHero: (_, change) => Object.assign(patch, change),
+            });
+            patch.currentSanity = Math.max(0, (next.currentSanity ?? next.maxSanity ?? 10) - horror.wounds);
+            log.push(...horror.log);
+          }
+          patches.push({id: current.id, ...patch});
+          lost = result.lostActivation || currentHealth === 0;
+        }
+        turn.resolved = {...resolved, [activationKey]:true};
+        setActivationLog([current.name, ...log]);
+      } else setActivationLog(null);
+      if (!resolveOnly || lost) turn.done = [...done, current.id];
+      const remaining = buildTurnOrder(posse.map(h => ({...h, ...patches.find(p => p.id === (h.id || h.localId))})), groups, excluded);
+      if (!remaining.some(e => !turn.done.includes(e.id))) {
+        turn.round++;
+        turn.done = [];
+      }
+      await commit(f => ({...f, groups, turn}), patches);
+    } finally { setBusy(false); }
+  }
+
+  function prevTurn() {
+    setActivationLog(null);
+    if (done.length) changeTurn({done:done.slice(0,-1)});
+    else if (round > 1) changeTurn({round:round-1, done:turnOrder.slice(0,-1).map(e => e.id)});
+  }
+  function resetTracker() {
+    changeTurn({...freshTurn(), excluded});
+    setInRange({});
+    setActivationLog(null);
+  }
   if (turnOrder.length === 0) {
     return (
       <div className="p-4 bg-white rounded shadow">
@@ -256,7 +216,7 @@ export default function DMTurnTracker({ posse = [], combatGroups = [], updateHer
       <div className="space-y-1">
         {turnOrder.map((entry, idx) => {
           const isCurrent = idx === currentIdx;
-          const wasActivated = activatedThisRound.has(entry.id);
+          const wasActivated = done.includes(entry.id);
           const isHero = entry.type === 'hero';
 
           return (
@@ -286,6 +246,7 @@ export default function DMTurnTracker({ posse = [], combatGroups = [], updateHer
       </div>
 
       {/* Current activation panel */}
+      {!current && <button className="btn" onClick={() => changeTurn({round: round+1, done:[]})}>Start next round</button>}
       {current && (
         <div className={`border-2 rounded-lg p-3 space-y-2 ${current.type === 'hero' ? 'border-blue-300 bg-blue-50' : 'border-red-300 bg-red-50'}`}>
           <div className="flex items-center justify-between">
@@ -295,6 +256,7 @@ export default function DMTurnTracker({ posse = [], combatGroups = [], updateHer
             <span className="text-xs text-gray-500">Init {current.initiative}</span>
           </div>
 
+          {!!hasEffects && <p className="text-sm">{alreadyResolved ? 'Start effects resolved.' : 'Resolve start effects before acting. Ending the turn also resolves pending effects.'}</p>}
           {/* Activation effects */}
           {effects.length > 0 && (
             <div className="space-y-1">
@@ -305,7 +267,12 @@ export default function DMTurnTracker({ posse = [], combatGroups = [], updateHer
                   eff.type === 'markers' ? 'bg-yellow-100 text-yellow-800 border border-yellow-200' :
                   'bg-gray-100'
                 }`}>
-                  {eff.label}
+                  {eff.type === 'fear' ? <label>
+                    <input type="checkbox" className="mr-2" disabled={busy || alreadyResolved}
+                      checked={!!inRange[activationKey + eff.groupId]}
+                      onChange={e => setInRange({ ...inRange, [activationKey + eff.groupId]: e.target.checked })} />
+                    In range · {eff.label}
+                  </label> : eff.label}
                 </div>
               ))}
             </div>
@@ -319,20 +286,20 @@ export default function DMTurnTracker({ posse = [], combatGroups = [], updateHer
           )}
 
           <div className="flex flex-wrap gap-2 pt-1">
-            <button className="btn btn-sm btn-outline min-h-[44px]" onClick={prevTurn}>
+            <button className="btn btn-sm btn-outline min-h-[44px]" disabled={busy} onClick={prevTurn}>
               ← Prev
             </button>
-            {current.type === 'hero' && getAllMarkers(current.hero).length > 0 && (
+            {!!hasEffects && !alreadyResolved && (
               <button
                 className="btn btn-sm btn-warning min-h-[44px]"
-                onClick={handleResolveActivation}
+                disabled={busy} onClick={() => finish(true)}
               >
-                ⚡ Resolve Markers
+                Resolve start effects
               </button>
             )}
             <button
               className={`btn btn-sm min-h-[44px] ${current.type === 'hero' ? 'btn-primary' : 'btn-error'}`}
-              onClick={() => { markActivated(); advanceTurn(); }}
+              disabled={busy} onClick={() => finish()}
             >
               End Turn → Next
             </button>

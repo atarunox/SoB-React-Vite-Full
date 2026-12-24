@@ -128,8 +128,8 @@ function FollowUpBlock({ followUp }) {
   );
 }
 
-function EncounterCard({ card }) {
-  const rich = isRichSchema(card);
+export function EncounterCard({ card }) {
+  const rich = isRichSchema(card) || card.effects || card.choices || card.followUp || card.rollTable;
   const targetType = classifyTarget(card);
 
   return (

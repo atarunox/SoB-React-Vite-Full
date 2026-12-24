@@ -2,9 +2,11 @@
   "name": "sob-react-tracker",
   "version": "1.0.0",
   "scripts": {
+    "test": "node --test tests/*.test.mjs",
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "walkthrough": "node tests/walkthrough.mjs"
   },
   "dependencies": {
     "firebase": "^11.8.1",
@@ -24,6 +26,7 @@
     "@vitejs/plugin-react": "^5.0.0",
     "autoprefixer": "^10.4.21",
     "dotenv": "^17.2.3",
+    "playwright-core": "^1.66.1",
     "postcss": "^8.5.3",
     "tailwindcss": "^4.1.7",
     "vite": "^8.0.0"

@@ -1,0 +1,40 @@
+import React from 'react';
+import { figures, survivors, changeFigure, changeMarker, enemyMax } from '../../utils/battle.mjs';
+
+export default function EnemyHealth({ group, setCombatGroups }) {
+  const edit = fn => setCombatGroups(groups => groups.map(g => g.id === group.id ? fn(g) : g), true);
+  const alive = survivors(group).length;
+  return (
+    <section className="bg-amber-50 p-3 text-stone-900" aria-label={group.name + ' health'}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <strong>{alive ? alive + ' of ' + group.count + ' standing' : 'Group defeated'}</strong>
+        <label>Max HP <input className="w-16 rounded border p-1" type="number" min="1" max="999"
+          key={group.id} defaultValue={enemyMax(group) ?? ''}
+          onChange={e => {
+            const value = e.target.valueAsNumber;
+            if (e.target.validity.valid && value > 0) edit(g => ({...g, healthOverride:value}));
+          }} /></label>
+      </div>
+      {figures(group).map(f => (
+        <div key={f.index} className="border-t border-amber-900/20 py-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <strong className="mr-auto">#{f.index + 1} · {f.hp === null ? 'Set max HP' : f.alive ? f.hp + '/' + f.max + ' HP' : 'Defeated'}</strong>
+            <button className="btn" disabled={!f.hp} onClick={() => edit(g => changeFigure(g,f.index,1))}>Wound</button>
+            <button className="btn" disabled={f.hp === f.max} onClick={() => edit(g => changeFigure(g,f.index,-1))}>Heal</button>
+          </div>
+          {f.hp > 0 && <details className="mt-1">
+            <summary className="cursor-pointer">Markers #{f.index+1} {Object.entries(f.markers).filter(([,n]) => n).map(([k,n]) => k + ' ×' + n).join(', ')}</summary>
+            {['bleeding','poison','fire'].map(type => (
+              <div key={type} className="mt-1 flex items-center gap-2 capitalize">
+                <span className="mr-auto">{type} ×{f.markers[type] || 0}</span>
+                {[-1,1].map(delta => <button key={delta} className="btn" disabled={delta < 0 ? !f.markers[type] : type === 'fire' && !!f.markers.fire}
+                  aria-label={(delta > 0 ? 'Add ' : 'Remove ') + type + ' #' + (f.index+1)}
+                  onClick={() => edit(g => changeMarker(g, f.index, type, delta))}>{delta > 0 ? '+' : '−'}</button>)}
+              </div>
+            ))}
+          </details>}
+        </div>
+      ))}
+    </section>
+  );
+}

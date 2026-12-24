@@ -1,3 +1,5 @@
+import { journeyChange } from '../../utils/mission.mjs';
+import AdventureJourney, { MissionSetup } from './AdventureJourney';
 import React, { useState, useMemo, useCallback } from 'react';
 import { ruinousNightmareDeck } from '../../data/ruinousNightmares';
 import { useAdventure } from '../../context/AdventureContext';
@@ -85,8 +87,9 @@ function RollResult({ lastRoll }) {
   );
 }
 
-export default function DMAdventureTracker({ posse: posseProp = [] }) {
+export default function DMAdventureTracker({ posse: posseProp = [], world, openDrawer }) {
   const adventure = useAdventure();
+  const { battle } = useCombatState();
   if (!adventure) return null;
   const { state, updateAdventure, advanceDepth, retreatDepth, advanceDarkness, retreatDarkness, rollHBtD, resetAdventure, endAdventure } = adventure;
   const { updateHero } = usePosse();
@@ -126,6 +129,7 @@ export default function DMAdventureTracker({ posse: posseProp = [] }) {
 
   const handleStartAdventure = useCallback(() => {
     const config = {
+      ...configDraft,
       trackLength: configDraft.trackLength || state.trackLength,
       hbtdThreshold: configDraft.hbtdThreshold || state.hbtdThreshold,
       growingDreadSpaces: state.growingDreadSpaces,
@@ -253,6 +257,7 @@ export default function DMAdventureTracker({ posse: posseProp = [] }) {
           </div>
         </div>
 
+        <MissionSetup draft={configDraft} setDraft={setConfigDraft} previous={state.mission} />
         <button className="btn btn-primary w-full" onClick={handleStartAdventure}>
           Start Adventure
         </button>
@@ -264,6 +269,13 @@ export default function DMAdventureTracker({ posse: posseProp = [] }) {
     );
   }
 
+  function endWithoutTown() {
+    if (!state.mission) return endAdventure();
+    const warning = state.mission.pending ? ' Discard the pending tile and any unawarded encounter XP?' : '';
+    if (!window.confirm('End without starting a town stay?' + warning)) return;
+    return battle.commit(f => f, [], false, journeyChange(adventure, {result:'Ended manually'}, {active:false}));
+  }
+
   // Active adventure
   return (
     <div className="p-4 bg-white rounded shadow space-y-4">
@@ -272,7 +284,7 @@ export default function DMAdventureTracker({ posse: posseProp = [] }) {
         <h2 className="text-xl font-bold">Adventure Tracker</h2>
         <div className="flex items-center gap-2">
           <span className="text-sm font-semibold bg-gray-100 px-3 py-1 rounded">Turn {state.turn}</span>
-          <button className="btn btn-xs btn-ghost text-red-500" onClick={endAdventure}>End Adventure</button>
+          <button className="btn btn-xs btn-ghost text-red-500" onClick={endWithoutTown}>End Adventure</button>
         </div>
       </div>
 
@@ -406,6 +418,7 @@ export default function DMAdventureTracker({ posse: posseProp = [] }) {
         )}
       </div>
 
+      {state.mission && <AdventureJourney key={state.mission.id} {...{adventure, posse, world, openDrawer}} />}
       {/* Depth controls */}
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
@@ -415,7 +428,7 @@ export default function DMAdventureTracker({ posse: posseProp = [] }) {
               ← Retreat
             </button>
             <button className="btn btn-sm btn-primary flex-1 min-h-[44px]" onClick={advanceDepth} disabled={state.depth >= state.trackLength}>
-              Explore →
+              {state.mission ? 'Depth +' : 'Explore →'}
             </button>
           </div>
         </div>

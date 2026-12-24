@@ -5,7 +5,7 @@
 // game never sees them. Lookups by id (sanitizeHero, cardCatalog) are NOT gated,
 // so gear already equipped on a hero still resolves if the toggle is later off.
 
-import { getHouseRules } from './houseRules';
+import { getHouseRules } from './houseRules.js';
 
 export function isHexEnabled() {
   try { return !!getHouseRules().hexEnabled; } catch { return false; }
@@ -19,9 +19,9 @@ export function filterHexGear(cards) {
 }
 
 /** Drop the Hexcrawl world card unless Hexcrawl is enabled. */
-export function filterHexWorlds(cards) {
+export function filterHexWorlds(cards, enabled = isHexEnabled()) {
   const arr = Array.isArray(cards) ? cards : [];
-  if (isHexEnabled()) return arr;
+  if (enabled) return arr;
   return arr.filter((c) => c?.name !== 'Hexcrawl');
 }
 

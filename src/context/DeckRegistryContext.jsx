@@ -1,6 +1,7 @@
 // src/context/DeckRegistryContext.js
 import React, { createContext, useContext, useMemo, useRef, useEffect } from "react";
 import { gearCards } from "../data/items/gearCards";
+import { isHexEnabled } from '../utils/hexContent';
 import { mineArtifacts } from "../data/items/mineArtifacts";
 import { otherWorldArtifacts } from "../data/items/otherWorldArtifacts";
 import { useScannedCards } from "../hooks/useScannedCards";
@@ -125,7 +126,9 @@ export function DeckRegistryProvider({ children }) {
 
   // Drawers (remove from availability and return the item)
   const drawGear = () => {
-    const pickId = pickRandomFromSet(gearAvailRef.current);
+    const eligible = isHexEnabled() ? gearAvailRef.current :
+      new Set([...gearAvailRef.current].filter(id => maps.gearMap.get(id)?.source !== 'Hexcrawl'));
+    const pickId = pickRandomFromSet(eligible);
     if (!pickId) return null;
     gearAvailRef.current.delete(pickId);
     return maps.gearMap.get(pickId) || null;
