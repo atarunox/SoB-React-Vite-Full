@@ -2,6 +2,7 @@
 import React, { useMemo, useState, useEffect } from "react";
 import { usePosse } from "../context/PosseContext";
 import { calculateCurrentStats } from "../utils/calculateStats";
+import sanitizeHero from "../utils/sanitizeHero";
 
 function getId(h) {
   return h?.id || h?.localId;
@@ -307,52 +308,57 @@ export default function PosseTab() {
                 const id = getId(hero);
                 const isActive = id === activeHeroId;
 
+                // Sanitize first so resource pools default like the rest of the app
+                // (a raw posse entry may lack maxHealth/currentHealth, which showed as 0/0).
+                const h = sanitizeHero(hero) || hero || {};
+
                 // Derived max stats from the same pipeline as StatsTab
-                const { stats: ms } = calculateCurrentStats(hero || {});
+                const { stats: ms } = calculateCurrentStats(h);
                 const maxHealth = Number(
                   ms[normalizeKey("Health")] ??
-                    hero.maxHealth ??
-                    hero.stats?.Health ??
+                    h.maxHealth ??
+                    h.stats?.Health ??
                     0
                 );
                 const maxSanity = Number(
                   ms[normalizeKey("Sanity")] ??
-                    hero.maxSanity ??
-                    hero.stats?.Sanity ??
+                    h.maxSanity ??
+                    h.stats?.Sanity ??
                     0
                 );
                 const maxGrit = Number(
                   ms[normalizeKey("Grit")] ??
-                    hero.maxGrit ??
-                    hero.stats?.Grit ??
+                    h.maxGrit ??
+                    h.Grit ??
+                    h.stats?.Grit ??
                     0
                 );
                 const maxCorruption = Number(
                   ms[normalizeKey("Max Corruption")] ??
-                    hero.maxCorruption ??
-                    hero.stats?.["Max Corruption"] ??
+                    h.maxCorruption ??
+                    h.stats?.["Max Corruption"] ??
                     5
                 );
                 const initiative =
                   ms[normalizeKey("Initiative")] ??
-                  hero.initiative ??
-                  hero.stats?.Initiative ??
+                  h.initiative ??
+                  h.stats?.Initiative ??
                   "—";
                 const strength = Number(
-                  ms[normalizeKey("Strength")] ?? hero.stats?.Strength ?? 0
+                  ms[normalizeKey("Strength")] ?? h.stats?.Strength ?? 0
                 );
                 const maxCarry = strength + 5; // rule: Strength + 5
-                const carryNow = computeCarryNow(hero);
+                const carryNow = computeCarryNow(h);
 
                 const currentHealth = Number(
-                  hero.currentHealth ?? hero.health ?? 0
+                  h.currentHealth ?? h.health ?? 0
                 );
                 const currentSanity = Number(
-                  hero.currentSanity ?? hero.sanity ?? 0
+                  h.currentSanity ?? h.sanity ?? 0
                 );
-                const currentGrit = Number(hero.currentGrit ?? hero.grit ?? 0);
+                const currentGrit = Number(h.currentGrit ?? h.grit ?? 0);
                 const currentCorruption = Number(
-                  hero.currentCorruption ?? hero.corruption ?? 0
+                  h.currentCorruption ?? h.corruption ?? 0
                 );
 
                 const name =
