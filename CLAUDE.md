@@ -245,6 +245,9 @@ src/
 │   ├── PosseTab.jsx             — Multi-hero posse management
 │   ├── TownTab/                 — Town UI components (current town system)
 │   └── DM/                      — DM tools (enemy panels, charts, loot)
+│       ├── DMChartPanel.jsx     — Injury/Madness/Mutation resolver (D66 auto-roll, "hear 2 choose 1", mutation resets corruption)
+│       ├── DMUpkeepPanel.jsx    — Dark Stone end-of-adventure roll, post-KO 2D6 heal, start-of-mission Grit
+│       └── DMAdventureTracker.jsx — Depth Track + Hold Back the Darkness + GD/BS spaces
 ├── context/
 │   ├── HeroContext.jsx          — Hero state + Firebase sync
 │   └── PosseContext.jsx         — Multi-hero collection management
@@ -300,10 +303,9 @@ The **field-name rules above still apply** to all new code — always write `cur
 Any Corruption Hit source must allow Willpower saves unless card text explicitly says "ignoring Willpower". Check all `currentCorruption +=` writes to confirm saves are present.
 
 ### Not Yet Implemented
-- Adventure system (exploration, depth/darkness track, encounter resolution)
+- Depth Events (per-depth event deck + draw). NOTE: the Depth Track, Hold Back the Darkness roll, Darkness/Growing Dread card decks (`DMAdventureTracker`, `DMDarknessDrawer`, `DMGrowingDreadDrawer`), and Encounter drawers (`DMEncounterDrawer`) ARE implemented — only the per-depth event cards/draw are missing (`DMScanCards` has a "Depth Event" scan category but no deck consumes it)
 - Enemy attack engine (only hero defense is modeled)
 - Critical hit handling in combat (nat 6 → ignore Defense)
-- Dark Stone end-of-adventure corruption roll (two-stage)
 - Grit reroll restrictions (no rerolls on charts)
 - Bleeding/Fear/Madness auto-application post-combat
 - Grit spend during combat
