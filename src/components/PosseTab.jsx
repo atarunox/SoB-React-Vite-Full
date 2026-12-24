@@ -8,6 +8,10 @@ function getId(h) {
   return h?.id || h?.localId;
 }
 
+// Roster status: active (in the posse) → benched (out this session) → retired (Hall of Fame).
+const statusOf = (h) => h?.rosterStatus || "active";
+const ROSTER_STATUS_RANK = { active: 0, benched: 1, retired: 2 };
+
 const normalizeKey = (key = "") =>
   key
     .replace(/[_-]/g, " ")
@@ -111,8 +115,14 @@ export default function PosseTab() {
 
   const handleRemoveHero = (id, heroName) => {
     if (!removeHero || id == null) return;
-    if (!window.confirm(`Remove "${heroName || 'this hero'}" from the posse?\n\nThis permanently deletes the hero.`)) return;
+    if (!window.confirm(`Permanently DELETE "${heroName || 'this hero'}"?\n\nThis removes the hero from the database entirely and cannot be undone. To keep the character, use Bench or Retire instead.`)) return;
     removeHero(id);
+  };
+
+  const setHeroStatus = (id, status) => {
+    if (!updateHero || id == null) return;
+    updateHero(id, (h) => ({ ...h, rosterStatus: status }));
+    if (status !== "active" && id === activeHeroId) setActiveHeroId?.(null);
   };
 
   const [activeTab, setActiveTab] = useState("Overview");
@@ -160,9 +170,14 @@ export default function PosseTab() {
   }, [activeTab]);
 
   const sorted = useMemo(() => {
-    return [...(posse || [])].sort((a) =>
-      getId(a) === activeHeroId ? -1 : 0
-    );
+    return [...(posse || [])].sort((a, b) => {
+      const ra = ROSTER_STATUS_RANK[statusOf(a)] ?? 0;
+      const rb = ROSTER_STATUS_RANK[statusOf(b)] ?? 0;
+      if (ra !== rb) return ra - rb; // active → benched → retired
+      if (getId(a) === activeHeroId) return -1;
+      if (getId(b) === activeHeroId) return 1;
+      return 0;
+    });
   }, [posse, activeHeroId]);
 
   // ---- posse buffs handlers -------------------------------------------------
@@ -377,6 +392,7 @@ export default function PosseTab() {
                   hero.heroClass || hero.classCard?.name
                 );
                 const level = hero.level ?? hero.stats?.Level ?? 1;
+                const status = statusOf(hero);
 
                 return (
                   <div
@@ -391,9 +407,19 @@ export default function PosseTab() {
                           {" "}
                           — {classDisplay}
                         </span>
+                        {status === "benched" && (
+                          <span className="ml-2 align-middle text-xs font-semibold text-amber-800 bg-amber-100 border border-amber-300 rounded px-2 py-0.5">
+                            Benched
+                          </span>
+                        )}
+                        {status === "retired" && (
+                          <span className="ml-2 align-middle text-xs font-semibold text-purple-800 bg-purple-100 border border-purple-300 rounded px-2 py-0.5">
+                            🏆 Hall of Fame
+                          </span>
+                        )}
                       </div>
-                      <div className="flex gap-2">
-                        {!isActive && (
+                      <div className="flex gap-2 flex-wrap items-center justify-end">
+                        {status === "active" && !isActive && (
                           <button
                             className="btn btn-xs"
                             onClick={() => setActiveHeroId?.(id)}
@@ -402,17 +428,62 @@ export default function PosseTab() {
                             Set Active
                           </button>
                         )}
-                        {isActive && (
+                        {status === "active" && isActive && (
                           <span className="text-xs text-blue-700 font-semibold">
                             Active hero
                           </span>
                         )}
+                        {status === "active" && (
+                          <>
+                            <button
+                              className="btn btn-xs"
+                              onClick={() => setHeroStatus(id, "benched")}
+                              title="Bench: out this session but kept in the roster"
+                            >
+                              Bench
+                            </button>
+                            <button
+                              className="btn btn-xs"
+                              onClick={() => setHeroStatus(id, "retired")}
+                              title="Retire to the Hall of Fame (restorable later)"
+                            >
+                              Retire
+                            </button>
+                          </>
+                        )}
+                        {status === "benched" && (
+                          <>
+                            <button
+                              className="btn btn-xs btn-primary"
+                              onClick={() => setHeroStatus(id, "active")}
+                              title="Return this hero to the active posse"
+                            >
+                              Return to Posse
+                            </button>
+                            <button
+                              className="btn btn-xs"
+                              onClick={() => setHeroStatus(id, "retired")}
+                              title="Retire to the Hall of Fame"
+                            >
+                              Retire
+                            </button>
+                          </>
+                        )}
+                        {status === "retired" && (
+                          <button
+                            className="btn btn-xs btn-primary"
+                            onClick={() => setHeroStatus(id, "active")}
+                            title="Bring this retired hero back into the posse"
+                          >
+                            Restore to Posse
+                          </button>
+                        )}
                         <button
                           className="btn btn-xs text-red-600 border-red-300"
                           onClick={() => handleRemoveHero(id, name)}
-                          title="Remove this hero from the posse (deletes the hero)"
+                          title="Permanently delete this hero (cannot be undone)"
                         >
-                          Remove
+                          Delete
                         </button>
                       </div>
                     </div>

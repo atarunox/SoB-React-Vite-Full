@@ -44,6 +44,8 @@ export default function DMPlayerList({
     const seen = new Set();
     const out = [];
     for (const h of Array.isArray(posse) ? posse : []) {
+      // Only active heroes play — benched / retired (Hall of Fame) are managed on the Posse tab.
+      if ((h?.rosterStatus || "active") !== "active") continue;
       const id = getId(h) ?? `noid:${h?.name ?? ""}`;
       if (seen.has(id)) continue;
       seen.add(id);
@@ -139,9 +141,9 @@ export default function DMPlayerList({
                         e?.stopPropagation?.();
                         handleRemoveHero(id, name);
                       }}
-                      title="Remove this hero from the posse (deletes the hero)"
+                      title="Permanently delete this hero (cannot be undone)"
                     >
-                      Remove
+                      Delete
                     </button>
                   )}
                 </div>

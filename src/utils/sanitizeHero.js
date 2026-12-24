@@ -223,6 +223,10 @@ export function sanitizeHero(inputHero) {
     grit: hero.currentGrit ?? 0,
     heroClass: (hero.heroClass ?? 'Unknown').replace(/\s+/g, ''),
     name: hero.name ?? 'Unnamed Hero',
+
+    // Roster status: 'active' (in the posse), 'benched' (out this session,
+    // kept), or 'retired' (Hall of Fame — restorable later).
+    rosterStatus: hero.rosterStatus ?? 'active',
   };
 }
 
