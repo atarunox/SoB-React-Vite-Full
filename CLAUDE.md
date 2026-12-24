@@ -4,7 +4,9 @@
 
 React + Vite app for tracking Heroes, Town Visits, and game state for the *Shadows of Brimstone* board game by Flying Frog Productions. Firebase for cloud persistence, localStorage as fallback. Tailwind CSS v4 for styling. Mobile-first target audience.
 
-**Tech stack:** React 18, Vite 5, Tailwind CSS 4.1, Firebase (Firestore), framer-motion, react-router-dom v6.
+**Tech stack:** React 18, Vite 8, Tailwind CSS 4.1, Firebase (Firestore), framer-motion, react-router-dom v6.
+
+> **Maintenance note (Dec 2026):** A dead-code pass removed ~199 files that were unreachable from `src/main.jsx` (divergent duplicate charts, three unwired depthEvents trees, the legacy `TownScreen`/`GenericShop`/`panels`/`Shops` path, old Firebase handlers, and unused hooks/rules/utils/components/data). The production bundle was unchanged by this. Mine map tiles were also converted from ~420 KB PNGs to ~50 KB JPGs and their broken `mine/` paths fixed, dropping `public/assets` from ~13 MB to ~3 MB. Sections below may still reference a few removed files — treat the current tree as source of truth.
 
 ---
 
@@ -223,19 +225,14 @@ src/
 │   ├── calculateStats.js        — Stat pipeline: base + gear + skills + conditions
 │   ├── conditionRules.js        — Non-numeric rule aggregation (forbidSlots, noCrit, etc.)
 │   ├── combatResolution.js      — Defense/Armor + Willpower/SpiritArmor resolution
-│   ├── heroAccess.js            — Helper functions (adjustGrit, applyWounds, etc.)
-│   ├── heroUtils.js             — Utility reads
-│   ├── promptApi.js             — Dice roll/prompt UI bridge
 │   ├── diceHelpers.js           — d6, d3, 2d6, Peril die
 │   ├── townState.js             — Town visit state (localStorage)
-│   ├── townStateAccess.js       — Town state readers/writers
-│   └── locationHandlers/        — 26 handler files (see below)
+│   └── locationHandlers/        — handler files (see below)
 ├── data/
 │   ├── items/gearCards.js       — 100+ gear items with slots/effects/mods
 │   ├── items/mineArtifacts.js   — Mine artifact loot table
 │   ├── items/otherWorldArtifacts.js — OtherWorld artifact loot
 │   ├── heroClassCards.js        — Hero class definitions
-│   ├── getExperienceForLevel.js — XP thresholds
 │   ├── getLevelingChart.js      — Per-class level-up charts
 │   ├── levelingCharts/          — Detailed per-class progression
 │   ├── enemyCards/              — Enemy stat blocks per world
@@ -246,12 +243,8 @@ src/
 │   ├── ConditionsTab.jsx        — Injuries/Madness/Mutations viewer
 │   ├── MiscTab.jsx              — XP, Gold, Skills, Level tracking
 │   ├── PosseTab.jsx             — Multi-hero posse management
-│   ├── SidebagsTab.jsx          — Side Bag token tracking
-│   ├── TownPhaseTab.jsx         — Town visit flow
-│   ├── TownTab/                 — Town UI components
-│   ├── Town/                    — Location event modal + visit panel
-│   ├── DM/                      — DM tools (enemy panels, charts, loot)
-│   └── Shops/                   — Shop/service UI
+│   ├── TownTab/                 — Town UI components (current town system)
+│   └── DM/                      — DM tools (enemy panels, charts, loot)
 ├── context/
 │   ├── HeroContext.jsx          — Hero state + Firebase sync
 │   └── PosseContext.jsx         — Multi-hero collection management
@@ -296,15 +289,12 @@ locationHandlers/
 
 ## Known Issues / Audit Findings
 
-### Critical (data not persisting)
-- `heroAccess.js:adjustCorruption` writes to `corruption` (dropped by sanitizer) — must use `currentCorruption`
-- `heroAccess.js:applyWounds/healWounds` writes to `wounds` (not a canonical field) — must use `currentHealth`
-- `promptApi.js:137` applyHits fallback writes to `wounds` — must use `currentHealth`
-- `saloonHandler.js:156` Bar Fight writes `wounds` — dropped
-- `saloonHandler.js:213` Song and Dance heals `health` — dropped
-- `streetMarketHandler.js:150` scuffle writes `wounds` — dropped
-- `gamblingHallServices.js:318` Robbery writes `wounds` — dropped
-- `docsOfficeServices.js:477` injection writes `corruption` — dropped
+### Critical (data not persisting) — RESOLVED (Dec 2026)
+The silent-drop bugs previously listed here are no longer present:
+- `heroAccess.js` and `promptApi.js` were dead code and were removed in the Dec 2026 cleanup.
+- The live town handlers now write canonical fields: `saloonHandler.js`, `streetMarketHandler.js`, and `gamblingHallServices.js` write `currentHealth`; `docsOfficeServices.js` uses `currentCorruption` as its primary field.
+
+The **field-name rules above still apply** to all new code — always write `currentHealth` / `currentCorruption`, never `wounds` / `health` / `corruption` / `corruptionHits`.
 
 ### Missing Willpower Saves
 Any Corruption Hit source must allow Willpower saves unless card text explicitly says "ignoring Willpower". Check all `currentCorruption +=` writes to confirm saves are present.
