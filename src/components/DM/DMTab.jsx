@@ -9,6 +9,7 @@ import DMGrowingDreadDrawer from './DMGrowingDreadDrawer';
 import DMChartPanel from './DMChartPanel';
 import DMUpkeepPanel from './DMUpkeepPanel';
 import DMDepthEventPanel from './DMDepthEventPanel';
+import DMCardLibrary from './DMCardLibrary';
 import DMPlayerList from './DMPlayerList';
 import TownPhaseTab from './TownPhaseTab';
 import DMLootPoolPanel from './DMLootPoolPanel';
@@ -135,6 +136,7 @@ const TABS = [
   { id: 'upkeep',       label: 'Upkeep',           component: DMUpkeepPanel },
   { id: 'townPhase',    label: 'Town Phase',       component: TownPhaseTab },
   { id: 'scan',         label: 'Scan Cards',       component: DMScanCards },
+  { id: 'library',      label: 'Card Library',     component: DMCardLibrary },
   { id: 'options',      label: 'Options',          component: OptionsPanel },
 ];
 

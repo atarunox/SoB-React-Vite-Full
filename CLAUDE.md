@@ -247,7 +247,8 @@ src/
 │   └── DM/                      — DM tools (enemy panels, charts, loot)
 │       ├── DMChartPanel.jsx     — Injury/Madness/Mutation resolver (D66 auto-roll, "hear 2 choose 1", mutation resets corruption)
 │       ├── DMUpkeepPanel.jsx    — Dark Stone end-of-adventure roll, post-KO 2D6 heal, start-of-mission Grit
-│       └── DMAdventureTracker.jsx — Depth Track + Hold Back the Darkness + GD/BS spaces
+│       ├── DMAdventureTracker.jsx — Depth Track + Hold Back the Darkness + GD/BS spaces
+│       └── DMCardLibrary.jsx     — browse all documented cards (built-in decks + scanned), by type, with delete
 ├── context/
 │   ├── HeroContext.jsx          — Hero state + Firebase sync
 │   └── PosseContext.jsx         — Multi-hero collection management
