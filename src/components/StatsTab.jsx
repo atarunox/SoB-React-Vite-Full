@@ -269,12 +269,34 @@ const deriveKeywords = (hero) => {
 
 /* ---------------------- default tile positions (responsive grid) ---------------------- */
 
+// Grouped so the default board sorts by category: Attributes → Combat/Thresholds → Resources.
 const STAT_ORDER_FOR_GRID = [
-  'Agility', 'Cunning', 'Spirit', 'Strength', 'Lore',
-  'Luck', 'Initiative', 'Melee', 'Ranged', 'Defense',
-  'Willpower', 'Armor', 'Spirit Armor', 'Health', 'Sanity',
-  'Grit', 'Corruption', 'Special', 'Move', 'Combat',
+  // Attributes (dice pools)
+  'Agility', 'Cunning', 'Spirit', 'Strength', 'Lore', 'Luck',
+  // Combat & threshold stats
+  'Melee', 'Ranged', 'Defense', 'Willpower', 'Armor', 'Spirit Armor',
+  'Initiative', 'Combat', 'Move', 'Special',
+  // Resource pools (the ones that change in play)
+  'Health', 'Sanity', 'Corruption', 'Grit',
 ];
+
+// Category tints — let the eye sort tiles by color without reading each label.
+// Resources each get an alert color; combat stats share slate; attributes stay tan.
+const STAT_TILE_TINT = {
+  Health:     { grad: 'from-[#f3dede] to-[#e3bcbc]', border: 'border-[#9a4a4a]' },
+  Sanity:     { grad: 'from-[#e0f3fb] to-[#c3e4f2]', border: 'border-[#0a5a8a]' },
+  Corruption: { grad: 'from-[#eadff2] to-[#d6c2e2]', border: 'border-[#6b4a80]' },
+  Grit:       { grad: 'from-[#faf1da] to-[#f0e0b0]', border: 'border-[#bfa439]' },
+};
+const COMBAT_STATS = new Set([
+  'Initiative', 'Combat', 'Move', 'Special',
+  'Melee', 'Ranged', 'Defense', 'Willpower', 'Armor', 'Spirit Armor',
+]);
+function tileTint(label) {
+  if (STAT_TILE_TINT[label]) return STAT_TILE_TINT[label];
+  if (COMBAT_STATS.has(label)) return { grad: 'from-[#dfe6ee] to-[#c3cedd]', border: 'border-[#5b6b80]' };
+  return { grad: 'from-[#ede2c6] to-[#d4c3a1]', border: 'border-[#8b6b46]' }; // attributes (default tan)
+}
 
 const TILE_GAP = 8;
 
@@ -757,7 +779,7 @@ export default function StatsTab({
             {dragLocked ? 'Unlock Drag' : 'Lock Drag'}
           </button>
           <button className="btn btn-sm" onClick={handleResetLayout}>
-            Reset Layout
+            Reset to Grouped
           </button>
           <button className="btn btn-sm" onClick={() => setShowDetails((v) => !v)}>
             {showDetails ? 'Hide Details' : 'Detailed Stats'}
@@ -968,11 +990,12 @@ export default function StatsTab({
           const pos = localPositions[label] || defaultPositions[label] || { x: 0, y: 0 };
           const displayLabel =
             label === 'Special' ? DISPLAY_LABELS.Special(activeHero) : formatStatLabel(label);
+          const tint = tileTint(label);
 
           return (
             <div
               key={label}
-              className="absolute rounded-2xl bg-gradient-to-b from-[#ede2c6] to-[#d4c3a1] p-1 border border-[#8b6b46] text-center cursor-grab flex flex-col justify-center items-center transition-transform duration-200 ease-in-out shadow-[0_4px_10px_rgba(0,0,0,0.6)]"
+              className={`absolute rounded-xl bg-gradient-to-b ${tint.grad} p-1 border ${tint.border} text-center cursor-grab flex flex-col justify-center items-center transition-transform duration-200 ease-in-out shadow-sm`}
               style={{
                 left: pos.x * statsScale,
                 top: pos.y * statsScale,
