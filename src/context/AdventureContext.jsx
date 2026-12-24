@@ -19,6 +19,10 @@ const DEFAULT_STATE = {
   hbtdThreshold: 7,
   lastRoll: null,
   active: false,
+  // Optional run modifiers chosen at setup (extensible for themed/challenge runs).
+  modifiers: {
+    nightmare: { enabled: false, level: 1 }, // Ruinous Nightmares: level 1-3
+  },
 };
 
 function loadLocal() {
@@ -153,6 +157,7 @@ export function AdventureProvider({ children }) {
       bloodSpatterSpaces: config.bloodSpatterSpaces ?? DEFAULT_STATE.bloodSpatterSpaces,
       hbtdThreshold: config.hbtdThreshold ?? DEFAULT_STATE.hbtdThreshold,
       darkness: config.trackLength ?? DEFAULT_STATE.trackLength,
+      modifiers: config.modifiers ?? DEFAULT_STATE.modifiers,
       active: true,
     };
     syncToFirebase(next);
