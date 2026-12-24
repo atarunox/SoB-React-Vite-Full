@@ -66,9 +66,15 @@ export default function DMEnemyPanel() {
   const [drawnCard, setDrawnCard] = useState(null);
   const [threatLevel, setThreatLevel] = useState('low');
 
-  const { elite: eliteCount, brutal: isBrutal } = useMemo(
-    () => getEliteAndBrutal(posse),
+  // Only active heroes count toward enemy scaling (benched/retired don't).
+  const activePosse = useMemo(
+    () => (posse || []).filter(h => (h?.rosterStatus || 'active') === 'active'),
     [posse]
+  );
+
+  const { elite: eliteCount, brutal: isBrutal } = useMemo(
+    () => getEliteAndBrutal(activePosse),
+    [activePosse]
   );
 
   // Draw threat card and generate groups

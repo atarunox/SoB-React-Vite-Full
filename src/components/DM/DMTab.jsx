@@ -222,16 +222,22 @@ export default function DMTab({ showEndOfDayButton = false }) {
 
   const { posse, updateHero } = usePosse();
 
+  // Only active heroes count for gameplay (benched/retired are excluded from scaling).
+  const activePosse = useMemo(
+    () => (posse || []).filter(h => (h?.rosterStatus || 'active') === 'active'),
+    [posse]
+  );
+
   // Derived seeds (memoized; avoids re-renders + keeps hook order stable)
-  const posseCount = posse.length;
+  const posseCount = activePosse.length;
   const highestHeroLevel = useMemo(() => {
     if (!posseCount) return 1;
-    return Math.max(...posse.map(h => Number(h?.level || h?.Level || 1) || 1));
-  }, [posseCount, posse]);
+    return Math.max(...activePosse.map(h => Number(h?.level || h?.Level || 1) || 1));
+  }, [posseCount, activePosse]);
 
   const drifterInPosse = useMemo(
-    () => posse.some(h => /drifter/i.test(h?.class || h?.heroClass || '')),
-    [posse]
+    () => activePosse.some(h => /drifter/i.test(h?.class || h?.heroClass || '')),
+    [activePosse]
   );
 
   // Combat state
