@@ -10,6 +10,7 @@ import DMChartPanel from './DMChartPanel';
 import DMUpkeepPanel from './DMUpkeepPanel';
 import DMDepthEventPanel from './DMDepthEventPanel';
 import DMCardLibrary from './DMCardLibrary';
+import DMHexcrawlPanel from './DMHexcrawlPanel';
 import DMPlayerList from './DMPlayerList';
 import TownPhaseTab from './TownPhaseTab';
 import DMLootPoolPanel from './DMLootPoolPanel';
@@ -127,6 +128,55 @@ function OptionsPanel({
               { value: 'max', label: 'Full max Grit' },
             ]}
           />
+
+          <div className="pt-3 border-t">
+            <label className="inline-flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                className="checkbox checkbox-sm"
+                checked={!!houseRules.hexEnabled}
+                onChange={(e) => setHouseRule('hexEnabled', e.target.checked)}
+              />
+              <span className="font-semibold">Hexcrawl mode</span>
+              <span className="text-[11px] text-gray-500">(fan overland campaign — adds a Hexcrawl tab)</span>
+            </label>
+            {houseRules.hexEnabled && (
+              <div className="mt-2 pl-6 space-y-2 text-sm">
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    ['hexMoveMounted', 'Move (mounted)'],
+                    ['hexMoveFoot', 'Move (on foot)'],
+                    ['hexEncMounted', 'Encounter d8 ≤ (mounted)'],
+                    ['hexEncFoot', 'Encounter d8 ≤ (on foot)'],
+                  ].map(([key, label]) => (
+                    <label key={key} className="flex items-center justify-between gap-1">
+                      <span className="text-xs">{label}</span>
+                      <input
+                        type="number"
+                        className="input input-bordered input-xs w-16"
+                        value={houseRules[key]}
+                        onChange={(e) => setHouseRule(key, Number(e.target.value) || 0)}
+                      />
+                    </label>
+                  ))}
+                </div>
+                {[
+                  ['hexNoFullHeal', 'No full heal at end of Adventure'],
+                  ['hexAdvEncounters', 'Advanced Encounters (tile encounter, uncancellable)'],
+                ].map(([key, label]) => (
+                  <label key={key} className="inline-flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      className="checkbox checkbox-sm"
+                      checked={!!houseRules[key]}
+                      onChange={(e) => setHouseRule(key, e.target.checked)}
+                    />
+                    <span>{label}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
         <p className="mt-3 text-xs text-gray-500">Saved locally; applied live wherever the rule is used.</p>
       </div>
@@ -185,6 +235,7 @@ const TABS = [
   { id: 'townPhase',    label: 'Town Phase',       component: TownPhaseTab },
   { id: 'scan',         label: 'Scan Cards',       component: DMScanCards },
   { id: 'library',      label: 'Card Library',     component: DMCardLibrary },
+  { id: 'hexcrawl',     label: 'Hexcrawl',         component: DMHexcrawlPanel },
   { id: 'options',      label: 'Options',          component: OptionsPanel },
 ];
 
@@ -216,12 +267,16 @@ function calculateEliteAbilities(posse, modifiers = {}) {
 
 // ------------------------- Main Component ----------------------------------
 export default function DMTab({ showEndOfDayButton = false }) {
+  const houseRules = useHouseRules();
+  // Hexcrawl tab only shows when the house rule is enabled.
+  const visibleTabs = houseRules.hexEnabled ? TABS : TABS.filter(t => t.id !== 'hexcrawl');
+
   // Persist current tab
   const [currentDrawer, setCurrentDrawer] = useState(
     () => localStorage.getItem('dm_current_drawer') || 'players'
   );
   useEffect(() => {
-    const valid = new Set(TABS.map(t => t.id));
+    const valid = new Set(visibleTabs.map(t => t.id));
     if (!valid.has(currentDrawer)) {
       setCurrentDrawer('players');
       localStorage.setItem('dm_current_drawer', 'players');
@@ -386,7 +441,7 @@ export default function DMTab({ showEndOfDayButton = false }) {
 
       {/* Tabs */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 justify-center mb-4 border-b pb-2">
-        {TABS.map(tab => (
+        {visibleTabs.map(tab => (
           <button
             key={tab.id}
             onClick={() => setCurrentDrawer(tab.id)}
@@ -399,7 +454,7 @@ export default function DMTab({ showEndOfDayButton = false }) {
 
       {/* Panels (keep mounted) */}
       <div className="bg-white p-4 rounded shadow space-y-4">
-        {TABS.map(tab => {
+        {visibleTabs.map(tab => {
           if (!mountedTabs.has(tab.id)) return null; // not visited yet
           const Comp = tab.component;
 

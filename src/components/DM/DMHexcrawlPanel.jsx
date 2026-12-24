@@ -1,0 +1,187 @@
+// src/components/DM/DMHexcrawlPanel.jsx
+// Tracker for the fan-made Shadows of Brimstone "Hexcrawl" overland campaign
+// layer. A DM aid, not an automated map: it tracks the mine objectives, the day
+// and the Darkness pursuit, and rolls the movement-time Wilderness Encounter
+// check. Shown only when House Rules → Hexcrawl is enabled. Settings (movement,
+// encounter thresholds, etc.) come from House Rules.
+import React, { useEffect, useState } from 'react';
+import { useHouseRules } from '../../utils/houseRules';
+
+const LS_KEY = 'sob:hexcrawlState';
+const d = (n) => 1 + Math.floor(Math.random() * n);
+
+const MINE_STATUS = ['active', 'sealed', 'destroyed', 'overrun'];
+const STATUS_STYLE = {
+  active: 'bg-gray-100 text-gray-700 border-gray-400',
+  sealed: 'bg-green-100 text-green-800 border-green-600',
+  destroyed: 'bg-blue-100 text-blue-800 border-blue-600',
+  overrun: 'bg-red-100 text-red-800 border-red-600',
+};
+
+const DEFAULT_STATE = {
+  day: 1,
+  startDate: '',
+  onFoot: false,
+  darknessGap: 6,       // spaces between Darkness and the heroes' start
+  darknessStartGap: 6,  // where it resets after catching up
+  mines: [],            // { id, name, status }
+  lastEncounter: null,  // { roll, threshold, triggered }
+  lastMineRoll: null,   // number (d20)
+  caughtUp: false,
+};
+
+function loadState() {
+  try { return { ...DEFAULT_STATE, ...JSON.parse(localStorage.getItem(LS_KEY) || '{}') }; }
+  catch { return { ...DEFAULT_STATE }; }
+}
+
+export default function DMHexcrawlPanel() {
+  const hr = useHouseRules();
+  const [st, setSt] = useState(loadState);
+  const [newMine, setNewMine] = useState('');
+  const [showSeq, setShowSeq] = useState(false);
+
+  useEffect(() => {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(st)); } catch { /* ignore */ }
+  }, [st]);
+
+  const patch = (p) => setSt((s) => ({ ...s, ...p }));
+
+  const movement = st.onFoot ? hr.hexMoveFoot : hr.hexMoveMounted;
+  const encThreshold = st.onFoot ? hr.hexEncFoot : hr.hexEncMounted;
+
+  const rollEncounter = () => {
+    const roll = d(8);
+    patch({ lastEncounter: { roll, threshold: encThreshold, triggered: roll <= encThreshold } });
+  };
+
+  const advanceDay = (passed) => {
+    const step = passed ? 2 : 1;
+    const gap = st.darknessGap - step;
+    if (gap <= 0) {
+      patch({ day: st.day + 1, darknessGap: st.darknessStartGap, caughtUp: true, lastMineRoll: null });
+    } else {
+      patch({ day: st.day + 1, darknessGap: gap, caughtUp: false });
+    }
+  };
+
+  const rollMine = () => patch({ lastMineRoll: d(20), caughtUp: false });
+
+  const addMine = () => {
+    const name = newMine.trim();
+    if (!name) return;
+    patch({ mines: [...st.mines, { id: `m_${Date.now()}`, name, status: 'active' }] });
+    setNewMine('');
+  };
+  const cycleMine = (id) => patch({
+    mines: st.mines.map((m) => m.id === id
+      ? { ...m, status: MINE_STATUS[(MINE_STATUS.indexOf(m.status) + 1) % MINE_STATUS.length] }
+      : m),
+  });
+  const removeMine = (id) => patch({ mines: st.mines.filter((m) => m.id !== id) });
+
+  const sealed = st.mines.filter((m) => m.status === 'sealed' || m.status === 'destroyed').length;
+
+  const Section = ({ title, children, right }) => (
+    <div className="border rounded-lg p-3 bg-base-100">
+      <div className="flex items-center justify-between">
+        <h3 className="font-bold">{title}</h3>
+        {right}
+      </div>
+      {children}
+    </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-xl font-bold">Hexcrawl</h2>
+        <button className="btn btn-xs" onClick={() => setShowSeq((v) => !v)}>
+          {showSeq ? 'Hide' : 'Turn sequence'}
+        </button>
+      </div>
+
+      {showSeq && (
+        <div className="border rounded-lg p-3 bg-amber-50 text-sm space-y-1">
+          <div><b>1. Update tracker</b> — mark mines Sealed / Destroyed / Overrun.</div>
+          <div><b>2. Movement</b> — {movement} move ({st.onFoot ? 'on foot' : 'mounted'}). After spending 2+, roll d8; on ≤{encThreshold} roll a Wilderness Encounter, then spend the rest.</div>
+          <div><b>3. Advance time</b> — +1 Day, Darkness moves 1 (2 if it passed you). If Darkness reaches your start, roll d20 for the Mine it hits, then it resets.</div>
+          {hr.hexAdvEncounters && <div className="text-purple-700"><b>Advanced Encounters on:</b> also run the tile's named encounter (uncancellable).</div>}
+          {hr.hexNoFullHeal && <div className="text-red-700">No full heal at end of Adventure.</div>}
+        </div>
+      )}
+
+      {/* Day + Darkness pursuit */}
+      <Section
+        title={`Day ${st.day}`}
+        right={
+          <div className="flex gap-1">
+            <button className="btn btn-xs btn-primary" onClick={() => advanceDay(false)}>+1 Day</button>
+            <button className="btn btn-xs" onClick={() => advanceDay(true)} title="Darkness has passed your marker (moves 2)">+1 Day (Darkness passed)</button>
+          </div>
+        }
+      >
+        <div className="mt-2 text-sm flex items-center gap-2 flex-wrap">
+          <span>Darkness is <b>{st.darknessGap}</b> space{st.darknessGap === 1 ? '' : 's'} from your start.</span>
+          <button className="btn btn-xs" onClick={() => patch({ darknessGap: st.darknessGap + 1 })}>+1</button>
+          <button className="btn btn-xs" onClick={() => patch({ darknessGap: Math.max(0, st.darknessGap - 1) })}>−1</button>
+          <label className="text-xs text-gray-600 ml-2">resets to
+            <input type="number" value={st.darknessStartGap} min={1}
+              onChange={(e) => patch({ darknessStartGap: Math.max(1, Number(e.target.value) || 1) })}
+              className="input input-bordered input-xs w-14 ml-1" />
+          </label>
+        </div>
+        {st.caughtUp && (
+          <div className="mt-2 text-sm text-red-700 font-semibold">
+            Darkness reached your start — roll for the Mine it hits:
+            <button className="btn btn-xs btn-danger ml-2" onClick={rollMine}>Roll d20</button>
+          </div>
+        )}
+        {st.lastMineRoll != null && (
+          <div className="mt-1 text-sm">Darkness strikes Mine <b>#{st.lastMineRoll}</b> (d20). Mark it Overrun if appropriate.</div>
+        )}
+      </Section>
+
+      {/* Movement + encounter */}
+      <Section title="Movement & Wilderness Encounter">
+        <label className="inline-flex items-center gap-2 text-sm mt-1">
+          <input type="checkbox" className="checkbox checkbox-sm" checked={st.onFoot}
+            onChange={(e) => patch({ onFoot: e.target.checked })} />
+          Someone is on foot
+        </label>
+        <div className="mt-1 text-sm">Movement this turn: <b>{movement}</b> · Encounter on d8 ≤ <b>{encThreshold}</b></div>
+        <button className="btn btn-sm btn-primary mt-2" onClick={rollEncounter}>Roll d8 for Wilderness Encounter</button>
+        {st.lastEncounter && (
+          <div className={`mt-2 text-sm ${st.lastEncounter.triggered ? 'text-red-700 font-semibold' : 'text-gray-700'}`}>
+            Rolled <b>{st.lastEncounter.roll}</b> vs ≤{st.lastEncounter.threshold} —{' '}
+            {st.lastEncounter.triggered ? 'Wilderness Encounter! Draw one in the Encounters tab.' : 'no encounter.'}
+          </div>
+        )}
+      </Section>
+
+      {/* Mine objectives tracker */}
+      <Section title={`Mines (${sealed}/${st.mines.length} cleared)`}>
+        <div className="flex gap-2 mt-2">
+          <input className="input input-bordered input-sm flex-1 min-w-0" placeholder="Add a mine / location"
+            value={newMine} onChange={(e) => setNewMine(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') addMine(); }} />
+          <button className="btn btn-sm btn-primary" onClick={addMine}>Add</button>
+        </div>
+        <div className="mt-2 space-y-1">
+          {st.mines.length === 0 && <p className="text-sm text-gray-500">No mines yet. Add each mine on your map; tap its status to cycle Active → Sealed → Destroyed → Overrun.</p>}
+          {st.mines.map((m) => (
+            <div key={m.id} className="flex items-center justify-between gap-2 border rounded p-1.5">
+              <span className="font-medium text-sm break-words">{m.name}</span>
+              <div className="flex items-center gap-1 shrink-0">
+                <button className={`px-2 py-0.5 rounded border text-xs capitalize ${STATUS_STYLE[m.status]}`}
+                  onClick={() => cycleMine(m.id)}>{m.status}</button>
+                <button className="btn btn-xs btn-ghost" onClick={() => removeMine(m.id)}>✕</button>
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="mt-2 text-[11px] text-gray-500">Goal: Seal or Destroy every mine on the map.</p>
+      </Section>
+    </div>
+  );
+}

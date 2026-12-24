@@ -14,6 +14,16 @@ export const DEFAULT_HOUSE_RULES = {
   // Grit at the start of a Mission: 1 regardless of max ('one', RAW) or each
   // hero's full max Grit ('max', house rule).
   startingGrit: 'one',
+
+  // Hexcrawl mode (fan-made overland campaign layer). Off by default; when on,
+  // the DM gets a Hexcrawl panel. Settings below are customizable.
+  hexEnabled: false,
+  hexMoveMounted: 6,      // Movement when everyone is mounted
+  hexMoveFoot: 5,         // Movement when anyone is on foot
+  hexEncMounted: 1,       // d8 <= this triggers a Wilderness Encounter (mounted)
+  hexEncFoot: 2,          // d8 <= this triggers a Wilderness Encounter (on foot)
+  hexNoFullHeal: true,    // no full heal at end of Adventure under Hexcrawl
+  hexAdvEncounters: false, // Advanced Encounters (tile's named encounter, uncancellable)
 };
 
 export function getHouseRules() {
