@@ -1,217 +1,113 @@
 // src/utils/locationHandlers/indianTradingPostServices.js
+// Tribal Medicine Man services, following the printed Indian Trading Post card.
+//
+// Both take { hero, io, posseApi } where
+//   io.roll(n, sides, label) -> number[]
+//   io.promptChoice(title, options) -> chosen index, or -1 if cancelled
+//   posseApi.updateHero(id, fn)  // fn receives the latest hero
+// and return { used, log }. `used` is false when nothing happened, so the
+// caller does not spend the once-per-visit limit.
 
-// ---------- tiny dice helpers ----------
-const DICE = {
-  d3: () => 1 + Math.floor(Math.random() * 3),
-  d6: () => 1 + Math.floor(Math.random() * 6),
+export const SPIRIT_GUIDES = {
+  1: ['Beaver', 'Do not discard a Side Bag Token just used.'],
+  2: ['Wolf', 'Roll 5 extra dice for a Scavenge test.'],
+  3: ['Eagle', 'Discard and re-draw a Threat or Darkness card.'],
+  4: ['Mouse', 'Reveal 2 extra Exploration Tokens and choose which to use.'],
+  5: ['Crow', 'All Heroes are +3 Initiative in the first turn of an Ambush.'],
+  6: ['Snake', 'Gain one additional Starting Upgrade for your Hero Class for one turn (do not gain or change Starting Gear from it).'],
 };
-const asNumber = (v, fb = 0) => (Number.isFinite(Number(v)) ? Number(v) : fb);
+const AILMENTS = [['madness', 'Madness'], ['curses', 'Curse'], ['mutations', 'Mutation']];
+const ailmentName = (a) => (typeof a === 'string' ? a : a?.name || a?.title || 'Unnamed');
+const idOf = (h) => h?.id || h?.localId;
+const rollOne = async (io, sides, label) => {
+  const r = await io.roll(1, sides, label);
+  return Number(Array.isArray(r) ? r[0] : r) || 1;
+};
 
-// ---------- shared small helpers ----------
-function addCondition(hero, cond) {
-  const list = Array.isArray(hero?.conditions) ? hero.conditions.slice() : [];
-  list.push(cond);
-  return { ...hero, conditions: list };
-}
-function spendDarkStone(hero, amount) {
-  const amt = Math.max(0, asNumber(amount, 0));
-  const cur = asNumber(hero?.darkStone ?? hero?.resources?.darkStone, 0);
-  const next = Math.max(0, cur - amt);
-  if ('darkStone' in (hero || {})) {
-    return { ...hero, darkStone: next };
+export async function performSpiritCleansing({ hero, io, posseApi }) {
+  const options = AILMENTS.flatMap(([field, kind]) =>
+    (Array.isArray(hero[field]) ? hero[field] : []).map((a, index) => ({
+      field, index, name: ailmentName(a), label: `${kind}: ${ailmentName(a)}`,
+    }))
+  );
+  if (!options.length) return { used: false, log: ['This Hero has no Madness, Curse or Mutation to remove.'] };
+
+  const pick = await io.promptChoice('Spirit Cleansing: what do you want removed?', [...options, { label: 'Cancel' }]);
+  if (pick < 0 || pick >= options.length) return { used: false, log: ['Cancelled. Nothing was paid.'] };
+  const chosen = options[pick];
+
+  const cost = await rollOne(io, 6, 'Spirit Cleansing: cost in Dark Stone (D6)');
+  const have = Number(hero.darkStone) || 0;
+  if (have < cost) {
+    return { used: true, log: [`The cost is ${cost} Dark Stone and you only have ${have}. The Medicine Man cannot help you this visit.`] };
   }
-  return { ...hero, resources: { ...(hero.resources || {}), darkStone: next } };
-}
-function removeOneAilment(hero, target /* 'Madness'|'Curse'|'Mutation' */) {
-  const t = String(target || '').toLowerCase();
-  const h = { ...hero };
+  const id = idOf(hero);
+  posseApi.updateHero(id, (h) => ({ darkStone: Math.max(0, (Number(h.darkStone) || 0) - cost) }));
+  const log = [`Paid ${cost} Dark Stone to remove ${chosen.name}.`];
 
-  if (t === 'madness') {
-    const arr = Array.isArray(h.madnesses) ? h.madnesses.slice() : [];
-    if (arr.length) arr.shift();
-    h.madnesses = arr;
-  } else if (t === 'curse') {
-    const arr = Array.isArray(h.curses) ? h.curses.slice() : [];
-    if (arr.length) arr.shift();
-    h.curses = arr;
-  } else if (t === 'mutation') {
-    const arr = Array.isArray(h.mutations) ? h.mutations.slice() : [];
-    if (arr.length) arr.shift();
-    h.mutations = arr;
-  }
-  return h;
-}
-function addRandomMutations(hero, count) {
-  const c = Math.max(0, asNumber(count, 0));
-  if (!c) return hero;
-  const muts = Array.isArray(hero?.mutations) ? hero.mutations.slice() : [];
-  for (let i = 0; i < c; i++) {
-    muts.push({ id: `mut_${Date.now()}_${i}`, name: 'Mutation (Unresolved)', pending: true });
-  }
-  return { ...hero, mutations: muts };
-}
-function addMaxSanityBuff(hero, delta, name = 'Spirit Cleansing (Blessing)') {
-  const cond = {
-    id: `indianTP_maxSanity_${Date.now()}`,
-    type: 'buff',
-    name,
-    active: true,
-    removable: false,
-    effects: { maxSanityDelta: asNumber(delta, 0) },
-    source: 'indianTradingPost',
-    createdAt: Date.now(),
-  };
-  return addCondition(hero, cond);
-}
-function addTempBuff(hero, changes, label) {
-  const cond = {
-    id: `indianTP_temp_${Date.now()}`,
-    type: 'buff',
-    name: label,
-    active: true,
-    removable: true,
-    effects: changes, // e.g. { initiativeDelta: +1 } or { spiritDelta: +1 }
-    duration: { type: 'adventure', until: 'end' },
-    source: 'indianTradingPost',
-  };
-  return addCondition(hero, cond);
-}
-function addXp(hero, amt) {
-  const xp0 = asNumber(hero?.xp, 0);
-  return { ...hero, xp: xp0 + Math.max(0, asNumber(amt, 0)) };
-}
-function addGrit(hero, amt) {
-  const g0 = asNumber(hero?.currentGrit ?? hero?.grit, 0);
-  const maxG = asNumber(hero?.maxGrit, 2);
-  return { ...hero, currentGrit: Math.min(maxG, g0 + Math.max(0, asNumber(amt, 0))) };
-}
-function refreshOncePerAdventure(hero) {
-  const opa = Array.isArray(hero?.oncePerAdventure)
-    ? hero.oncePerAdventure.map((x) => ({ ...x, used: false }))
-    : [];
-  return { ...hero, oncePerAdventure: opa };
-}
-function heroHasSpiritGuide(hero) {
-  if (Array.isArray(hero?.gear) && hero.gear.some(g => String(g?.slot).toLowerCase() === 'spirit guide')) {
-    return true;
-  }
-  return !!(hero?.flags && hero.flags.spiritGuide);
-}
-function grantSpiritGuide(hero, rolled = DICE.d6()) {
-  const flags = { ...(hero.flags || {}), spiritGuide: { value: rolled, grantedAt: Date.now() } };
-  return { ...hero, flags };
-}
-
-// ==========================================================
-// ===============  PUBLIC SERVICE HANDLERS  ================
-// ==========================================================
-
-/**
- * Spirit Cleansing — pay D6 Dark Stone and roll 1d6 for the outcome
- * target: 'Madness' | 'Curse' | 'Mutation'
- */
-export async function performSpiritCleansing({
-  posseApi,
-  hero: heroInput,   // optional: if not supplied, use heroId
-  heroId,
-  target,
-  payRoll,           // optional 1–6
-  resultRoll,        // optional 1–6
-} = {}) {
-  const hero0 = heroInput ?? (heroId ? posseApi?.getHero?.(heroId) : null);
-  if (!hero0) return { ok: false, log: 'Hero not found' };
-  if (!target) return { ok: false, log: 'Choose target: Madness / Curse / Mutation' };
-
-  const cost = payRoll || DICE.d6();
-  let hero = spendDarkStone(hero0, cost);
-
-  const r = resultRoll || DICE.d6();
-  const log = [`[Spirit Cleansing] Paid ${cost} Dark Stone. Target: ${target}. Outcome roll=${r}.`];
-
+  const r = await rollOne(io, 6, 'Spirit Cleansing: result (D6)');
   if (r === 1) {
-    const m = DICE.d3();
-    hero = addRandomMutations(hero, m);
-    log.push(`Not healed; gained ${m} Mutation(s).`);
-  } else if (r === 2 || r === 3) {
-    log.push('Not healed.');
-  } else if (r === 4 || r === 5) {
-    hero = removeOneAilment(hero, target);
-    log.push('Healed.');
-  } else if (r === 6) {
-    hero = removeOneAilment(hero, target);
-    hero = addMaxSanityBuff(hero, +1, 'Spirit Cleansing (Blessing)');
-    log.push('Healed; +1 Max Sanity (shown on Conditions tab).');
+    const count = await rollOne(io, 3, 'Possessed: D3 new Mutations');
+    posseApi.updateHero(id, (h) => ({
+      mutations: [
+        ...(Array.isArray(h.mutations) ? h.mutations : []),
+        ...Array.from({ length: count }, () => ({
+          name: 'Mutation \u2014 Roll Needed',
+          description: 'Gained from a failed Spirit Cleansing. Roll on the Mutation chart.',
+          source: 'Spirit Cleansing',
+        })),
+      ],
+    }));
+    log.push(`Rolled 1, Possessed! Not Healed. Gain ${count} new Mutation${count === 1 ? '' : 's'} (roll each on the Mutation chart).`);
+  } else if (r <= 3) {
+    log.push(`Rolled ${r}, Failed. ${chosen.name} is not Healed.`);
+  } else {
+    posseApi.updateHero(id, (h) => ({
+      [chosen.field]: (h[chosen.field] || []).filter((_, i) => i !== chosen.index),
+      ...(r === 6
+        ? { maxSanity: (Number(h.maxSanity) || 10) + 1, currentSanity: (Number(h.currentSanity) || 0) + 1 }
+        : {}),
+    }));
+    log.push(r === 6
+      ? `Rolled 6, Spirit Guide. ${chosen.name} is fully Healed and you gain +1 Sanity.`
+      : `Rolled ${r}, Success. ${chosen.name} is fully Healed.`);
   }
-
-  if (posseApi?.updateHero) {
-    const id = heroId || hero0.id || hero0.localId;
-    posseApi.updateHero(id, hero);
-  }
-  return { ok: true, log: log.join(' '), hero };
+  return { used: true, log };
 }
 
-/**
- * Vision Quest — must pass Spirit 5+ first.
- * If hero lacks Spirit Guide, grant one (roll d6) by default.
- * Then roll d6 for reward.
- */
-export async function performVisionQuest({
-  posseApi,
-  hero: heroInput,
-  heroId,
-  spiritTestPassed,
-  needsSpiritGuideRoll = true,
-  guideRoll,
-  rewardRoll,
-} = {}) {
-  const hero0 = heroInput ?? (heroId ? posseApi?.getHero?.(heroId) : null);
-  if (!hero0) return { ok: false, log: 'Hero not found' };
-  if (!spiritTestPassed) return { ok: false, log: '[Vision Quest] Spirit 5+ test failed.', hero: hero0 };
-
-  let hero = { ...hero0 };
-  const logs = ['[Vision Quest] Spirit 5+ passed.'];
-
-  if (needsSpiritGuideRoll && !heroHasSpiritGuide(hero)) {
-    const r = guideRoll || DICE.d6();
-    hero = grantSpiritGuide(hero, r);
-    logs.push(`Granted Spirit Guide (roll=${r}).`);
+export async function performVisionQuest({ hero, spirit, io, posseApi }) {
+  const id = idOf(hero);
+  const log = [];
+  let guide = Number(hero.flags?.spiritGuide?.value) || 0;
+  if (!SPIRIT_GUIDES[guide]) {
+    guide = await rollOne(io, 6, 'Spirit Guide (D6, no Grit re-rolls)');
+    posseApi.updateHero(id, (h) => ({
+      flags: { ...(h.flags || {}), spiritGuide: { value: guide, name: SPIRIT_GUIDES[guide][0], grantedAt: Date.now() } },
+    }));
+    log.push(`Your Spirit Guide is the ${SPIRIT_GUIDES[guide][0]}. It will always be your guide.`);
   }
+  const [name, bonus] = SPIRIT_GUIDES[guide];
 
-  const r = rewardRoll || DICE.d6();
-  let reward = null;
-  switch (r) {
-    case 1:
-    case 2:
-      reward = { id: 'vq_initiative', text: '+1 Initiative until end of next Adventure' };
-      hero = addTempBuff(hero, { initiativeDelta: +1 }, 'Vision Quest (Initiative)');
-      break;
-    case 3:
-      reward = { id: 'vq_spirit', text: '+1 Spirit until end of next Adventure' };
-      hero = addTempBuff(hero, { spiritDelta: +1 }, 'Vision Quest (Spirit)');
-      break;
-    case 4:
-      reward = { id: 'vq_xp', text: '+25 XP' };
-      hero = addXp(hero, 25);
-      break;
-    case 5:
-      reward = { id: 'vq_grit', text: 'Gain 1 Grit' };
-      hero = addGrit(hero, 1);
-      break;
-    case 6:
-      reward = { id: 'vq_refresh_opa', text: 'Recover one Once-per-Adventure ability' };
-      hero = refreshOncePerAdventure(hero);
-      break;
-    default:
-      reward = { id: 'vq_none', text: 'No reward' };
+  const n = Math.max(1, Number(spirit) || 1);
+  const rolls = await io.roll(n, 6, `Vision Quest: Spirit 5+ (${n}d6)`);
+  const passed = rolls.some((r) => r >= 5);
+  log.push(`Spirit 5+ rolled ${rolls.join(', ')}: ${passed ? 'passed' : 'failed'}.`);
+  if (passed) {
+    posseApi.updateHero(id, (h) => ({
+      xp: (Number(h.xp) || 0) + 25,
+      conditions: [
+        ...(Array.isArray(h.conditions) ? h.conditions : []),
+        {
+          id: `vision_quest_${Date.now()}`, type: 'buff', name: `Vision Quest (${name})`,
+          description: `Use once during the next Adventure: ${bonus}`,
+          active: true, removable: true, effects: {},
+          duration: { type: 'adventure', until: 'end' }, source: 'indianTradingPost',
+        },
+      ],
+    }));
+    log.push(`Gain 25 XP. Use once during the next Adventure (${name}): ${bonus}`);
   }
-
-  logs.push(`Reward roll=${r}: ${reward.text}`);
-
-  if (posseApi?.updateHero) {
-    const id = heroId || hero0.id || hero0.localId;
-    posseApi.updateHero(id, hero);
-  }
-  return { ok: true, log: logs.join(' '), reward, hero };
+  return { used: true, log };
 }
 
 // ==========================================================
@@ -225,7 +121,13 @@ export const medicineManServices = [
     name: 'Spirit Cleansing',
     type: 'service',
     cost: { darkStone: 'D6' },
+    limit: 'oncePerVisit',
     description: 'Choose Madness, Curse, or Mutation. Pay D6 Dark Stone, roll 1d6 for the outcome.',
+    rules: { text: [
+      'Cost: D6 Dark Stone. Limit once per Visit.',
+      'Choose one Madness, Curse, or Mutation to remove and roll a D6:',
+      '1 Possessed! \u2014 not Healed; immediately gain D3 new Mutations. 2-3 Failed \u2014 not Healed. 4-5 Success \u2014 fully Healed. 6 Spirit Guide \u2014 fully Healed and +1 Max Sanity as you bond with your Spirit Guide.',
+    ] },
     requirement: 'Available to any visitor.',
     resultTable: {
       1: 'Not healed; gain D3 Mutations as you are possessed bya corrupted Spirit.',
@@ -241,7 +143,14 @@ export const medicineManServices = [
     name: 'Vision Quest',
     type: 'service',
     cost: { gold: 0 },
+    limit: 'oncePerVisit',
     description: 'Spirit 5+ test. If you lack a Spirit Guide, roll to gain one. On success of the Spirit Test, to obtain the listed Bonus to use Once during the next Adventure.',
+    rules: { text: [
+      'Free. Limit once per Visit.',
+      'If you do not know your Spirit Guide yet, roll on the chart to determine it (one per Hero, permanent; Grit may not re-roll it).',
+      'Pass a Spirit 5+ test to gain 25 XP and your Spirit Guide\u2019s bonus to Use Once during the next Adventure.',
+      'Spirit Guides (D6): 1 Beaver, 2 Wolf, 3 Eagle, 4 Mouse, 5 Crow, 6 Snake \u2014 each grants a different once-per-Adventure bonus.',
+    ] },
     requirement: 'Pass Spirit 5+.',
     resultTable: {
       1: 'Beaver: Do not Discard a Sidebag Token just used.',

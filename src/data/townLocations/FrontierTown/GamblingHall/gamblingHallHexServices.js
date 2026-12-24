@@ -1,7 +1,7 @@
 // src/data/townLocations/FrontierTown/GamblingHall/gamblingHallHexServices.js
 // Hexcrawl (fan expansion) Gambling Hall services. Gated by the hexEnabled House
 // Rule via the 'hexServices' category id (see TownTab). Mechanics in
-// gamblingHallServices.js performGamblingHallService().
+// utils/locationHandlers/hexServices.js performHexService().
 export default [
   {
     id: 'hx_gh_side_bets',

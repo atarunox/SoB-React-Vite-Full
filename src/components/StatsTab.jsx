@@ -3,6 +3,7 @@ import React, { useRef, useState, useEffect, useMemo } from 'react';
 import formatStatLabel from '../utils/formatStatLabel';
 import IncomingHits from './IncomingHits';
 import { useHero } from '../context/HeroContext';
+import HeroKeywordsPanel from './HeroKeywordsPanel';
 import { useUIScale } from '../context/UIScaleContext';
 import { calculateCurrentStats } from '../utils/calculateStats';
 
@@ -232,41 +233,6 @@ const resolveThresholdFromAnySource = (statKey, merged = {}, brk = {}) => {
   );
 };
 
-/* ----------------------------- keyword helpers ---------------------------- */
-
-const deriveKeywords = (hero) => {
-  if (!hero) return [];
-  const out = new Set();
-
-  const pushMany = (src) => {
-    if (!src) return;
-    if (Array.isArray(src)) {
-      src.forEach((v) => pushMany(v));
-      return;
-    }
-    const parts = String(src)
-      .split(/[,/;]+/g)
-      .map((p) => p.trim())
-      .filter(Boolean);
-    for (let p of parts) {
-      // Normalize casing a bit: "law" -> "Law", "outlaw hero" -> "Outlaw Hero"
-      p = p
-        .toLowerCase()
-        .replace(/\s+/g, ' ')
-        .replace(/(?:^|\s)\S/g, (a) => a.toUpperCase());
-      out.add(p);
-    }
-  };
-
-  pushMany(hero.keywords);
-  pushMany(hero.keyword);
-  pushMany(hero.heroKeywords);
-  pushMany(hero.tags);
-  pushMany(hero.traits);
-
-  return Array.from(out);
-};
-
 /* ---------------------- default tile positions (responsive grid) ---------------------- */
 
 // Grouped so the default board sorts by category: Attributes → Combat/Thresholds → Resources.
@@ -388,11 +354,6 @@ export default function StatsTab({
     return patched;
   }, [rawMergedStats, visitBuffs]);
 
-  const heroKeywords = React.useMemo(
-    () => deriveKeywords(activeHero),
-    [activeHero]
-  );
-
   const dragAreaRef = useRef();
   const [containerWidth, setContainerWidth] = useState(0);
 
@@ -439,7 +400,6 @@ export default function StatsTab({
     }
   });
 
-  const [showKeywordsBox, setShowKeywordsBox] = useState(false);
 
   useEffect(() => {
     const saved = activeHero?.statPositions;
@@ -949,34 +909,11 @@ export default function StatsTab({
         </div>
       )}
 
-      {/* Keywords / Traits panel (collapsible, under the detailed stat box) */}
-      {heroKeywords.length > 0 && (
-        <div className="rounded-xl border border-[#8b6b46] bg-[#1e1a14] text-amber-100 p-3 mb-3 shadow-lg">
-          <button
-            type="button"
-            className="w-full flex items-center justify-between text-sm font-semibold text-amber-200"
-            onClick={() => setShowKeywordsBox((v) => !v)}
-          >
-            <span>Keywords &amp; Traits</span>
-            <span className="text-xs">
-              {showKeywordsBox ? '▲ Hide' : '▼ Show'}
-            </span>
-          </button>
-
-          {showKeywordsBox && (
-            <div className="mt-2 flex flex-wrap gap-2">
-              {heroKeywords.map((kw) => (
-                <span
-                  key={kw}
-                  className="px-2 py-1 rounded-full border border-[#8b6b46]/60 bg-[#2a2218] text-amber-100 text-xs"
-                >
-                  {kw}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      <HeroKeywordsPanel
+        key={activeHero?.id}
+        hero={activeHero}
+        onChange={(keywords) => applyHeroUpdate({ keywords, _classKeywordsFilled: true })}
+      />
 
       {/* Draggable stat tiles */}
       <div

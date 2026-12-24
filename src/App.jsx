@@ -11,7 +11,7 @@ import { UIScaleProvider, useUIScale } from './context/UIScaleContext';
 import { AdventureProvider } from './context/AdventureContext';
 
 import ErrorBoundary from './components/ErrorBoundary';
-
+import ClassKeywordFill from './components/ClassKeywordFill';
 import HeroScreen from './screens/HeroScreen';
 const DMTab = React.lazy(() => import('./components/DM/DMTab'));
 const EnemyStatsPage = React.lazy(() => import('./components/EnemyReferencePage'));
@@ -63,6 +63,7 @@ export default function App() {
         <DeckRegistryProvider>
           <WorldProvider>
             <PosseProvider>
+              <ClassKeywordFill />
               <CombatProvider>
                 <HeroProvider>
                   <AdventureProvider>

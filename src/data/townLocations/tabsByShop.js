@@ -125,6 +125,12 @@ import mutantQuarterCommunity from './FrontierTown/MutantQuarter/mutantQuarterCo
 import mutantQuarterServices from './FrontierTown/MutantQuarter/mutantQuarterServices.js';
 import mutantQuarterHexServices from './FrontierTown/MutantQuarter/mutantQuarterHexServices.js';
 
+// ---------------- Indian Trading Post ----------------
+import { medicineManServices } from '../../utils/locationHandlers/indianTradingPostServices.js';
+import indianTradingPostItems from './FrontierTown/IndianTradingPost/indianTradingPostItems.js';
+import indianTradingPostTribalTent from './FrontierTown/IndianTradingPost/indianTradingPostTribalTent.js';
+import indianTradingPostHexServices from './FrontierTown/IndianTradingPost/indianTradingPostHexServices.js';
+
 // ====================== BLASTED WASTES TOWN =================================
 
 // ---------------- Mining Operation ----------------
@@ -252,6 +258,13 @@ export const makeTabsByShop = (ctx) => ({
     cat('items', 'Mutant Gear', mutantQuarterItems, ctx),
     cat('services', 'Services', mutantQuarterServices, ctx),
     cat('hexServices', 'Hexcrawl Services', mutantQuarterHexServices, ctx),
+  ),
+
+  indianTradingPost: catList(
+    cat('itp_medicine', 'Tribal Medicine Man', medicineManServices, ctx),
+    cat('itp_items', 'Purchase Items & Glyphs', indianTradingPostItems, ctx),
+    cat('itp_tent', 'Tribal Tent (Tribal / Scout Only)', indianTradingPostTribalTent, ctx),
+    cat('hexServices', 'Hexcrawl Services', indianTradingPostHexServices, ctx),
   ),
 
   // ── Blasted Wastes Town ────────────────────────────────────────────────

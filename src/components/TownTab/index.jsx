@@ -29,6 +29,8 @@ import { performSaloonService } from '../../utils/locationHandlers/saloonService
 import { RichText, mdToHtml } from '../../utils/richText.jsx';
 import { performGamblingHallService } from '../../utils/locationHandlers/gamblingHallServices.js';
 import { performHexService } from '../../utils/locationHandlers/hexServices.js';
+import { filterHexGear } from '../../utils/hexContent';
+import { gearCards } from '../../data/items/gearCards';
 import { performSheriffsOfficeService } from '../../utils/locationHandlers/sheriffsOfficeServices.js';
 import { performMiningOperationService } from '../../utils/locationHandlers/miningOperationServices.js';
 
@@ -1365,41 +1367,87 @@ const foWorldArtifactOffer =
 
     // ---------- HEXCRAWL SERVICES (any shop) ----------
     if (svc?.source === 'Hexcrawl') {
-      const heroView = withTotalStatsView(hero);
-      const updateHeroCtx = (hid, patchOrFn) => {
-        const target = posse.find((h) => (h.id || h.localId) === hid) || {};
-        const patch = typeof patchOrFn === 'function' ? patchOrFn(target) : (patchOrFn || {});
-        updateHero({ id: hid, ...patch });
-      };
-      const hexCtx = {
-        hero: heroView,
-        updateHero: updateHeroCtx,
-        roll: async (n, sides, label) => promptRoll(n, sides, label || 'Roll'),
+      const hid = hero.id || hero.localId;
+      const showResult = (outcome) =>
+        setServiceUi({
+          title: svc.name,
+          description: Array.isArray(svc?.rules?.text) ? svc.rules.text : [],
+          outcome,
+        });
+
+      // Class restriction, e.g. requiresKeyword: 'Law'. Not every class's printed
+      // keywords are on file, so an untagged Hero gets a confirmation, not a block.
+      if (
+        svc.requiresKeyword &&
+        !hasKeyword(hero, svc.requiresKeyword) &&
+        !window.confirm(
+          `${svc.name} is for ${svc.requiresKeyword} Heroes only, and ${hero.name || 'this Hero'} is not marked ${svc.requiresKeyword}. Continue anyway?`
+        )
+      ) {
+        return;
+      }
+
+      // Once-per limits live in per-stay town flags
+      const town = loadTownState();
+      const limitKey = {
+        oncePerVisit: `${svc.id}_${hid}_day${town.day || 1}`,
+        oncePerHeroPerStay: `${svc.id}_${hid}`,
+        oncePerTownStay: svc.id,
+      }[svc.limit];
+      if (limitKey && town.flags?.[limitKey] && !isDebugMode(town)) {
+        showResult([
+          svc.limit === 'oncePerVisit'
+            ? 'Already used this visit.'
+            : 'Already used this Town Stay.',
+        ]);
+        return;
+      }
+
+      const res = await performHexService(svc.id, {
+        hero: withTotalStatsView(hero),
+        posse,
+        // Two-argument form reads the latest hero, so several changes in a row all stick
+        updateHero: (id, fn) => updateHero(id, fn),
+        roll: (n, sides, label) => promptRoll(n, sides, label),
         promptChoice: uiApi.promptChoice,
-        promptNumber: async (message) => {
-          const raw = window.prompt(message, '');
-          return raw == null ? null : raw;
+        promptText: async (message) => window.prompt(message, ''),
+        stat: (name, id) =>
+          getStatTotal(
+            posse.find((h) => (h.id || h.localId) === (id || hid)) || hero,
+            name
+          ),
+        takeToken: (id, re) => {
+          const h = posse.find((x) => (x.id || x.localId) === id) || hero;
+          const token = nextSideBag(h, '', 0).items.find(
+            (t) => re.test(t.name || '') && (t.qty ?? 1) > 0
+          );
+          if (!token) return false;
+          updateHero(id, (cur) => ({ sidebags: nextSideBag(cur, token.name, -1) }));
+          return true;
         },
-        toast: (m) => uiApi.toast?.(m),
-        stat: (name) => Math.max(1, getStat(name) || heroView?.[name] || 2),
-        addKeyword: (hid, kw) =>
-          updateHeroCtx(hid, (h) => ({
-            ...h,
-            keywords: Array.from(new Set([...(Array.isArray(h.keywords) ? h.keywords : []), kw])),
-          })),
-        setHeroFlag: (hid, key, value) => {
-          const ts = loadTownState() || {};
-          const hf = { ...(ts.heroFlags || {}) };
-          hf[hid] = { ...(hf[hid] || {}), [key]: value };
-          saveTownState({ ...ts, heroFlags: hf });
+        drawGear: () => {
+          const pool = filterHexGear(gearCards);
+          return pool[Math.floor(Math.random() * pool.length)] || null;
         },
-      };
-      const res = await performHexService(svc.id || svc.name, hexCtx);
-      setServiceUi({
-        title: svc.name,
-        description: Array.isArray(svc?.rules?.text) ? svc.rules.text : [],
-        outcome: Array.isArray(res?.log) ? res.log : ['Performed.'],
+        ejectFromTown: (id) => {
+          const ts = loadTownState();
+          saveTownState({ ...ts, ejectedHeroes: { ...ts.ejectedHeroes, [id]: true } });
+        },
+        setHeroFlag: (id, key, value) => {
+          const ts = loadTownState();
+          const flags = ts.heroFlags || {};
+          saveTownState({
+            ...ts,
+            heroFlags: { ...flags, [id]: { ...(flags[id] || {}), [key]: value } },
+          });
+        },
       });
+
+      if (res.used && limitKey) {
+        const ts = loadTownState();
+        saveTownState({ ...ts, flags: { ...ts.flags, [limitKey]: true } });
+      }
+      showResult(res.log);
       setState(loadTownState());
       return;
     }
@@ -1672,39 +1720,38 @@ const foWorldArtifactOffer =
     }
 
     // ---------- Indian Trading Post ----------
-    if (shopId === 'indianTradingPost' && svc) {
-      const io = {
-        roll: promptRoll,
-        promptChoice: (title, options) =>
-          uiApi.promptChoice(title, options),
-        notify: (msg) => console.log('[Medicine Man]', msg),
-      };
-      const posseApiLocal = {
-        getHero: posseApi.getHero,
-        updateHero: (hid, patchOrFn) =>
-          posseApi.updateHero(hid, patchOrFn),
-      };
-
-      if (svc.id === 'spirit_cleansing') {
-        await performSpiritCleansing({
-          hero,
-          io,
-          posseApi: posseApiLocal,
+    if (
+      shopId === 'indianTradingPost' &&
+      (svc.id === 'spirit_cleansing' || svc.id === 'vision_quest')
+    ) {
+      const hid = hero.id || hero.localId;
+      const town = loadTownState();
+      const limitKey = `${svc.id}_${hid}_day${town.day || 1}`;
+      const showResult = (outcome) =>
+        setServiceUi({
+          title: svc.name,
+          description: Array.isArray(svc?.rules?.text) ? svc.rules.text : [],
+          outcome,
         });
-        setServiceUi(null);
-        setState(loadTownState());
+      if (town.flags?.[limitKey] && !isDebugMode(town)) {
+        showResult(['Already used this visit.']);
         return;
       }
-      if (svc.id === 'vision_quest') {
-        await performVisionQuest({
-          hero,
-          io,
-          posseApi: posseApiLocal,
-        });
-        setServiceUi(null);
-        setState(loadTownState());
-        return;
+      const perform =
+        svc.id === 'spirit_cleansing' ? performSpiritCleansing : performVisionQuest;
+      const res = await perform({
+        hero,
+        spirit: getStatTotal(hero, 'Spirit'),
+        io: { roll: promptRoll, promptChoice: uiApi.promptChoice },
+        posseApi: { updateHero: (id, fn) => updateHero(id, fn) },
+      });
+      if (res.used) {
+        const ts = loadTownState();
+        saveTownState({ ...ts, flags: { ...ts.flags, [limitKey]: true } });
       }
+      showResult(res.log);
+      setState(loadTownState());
+      return;
     }
 
     // ---------- Doc's Office ----------
