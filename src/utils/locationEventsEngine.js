@@ -1,5 +1,24 @@
 // src/utils/locationEventsEngine.js
 
+import { getHouseRules } from './houseRules';
+
+// Resolve which heroes a town location event applies to, honoring the
+// "townEventScope" house rule: 'building' = everyone at the location (RAW),
+// 'individual' = only the visiting/active hero.
+function resolveEventHeroIds(posseApi, shopId) {
+  const all =
+    (typeof posseApi?.getHeroesAtShop === 'function'
+      ? posseApi.getHeroesAtShop(shopId)
+      : (typeof posseApi?.getActiveHeroId === 'function' ? [posseApi.getActiveHeroId()] : [])) || [];
+  const clean = Array.from(new Set(all.filter(Boolean)));
+  if (getHouseRules().townEventScope === 'individual') {
+    const active = posseApi?.getActiveHeroId?.();
+    if (active && clean.includes(active)) return [active];
+    return clean.slice(0, 1);
+  }
+  return clean;
+}
+
 // --- Data imports (events come from these) ---
 import campSite from '../data/townLocations/campSite.js';
 import frontierOutpost from '../data/townLocations/frontierOutpost.js';
@@ -266,10 +285,7 @@ function maybeApplyFOSideEffectsOnSetRoll(shopKey, roll, context) {
 // -------------------------------------------------------------
 async function resolveRollThree_LuckTest(shopId, ctx) {
   const { posseApi = {}, uiApi = {} } = ctx || {};
-  const heroIds =
-    (typeof posseApi.getHeroesAtShop === 'function'
-      ? posseApi.getHeroesAtShop(shopId)
-      : (typeof posseApi.getActiveHeroId === 'function' ? [posseApi.getActiveHeroId()] : [])) || [];
+  const heroIds = resolveEventHeroIds(posseApi, shopId);
 
   for (const hid of heroIds) {
     const hero = posseApi.getHero?.(hid);
@@ -433,11 +449,7 @@ export function setEventRoll(shopKey, roll, context = undefined) {
 }
 
 function _idsAtShop(context, shopId) {
-  const ids =
-    (context?.posseApi && typeof context.posseApi.getHeroesAtShop === 'function'
-      ? context.posseApi.getHeroesAtShop(shopId)
-      : [context?.posseApi?.getActiveHeroId?.()]) || [];
-  return Array.from(new Set(ids.filter(Boolean)));
+  return resolveEventHeroIds(context?.posseApi, shopId);
 }
 
 export async function resolveEvent(shopKey, context = {}) {

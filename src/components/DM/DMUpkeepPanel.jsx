@@ -6,6 +6,7 @@
 // Nothing auto-resolves: the DM rolls, sees the breakdown, then chooses to apply.
 import React, { useState } from 'react';
 import { usePosse } from '../../context/PosseContext';
+import { useHouseRules } from '../../utils/houseRules';
 
 const d6 = () => 1 + Math.floor(Math.random() * 6);
 
@@ -44,7 +45,10 @@ function Dice({ rolls, hitUnder, saveAt }) {
 
 export default function DMUpkeepPanel() {
   const { posse, updateHero } = usePosse();
+  const houseRules = useHouseRules();
   const heroes = Array.isArray(posse) ? posse.filter(isActive) : [];
+  const gritToMax = houseRules.startingGrit === 'max';
+  const startGritFor = (h) => (gritToMax ? Number(h.Grit ?? h.maxGrit ?? 2) || 1 : 1);
 
   // --- Dark Stone end-of-adventure --------------------------------------
   const [dsResults, setDsResults] = useState({}); // id -> result
@@ -111,7 +115,7 @@ export default function DMUpkeepPanel() {
   // --- Start-of-Mission Grit reset --------------------------------------
   const [gritDone, setGritDone] = useState(false);
   const resetGrit = () => {
-    heroes.forEach((h) => updateHero({ id: heroId(h), currentGrit: 1, updatedAt: Date.now() }));
+    heroes.forEach((h) => updateHero({ id: heroId(h), currentGrit: startGritFor(h), updatedAt: Date.now() }));
     setGritDone(true);
     setTimeout(() => setGritDone(false), 2500);
   };
@@ -272,12 +276,15 @@ export default function DMUpkeepPanel() {
       {/* Start-of-Mission Grit */}
       <Section
         title="Start of Mission"
-        subtitle="Each hero begins a Mission with 1 Grit (regardless of max)."
+        subtitle={gritToMax
+          ? 'House rule: each hero begins a Mission at their full max Grit.'
+          : 'Each hero begins a Mission with 1 Grit (regardless of max).'}
       >
         <button type="button" className="btn btn-sm btn-primary" onClick={resetGrit}>
-          Set all active heroes to 1 Grit
+          {gritToMax ? 'Set all active heroes to max Grit' : 'Set all active heroes to 1 Grit'}
         </button>
         {gritDone && <span className="ml-2 text-green-700 font-semibold">Done.</span>}
+        <p className="mt-1 text-[11px] text-gray-500">Change this in DM → Options → House Rules.</p>
       </Section>
     </div>
   );

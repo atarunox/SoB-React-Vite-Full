@@ -27,6 +27,7 @@ import { useWorld } from '../../context/WorldContext';
 import { ENEMY_CARDS } from '../../data/enemyCards';
 import { WORLD_CARDS_BY_CAMPAIGN } from '../../data/worldCards';
 import { getActiveModifiers } from '../../utils/dynamicModifiers';
+import { useHouseRules, setHouseRule } from '../../utils/houseRules';
 
 // --- Small wrappers to embed drawers and respect current world -------------
 function MapWithWorld(props) {
@@ -79,9 +80,56 @@ function OptionsPanel({
     adventures: 'Adventures',
   }[k] || k);
 
+  const houseRules = useHouseRules();
+  const RadioRule = ({ label, help, ruleKey, options }) => (
+    <div>
+      <div className="font-semibold">{label}</div>
+      {help && <div className="text-xs text-gray-500 mb-1">{help}</div>}
+      <div className="flex flex-col gap-1">
+        {options.map((o) => (
+          <label key={o.value} className="inline-flex items-start gap-2 cursor-pointer">
+            <input
+              type="radio"
+              className="radio radio-sm mt-0.5"
+              name={ruleKey}
+              checked={houseRules[ruleKey] === o.value}
+              onChange={() => setHouseRule(ruleKey, o.value)}
+            />
+            <span className="text-sm">{o.label}{o.tag && <span className="text-[11px] text-gray-500"> {o.tag}</span>}</span>
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+
   return (
     <div className="space-y-4">
       <h3 className="font-bold text-lg">Options</h3>
+
+      <div className="rounded-md border p-3 bg-white/80">
+        <div className="font-semibold mb-2">House Rules</div>
+        <div className="space-y-4">
+          <RadioRule
+            label="Town location events"
+            help="Who a drawn Location Event applies to."
+            ruleKey="townEventScope"
+            options={[
+              { value: 'building', label: 'Everyone at that location', tag: '(RAW)' },
+              { value: 'individual', label: 'Only the visiting hero' },
+            ]}
+          />
+          <RadioRule
+            label="Starting Grit each Mission"
+            help="What Upkeep → Start of Mission sets heroes to."
+            ruleKey="startingGrit"
+            options={[
+              { value: 'one', label: '1 Grit', tag: '(RAW)' },
+              { value: 'max', label: 'Full max Grit' },
+            ]}
+          />
+        </div>
+        <p className="mt-3 text-xs text-gray-500">Saved locally; applied live wherever the rule is used.</p>
+      </div>
 
       <div className="rounded-md border p-3 bg-white/80">
         <div className="font-semibold mb-2">World Sources (Campaigns)</div>
