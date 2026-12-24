@@ -60,11 +60,13 @@ import churchRituals from './FrontierTown/Church/churchRituals.js';
 import churchBlessedAuras from './FrontierTown/Church/churchBlessedAuras.js';
 import churchItems from './FrontierTown/Church/churchItems.js';
 import churchSacredOrderItems from './FrontierTown/Church/churchSacredOrderItems.js';
+import churchHexServices from './FrontierTown/Church/churchHexServices.js';
 
 // ---------------- Doc's Office ----------------
 import docsOfficeItems from './FrontierTown/DocsOffice/docsOfficeItems.js';
 import docsOfficeMedical from './FrontierTown/DocsOffice/docsOfficeMedical.js';
 import docsOfficeInjections from './FrontierTown/DocsOffice/docsOfficeInjections.js';
+import docsOfficeHexServices from './FrontierTown/DocsOffice/docsOfficeHexServices.js';
 
 // ---------------- Blacksmith ----------------
 import blacksmithItems from './FrontierTown/Blacksmith/blacksmithItems.js';
@@ -75,6 +77,7 @@ import blacksmithTransport from './FrontierTown/Blacksmith/blacksmithTransport.j
 import gamblingHallGames from './FrontierTown/GamblingHall/gamblingHallGames.js';
 import gamblingHallItems from './FrontierTown/GamblingHall/gamblingHallItems.js';
 import gamblingHallClothing from './FrontierTown/GamblingHall/gamblingHallClothing.js';
+import gamblingHallHexServices from './FrontierTown/GamblingHall/gamblingHallHexServices.js';
 
 // ---------------- Saloon ----------------
 import saloonItems from './FrontierTown/Saloon/saloonItems.js';
@@ -86,6 +89,7 @@ import generalStoreAmmo from './FrontierTown/GeneralStore/generalStoreAmmo.js';
 import generalStoreGuns from './FrontierTown/GeneralStore/generalStoreGuns.js';
 import generalStoreClothing from './FrontierTown/GeneralStore/generalStoreClothing.js';
 import generalStoreHats from './FrontierTown/GeneralStore/generalStoreHats.js';
+import generalStoreHexServices from './FrontierTown/GeneralStore/generalStoreHexServices.js';
 
 // ---------------- Street Market ----------------
 import streetMarketTokens from './FrontierTown/StreetMarket/streetMarketTokens.js';
@@ -98,23 +102,27 @@ import streetMarketBackAlleys from './FrontierTown/StreetMarket/streetMarketBack
 import frontierOutpostBank from './FrontierTown/FrontierOutpost/frontierOutpostBank.js';
 import frontierOutpostTraining from './FrontierTown/FrontierOutpost/frontierOutpostTraining.js';
 import frontierOutpostTradingPost from './FrontierTown/FrontierOutpost/frontierOutpostTradingPost.js';
+import frontierOutpostHexServices from './FrontierTown/FrontierOutpost/frontierOutpostHexServices.js';
 
 // ---------------- Sheriff's Office ----------------
 import sheriffsOfficeServices from './FrontierTown/SheriffsOffice/sheriffsOfficeServices.js';
 import sheriffsOfficeItems from './FrontierTown/SheriffsOffice/sheriffsOfficeItems.js';
 import sheriffsOfficeBounties from './FrontierTown/SheriffsOffice/sheriffsOfficeBounties.js';
 import sheriffsOfficeLawOnly from './FrontierTown/SheriffsOffice/sheriffsOfficeLawOnly.js';
+import sheriffsOfficeHexServices from './FrontierTown/SheriffsOffice/sheriffsOfficeHexServices.js';
 
 // ---------------- Smuggler's Den ----------------
 import smugglersDenItems from './FrontierTown/SmugglersDen/smugglersDenItems.js';
 import smugglersDenServices from './FrontierTown/SmugglersDen/smugglersDenServices.js';
 import smugglersDenOutlawActions from './FrontierTown/SmugglersDen/smugglersDenOutlawActions.js';
 import smugglersDenOutlawGear from './FrontierTown/SmugglersDen/smugglersDenOutlawGear.js';
+import smugglersDenHexServices from './FrontierTown/SmugglersDen/smugglersDenHexServices.js';
 
 // ---------------- Mutant Quarter ----------------
 import mutantQuarterItems from './FrontierTown/MutantQuarter/mutantQuarterItems.js';
 import mutantQuarterCommunity from './FrontierTown/MutantQuarter/mutantQuarterCommunity.js';
 import mutantQuarterServices from './FrontierTown/MutantQuarter/mutantQuarterServices.js';
+import mutantQuarterHexServices from './FrontierTown/MutantQuarter/mutantQuarterHexServices.js';
 
 // ====================== BLASTED WASTES TOWN =================================
 
@@ -151,12 +159,14 @@ export const makeTabsByShop = (ctx) => ({
     cat('auras', 'Blessed Auras', churchBlessedAuras, ctx),
     cat('items', 'Holy Gear', churchItems, ctx),
     cat('sacred', 'Sacred Order (Holy Only)', churchSacredOrderItems, ctx),
+    cat('hexServices', 'Hexcrawl Services', churchHexServices, ctx),
   ),
 
   docsOffice: catList(
     cat('items', 'Healing Supplies', docsOfficeItems, ctx),
     cat('medical', 'Medical Attention', docsOfficeMedical, ctx),
     cat('injections', 'Injections', docsOfficeInjections, ctx),
+    cat('hexServices', 'Hexcrawl Services', docsOfficeHexServices, ctx),
   ),
 
   blacksmith: catList(
@@ -169,6 +179,7 @@ export const makeTabsByShop = (ctx) => ({
     cat('games', 'Entertainment', gamblingHallGames, ctx),
     cat('items', 'Tokens & Purchases', gamblingHallItems, ctx),
     cat('clothing', 'Fancy Clothing', gamblingHallClothing, ctx),
+    cat('hexServices', 'Hexcrawl Services', gamblingHallHexServices, ctx),
   ),
 
   saloon: (() => {
@@ -191,6 +202,7 @@ export const makeTabsByShop = (ctx) => ({
     cat('guns', 'Guns', generalStoreGuns, ctx),
     cat('clothing', 'Clothing & Equipment', generalStoreClothing, ctx),
     cat('hats', 'Hats', generalStoreHats, ctx),
+    cat('hexServices', 'Hexcrawl Services', generalStoreHexServices, ctx),
   ),
 
   streetMarket: catList(
@@ -205,6 +217,7 @@ export const makeTabsByShop = (ctx) => ({
     cat('fo_bank', 'Outpost Bank (Services)', frontierOutpostBank, ctx),
     cat('fo_training', 'Training & Bounties', frontierOutpostTraining, ctx),
     cat('fo_trading', 'Trading Post', frontierOutpostTradingPost, ctx),
+    cat('hexServices', 'Hexcrawl Services', frontierOutpostHexServices, ctx),
   ),
 
   sheriffsOffice: catList(
@@ -212,6 +225,7 @@ export const makeTabsByShop = (ctx) => ({
     cat('so_bounties', 'Bounties & Wanted Posters', sheriffsOfficeBounties, ctx),
     cat('so_law', 'Law and Order', sheriffsOfficeLawOnly, ctx),
     cat('so_items', 'Clothing, Badges & Guns', sheriffsOfficeItems, ctx),
+    cat('hexServices', 'Hexcrawl Services', sheriffsOfficeHexServices, ctx),
   ),
 
   smugglersDen: catList(
@@ -228,12 +242,14 @@ export const makeTabsByShop = (ctx) => ({
       ctx,
     ),
     cat('items', 'Black Market Goods', smugglersDenItems, ctx),
+    cat('hexServices', 'Hexcrawl Services', smugglersDenHexServices, ctx),
   ),
 
   mutantQuarter: catList(
     cat('community', 'Community', mutantQuarterCommunity, ctx),
     cat('items', 'Mutant Gear', mutantQuarterItems, ctx),
     cat('services', 'Services', mutantQuarterServices, ctx),
+    cat('hexServices', 'Hexcrawl Services', mutantQuarterHexServices, ctx),
   ),
 
   // ── Blasted Wastes Town ────────────────────────────────────────────────

@@ -12,6 +12,7 @@ import {
 } from '../../utils/townState';
 import { usePosse } from '../../context/PosseContext';
 import { calculateCurrentStats } from '../../utils/calculateStats';
+import { useHouseRules } from '../../utils/houseRules';
 import { shopDataById, BLASTED_WASTES_TOWN_IDS, FRONTIER_TOWN_IDS } from '../../data/shopDataByID';
 import { useWorld } from '../../context/WorldContext';
 import { otherWorldArtifacts } from '../../data/items/otherWorldArtifacts.js';
@@ -27,6 +28,7 @@ import { hasKeyword, removeKeyword } from '../../utils/keywords';
 import { performSaloonService } from '../../utils/locationHandlers/saloonServices.js';
 import { RichText, mdToHtml } from '../../utils/richText.jsx';
 import { performGamblingHallService } from '../../utils/locationHandlers/gamblingHallServices.js';
+import { performHexService } from '../../utils/locationHandlers/hexServices.js';
 import { performSheriffsOfficeService } from '../../utils/locationHandlers/sheriffsOfficeServices.js';
 import { performMiningOperationService } from '../../utils/locationHandlers/miningOperationServices.js';
 
@@ -1360,6 +1362,47 @@ const foWorldArtifactOffer =
   const handlePerform = async (shopId, svc, idx = 0) => {
     if (hero.chosenLocation !== shopId) return;
     if (!svc) return;
+
+    // ---------- HEXCRAWL SERVICES (any shop) ----------
+    if (svc?.source === 'Hexcrawl') {
+      const heroView = withTotalStatsView(hero);
+      const updateHeroCtx = (hid, patchOrFn) => {
+        const target = posse.find((h) => (h.id || h.localId) === hid) || {};
+        const patch = typeof patchOrFn === 'function' ? patchOrFn(target) : (patchOrFn || {});
+        updateHero({ id: hid, ...patch });
+      };
+      const hexCtx = {
+        hero: heroView,
+        updateHero: updateHeroCtx,
+        roll: async (n, sides, label) => promptRoll(n, sides, label || 'Roll'),
+        promptChoice: uiApi.promptChoice,
+        promptNumber: async (message) => {
+          const raw = window.prompt(message, '');
+          return raw == null ? null : raw;
+        },
+        toast: (m) => uiApi.toast?.(m),
+        stat: (name) => Math.max(1, getStat(name) || heroView?.[name] || 2),
+        addKeyword: (hid, kw) =>
+          updateHeroCtx(hid, (h) => ({
+            ...h,
+            keywords: Array.from(new Set([...(Array.isArray(h.keywords) ? h.keywords : []), kw])),
+          })),
+        setHeroFlag: (hid, key, value) => {
+          const ts = loadTownState() || {};
+          const hf = { ...(ts.heroFlags || {}) };
+          hf[hid] = { ...(hf[hid] || {}), [key]: value };
+          saveTownState({ ...ts, heroFlags: hf });
+        },
+      };
+      const res = await performHexService(svc.id || svc.name, hexCtx);
+      setServiceUi({
+        title: svc.name,
+        description: Array.isArray(svc?.rules?.text) ? svc.rules.text : [],
+        outcome: Array.isArray(res?.log) ? res.log : ['Performed.'],
+      });
+      setState(loadTownState());
+      return;
+    }
 
     // ---------- SALOON ----------
     if (shopId === 'saloon') {
@@ -2869,10 +2912,11 @@ const foWorldArtifactOffer =
       ? shop
       : { ...shop, id: openLocationId }
     : null;
+  const hexServicesOn = useHouseRules().hexEnabled;
   const categories = buildCategoriesForShop(
     shopForCategories,
     tabsByShop
-  );
+  ).filter((c) => hexServicesOn || c.id !== 'hexServices');
   const activeCat =
     categories.find((c) => c.id === openSubcatId) ||
     categories[0];
