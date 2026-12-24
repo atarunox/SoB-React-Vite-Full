@@ -1,3 +1,5 @@
+import { hexcrawlGear } from './hexcrawlGear.js';
+
 export const gearCards = [
   {
     "id": "mining_lantern",
@@ -1551,7 +1553,8 @@ export const gearCards = [
     "darkStone": false,
     "upgradeSlots": 1,
     "restrictions": []
-  }
+  },
+  ...hexcrawlGear,
 ];
 
 
