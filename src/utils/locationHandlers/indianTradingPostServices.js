@@ -225,7 +225,13 @@ export const medicineManServices = [
     name: 'Spirit Cleansing',
     type: 'service',
     cost: { darkStone: 'D6' },
+    limit: 'oncePerVisit',
     description: 'Choose Madness, Curse, or Mutation. Pay D6 Dark Stone, roll 1d6 for the outcome.',
+    rules: { text: [
+      'Cost: D6 Dark Stone. Limit once per Visit.',
+      'Choose one Madness, Curse, or Mutation to remove and roll a D6:',
+      '1 Possessed! \u2014 not Healed; immediately gain D3 new Mutations. 2-3 Failed \u2014 not Healed. 4-5 Success \u2014 fully Healed. 6 Spirit Guide \u2014 fully Healed and +1 Max Sanity as you bond with your Spirit Guide.',
+    ] },
     requirement: 'Available to any visitor.',
     resultTable: {
       1: 'Not healed; gain D3 Mutations as you are possessed bya corrupted Spirit.',
@@ -241,7 +247,14 @@ export const medicineManServices = [
     name: 'Vision Quest',
     type: 'service',
     cost: { gold: 0 },
+    limit: 'oncePerVisit',
     description: 'Spirit 5+ test. If you lack a Spirit Guide, roll to gain one. On success of the Spirit Test, to obtain the listed Bonus to use Once during the next Adventure.',
+    rules: { text: [
+      'Free. Limit once per Visit.',
+      'If you do not know your Spirit Guide yet, roll on the chart to determine it (one per Hero, permanent; Grit may not re-roll it).',
+      'Pass a Spirit 5+ test to gain 25 XP and your Spirit Guide\u2019s bonus to Use Once during the next Adventure.',
+      'Spirit Guides (D6): 1 Beaver, 2 Wolf, 3 Eagle, 4 Mouse, 5 Crow, 6 Snake \u2014 each grants a different once-per-Adventure bonus.',
+    ] },
     requirement: 'Pass Spirit 5+.',
     resultTable: {
       1: 'Beaver: Do not Discard a Sidebag Token just used.',
