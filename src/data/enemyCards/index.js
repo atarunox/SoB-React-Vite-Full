@@ -13,6 +13,7 @@ import { valleyEnemies as valley } from './valleyEnemies';
 import { fortressEnemies as fortress } from './fortressEnemies';
 import westernEnemies from './westernEnemies';
 import { scannedEnemies } from './scannedEnemies';
+import { scaffordLieutenants } from './scaffordLieutenants';
 
 function scannedByKeyword(kw) {
   return scannedEnemies.filter(e => e.keywords?.some(k => k.toLowerCase() === kw.toLowerCase()));
@@ -51,5 +52,6 @@ export const ENEMY_CARDS = {
   "OtherWorld: Forest of the Dead": [...forest, ...scannedByKeyword('Forest of the Dead')],
   "OtherWorld: Cursed Mountain": mountain,
   "OtherWorld: Valley of the Serpent Kings": valley,
-  "Forbidden Fortress": fortress
+  "Forbidden Fortress": fortress,
+  "Scafford Lieutenants": [...scaffordLieutenants],
 };
