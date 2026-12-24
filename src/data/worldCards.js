@@ -66,6 +66,14 @@ export const WORLD_CARDS = [
     effect: 'Use Canyon Encounters and Travel Hazards.',
     lootNote: 'Use Wasteland Loot for Blasted Wastes and Canyon.',
   },
+  {
+    id: 'world_hexcrawl',
+    name: 'Hexcrawl',
+    worldType: 'Western (Overland)',
+    weather: null,
+    effect: 'Use Hexcrawl Overland/Terrain Encounters and Human Threats.',
+    lootNote: 'Standard Loot deck.',
+  },
 ];
 
 export default WORLD_CARDS;

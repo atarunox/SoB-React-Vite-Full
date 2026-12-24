@@ -47,6 +47,41 @@ export const THREAT_DECKS = {
   // Add additional worlds below as needed!
 };
 
+// Hexcrawl (fan expansion) — Human Threat groups built from the Human Threat Tables.
+// "Villains" are the named Hexcrawl villains; Lackey/Thug/Henchman are the minions.
+THREAT_DECKS["Hexcrawl"] = {
+  low: [
+    { name: "Bandido + 3x Lackey", enemies: [{ name: "Bandido", count: 1 }, { name: "Lackey", count: 3 }] },
+    { name: "Outlaw + 3x Thug", enemies: [{ name: "Outlaw", count: 1 }, { name: "Thug", count: 3 }] },
+    { name: "Gunslinger + 2x Henchman", enemies: [{ name: "Gunslinger", count: 1 }, { name: "Henchman", count: 2 }] },
+    { name: "Rancher + Saloon Girl", enemies: [{ name: "Rancher", count: 1 }, { name: "Saloon Girl", count: 1 }] },
+    { name: "6x Lackey", enemies: [{ name: "Lackey", count: 6 }] },
+    { name: "4x Thug", enemies: [{ name: "Thug", count: 4 }] },
+    { name: "3x Henchman", enemies: [{ name: "Henchman", count: 3 }] },
+  ],
+  medium: [
+    { name: "Bandido + Corrupt Marshal + Rancher", enemies: [{ name: "Bandido", count: 1 }, { name: "Corrupt Marshal", count: 1 }, { name: "Rancher", count: 1 }] },
+    { name: "Saloon Girl + 6x Lackey", enemies: [{ name: "Saloon Girl", count: 1 }, { name: "Lackey", count: 6 }] },
+    { name: "Indian Scout + 3x Thug + 2x Henchman", enemies: [{ name: "Indian Scout", count: 1 }, { name: "Thug", count: 3 }, { name: "Henchman", count: 2 }] },
+    { name: "Corrupt Lawman + 4x Henchman", enemies: [{ name: "Corrupt Lawman", count: 1 }, { name: "Henchman", count: 4 }] },
+    { name: "Preacher + 6x Thug", enemies: [{ name: "Preacher", count: 1 }, { name: "Thug", count: 6 }] },
+    { name: "12x Lackey", enemies: [{ name: "Lackey", count: 12 }] },
+  ],
+  high: [
+    { name: "Gunslinger + Corrupt Marshal + 6x Thug", enemies: [{ name: "Gunslinger", count: 1 }, { name: "Corrupt Marshal", count: 1 }, { name: "Thug", count: 6 }] },
+    { name: "Bandido + Outlaw + Rancher", enemies: [{ name: "Bandido", count: 1 }, { name: "Outlaw", count: 1 }, { name: "Rancher", count: 1 }] },
+    { name: "Corrupt Lawman + 6x Lackey + 3x Henchman", enemies: [{ name: "Corrupt Lawman", count: 1 }, { name: "Lackey", count: 6 }, { name: "Henchman", count: 3 }] },
+    { name: "Prospector + Drifter + 4x Thug", enemies: [{ name: "Prospector", count: 1 }, { name: "Drifter", count: 1 }, { name: "Thug", count: 4 }] },
+    { name: "6x Jungle Raptor", enemies: [{ name: "Jungle Raptor", count: 6 }] },
+  ],
+  epic: [
+    { name: "Occultist + Corrupt Lawman + Gunslinger + 6x Henchman", enemies: [{ name: "Occultist", count: 1 }, { name: "Corrupt Lawman", count: 1 }, { name: "Gunslinger", count: 1 }, { name: "Henchman", count: 6 }] },
+    { name: "6x Jungle Raptor + Prospector + Drifter", enemies: [{ name: "Jungle Raptor", count: 6 }, { name: "Prospector", count: 1 }, { name: "Drifter", count: 1 }] },
+    { name: "Bandido + Outlaw + Saloon Girl + 6x Thug", enemies: [{ name: "Bandido", count: 1 }, { name: "Outlaw", count: 1 }, { name: "Saloon Girl", count: 1 }, { name: "Thug", count: 6 }] },
+    { name: "Corrupt Marshal + Corrupt Lawman + Indian Scout + 6x Lackey + 6x Thug", enemies: [{ name: "Corrupt Marshal", count: 1 }, { name: "Corrupt Lawman", count: 1 }, { name: "Indian Scout", count: 1 }, { name: "Lackey", count: 6 }, { name: "Thug", count: 6 }] },
+  ],
+};
+
 // Aliases for other official Mines-based worlds
 THREAT_DECKS["City of the Ancients"] = THREAT_DECKS["Mines"];
 THREAT_DECKS["Derelict Ship"] = THREAT_DECKS["Mines"]; // Example if you need it

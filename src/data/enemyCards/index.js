@@ -14,6 +14,7 @@ import { fortressEnemies as fortress } from './fortressEnemies';
 import westernEnemies from './westernEnemies';
 import { scannedEnemies as staticScannedEnemies } from './scannedEnemies';
 import { scaffordLieutenants } from './scaffordLieutenants';
+import { hexcrawlEnemies } from './hexcrawlEnemies';
 
 export { staticScannedEnemies };
 
@@ -71,6 +72,7 @@ export function buildEnemyCards(scanned = staticScannedEnemies) {
     "OtherWorld: Valley of the Serpent Kings": [...valley],
     "Forbidden Fortress": [...fortress],
     "Scafford Lieutenants": [...scaffordLieutenants],
+    "Hexcrawl": [...hexcrawlEnemies],
   };
 
   // Append cloud-saved cards to their explicit world (create the bucket if new).
