@@ -113,11 +113,30 @@ export default function DMHexcrawlPanel() {
       </div>
 
       {showSeq && (
-        <div className="border rounded-lg p-3 bg-amber-50 text-sm space-y-1">
-          <div><b>1. Update tracker</b> — mark mines Sealed / Destroyed / Overrun.</div>
-          <div><b>2. Movement</b> — {movement} move ({st.onFoot ? 'on foot' : 'mounted'}). After spending 2+, roll d8; on ≤{encThreshold} roll a Wilderness Encounter, then spend the rest.</div>
-          <div><b>3. Advance time</b> — +1 Day, Darkness moves 1 (2 if it passed you). If Darkness reaches your start, roll d20 for the Mine it hits, then it resets.</div>
-          {hr.hexAdvEncounters && <div className="text-purple-700"><b>Advanced Encounters on:</b> also run the tile's named encounter (uncancellable).</div>}
+        <div className="border rounded-lg p-3 bg-amber-50 text-sm space-y-2">
+          <div className="space-y-1">
+            <div className="font-bold">Each day on the Overland map</div>
+            <div><b>1. Start of day</b> — roll for a Wilderness Encounter (below), then refresh Move points to max: <b>{hr.hexMoveMounted} MP</b> mounted, <b>{hr.hexMoveFoot} MP</b> on foot{st.onFoot ? ' (on foot now)' : ''}. Update the mine tracker.</div>
+            <div><b>2. Spend MP</b> — move hex by hex paying each hex's terrain cost, and take Overland actions. Search a hex (1 MP) to reveal its Exploration Token → roll on that terrain's chart. You may stop early; unused MP are lost.</div>
+            <div><b>3. End of day</b> — +1 Day. Darkness advances 1 hex (2 if it passed you). If it reaches your start, roll d20 for the Mine it hits, then it resets.</div>
+          </div>
+
+          <div className="border-t border-amber-300 pt-2">
+            <div className="font-semibold">Terrain move cost</div>
+            <div className="text-xs">Easy <b>1 MP</b> (roads, rails, intact towns) · Medium <b>2 MP</b> (blank hexes) · Tough <b>3 MP</b> (mines, mountains, hills, rivers, forests, swamp, desert, ruins). Easy overlay wins (road over river = Easy).</div>
+          </div>
+
+          <div className="border-t border-amber-300 pt-2">
+            <div className="font-semibold">Basic Overland actions</div>
+            <div className="text-xs">Move (1/2/3 MP, one hex) · Search (1 MP, reveal token, once per hex/day) · Rest (1 MP, each Hero heals D6 Wounds/Sanity) · Press On (1 Grit/Hero, +2 MP for Moves only, once/day) · Camp (2 MP, ends Moves, each Hero heals 2D6, then keyword actions).</div>
+          </div>
+
+          <div className="border-t border-amber-300 pt-2">
+            <div className="font-semibold">Wilderness Encounter check</div>
+            <div className="text-xs">Daily d8; on <b>≤{encThreshold}</b> ({st.onFoot ? 'on foot' : 'mounted'}) a Wilderness Encounter occurs. Searching a hex instead rolls on that hex's <b>Terrain</b> chart.</div>
+          </div>
+
+          {hr.hexAdvEncounters && <div className="text-purple-700 border-t border-amber-300 pt-2"><b>Advanced Encounters on:</b> also run the tile's named encounter (uncancellable).</div>}
           {hr.hexNoFullHeal && <div className="text-red-700">No full heal at end of Adventure.</div>}
         </div>
       )}
