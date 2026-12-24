@@ -3,6 +3,7 @@ import { loadTownState, saveTownState } from '../../utils/townState';
 import { d6 as _d6 } from '../../utils/diceHelpers';
 import { getEventDisplay } from '../locationEventText';
 import { gearCards } from '../../data/items/gearCards.js';
+import { filterHexGear } from '../hexContent';
 import { WORLD_CARDS } from '../../data/worldCards';
 import { mineArtifacts } from '../../data/items/mineArtifacts';
 import { otherWorldArtifacts } from '../../data/items/otherWorldArtifacts.js';
@@ -157,7 +158,7 @@ export async function apply(roll, ctx) {
 
   // 11: New Items in Stock — Draw 3 Gear cards; buy at listed price or $25
   if (roll === 11) {
-    const pool = Array.isArray(gearCards) ? gearCards : [];
+    const pool = filterHexGear(Array.isArray(gearCards) ? gearCards : []);
     const drawn = [];
     for (let i = 0; i < 3; i++) {
       if (!pool.length) break;

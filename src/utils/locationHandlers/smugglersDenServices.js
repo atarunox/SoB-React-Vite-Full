@@ -1,6 +1,7 @@
 // src/utils/locationHandlers/smugglersDenServices.js
 import { loadTownState, saveTownState } from '../../utils/townState';
 import gearCards from '../../data/items/gearCards.js';
+import { filterHexGear } from '../hexContent';
 import { otherWorldArtifacts } from '../../data/items/otherWorldArtifacts.js';
 import { addKeyword, hasKeyword } from '../keywords';
 import { withConditionAppended, normalizeConditionsObject } from '../mergeConditions';
@@ -186,7 +187,7 @@ function drawWorldArtifactRandom() {
   return pick ? { ...pick, originWorld: world } : null;
 }
 function drawMinesGear() {
-  const list = Array.isArray(gearCards) ? gearCards : [];
+  const list = filterHexGear(Array.isArray(gearCards) ? gearCards : []);
   if (!list.length) return null;
   return randFrom(list);
 }

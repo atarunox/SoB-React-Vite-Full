@@ -21,6 +21,7 @@ import { useScannedCards } from '../../hooks/useScannedCards';
 import { deleteScannedCard, updateScannedCard } from '../../firebase/scannedCardsStore';
 import { deleteScannedEnemy, updateScannedEnemy } from '../../firebase/scannedEnemiesStore';
 import { RichText } from '../../utils/richText.jsx';
+import { useHouseRules } from '../../utils/houseRules';
 
 const nameOf = (c) => c?.name || c?.title || c?.id || 'Unnamed';
 const textOf = (c) => {
@@ -128,6 +129,7 @@ function CardDetailModal({ card, catId, onClose }) {
 
 export default function DMCardLibrary() {
   const enemyMap = useEnemyCards();
+  const hexOn = useHouseRules().hexEnabled;
 
   // scanned additions by type
   const sGear = useScannedCards('gear');
@@ -140,11 +142,14 @@ export default function DMCardLibrary() {
   const sDepth = useScannedCards('depthEvent');
 
   const categories = useMemo(() => {
-    const enemyStatic = Object.entries(enemyMap || {}).flatMap(([world, arr]) => flatten(arr, world));
+    const enemyStatic = Object.entries(enemyMap || {})
+      .filter(([world]) => hexOn || world !== 'Hexcrawl')
+      .flatMap(([world, arr]) => flatten(arr, world));
+    const gearList = hexOn ? gearCards : gearCards.filter((c) => c.source !== 'Hexcrawl');
     return [
       { id: 'enemy', label: 'Enemies', cards: enemyStatic,
         detail: (c) => [c.__world, (c.keywords || []).join(', ')].filter(Boolean).join(' · ') },
-      { id: 'gear', label: 'Gear', cards: [...gearCards, ...sGear],
+      { id: 'gear', label: 'Gear', cards: [...gearList, ...sGear],
         detail: (c) => c.slot || '' },
       { id: 'loot', label: 'Loot', cards: [...Object.entries(LOOT_DECKS).flatMap(([w, a]) => flatten(a, w)), ...sLoot],
         detail: (c) => [c.__world, textOf(c)].filter(Boolean).join(' · ') },
@@ -162,7 +167,7 @@ export default function DMCardLibrary() {
       { id: 'depthEvent', label: 'Depth Events', cards: [...sDepth], detail: (c) => [String(c.depth ?? 'any'), textOf(c)].filter(Boolean).join(' · ') },
       { id: 'nightmare', label: 'Ruinous Nightmares', cards: [...ruinousNightmares], detail: textOf },
     ];
-  }, [enemyMap, sGear, sLoot, sArtifact, sDark, sDread, sEnc, sMap, sDepth]);
+  }, [enemyMap, sGear, sLoot, sArtifact, sDark, sDread, sEnc, sMap, sDepth, hexOn]);
 
   const [active, setActive] = useState('enemy');
   const [q, setQ] = useState('');

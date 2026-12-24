@@ -1,5 +1,6 @@
 // src/utils/locationHandlers/saloonServices.js
 import gearCards from '../../data/items/gearCards.js';
+import { filterHexGear } from '../hexContent';
 import { d6, d3 } from '../../utils/diceHelpers';
 import { loadTownState } from '../townState.js';
 import { calculateCurrentStats } from '../calculateStats';
@@ -51,11 +52,13 @@ async function roll1(ui, label) {
 
 // Random Gear draw (fallback pool)
 function drawRandomGear() {
-  const pool = Array.isArray(gearCards)
-    ? gearCards
-    : Array.isArray(gearCards?.default)
-    ? gearCards.default
-    : [];
+  const pool = filterHexGear(
+    Array.isArray(gearCards)
+      ? gearCards
+      : Array.isArray(gearCards?.default)
+      ? gearCards.default
+      : []
+  );
 
   if (!pool.length) return null;
 

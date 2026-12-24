@@ -4,6 +4,7 @@ import { d6 as _d6, d3 as _d3 } from '../../utils/diceHelpers';
 import { loadTownState, saveTownState } from '../../utils/townState';
 import { drawWorldCardAndArtifact, drawArtifactFromWorld, offerArtifactForSale } from './worldCardDraw.js';
 import { gearCards } from '../../data/items/gearCards.js';
+import { filterHexGear } from '../hexContent';
 import { otherWorldArtifacts } from '../../data/items/otherWorldArtifacts.js';
 import { townLocations } from '../../data/townLocations/index.js';
 
@@ -325,7 +326,7 @@ export async function apply(roll, ctx) {
     const drawnItems = [];
 
     // Draw 2 Gear cards
-    const gearPool = Array.isArray(gearCards) ? gearCards : [];
+    const gearPool = filterHexGear(Array.isArray(gearCards) ? gearCards : []);
     for (let i = 0; i < 2; i++) {
       if (!gearPool.length) break;
       const card = gearPool[Math.floor(Math.random() * gearPool.length)];

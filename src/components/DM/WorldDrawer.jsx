@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { WORLD_CARDS } from '../../data/worldCards';
+import { filterHexWorlds } from '../../utils/hexContent';
 
 function shuffle(array) {
   const arr = [...array];
@@ -11,7 +12,7 @@ function shuffle(array) {
 }
 
 export default function WorldDrawer({ setWorld, onChange, value, compact }) {
-  const [deck, setDeck] = useState(shuffle([...WORLD_CARDS]));
+  const [deck, setDeck] = useState(shuffle(filterHexWorlds(WORLD_CARDS)));
   const [current, setCurrent] = useState(null);
 
   // Accept either setWorld or onChange prop
@@ -20,7 +21,7 @@ export default function WorldDrawer({ setWorld, onChange, value, compact }) {
   function drawWorld() {
     let currentDeck = deck;
     if (currentDeck.length === 0) {
-      currentDeck = shuffle([...WORLD_CARDS]);
+      currentDeck = shuffle(filterHexWorlds(WORLD_CARDS));
     }
     const next = currentDeck[0];
     setCurrent(next);
