@@ -107,7 +107,13 @@ function loadArrayFromStorage(key) {
 }
 
 export default function PosseTab() {
-  const { posse, activeHeroId, setActiveHeroId, updateHero } = usePosse();
+  const { posse, activeHeroId, setActiveHeroId, updateHero, removeHero } = usePosse();
+
+  const handleRemoveHero = (id, heroName) => {
+    if (!removeHero || id == null) return;
+    if (!window.confirm(`Remove "${heroName || 'this hero'}" from the posse?\n\nThis permanently deletes the hero.`)) return;
+    removeHero(id);
+  };
 
   const [activeTab, setActiveTab] = useState("Overview");
   const [posseBuffs, setPosseBuffs] = useState(() =>
@@ -401,6 +407,13 @@ export default function PosseTab() {
                             Active hero
                           </span>
                         )}
+                        <button
+                          className="btn btn-xs text-red-600 border-red-300"
+                          onClick={() => handleRemoveHero(id, name)}
+                          title="Remove this hero from the posse (deletes the hero)"
+                        >
+                          Remove
+                        </button>
                       </div>
                     </div>
 

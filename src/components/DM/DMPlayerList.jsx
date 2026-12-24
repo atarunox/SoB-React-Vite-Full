@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { usePosse } from "../../context/PosseContext";
 
 // small helpers (no UI impact)
 const getId = (h) => h?.id ?? h?.localId ?? null;
@@ -32,6 +33,12 @@ export default function DMPlayerList({
   setSelectedHeroId,           // optional legacy pattern
   onManage = () => {},         // optional: (hero) => void
 }) {
+  const { removeHero } = usePosse() || {};
+  const handleRemoveHero = (id, name) => {
+    if (!removeHero || id == null) return;
+    if (!window.confirm(`Remove "${name || 'this hero'}" from the posse?\n\nThis permanently deletes the hero.`)) return;
+    removeHero(id);
+  };
   // optional: dedupe by id to avoid duplicate rows if the same hero appears twice
   const posseDedupe = React.useMemo(() => {
     const seen = new Set();
@@ -105,8 +112,8 @@ export default function DMPlayerList({
                   </span>
                 </div>
 
-                {(setSelectedHeroId || onManage) && (
-                  <div className="mt-2 sm:mt-0">
+                <div className="mt-2 sm:mt-0 flex gap-2">
+                  {(setSelectedHeroId || onManage) && (
                     <button
                       type="button" // <-- prevents form submit if wrapped by a <form>
                       className="btn btn-primary btn-xs"
@@ -122,8 +129,22 @@ export default function DMPlayerList({
                     >
                       Manage
                     </button>
-                  </div>
-                )}
+                  )}
+                  {removeHero && (
+                    <button
+                      type="button"
+                      className="btn btn-xs text-red-600 border-red-300"
+                      onClick={(e) => {
+                        e?.preventDefault?.();
+                        e?.stopPropagation?.();
+                        handleRemoveHero(id, name);
+                      }}
+                      title="Remove this hero from the posse (deletes the hero)"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
               </li>
             );
           })}
