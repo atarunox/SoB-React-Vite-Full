@@ -14,6 +14,7 @@ import {
   doc,
   setDoc,
   updateDoc,
+  runTransaction,
   writeBatch,
   collection,
   onSnapshot,
@@ -259,13 +260,42 @@ export function PosseProvider({ children }) {
   );
 
   const updateHero = useCallback(
-    async (idOrUpdates, maybePatch) => {
+    async (idOrUpdates, maybePatch, { atomic = false } = {}) => {
       // Allow both: updateHero(updatesObj) and updateHero(id, patchOrFn)
       let updates = idOrUpdates;
 
       // Legacy / 2-arg style: updateHero(id, patchOrFn)
       if (typeof idOrUpdates === 'string' || typeof idOrUpdates === 'number') {
         const idNorm = normalizeDocId(idOrUpdates);
+
+        // Opt-in for pure, retryable patch functions. Legacy callbacks may
+        // roll dice or trigger UI and must not be replayed by Firestore.
+        if (atomic && typeof maybePatch === 'function') {
+          if (!db || db.localMode) {
+            setPosse(prev => {
+              const index = prev.findIndex(h => normalizeDocId(h.id || h.localId) === idNorm);
+              if (index < 0) return prev;
+              const patch = maybePatch(prev[index]);
+              if (!patch) return prev;
+              const next = [...prev];
+              next[index] = { ...prev[index], ...patch };
+              return next;
+            });
+            return;
+          }
+          try {
+            const ref = doc(db, 'heroes', idNorm);
+            await runTransaction(db, async tx => {
+              const snap = await tx.get(ref);
+              if (!snap.exists()) return;
+              const patch = maybePatch(snap.data());
+              if (patch) tx.update(ref, strip(patch));
+            });
+          } catch {
+            setSaveError('Hero update could not sync. Check your connection and reload.');
+          }
+          return;
+        }
 
         const current =
           posseRef.current?.find(

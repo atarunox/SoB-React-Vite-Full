@@ -4,17 +4,18 @@ import { usePosse } from '../context/PosseContext';
 import { classKeywordPatch } from '../utils/keywords';
 
 export default function ClassKeywordFill() {
-  const { posse, updateHero } = usePosse();
+  const { posse, ready, updateHero } = usePosse();
   useEffect(() => {
-    // Wait a tick: child effects run before PosseProvider's own effect refreshes
-    // the list updateHero looks heroes up in, so calling it now finds no hero.
+    if (!ready) return;
+    // The snapshot only schedules a candidate. Recheck the latest hero
+    // inside the write so another device's fill or edit always wins.
     const t = setTimeout(() => {
       for (const hero of posse || []) {
         const id = hero?.id || hero?.localId;
-        if (id && classKeywordPatch(hero)) updateHero(id, (h) => classKeywordPatch(h));
+        if (id && classKeywordPatch(hero)) updateHero(id, classKeywordPatch, { atomic: true });
       }
     }, 0);
     return () => clearTimeout(t);
-  }, [posse, updateHero]);
+  }, [posse, ready, updateHero]);
   return null;
 }

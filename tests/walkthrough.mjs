@@ -21,12 +21,15 @@ const server = await createServer({
   }],
 });
 let browser, pendingCommit;
-async function raceCommits(actions) {
+async function raceCommits(actions, beforeRelease) {
   let release;
   const gate = new Promise(resolve => { release = resolve; });
   let waiting = 0;
   pendingCommit = () => {
-    if (++waiting === 2) release();
+    if (++waiting === 2) {
+      beforeRelease?.();
+      release();
+    }
     return gate;
   };
   const timer = setTimeout(release,6000);
@@ -184,10 +187,14 @@ try {
   assert.equal(writes.length, totalWrites, 'Reload must not write to the shared campaign');
   await click(b, 'Adventure');
   await (await import('./adventureWalkthrough.mjs')).journey(a,b,click,raceCommits);
+  await (await import('./keywordsWalkthrough.mjs')).keywords(a,b,docs,writes,raceCommits,click);
   totalWrites = writes.length;
   const local = await client(375, true);
-  await local.evaluate(() => game.posse.addHero({id:'solo', name:'Solo', gold:47, xp:10}));
-  await local.waitForFunction(() => game.active.hero?.gold === 47);
+  await local.evaluate(() => game.posse.addHero({id:'solo', name:'Solo', gold:47, xp:10,
+    heroClass:'Bandida', keywords:['Traveler'], flags:{spiritGuide:{value:2,name:'Wolf'}}}));
+  await local.waitForFunction(() => game.active.hero?._classKeywordsFilled);
+  assert.deepEqual(await local.evaluate(() => game.active.hero.keywords), ['Traveler','Outlaw']);
+  await local.evaluate(() => game.active.updateHero({keywords:['Traveler']}));
   await local.evaluate(() => game.active.updateHero({gold:50}));
   await local.waitForFunction(() => JSON.parse(localStorage.getItem('posse'))[0]?.gold === 50);
   await local.reload();
@@ -198,6 +205,12 @@ try {
   await click(local, 'Restore copy');
   await local.waitForFunction(() => game.active.hero?.name === 'Solo (recovered)');
   assert.equal(await local.evaluate(() => game.active.hero.gold), 50);
+  await local.reload();
+  await local.waitForFunction(() => window.game?.active.hero?.name === 'Solo (recovered)');
+  assert.deepEqual(await local.evaluate(() => {
+    const h = game.active.hero;
+    return [h.keywords,h._classKeywordsFilled,h.flags.spiritGuide];
+  }), [['Traveler'],true,{value:2,name:'Wolf'}]);
   await click(local,'DM');
   await click(local,'Adventure');
   await local.getByLabel('Mission objective').selectOption('clues');
