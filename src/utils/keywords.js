@@ -1,5 +1,5 @@
 // src/utils/keywords.js
-import { getClassKeywords } from '../data/classKeywords';
+import { getClassKeywords } from '../data/classKeywords.js';
 
 export function getKeywords(hero) {
   const list = Array.isArray(hero?.keywords) ? hero.keywords : [];

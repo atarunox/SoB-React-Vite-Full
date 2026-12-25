@@ -1,5 +1,5 @@
 // src/utils/calculateStats.js
-import { flattenConditions } from './mergeConditions';
+import { flattenConditions } from './mergeConditions.js';
 
 // Treat Empty Slot etc as non-items
 const isPlaceholder = (it) =>
@@ -197,7 +197,7 @@ function collectGearMods(gearObj = {}) {
       // Printed cards also use "+2 Move". Only accept standalone stat
       // bonuses and never duplicate an explicit modifier on the same card.
       const eff = parseEffectsList(it.effects.map(line => typeof line === 'string'
-        ? line.replace(/^\s*([+-]\d+)\s+(Move|Escape|Combat|Initiative|Strength|Agility|Spirit|Luck|Lore|Cunning)\s*$/i, '$2 $1')
+        ? line.replace(/^\s*([+-]\d+)\s+(Move|Escape|Combat|Initiative|Strength|Agility|Spirit|Luck|Lore|Cunning)\s*\.?\s*$/i, '$2 $1')
         : line));
       for (const [k, v] of Object.entries(eff)) {
         if (Object.keys(it.mods || {}).some(key => canonStatKey(key) === k)) continue;

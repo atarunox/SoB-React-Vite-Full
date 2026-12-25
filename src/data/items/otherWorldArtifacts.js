@@ -62,6 +62,7 @@ export const otherWorldArtifacts = [
   // DERELICT SHIP (folded in; no nested arrays)
   {
     id: 'derelict_ship_artifact001',
+    slot: 'Gun',
     name: 'Boarding Rifle',
     world: 'Derelict Ship',
     tags: ['Other World', 'Derelict Ship', 'Artifact', 'Gun', 'Rifle'],
@@ -144,6 +145,7 @@ export const otherWorldArtifacts = [
   },
   {
     id: 'derelict_ship_artifact007',
+    slot: 'Hand Weapon',
     name: 'Plasma Torch',
     world: 'Derelict Ship',
     tags: ['Other World', 'Derelict Ship', 'Artifact', 'Hand', 'Weapon', 'Tech', 'Fire'],
@@ -169,6 +171,7 @@ export const otherWorldArtifacts = [
   },
   {
     id: 'derelict_ship_artifact009',
+    slot: 'Gun',
     name: 'Breaching Gun',
     world: 'Derelict Ship',
     tags: ['Other World', 'Derelict Ship', 'Artifact', 'Gun', 'Shotgun'],
@@ -271,6 +274,7 @@ export const otherWorldArtifacts = [
   },
   {
     id: 'derelict_ship_artifact017',
+    slot: 'Gun',
     name: 'Energy Blaster',
     world: 'Derelict Ship',
     tags: ['Other World', 'Derelict Ship', 'Artifact', 'Tech', 'Gun'],
