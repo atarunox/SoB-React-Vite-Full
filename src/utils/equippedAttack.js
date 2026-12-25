@@ -1,19 +1,30 @@
 import {applyChoices} from './attackOptions.js';
-import {MAX_ATTACK_DICE, getCover, getDamageReduction, getEndurance, isTough,
+import {defensesFor} from './enemyDefense.js';
+import {MAX_ATTACK_DICE, getDamageReduction, getEndurance,
   parsePlusTarget, resolveCorruptionHits} from './combatResolution.js';
 
 export function scopesFor(field,adventure) {
   const mission = adventure?.active && adventure.mission?.id || 'table';
   const fight = field?.groups?.length ? field.fightId || 'legacy' : 'table';
-  return {adventure:mission, fight:mission+'/'+fight, turn:mission+'/'+fight+'/'+(field?.turn?.round || 1)+'/'+(field?.turn?.done?.length || 0)};
+  return {adventure:mission, fight:mission+'/'+fight, turn:mission+'/'+fight+'/'+(field?.turn?.round || 1)};
 }
 
 export function currentUses(hero,scopes) {
-  return (hero?.attackUses || []).filter(use=>use.scope===scopes[use.limit]);
+  return (hero?.attackUses || []).filter(use=>use.scope===scopes[use.limit] ||
+    (use.limit==='turn' && use.scope?.startsWith(scopes.turn+'/')));
 }
 
+const freeUse={id:'free-attack',limit:'turn'};
+function useId(item) {
+  const weapon=item.parts?.[0]?.weaponId;
+  return weapon ? 'weapon:'+weapon : item.id;
+}
+export function usedLimit(item,uses) {
+  if (item.limit && uses.some(u=>u.id===useId(item) && u.limit===item.limit)) return item.limit;
+  if (item.free && uses.some(u=>u.id===freeUse.id)) return 'turn';
+}
 export function limited(item,uses) {
-  return item.limit && uses.some(u=>u.id===item.id && u.limit===item.limit);
+  return !!usedLimit(item,uses);
 }
 
 const resources = {grit:'currentGrit',darkStone:'darkStone',fury:'currentFury'};
@@ -28,7 +39,7 @@ export function unavailable(option,hero,uses,picks={}) {
   if (option.blocked) return option.blocked;
   if (option.parts.some(p=>!p.toHit && p.dice)) return 'Missing To Hit. Use Manual entry.';
   const spent=[option,...option.choices.filter(c=>picks[c.id])].find(i=>limited(i,uses));
-  if (spent) return 'Already used this '+spent.limit+'.';
+  if (spent) return 'Already used this '+usedLimit(spent,uses)+'.';
   for (const key of Object.keys(resources)) {
     if (option.cost[key]>balance(hero,key)) return 'Requires '+costText({[key]:option.cost[key]})+' ('+balance(hero,key)+' available).';
   }
@@ -42,13 +53,25 @@ export async function equippedAttack({option,picks,scopes,hero,enemy,ui,getStat,
   if (reason) throw Error(reason);
   const log=[], hits=[], paid={...picks};
   const abilities=enemy.abilities || [];
-  const tough=isTough(abilities);
-  const ranged=ready.type==='ranged';
-  const immune=ranged && abilities.some(a=>/immune to critical hits from ranged attacks/i.test(a));
-  const cover=ranged && getCover(abilities.filter(a=>!/against explosives/i.test(a)));
-  const cap=getEndurance(abilities), reduction=getDamageReduction(abilities);
-  const defense=Math.max(0,Number(enemy.defense)+ready.targetDefense);
-  const armor=parsePlusTarget(enemy.armor);
+  const rules=await defensesFor(enemy,ready.type,ui);
+  const {immune,cover}=rules;
+  const cap=rules.endurance ?? getEndurance(abilities);
+  const reduction=rules.damageReduction ?? getDamageReduction(abilities);
+  const defense=Math.max(0,(Number(enemy.defense)||0)+ready.targetDefense);
+  const armor=parsePlusTarget(enemy.armor ?? rules.armor);
+  let grit=balance(hero,'grit')-(ready.cost.grit || 0);
+  const startingGrit=grit;
+  async function reroll(label,dice) {
+    if (!ui.gritDice || !dice.length || grit<1) return;
+    const selected=await ui.gritDice(label,dice,grit);
+    if (!selected?.length) return;
+    for (const i of new Set(selected)) {
+      const d=dice[i];
+      d.value=await die(d.spec,d.label+' Grit reroll');
+    }
+    grit--;
+    log.push(label+' · 1 Grit reroll → ['+dice.map(d=>d.value).join(', ')+']');
+  }
   async function die(spec,label) {
     if (spec==='Peril') return ui.peril(label);
     return (await ui.roll(1,Number(String(spec).replace(/^D/,'')),label))[0];
@@ -58,16 +81,32 @@ export async function equippedAttack({option,picks,scopes,hero,enemy,ui,getStat,
     ready.parts[extra.part].dice+=n;
     log.push(extra.source+' added '+n+' shots.');
   }
-  for (const [index,p] of ready.parts.entries()) {
+  const parts=ready.parts;
+  if (parts.reduce((n,p)=>n+p.dice,0)>MAX_ATTACK_DICE) {
+    const first=parts[0],second=parts[1];
+    const min=Math.max(0,MAX_ATTACK_DICE-(second?.dice || 0));
+    const max=Math.min(MAX_ATTACK_DICE,first.dice);
+    first.dice=second && min<max && ui.splitDice ? await ui.splitDice(first,second,min,max) : max;
+    if (!Number.isInteger(first.dice) || first.dice<min || first.dice>max) throw Error('Invalid dice split');
+    if (second) second.dice=MAX_ATTACK_DICE-first.dice;
+    log.push('8 dice maximum · '+parts.map(p=>p.name+' '+p.dice).join(' / '));
+  }
+  const attackRolls=[];
+  for (const [index,p] of parts.entries()) {
     if (!p.dice) continue;
-    const count=Math.min(MAX_ATTACK_DICE,p.dice);
-    if (count<p.dice) log.push(p.name+' capped at '+count+' dice.');
-    const rolls=await ui.roll(count,p.hitDie,p.name+' to hit '+p.toHit+'+');
+    const rolls=await ui.roll(p.dice,p.hitDie,p.name+' to hit '+p.toHit+'+');
     log.push(p.name+' to hit ['+rolls.join(', ')+'] vs '+p.toHit+'+');
-    for (const r of rolls) {
-      const critical=p.canCrit && !immune && (r>=p.critOn || (r===1 && p.critOnOnes));
-      if (r>=p.toHit || (critical && (!tough || p.ignoresTough))) hits.push({index,p,r,critical,bonuses:[]});
-    }
+    for (const value of rolls) attackRolls.push({p,index,value,spec:p.hitDie,label:p.name+' '+p.toHit+'+'});
+  }
+  await reroll('To hit',attackRolls);
+  for (const {p,index,value:r} of attackRolls) {
+    const critical=p.canCrit && (r>=p.critOn || (r===1 && p.critOnOnes));
+    if (r>=p.toHit || (critical && (!immune || p.ignoresTough))) hits.push({index,p,r,critical,bonuses:[]});
+  }
+  if (cover && hits.length) {
+    const saves=await ui.roll(hits.length,6,'Cover '+cover.target+'+ in hit order');
+    log.push('Cover '+cover.target+'+ ['+saves.join(', ')+'] · '+saves.filter(r=>r>=cover.target).length+' hits blocked.');
+    for (let i=hits.length-1;i>=0;i--) if (saves[i]>=cover.target) hits.splice(i,1);
   }
   // A selected one-hit effect is paid for only when it can be assigned.
   const choices=option.choices.filter(c=>c.perHit && picks[c.id]);
@@ -87,6 +126,7 @@ export async function equippedAttack({option,picks,scopes,hero,enemy,ui,getStat,
   for (const [key,field] of Object.entries(resources)) {
     if (cost[key]) patch[field]=balance(hero,key)-cost[key];
   }
+  if (grit!==startingGrit) patch.currentGrit=balance(hero,'grit')-(cost.grit || 0)-(startingGrit-grit);
   if (cost.wounds) {
     const n=cost.wounds==='D3+1' ? await die(3,'Wound cost')+1 : Number(cost.wounds);
     if (!Number.isFinite(n)) throw Error('Unknown wound cost');
@@ -100,34 +140,62 @@ export async function equippedAttack({option,picks,scopes,hero,enemy,ui,getStat,
     log.push(...saves.log);
   }
   const spent=[option,...option.choices.filter(c=>paid[c.id])].filter(c=>c.limit);
-  if (spent.length) patch.attackUses=[...uses,...spent.map(({id,limit})=>({id,limit,scope:scopes[limit]}))];
+  if (option.free) spent.push(freeUse);
+  if (spent.length) patch.attackUses=[...uses,...spent.map(item=>({id:useId(item),limit:item.limit,scope:scopes[item.limit]}))];
 
-  let totalWounds=0;
+  const damageGroups=[];
+  grit=patch.currentGrit ?? balance(hero,'grit');
+  const beforeDamage=grit;
   for (const [i,{p,r,critical,bonuses}] of hits.entries()) {
     const bypass=p.ignoresTough || bonuses.some(b=>b.ignoresTough);
-    const crit=critical && (!tough || bypass);
-    const ignore=crit || p.ignoresDefense || bonuses.some(b=>b.ignoresDefense);
+    const crit=critical && (!immune || bypass);
+    const ignore=p.ignoresDefense || bonuses.some(b=>b.ignoresDefense);
     const label=p.name+' hit '+(i+1)+(crit?' (critical)':'');
     const dice=[p.damageDie,...p.damageDice,...(crit?p.critDamageDice:[]),...bonuses.flatMap(b=>b.damageDice)];
-    const rolls=[];
-    for (const spec of dice) rolls.push(await die(spec,label+' damage'));
+    const diceRolled=[];
+    for (const spec of dice) diceRolled.push({spec,label,value:await die(spec,label+' damage')});
+    damageGroups.push({diceRolled,p,r,crit,ignore,bypass,bonuses,label});
+  }
+  await reroll('Damage',damageGroups.flatMap(g=>g.diceRolled));
+  if (grit!==beforeDamage) patch.currentGrit=grit;
+  let totalWounds=0;
+  for (const {diceRolled,p,r,crit,ignore,bypass,bonuses,label} of damageGroups) {
+    const rolls=diceRolled.map(d=>d.value);
+    const floor=rules.critDefense==='half' ? Math.floor(defense/2) : rules.critDefense ?? 0;
+    const applied=ignore ? 0 : crit ? Math.min(defense,floor) : defense;
     const damage=rolls.reduce((a,b)=>a+b,0)+p.damage+(crit?p.critDamage:0)+(r>=6?p.sixDamage:0)
       +bonuses.reduce((n,b)=>n+b.damage,0);
-    let wounds=Math.max(0,damage-(ignore?0:defense));
+    let wounds=Math.max(0,damage-applied);
     if (wounds && reduction) wounds=Math.max(1,wounds-reduction);
     if (!bypass && cap!=null) wounds=Math.min(cap,wounds);
-    log.push(label+' ['+rolls.join(', ')+'] = '+damage+' damage · '+(ignore?'ignores Defense':'Defense '+defense)+' → '+wounds+' wounds.');
+    log.push(label+' ['+rolls.join(', ')+'] = '+damage+' damage · '+(applied?'Defense '+applied:'no Defense')+' → '+wounds+' wounds.');
     async function save(target,name) {
       if (!wounds || !Number.isFinite(target)) return;
       const saves=await ui.roll(wounds,6,name+' '+target+'+');
       wounds-=saves.filter(n=>n>=target).length;
       log.push(name+' ['+saves.join(', ')+'] → '+wounds+' wounds left.');
     }
-    if (cover) await save(cover.target,'Cover');
     if (!p.ignoresArmor && !bonuses.some(b=>b.ignoresArmor)) await save(armor,'Armor');
     totalWounds+=wounds;
   }
   if (Object.keys(patch).length) updateHero(heroId,patch);
   log.push('Total wounds dealt: '+totalWounds);
   return {totalWounds,log};
+}
+
+// Keep older callers on the same hit, save and damage path as equipped attacks.
+export function resolveHeroAttack(args) {
+  const {weapon,dicePool,offHand,conditionRules,critDamageDelta}=args;
+  const type=weapon.type || 'melee';
+  const parts=[weapon,offHand].filter(Boolean).map((w,i)=>({
+    name:w.name || (i?'Off Hand':'Main Hand'),
+    dice:Math.max(0,Math.floor(i ? w.dicePool ?? dicePool/2 : dicePool)),
+    toHit:i ? Math.min(6,parsePlusTarget(w.toHit)+1) : parsePlusTarget(w.toHit),
+    hitDie:w.hitDie || 6,damageDie:w.damageDie || 6,damage:Number(w.damage)||0,damageDice:[],
+    critOn:w.critOn || 6,canCrit:!offHand && !conditionRules?.noCrit?.all && !conditionRules?.noCrit?.[type],
+    critDamage:critDamageDelta ?? conditionRules?.critDamageDelta ?? 0,critDamageDice:[],sixDamage:0,
+    ignoresDefense:w.ignoresDefense,ignoresArmor:w.ignoresArmor,why:[],
+  }));
+  return equippedAttack({hero:{},scopes:{},...args,picks:{},
+    option:{type,parts,cost:{},choices:[],targetDefense:0}});
 }

@@ -4,12 +4,23 @@
 // Handles both hero attacks (vs enemies) and enemy attacks (vs heroes),
 // plus post-combat healing.
 
-import { d6, d3, rollND, sum, clamp } from './diceHelpers.js';
+import {enemyDefense} from './enemyDefense.js';
+import { d6, d3, rollND } from './diceHelpers.js';
 
 /* ==================== Helpers ==================== */
 
 const MAX_ATTACK_DICE = 8;
-export { MAX_ATTACK_DICE, getCover, getDamageReduction, getEndurance, isTough };
+export { MAX_ATTACK_DICE, getDamageReduction, getEndurance };
+export {resolveHeroAttack} from './equippedAttack.js';
+
+// The synchronous helpers report unconditional defenses only. The attack
+// resolver asks about board-dependent effects before applying them.
+export function isTough(abilities) {
+  return enemyDefense({abilities}).critImmune===true;
+}
+export function getCover(abilities) {
+  return enemyDefense({abilities}).covers.find(c=>c.when==='always' && !c.ranged) ?? null;
+}
 
 /** Parse a "4+" threshold string to numeric value. */
 export function parsePlusTarget(v) {
@@ -25,13 +36,6 @@ export function parsePlusTarget(v) {
 /** Roll N d6 and return the array. */
 function rollDice(count) {
   return Array.from({ length: Math.max(0, count) }, () => d6());
-}
-
-/** Check if an ability text contains a keyword (case-insensitive). */
-function abilityHas(abilities, keyword) {
-  if (!Array.isArray(abilities)) return false;
-  const lc = keyword.toLowerCase();
-  return abilities.some(a => typeof a === 'string' && a.toLowerCase().includes(lc));
 }
 
 /** Extract Endurance(X) value from abilities. Returns null if not present. */
@@ -55,220 +59,6 @@ function getDamageReduction(abilities) {
   }
   return 0;
 }
-
-/** Check if enemy has Tough (immune to crits). */
-function isTough(abilities) {
-  return abilityHas(abilities, 'tough');
-}
-
-/** Extract Cover X+ from abilities. Returns { target, types } or null. */
-function getCover(abilities) {
-  if (!Array.isArray(abilities)) return null;
-  for (const a of abilities) {
-    if (typeof a !== 'string') continue;
-    const m = a.match(/cover\s+(\d+)\+/i);
-    if (m) return { target: Number(m[1]), text: a };
-  }
-  return null;
-}
-
-/* ==================== Hero Attack vs Enemy ==================== */
-
-/**
- * Full hero attack resolution against an enemy group.
- *
- * @param {object} opts
- * @param {object} opts.ui            - UI callbacks: { roll, promptNumber, promptYesNo, promptChoice, toast }
- * @param {object} opts.hero          - Hero object
- * @param {object} opts.weapon        - Weapon: { toHit, damage?, type: 'melee'|'ranged' }
- * @param {number} opts.dicePool      - Number of attack dice (Combat for melee, Shots for ranged)
- * @param {object} opts.enemy         - Enemy stats: { defense, armor, health, abilities, ... }
- * @param {object} [opts.offHand]     - Off-hand weapon if dual-wielding: { toHit, damage?, dicePool }
- * @param {object} [opts.conditionRules] - From getConditionRules(hero)
- * @param {function} [opts.getStat]   - (hero, statName) => value
- *
- * @returns {object} { totalWounds, log, crits, hits, damageRolls }
- */
-export async function resolveHeroAttack({
-  ui, hero, weapon, dicePool, enemy, offHand = null, conditionRules = null, getStat,
-  critDamageDelta = null,
-}) {
-  const log = [];
-  let totalWoundsDealt = 0;
-  const isDualWield = !!offHand;
-
-  // Build attack list: main-hand (and optionally off-hand)
-  const attacks = [];
-  const mainDice = Math.min(MAX_ATTACK_DICE, Math.max(0, Math.floor(dicePool)));
-  const mainToHit = parsePlusTarget(weapon.toHit);
-
-  if (isDualWield) {
-    // Dual-wield: split dice, off-hand needs +1 higher to hit, neither can crit
-    const offDice = Math.min(MAX_ATTACK_DICE, Math.max(0, Math.floor(offHand.dicePool ?? Math.floor(mainDice / 2))));
-    const offToHit = parsePlusTarget(offHand.toHit);
-
-    attacks.push({
-      label: 'Main Hand',
-      dice: mainDice,
-      toHit: mainToHit,
-      canCrit: false, // Neither weapon can crit when dual-wielding
-    });
-    attacks.push({
-      label: 'Off Hand',
-      dice: offDice,
-      toHit: Math.min(6, offToHit + 1), // Off-hand needs 1 higher to hit
-      canCrit: false,
-    });
-    log.push(`Dual-wielding: Main Hand ${mainDice}d6 (${mainToHit}+), Off Hand ${offDice}d6 (${Math.min(6, offToHit + 1)}+ — +1 penalty). Neither weapon can crit.`);
-  } else {
-    // Determine if crits are possible
-    let canCrit = true;
-    if (conditionRules) {
-      const type = weapon.type || 'melee';
-      if (conditionRules.noCrit?.all) canCrit = false;
-      else if (type === 'melee' && conditionRules.noCrit?.melee) canCrit = false;
-      else if (type === 'ranged' && conditionRules.noCrit?.ranged) canCrit = false;
-    }
-    attacks.push({
-      label: 'Attack',
-      dice: mainDice,
-      toHit: mainToHit,
-      canCrit,
-    });
-    log.push(`${weapon.type === 'ranged' ? 'Ranged' : 'Melee'} Attack: ${mainDice}d6, To-Hit ${mainToHit}+${canCrit ? '' : ' (no crits)'}`);
-  }
-
-  // Enemy properties
-  const enemyDefense = Number(enemy.defense) || 0;
-  const enemyArmor = parsePlusTarget(enemy.armor);
-  const abilities = enemy.abilities || [];
-  const tough = isTough(abilities) || (weapon.type === 'ranged' &&
-    abilities.some(a => /immune to critical hits from ranged attacks/i.test(a)));
-  const endurance = getEndurance(abilities);
-  const dmgReduction = getDamageReduction(abilities);
-  const cover = getCover(abilities.filter(a => !/against explosives/i.test(a)));
-
-  if (tough) log.push('Enemy is Tough — immune to Critical Hits (Defense still applies on 6s).');
-  if (endurance != null) log.push(`Enemy has Endurance (${endurance}) — max ${endurance} wound(s) per Hit.`);
-  if (dmgReduction > 0) log.push(`Enemy has Damage Reduction ${dmgReduction} (min 1 wound per damage die).`);
-  if (cover) log.push(`Enemy has ${cover.text}.`);
-
-  // Process each attack (main-hand, off-hand)
-  for (const atk of attacks) {
-    if (atk.dice <= 0 || !Number.isFinite(atk.toHit)) {
-      log.push(`${atk.label}: No dice to roll.`);
-      continue;
-    }
-
-    // Step 1: Roll To-Hit
-    const rolls = await ui.roll(atk.dice, 6,
-      `${atk.label} — ${atk.dice}d6 vs ${atk.toHit}+ To-Hit`);
-    const rollArr = Array.isArray(rolls) ? rolls : [rolls];
-    log.push(`${atk.label} To-Hit: Rolled [${rollArr.join(', ')}] vs ${atk.toHit}+`);
-
-    // Separate hits and crits
-    const normalHits = [];
-    const critHits = [];
-    for (const r of rollArr) {
-      if (r >= 6 && atk.canCrit && !tough) {
-        critHits.push(r);
-      } else if (r >= atk.toHit) {
-        normalHits.push(r);
-      }
-    }
-
-    const totalHits = normalHits.length + critHits.length;
-    log.push(`${atk.label}: ${totalHits} hit(s) (${normalHits.length} normal, ${critHits.length} critical).`);
-    await ui.toast?.(`${atk.label}: ${totalHits} hit(s)!`);
-
-    if (totalHits === 0) continue;
-
-    // Step 2: Roll Damage for each hit
-    // Normal hits: D6 damage, subtract enemy Defense
-    let woundsFromNormal = 0;
-    if (normalHits.length > 0) {
-      const dmgRolls = await ui.roll(normalHits.length, 6,
-        `${atk.label} — ${normalHits.length}d6 Damage (normal hits)`);
-      const dmgArr = Array.isArray(dmgRolls) ? dmgRolls : [dmgRolls];
-      log.push(`Normal Damage: Rolled [${dmgArr.join(', ')}], Enemy Defense ${enemyDefense}`);
-
-      for (const dmg of dmgArr) {
-        let wounds = Math.max(0, dmg - enemyDefense);
-        // Apply Damage Reduction
-        if (dmgReduction > 0 && wounds > 0) {
-          wounds = Math.max(1, wounds - dmgReduction);
-        }
-        // Apply Endurance cap
-        if (endurance != null) {
-          wounds = Math.min(endurance, wounds);
-        }
-        woundsFromNormal += wounds;
-      }
-      log.push(`Normal hits dealt ${woundsFromNormal} wound(s) after Defense/DR/Endurance.`);
-    }
-
-    // Critical hits: D6 damage, IGNORE enemy Defense
-    // Apply crit damage modifier from conditions (e.g., Eye Stalks +1, Eye Grown Over -1)
-    const effectiveCritDelta = critDamageDelta ?? conditionRules?.critDamageDelta ?? 0;
-    let woundsFromCrits = 0;
-    if (critHits.length > 0) {
-      const critDmgRolls = await ui.roll(critHits.length, 6,
-        `${atk.label} — ${critHits.length}d6 Damage (CRITICAL — ignores Defense)`);
-      const critDmgArr = Array.isArray(critDmgRolls) ? critDmgRolls : [critDmgRolls];
-      if (effectiveCritDelta !== 0) {
-        log.push(`Critical Damage: Rolled [${critDmgArr.join(', ')}] (ignores Defense ${enemyDefense}, ${effectiveCritDelta > 0 ? '+' : ''}${effectiveCritDelta} from conditions)`);
-      } else {
-        log.push(`Critical Damage: Rolled [${critDmgArr.join(', ')}] (ignores Defense ${enemyDefense})`);
-      }
-
-      for (const dmg of critDmgArr) {
-        let wounds = Math.max(0, dmg + effectiveCritDelta); // Crits ignore Defense, apply crit delta
-        // Damage Reduction still applies (it's separate from Defense)
-        if (dmgReduction > 0 && wounds > 0) {
-          wounds = Math.max(1, wounds - dmgReduction);
-        }
-        // Endurance still applies
-        if (endurance != null) {
-          wounds = Math.min(endurance, wounds);
-        }
-        woundsFromCrits += wounds;
-      }
-      log.push(`Critical hits dealt ${woundsFromCrits} wound(s) after DR/Endurance.`);
-    }
-
-    let pendingWounds = woundsFromNormal + woundsFromCrits;
-
-    // Step 3: Cover saves (situational, if applicable)
-    if (cover && pendingWounds > 0 && weapon.type === 'ranged') {
-      const coverTarget = cover.target;
-      const coverRolls = await ui.roll(pendingWounds, 6,
-        `Cover — ${pendingWounds}d6 vs ${coverTarget}+`);
-      const coverArr = Array.isArray(coverRolls) ? coverRolls : [coverRolls];
-      const saved = coverArr.filter(r => r >= coverTarget).length;
-      if (saved > 0) {
-        pendingWounds = Math.max(0, pendingWounds - saved);
-        log.push(`Cover ${coverTarget}+: Rolled [${coverArr.join(', ')}] — saved ${saved} wound(s). Remaining: ${pendingWounds}`);
-      }
-    }
-
-    // Step 4: Enemy Armor saves (per wound)
-    if (Number.isFinite(enemyArmor) && pendingWounds > 0) {
-      const armorRolls = await ui.roll(pendingWounds, 6,
-        `Enemy Armor — ${pendingWounds}d6 vs ${enemyArmor}+`);
-      const armorArr = Array.isArray(armorRolls) ? armorRolls : [armorRolls];
-      const saved = armorArr.filter(r => r >= enemyArmor).length;
-      pendingWounds = Math.max(0, pendingWounds - saved);
-      log.push(`Enemy Armor ${enemyArmor}+: Rolled [${armorArr.join(', ')}] — saved ${saved}. Final wounds: ${pendingWounds}`);
-    }
-
-    totalWoundsDealt += pendingWounds;
-    log.push(`${atk.label} total: ${pendingWounds} wound(s) to record.`);
-  }
-
-  log.push(`Total wounds dealt: ${totalWoundsDealt}`);
-  return { totalWounds: totalWoundsDealt, log };
-}
-
 
 /* ==================== Enemy Hit Generation ==================== */
 

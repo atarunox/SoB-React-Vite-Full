@@ -49,6 +49,17 @@ export async function heroDashboard(page,click) {
   await click(page,'Close');
   await page.getByTitle('Undo last stat change').click();
   assert.deepEqual(await read(),initial);
+  await click(page,'Attack');
+  await roll.locator('[name=defense]').fill('3');
+  await page.evaluate(()=>{window.diceInputs=['1','1','6','1','1','5'];});
+  await click(page,'Enter dice & apply');
+  await roll.getByText('Total wounds dealt: 5').waitFor();
+  assert.deepEqual(await page.evaluate(()=>window.diceInputs),[]);
+  assert.deepEqual(await read(),[initial[0],initial[1],initial[2]-2,initial[3]]);
+  await click(page,'Close');
+  await page.getByTitle('Undo last stat change').click();
+  assert.deepEqual(await read(),initial);
+  console.log('Manual attack rerolled To Hit and Damage, spent two Grit and restored both on Undo.');
   await mode.selectOption('auto');
   const order = () => page.locator('.hero-numbers span').allInnerTexts();
   const normal = ['Combat','Melee','Ranged','Defense','Armor','Initiative','Willpower','Spirit Armor','Move',

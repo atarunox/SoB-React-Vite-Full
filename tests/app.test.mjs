@@ -41,6 +41,31 @@ test('isolated app checks', async t => {
       assert.match(html,/Endurance/);
     }
   });
+  await t.test('catalog armor and critical rules on normal and brutal enemy cards',async()=>{
+    const {ENEMY_CARDS}=await server.ssrLoadModule('/src/data/enemyCards/index.js');
+    const {normalizeEnemyData}=await server.ssrLoadModule('/src/utils/enemyUtils.js');
+    const {enemyDefense}=await server.ssrLoadModule('/src/utils/enemyDefense.js');
+    const found={armor:new Set(),immune:new Set(),partial:new Set()};
+    for(const sheet of Object.values(ENEMY_CARDS).flat()) {
+      for(const brutal of [false,true]) {
+        const stats=normalizeEnemyData(sheet,brutal,4);
+        const rules=enemyDefense(stats);
+        if(rules.armor) found.armor.add(sheet.name);
+        if(rules.critImmune===true) found.immune.add(sheet.name);
+        if(rules.critDefense) found.partial.add(sheet.name);
+        if(sheet.name==='Undead Outlaws' && stats.abilities.some(a=>a.includes('Infamous Undead Outlaws Only'))) {
+          assert.equal(rules.critDefense,undefined);
+          assert.equal(enemyDefense({...stats,name:'Infamous Undead Outlaws'}).critDefense,2);
+        }
+      }
+    }
+    for (const [field,names] of Object.entries({
+      armor:'Conquistadors|Feljeagór Deathbringers|Feljeagór Slayers|Feral Vampires|Frost Giant|Samurai War Party|Scafford Highwaymen|Shikarri Nomad Crusaders|Frozen Sentinels|Targa Constructs|Centurions|Temple Guard|Dark Stone Construct|Magma Golem|Security Automatons|Scavenger Raiders|Junk Golems|Avalanche Golem|Fallen Samurai|Crab Spiders',
+      immune:'Ghost Warriors|Harvester Drill Team|Frozen Sentinels|Mire Stalkers|Dark Stone Construct|Magma Golem|Security Automatons|Acidic Amoebas|Avalanche Golem',
+      partial:'The Lost Marshals|Sand Crabs|Slashers|Swamp Slashers|Targa Pylons|Guardian|Archive Guardian|Targa Librarian|Wasteland Terralisk|The Devil of Black Rock',
+    })) for(const name of names.split('|')) assert.ok(found[field].has(name),field+' · '+name);
+    assert.ok(!found.immune.has('Mutant Brute') && !found.immune.has('Hell Cannon'));
+  });
   const {sanitizeHero}=await server.ssrLoadModule('/src/utils/sanitizeHero.js');
   const {calculateCurrentStats}=await server.ssrLoadModule('/src/utils/calculateStats.js');
   await t.test('equipped corruption bonus stays separate from the base cap',()=>{

@@ -1,3 +1,4 @@
+import {enemyDefense} from '../utils/enemyDefense';
 import EnemyAbilities from './DM/EnemyAbilities';
 import React, {useState,useRef,useEffect} from 'react';
 import HeroSheet from './HeroSheet';
@@ -71,9 +72,11 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
   const weapon=option && applyChoices(option,picks);
   const reason=weapon && unavailable(weapon,hero,uses,picks);
   const targets = survivors(group);
-  const stats = group?.modifiedStats || group?.baseStats || {};
-  const profile = attackProfile(stats, mode);
-  const abilities = [...(stats.abilities || []), ...(group?.eliteAbilityList || []).map(a => a.text || a)];
+  const printed = group?.modifiedStats || group?.baseStats || {};
+  const profile = attackProfile(printed, mode);
+  const abilities = [...(printed.abilities || []), ...(group?.eliteAbilityList || []).map(a => a.text || a)];
+  const enemy={...printed,abilities,name:group?.name};
+  const stats={...printed,armor:printed.armor ?? enemyDefense(enemy).armor};
   const deathBlow = abilities.some(a => /^Death Blow.*D8/i.test(a));
   const diceDamage = (profile.damage ?? stats.damage) === 'D8';
   const attack = kind === 'Enemy attack';
@@ -138,7 +141,7 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
       const result = await resolvers[kind]({
         option:resolvedOption,picks,scopes,
         count: Number(fields.get('count')),
-        enemy: { defense: Number(fields.get('defense')), armor: fields.get('armor'), abilities },
+        enemy: { ...enemy, defense: Number(fields.get('defense')), armor: fields.get('armor'), abilities },
         attack: { type: mode, combat: Number(fields.get('dice')), die: Number(fields.get('die')),
           toHit: fields.get('target'), damage, abilities,
           doubleOn: deathBlow ? (stats.brutal ? 6 : 8) : undefined },
@@ -148,6 +151,24 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
         getStat: (_, key) => stat(key),
         updateHero: (_, change) => Object.assign(patch, change),
         ui: {
+          confirmRule: message=>window.confirm(message),
+          splitDice(first,second,min,max) {
+            for (;;) {
+              const input=window.prompt('8 dice total. How many for '+first.name+' ('+min+'–'+max+')? The rest go to '+second.name+'.',String(max));
+              if (input===null) throw new DOMException('Cancelled','AbortError');
+              if (input.trim() && Number.isInteger(+input) && +input>=min && +input<=max) return +input;
+            }
+          },
+          gritDice(label,dice,grit) {
+            const lines=dice.map((d,i)=>(i+1)+'. '+d.label+' rolled '+d.value).join('\n');
+            for (;;) {
+              const input=window.prompt(label+' · '+grit+' Grit available\n'+lines+
+                '\nSpend 1 Grit to reroll. Enter die numbers, e.g. 1,3. Leave blank to keep all.');
+              if (!input?.trim()) return [];
+              const indices=input.trim().split(/[,\s]+/).map(n=>Number(n)-1);
+              if (indices.every(i=>dice[i])) return indices;
+            }
+          },
           peril: () => manual ? manualRoll(1,6,'Damage',3)[0] : rollPeril(),
           chooseHit: (source,choices)=>{
             const list=choices.map((label,i)=>(i+1)+'. '+label).join('\n');

@@ -73,9 +73,9 @@ function collectEffects(hero, gear) {
   const list = [];
   const add = (effects, source, item = null, key = source) => (effects || []).forEach((e, i) =>
     list.push({ ...e, source, item, id: `${key}:${i}` }));
-  for (const { item, slot } of gear) {
-    add(ITEM_EFFECTS[cardIdOf(item)], item.name, item, `${item.id}@${slot}`);
-    for (const up of item.upgrades || []) add(UPGRADE_EFFECTS[up?.name], `${up?.name} (${item.name})`, item, `${up?.name}@${slot}`);
+  for (const { item } of gear) {
+    add(ITEM_EFFECTS[cardIdOf(item)], item.name, item, `item ${item.id}`);
+    for (const up of item.upgrades || []) add(UPGRADE_EFFECTS[up?.name], `${up?.name} (${item.name})`, item, `upgrade ${up?.id || up?.name}@${item.id}`);
   }
   for (const skill of hero.upgradeTree || []) add(SKILL_EFFECTS[skill?.name], skill?.name, null, `skill ${skill?.name}`);
   for (const card of classCardsOf(hero)) add(CLASS_CARD_EFFECTS[card.name], card.name, null, `card ${card.name}`);

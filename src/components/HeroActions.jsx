@@ -1,7 +1,7 @@
 import React from 'react';
 import {survivors} from '../utils/battle.mjs';
 
-import {limited} from '../utils/equippedAttack';
+import {limited,usedLimit} from '../utils/equippedAttack';
 
 const die = value => value==='Peril' ? 'Peril' : 'D'+value;
 function Part({part:p}) {
@@ -36,7 +36,8 @@ export function AttackFields({options,weapon,choose,groups,source,setSource,figu
         <strong>{o.label}</strong>
         {!o.basic && <span>{o.handLabel}</span>}
         <span>{o.type==='melee'?'Melee':'Ranged'} · {o.parts.map(p=>p.dice+die(p.hitDie)+' '+p.toHit+'+').join(' / ')}</span>
-        {o.limit && <span>{limited(o,uses)?'Used':'Once'} this {o.limit}</span>}
+        {o.free && <span>Free attack</span>}
+        {o.limit && <span>{limited(o,uses)?'Used':'Once'} this {usedLimit(o,uses) || o.limit}</span>}
         {o.blocked && <span>{o.blocked}</span>}
       </button>)}
     </div>
