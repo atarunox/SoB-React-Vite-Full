@@ -95,7 +95,10 @@ import TownEventCard from './TownEventCard';
 import RareFindPanel from './RareFindPanel';
 import BlacksmithUpgradeReward from '../BlacksmithUpgradeReward';
 import { cardIdOf, newItem } from '../../utils/items.js';
-import { heroPrice, visitBlock } from '../../utils/heroConditions';
+import { heroPrice, isDead, revivePatch, skillTest, visitBlock } from '../../utils/heroConditions';
+import { performWastesService } from '../../utils/locationHandlers/blastedWastesServices.js';
+import { drawWorldCardAndArtifact } from '../../utils/locationHandlers/worldCardDraw.js';
+import { limitKey as serviceLimitKey, serviceLimit } from '../../utils/serviceLimits.js';
 import { getConditionRules } from '../../utils/conditionRules';
 import { FREE_ATTACK_UPGRADE } from '../../utils/locationHandlers/blacksmithHandler';
 
@@ -758,7 +761,16 @@ const foWorldArtifactOffer =
   const [openSubcatId, setOpenSubcatId] = useState(null);
   const [visitPurchases, setVisitPurchases] = useState({});
   const [eventNonce, setEventNonce] = useState(0);
-  const [serviceUi, setServiceUi] = useState(null);
+  const [serviceUi, showServiceUi] = useState(null);
+  const lastServiceUi = useRef(null);
+  const bmDiceRef = useRef({});
+  const performingRef = useRef(false);
+  const setServiceUi = (result) => {
+    // Handler notes such as "[Surgery] Healed" show without the tag.
+    const ui = result && { ...result, outcome: [result.outcome ?? result.body ?? result.log ?? []].flat().map((x) => (typeof x === 'string' ? x.replace(/^\[[A-Za-z' ]+\]\s*/, '') : x)) };
+    lastServiceUi.current = ui;
+    showServiceUi(ui);
+  };
 
   // ---------- new-day rollover ----------
   useEffect(() => {
@@ -958,6 +970,7 @@ const foWorldArtifactOffer =
 
     const id = hero.id || hero.localId;
     if (!id) return;
+    const current = getLatestHero(id) || hero;
 
     // Plain object of deltas (Gambling Hall mini-games, etc.)
     if (!Array.isArray(actions)) {
@@ -981,11 +994,7 @@ const foWorldArtifactOffer =
 
       if (gritDelta !== 0) {
         const baseGrit = asNum(
-          hero.currentGrit ??
-            hero.grit ??
-            hero.stats?.Grit ??
-            hero.derived?.Grit ??
-            hero.totals?.Grit ??
+          current.currentGrit ??
             0,
           0
         );
@@ -1002,7 +1011,7 @@ const foWorldArtifactOffer =
         if (key === 'currentGrit' || key === 'grit') continue;
 
         if (typeof val === 'number') {
-          const baseRaw = hero[key];
+          const baseRaw = current[key];
           const base = Number.isFinite(Number(baseRaw)) ? Number(baseRaw) : 0;
           patch[key] = base + val;
         } else {
@@ -1139,13 +1148,11 @@ const foWorldArtifactOffer =
         .map((h) => h.id || h.localId);
     },
     getTotalsForHero: (id) => {
-      const target =
-        posse.find(
-          (h) => (h.id || h.localId) === (id || resolvedHeroId)
-        ) || null;
+      const target = getLatestHero(id || resolvedHeroId);
       if (!target) return null;
       try {
-        return calculateCurrentStats(target) || {};
+        const totals = calculateCurrentStats(target) || {};
+        return { ...totals, ...totals.stats };
       } catch {
         return {};
       }
@@ -1162,14 +1169,21 @@ const foWorldArtifactOffer =
   };
   function getBmPriceDieForToday(townState, itemId, dayStamp) {
     const s = townState || loadTownState() || {};
-    const reg = _ensureBmPriceReg(s);
-    const day = dayStamp || s.dayStamp || new Date().toDateString();
-    reg[day] = reg[day] || {};
-    if (!Number.isFinite(reg[day][itemId])) {
-      reg[day][itemId] = Math.floor(Math.random() * 6) + 1;
-      saveTownState(s);
+    const day = `${dayStamp || s.dayStamp || new Date().toDateString()}_${s.day || 1}`;
+    const saved = s.shopMods?.smugglersDen?.blackMarketPrices?.[day]?.[itemId];
+    if (Number.isFinite(saved)) return saved;
+    const key = `${day}_${itemId}`;
+    if (!bmDiceRef.current[key]) {
+      bmDiceRef.current[key] = Math.floor(Math.random() * 6) + 1;
+      // Saved after the screen is drawn.
+      setTimeout(() => {
+        const latest = loadTownState() || {};
+        const reg = _ensureBmPriceReg(latest);
+        reg[day] = { ...(reg[day] || {}), [itemId]: bmDiceRef.current[key] };
+        saveTownState(latest);
+      }, 0);
     }
-    return reg[day][itemId];
+    return bmDiceRef.current[key];
   }
   function priceForBlackMarketItem(item, townState) {
     const s = townState || loadTownState() || {};
@@ -1210,8 +1224,8 @@ const foWorldArtifactOffer =
         max,
         initial: defaultValue,
       }),
-    promptYesNo: async ({ message }) =>
-      !!window.confirm(message || 'Are you sure?'),
+    promptYesNo: async (ask) =>
+      !!window.confirm((typeof ask === 'string' ? ask : ask?.message) || 'Are you sure?'),
     promptText: async ({ message, defaultValue }) => {
       const v = window.prompt(
         message || 'Enter text',
@@ -1391,8 +1405,27 @@ const foWorldArtifactOffer =
 
   // ------- Perform (services) -------
   const handlePerform = async (shopId, svc, idx = 0) => {
-    if (hero.chosenLocation !== shopId) return;
-    if (!svc) return;
+    if (hero.chosenLocation !== shopId || !svc || performingRef.current) return;
+    const id = hero.id || hero.localId;
+    // Hexcrawl, Trading Post and Tunnel services keep their own count.
+    const limit = svc.source === 'Hexcrawl' || ['indianTradingPost', 'miningOperation'].includes(shopId) ? null : serviceLimit(svc);
+    const town = loadTownState();
+    const key = limit && serviceLimitKey(svc, limit, id, town.day);
+    const used = Number(town.flags?.[key]) || 0;
+    if (limit && used >= limit.times && !isDebugMode(town) &&
+      !window.confirm(`${svc.name}: limit ${limit.times} per ${limit.scope === 'visit' ? 'Visit' : 'Town Stay'}${limit.shared ? ' for the whole Posse' : ''}, already used. Do it again anyway?`)) return;
+    lastServiceUi.current = null;
+    performingRef.current = true;
+    try { await performService(shopId, svc, idx); } finally { performingRef.current = false; }
+    const result = lastServiceUi.current;
+    if (limit && result && result.used !== false && !/cancel|not enough|insufficient|declined|no shards|you have no |requires at least/i.test([result.outcome].flat().join(' '))) {
+      const ts = loadTownState();
+      saveTownState({ ...ts, flags: { ...ts.flags, [key]: used + 1 } });
+      setState(loadTownState());
+    }
+  };
+
+  const performService = async (shopId, svc, idx = 0) => {
 
     // ---------- HEXCRAWL SERVICES (any shop) ----------
     if (svc?.source === 'Hexcrawl') {
@@ -1442,11 +1475,11 @@ const foWorldArtifactOffer =
         promptText: async (message) => window.prompt(message, ''),
         stat: (name, id) =>
           getStatTotal(
-            posse.find((h) => (h.id || h.localId) === (id || hid)) || hero,
+            getLatestHero(id || hid) || hero,
             name
           ),
         takeToken: (id, re) => {
-          const h = posse.find((x) => (x.id || x.localId) === id) || hero;
+          const h = getLatestHero(id) || hero;
           const token = nextSideBag(h, '', 0).items.find(
             (t) => re.test(t.name || '') && (t.qty ?? 1) > 0
           );
@@ -1489,17 +1522,17 @@ const foWorldArtifactOffer =
         getActiveHeroId: () => heroView.id || heroView.localId,
         getHeroById: (id) => {
           const h =
-            posse.find((x) => (x.id || x.localId) === id) || null;
+            getLatestHero(id) || null;
           return withTotalStatsView(h);
         },
         getHero: (id) => {
           const h =
-            posse.find((x) => (x.id || x.localId) === id) || null;
+            getLatestHero(id) || null;
           return withTotalStatsView(h);
         },
         updateHero: (id, patchOrFn) => {
           const target =
-            posse.find((h) => (h.id || h.localId) === id) || {};
+            getLatestHero(id) || {};
           const patch =
             typeof patchOrFn === 'function'
               ? patchOrFn(target)
@@ -1717,7 +1750,7 @@ const foWorldArtifactOffer =
       }
 
       if (svc?.id === 'mq_visit_prophet') {
-        const res = await performMqProphet({ hero, ui: mqUi });
+        const res = await performMqProphet({ hero, ui: mqUi, posseApi });
         applyActions(res?.actions);
         if (res?.patch)
           updateHero({
@@ -1888,7 +1921,7 @@ const foWorldArtifactOffer =
         });
         if (res?.patch) posseApi.updateHero(meId, res.patch);
         if (res?.ui) setServiceUi(res.ui);
-        else setServiceUi(null);
+        else setServiceUi({ title: svc.name, outcome: res?.log?.length ? res.log : ['Cancelled.'] });
         if (res?.log?.length) console.log(res.log.join('\n'));
         setState(loadTownState());
         return;
@@ -1936,8 +1969,7 @@ const foWorldArtifactOffer =
         });
         applyActions(actions);
         if (log?.length) console.log(log.join('\n'));
-        if (ui) setServiceUi(ui);
-        else setServiceUi(null);
+        setServiceUi(ui || { title: svc.name, outcome: log?.length ? log : ['Cancelled.'] });
         setState(loadTownState());
         return;
       }
@@ -1953,8 +1985,7 @@ const foWorldArtifactOffer =
         if (patch) updateHero(patch);
         applyActions(actions);
         if (log?.length) console.log(log.join('\n'));
-        if (ui) setServiceUi(ui);
-        else setServiceUi(null);
+        setServiceUi(ui || { title: svc.name, outcome: log?.length ? log : ['Cancelled.'] });
         setState(loadTownState());
         return;
       }
@@ -1962,41 +1993,41 @@ const foWorldArtifactOffer =
 
     // ---------- Church rituals ----------
     const meId = hero.id || hero.localId;
-    if (svc?.id === 'ch_ritual_exorcism_of_madness') {
-      await applyChurchRitual(
-        { posseApi, uiApi, heroId: meId },
-        'ch_ritual_exorcism_of_madness'
-      );
-      setServiceUi(null);
-      setState(loadTownState());
-      return;
-    }
-    if (svc?.id === 'ch_ritual_banish_corruption') {
-      await applyChurchRitual(
-        { posseApi, uiApi, heroId: meId },
-        'ch_ritual_banish_corruption'
-      );
-      setServiceUi(null);
-      setState(loadTownState());
-      return;
-    }
-    if (svc?.id === 'ch_ritual_resurrection') {
-      await applyChurchRitual(
-        { posseApi, uiApi, heroId: meId },
-        'ch_ritual_resurrection'
-      );
-      setServiceUi(null);
-      setState(loadTownState());
-      return;
-    }
+    const serviceCtx = {
+      getHero: () => getLatestHero(meId) || hero,
+      posse: () => posse.map((h) => getLatestHero(h.id || h.localId) || h),
+      updateHero: (patchOrFn) => posseApi.updateHero(meId, patchOrFn),
+      updateOther: (id, patchOrFn) => posseApi.updateHero(id, patchOrFn),
+      roll: promptRoll,
+      promptChoice: uiApi.promptChoice,
+      promptNumber,
+    };
     if (String(svc?.id || '').startsWith('ch_ritual_')) {
-      await applyChurchRitual(
-        { posseApi, uiApi, heroId: meId },
-        String(svc.id)
-      );
-      setServiceUi(null);
+      const res = await applyChurchRitual(serviceCtx, String(svc.id));
+      setServiceUi({ title: svc.name, used: res.used, outcome: res.log });
       setState(loadTownState());
       return;
+    }
+
+    // ---------- Blasted Wastes Town ----------
+    if (['desertMarketplace', 'temple', 'scavengerDoc'].includes(shopId)) {
+      const res = await performWastesService(svc.id, {
+        ...serviceCtx,
+        flags: loadTownState()?.[shopId],
+        gritReroll: async (rolls) => (await offerGritReroll(rolls, getLatestHero(meId) || hero, {
+          promptChoice: uiApi.promptChoice, updateHero: posseApi.updateHero, heroId: meId, sides: 6,
+        })).rolls,
+        drawArtifact: () => {
+          const { artifact, worldName } = drawWorldCardAndArtifact();
+          return artifact ? { artifact, world: worldName } : null;
+        },
+        endVisit: () => posseApi.updateHero(meId, { chosenLocation: null, isDone: true }),
+      });
+      if (res) {
+        setServiceUi({ title: svc.name, used: res.used, outcome: res.log });
+        setState(loadTownState());
+        return;
+      }
     }
 
        // ---------- Frontier Outpost ----------
@@ -2191,6 +2222,7 @@ const foWorldArtifactOffer =
             return null;
           return options[idxPick];
         },
+        promptYesNo: uiApi.promptYesNo,
         notify: (msg) => console.log('[Smugglers]', msg),
       };
 
@@ -2326,19 +2358,19 @@ const foWorldArtifactOffer =
         getActiveHeroId: () => heroView.id || heroView.localId,
         getHeroById: (id) => {
           const h =
-            posse.find((x) => (x.id || x.localId) === id) || null;
+            getLatestHero(id) || null;
           return h ? withTotalStatsView(h) : null;
         },
         getHero: (id) => {
           const h =
-            posse.find((x) => (x.id || x.localId) === id) || null;
+            getLatestHero(id) || null;
           return h ? withTotalStatsView(h) : null;
         },
 
         // mutation-style updater
         updateHero: (id, patchOrFn) => {
           const target =
-            posse.find((h) => (h.id || h.localId) === id) || {};
+            getLatestHero(id) || {};
           const patch =
             typeof patchOrFn === 'function'
               ? patchOrFn(target)
@@ -2393,14 +2425,15 @@ const foWorldArtifactOffer =
 
         // skill check — roll dice equal to the hero's stat value
         doSkillCheck: async (_heroId, { stat, target = 4, message = '', returnDetails = false } = {}) => {
-          const statVal = Math.max(1, getStat(stat) || 1);
+          const rules = skillTest(getLatestHero(heroView.id || heroView.localId) || hero);
+          const statVal = rules.dice(Math.max(1, getStat(stat) || 1));
           const mechLabel = `${stat} ${target}+ test (${statVal}d6)`;
           const label = message ? `${message}\n\n${mechLabel}` : mechLabel;
           const rolls = await promptRoll(statVal, 6, label);
           let arr = Array.isArray(rolls) ? rolls : [rolls];
 
           // Offer grit reroll
-          const gritResult = await offerGritReroll(arr, heroView, {
+          const gritResult = await offerGritReroll(arr, getLatestHero(heroView.id || heroView.localId) || heroView, {
             promptChoice: uiApi.promptChoice,
             updateHero: (id, patchOrFn) => ghCtx.updateHero(id, patchOrFn),
             heroId: heroView.id || heroView.localId,
@@ -2408,7 +2441,7 @@ const foWorldArtifactOffer =
           });
           arr = gritResult.rolls;
 
-          const successes = arr.filter((r) => r >= target).length;
+          const successes = arr.filter((r) => rules.result(r) >= target).length;
           const passed = successes > 0;
           if (returnDetails) return { passed, rolls: arr, successes, gritRerolled: gritResult.rerolled };
           return passed;
@@ -2454,11 +2487,10 @@ const foWorldArtifactOffer =
             if (artifact) {
               const artName = artifact.name || artifact.id || 'Artifact';
               const heroId = heroView.id || heroView.localId;
-              const currentHero = posse.find(h => (h.id || h.localId) === heroId) || heroView;
+              const currentHero = getLatestHero(heroId) || heroView;
               const inv = Array.isArray(currentHero.inventory) ? [...currentHero.inventory] : [];
               inv.push({
-                ...artifact,
-                id: artifact.id || `art_${Date.now()}`,
+                ...newItem(artifact),
                 name: artName,
                 slot: artifact.slot || 'Misc',
                 type: artifact.type || 'Artifact',
@@ -2552,10 +2584,8 @@ const foWorldArtifactOffer =
         getStat: getStatSheriff,
       });
       applyActions(res?.actions);
-      if (res?.log?.length) console.log(res.log.join('\n'));
-      setServiceUi(
-        res?.ui || { title: svc.name, outcome: ['Performed.'] }
-      );
+      if (res?.used !== false && (svc.endsVisit || res?.endsVisit)) posseApi.updateHero(hero.id || hero.localId, { chosenLocation: null, isDone: true });
+      setServiceUi({ title: svc.name, used: res?.used, outcome: res?.log || [], ...(res?.ui || {}) });
       setState(loadTownState());
       return;
     }
@@ -2577,8 +2607,8 @@ const foWorldArtifactOffer =
       const moCtx = {
         ui: uiApi,
         getActiveHeroId: () => moId,
-        getHeroById: (hid) => posse.find((x) => (x.id || x.localId) === hid) || null,
-        getHero: (hid) => posse.find((x) => (x.id || x.localId) === hid) || null,
+        getHeroById: (hid) => getLatestHero(hid) || null,
+        getHero: (hid) => getLatestHero(hid) || null,
         updateHero: posseApi.updateHero,
       };
       const res = await performMiningOperationService(svc.id, {}, moCtx);
@@ -2595,24 +2625,13 @@ const foWorldArtifactOffer =
       return;
     }
 
-    // ---------- Generic fallback ----------
-    if (svc.resultTable) {
-      setServiceUi({
-        title: svc.name,
-        description: Array.isArray(svc.rules?.text)
-          ? svc.rules.text
-          : [],
-        outcome: ['Performed. Consult the result table below.'],
-      });
-    } else {
-      setServiceUi({
-        title: svc.name,
-        description: Array.isArray(svc.rules?.text)
-          ? svc.rules.text
-          : [],
-        outcome: ['Performed.'],
-      });
-    }
+    // ---------- Services the app has no rules for ----------
+    setServiceUi({
+      title: svc.name,
+      used: false,
+      description: [svc.rules?.text].flat().filter(Boolean),
+      outcome: ['The app cannot do this one yet. Follow the text on the card and change your Hero by hand.'],
+    });
   };
 
   // ------- Buy (items/tokens/injections) -------
@@ -3069,6 +3088,24 @@ const foWorldArtifactOffer =
           </button>
         )}
       </div>
+      {isDead(hero) && (
+        <div role="alert" className="mb-3 rounded border border-red-700 bg-red-50 p-3 text-sm text-stone-900">
+          <strong>{hero.name || 'This Hero'} is dead.</strong>{' '}
+          Another Hero can pay for a Resurrection at the Church.
+          {hero.hanged && (
+            <>
+              {' '}The Posse can also save this Hero by winning the Hanging High Town Adventure.
+              <button
+                type="button"
+                className="btn mt-2 min-h-[44px]"
+                onClick={() => window.confirm(`Did the Posse rescue ${hero.name || 'this Hero'} in Hanging High?`) && posseApi.updateHero(resolvedHeroId, (h) => revivePatch(h, 1))}
+              >
+                Rescued in Hanging High
+              </button>
+            </>
+          )}
+        </div>
+      )}
       <p className="italic text-sm mb-2">
         {hero.name
           ? `Welcome, ${hero.name}. `

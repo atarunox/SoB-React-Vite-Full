@@ -1,6 +1,11 @@
 // src/utils/locationHandlers/sheriffsOfficeServices.js
 import { loadTownState, saveTownState } from '../../utils/townState';
 import { calculateCurrentStats } from '../../utils/calculateStats';
+import { clearWantedPatch, isWanted } from '../../utils/heroConditions';
+import { withConditionAppended } from '../../utils/mergeConditions';
+import { sheetStats, threatPool } from '../../utils/threatDraw';
+import { ENEMY_CARDS } from '../../data/enemyCards/index.js';
+import { skillOf, skillTest } from '../../utils/heroConditions';
 import { resolveDefensePerHitThenArmorPerWound } from '../../utils/combatResolution';
 
 import { d6 as D6, rollND } from '../../utils/diceHelpers';
@@ -13,7 +18,7 @@ function getDerivedTotals(hero, posseApi) {
     const id = hero?.id || hero?.localId;
     try {
       const t = posseApi.getTotalsForHero(id);
-      if (t && typeof t === 'object') return t; // must already be a flat { StatName: value } map
+      if (t && typeof t === 'object') return t.stats || t;
     } catch {}
   }
   // Fallback: compute from hero on the fly
@@ -61,15 +66,17 @@ export async function performSheriffsOfficeService({ hero, svc, ui, posseApi }) 
     await ui.promptChoice?.(`${title}\n\n${body}`, [{ label: 'Continue' }]);
   };
 
+  // Later rewards in the same service build on earlier ones.
+  const latest = (key) => actions.reduce((v, a) => a[key] ?? v, Number(hero?.[key] ?? 0));
   const addGold = (delta, why) => {
     if (!Number.isFinite(delta) || delta === 0) return;
-    const now = Number(hero?.gold ?? 0);
+    const now = latest('gold');
     pushUpdate(actions, { gold: Math.max(0, now + delta) });
     log.push(`${delta >= 0 ? 'Gained' : 'Paid'} $${Math.abs(delta)}${why ? ` — ${why}` : ''}.`);
   };
   const addXP = (delta, why) => {
     if (!Number.isFinite(delta) || delta === 0) return;
-    const now = Number(hero?.xp ?? 0);
+    const now = latest('xp');
     pushUpdate(actions, { xp: Math.max(0, now + delta) });
     log.push(`${delta >= 0 ? 'Gained' : 'Spent'} ${Math.abs(delta)} XP${why ? ` — ${why}` : ''}.`);
   };
@@ -87,20 +94,19 @@ export async function performSheriffsOfficeService({ hero, svc, ui, posseApi }) 
   switch (svc?.id) {
     /* ---------------- Sheriff's Bounty ---------------- */
     case 'so_sheriffs_bounty': {
-      // Draw Low Threat enemy if your UI supports it
+      // Draw a Low Threat card. Cards the app does not have can be typed in.
       let target = null;
-      if (typeof ui?.drawFromDeck === 'function') {
-        try {
-          const card = await ui.drawFromDeck({ deck: 'Enemy', tier: 'Low' });
-          if (card && card.name) {
-            target = {
-              name: card.name,
-              printedXP: Number(card.printedXP ?? card.xp ?? 0),
-              xpPerWound: Number(card.xpPerWound ?? 0),
-              fixedXpBonus: Number(card.fixedXpBonus ?? 0),
-            };
-          }
-        } catch {}
+      const cards = threatPool('Mines', 'low').cards.filter((c) => c.enemies?.length);
+      const card = cards[Math.floor(Math.random() * cards.length)];
+      const sheet = card && sheetStats(ENEMY_CARDS, 'Mines', card.enemies[0].name, false, 1);
+      if (sheet) {
+        const pick = await ui.promptChoice?.(`Sheriff's Bounty: Low Threat card drawn.\n${card.name} ($${Number(sheet.xp) || 0} for each one killed)`,
+          [{ label: 'Take this Bounty' }, { label: 'I drew my own card, type it in' }, { label: 'Cancel' }]);
+        if (pick === 0) target = { name: card.enemies[0].name, printedXP: Number(sheet.xp) || 0, xpPerWound: 0, fixedXpBonus: 0 };
+        else if (pick !== 1) {
+          log.push('Cancelled.');
+          return { used: false, actions, log, ui: { title: svc.name, outcome: log.slice() } };
+        }
       }
       // Fallback prompt
       if (!target) {
@@ -156,7 +162,20 @@ export async function performSheriffsOfficeService({ hero, svc, ui, posseApi }) 
       };
       saveTownState(s);
 
-      log.push(`Bounty set on <b>${target.name}</b> — value $${poster.bounty.goldOnKill}. A Bounty Poster was added to your inventory (expires after the next Adventure).`);
+      log.push(`Bounty set on <b>${target.name}</b> — $${poster.bounty.goldOnKill} for each one killed in the next Adventure. Cash it in from the Stats tab.`);
+      return { actions, log, ui: { title: svc.name, outcome: log.slice() } };
+    }
+
+    /* ---------------- Call In a Favor (Law) ---------------- */
+    case 'so_call_in_favor': {
+      const rules = skillTest(hero);
+      const n = rules.dice(Math.max(1, skillOf(hero, 'Lore')));
+      const rolls = await ui.roll(n, 6, `Call In a Favor: Lore 4+ test (${n}d6)`);
+      const passed = rolls.some((r) => rules.result(r) >= 4);
+      log.push(`Lore 4+: rolled ${rolls.join(', ')}. ${passed ? 'Passed' : 'Failed'}.`);
+      log.push(passed
+        ? "Cancel one event result for a Hero at the Sheriff's Office today. If it already changed a Hero, undo that change by hand."
+        : 'Nobody owes you a favor today.');
       return { actions, log, ui: { title: svc.name, outcome: log.slice() } };
     }
 
@@ -165,7 +184,7 @@ export async function performSheriffsOfficeService({ hero, svc, ui, posseApi }) 
       const level = Math.max(1, Number(hero?.level ?? 1));
       const isMostWanted =
         !!hero?.status?.mostWanted ||
-        (Array.isArray(hero?.keywords) && hero.keywords.some(k => String(k).toLowerCase() === 'most wanted'));
+        [hero?.keywords, hero?.statuses].some((l) => Array.isArray(l) && l.some((k) => /^most wanted!?$/i.test(k)));
       const cost = (isMostWanted ? 750 : 500) * level;
 
       const desc = [
@@ -173,31 +192,29 @@ export async function performSheriffsOfficeService({ hero, svc, ui, posseApi }) 
         `Computed for you: <b>$${cost}</b> (Level ${level}${isMostWanted ? ', Most Wanted' : ''}).`,
       ];
 
+      if (!isWanted(hero)) {
+        log.push('This Hero is not Wanted. Nothing was paid.');
+        return { used: false, actions, log, ui: { title: svc.name, description: desc, outcome: log.slice() } };
+      }
+
       if ((hero?.gold ?? 0) < cost) {
         log.push(`Insufficient funds. Need $${cost}.`);
         return { actions, log, ui: { title: svc.name, description: desc, outcome: log.slice() } };
       }
 
       addGold(-cost, 'Paid Off Warrants');
-      // Clear wanted flags/keywords
-      const nextKeywords = Array.isArray(hero?.keywords)
-        ? hero.keywords.filter(k => {
-            const low = String(k).toLowerCase();
-            return low !== 'wanted' && low !== 'most wanted';
-          })
-        : hero?.keywords;
-
-      pushUpdate(actions, {
-        status: { ...(hero?.status || {}), wanted: false, mostWanted: false },
-        keywords: nextKeywords,
-      });
-
+      pushUpdate(actions, clearWantedPatch(hero));
       log.push('All warrants cleared. Wanted status removed.');
       return { actions, log, ui: { title: svc.name, description: desc, outcome: log.slice() } };
     }
 
     /* ---------------- Interrogate Prisoner ---------------- */
     case 'so_interrogate_prisoner': {
+      if (Number(hero?.gold ?? 0) < 50) {
+        log.push('This costs $50. You do not have enough gold.');
+        return { used: false, actions, log, ui: { title: svc.name, outcome: log.slice() } };
+      }
+      addGold(-50, 'Interrogate Prisoner');
       const pick = await chooseStat('Interrogate — choose stat', 'Strength', 'Cunning');
       const dice = Math.max(1, Number(pick.value || 0));
       const rolls = await ui.roll(dice, 6, `Interrogate (${pick.name} ${pick.value}) — roll ${dice}d6`);
@@ -205,23 +222,18 @@ export async function performSheriffsOfficeService({ hero, svc, ui, posseApi }) 
       const sixes = arr.filter(n => n === 6).length;
       const ones = arr.filter(n => n === 1).length;
 
-      if (sixes > 0) {
-        const s = loadTownState() || {};
-        s.stayMods = s.stayMods || {};
-        s.stayMods.interrogateRerolls = (s.stayMods.interrogateRerolls || 0) + sixes;
-        saveTownState(s);
-        log.push(`Insight! You gain ${sixes} re-draw(s) for the next Adventure.`);
-      } else {
-        log.push('No useful intel gained.');
-      }
-
-      if (ones > 0) {
-        const s = loadTownState() || {};
-        s.stayMods = s.stayMods || {};
-        s.stayMods.interrogateDarknessSteps = (s.stayMods.interrogateDarknessSteps || 0) + ones;
-        saveTownState(s);
-        log.push(`The prisoner misleads you. Darkness will advance ${ones} step(s) at the start of the next Adventure.`);
-      }
+      log.push(`Rolled ${arr.join(', ')}.`);
+      const notes = [
+        sixes && `You may cancel and re-draw ${sixes} card${sixes > 1 ? 's' : ''} during the next Adventure.`,
+        ones && `The prisoner misled you. Move the Darkness ${ones} step${ones > 1 ? 's' : ''} at the start of the next Adventure.`,
+      ].filter(Boolean);
+      log.push(...(notes.length ? notes : ['No useful information.']));
+      if (notes.length) pushUpdate(actions, {
+        conditions: withConditionAppended(hero.conditions, 'temporary', {
+          id: `interrogate_${Date.now()}`, type: 'Temporary', temporary: true, active: true, name: 'Interrogation',
+          effectText: notes.join(' '), remind: true, duration: 'nextAdventure', source: "Sheriff's Office",
+        }),
+      });
 
       return { actions, log, ui: { title: svc.name, outcome: log.slice() } };
     }
@@ -245,9 +257,7 @@ export async function performSheriffsOfficeService({ hero, svc, ui, posseApi }) 
       const kw = [...heroKw];
       if (!kw.includes('Law')) kw.push('Law');
 
-      const cond = hero?.conditions || {};
-      const temporary = Array.isArray(cond.temporary) ? [...cond.temporary] : [];
-      temporary.push({
+      const deputized = {
         id: 'deputized_cunning_plus1',
         name: 'Deputized',
         type: 'temporary',
@@ -257,9 +267,9 @@ export async function performSheriffsOfficeService({ hero, svc, ui, posseApi }) 
         expires: 'endOfAdventureCheck',
         expiryRoll: { die: 6, loseOn: [1, 2, 3] },
         addedAt: Date.now(),
-      });
+      };
 
-      pushUpdate(actions, { keywords: kw, conditions: { ...cond, temporary } });
+      pushUpdate(actions, { keywords: kw, conditions: withConditionAppended(hero?.conditions, 'temporary', deputized) });
       log.push('You are now Deputized: gained the Law keyword and +1 Cunning. At the end of each Adventure, roll D6 — on 1, 2, or 3 you lose this bonus.');
       return { actions, log, ui: { title: svc.name, outcome: log.slice() } };
     }

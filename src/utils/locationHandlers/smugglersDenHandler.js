@@ -1,5 +1,5 @@
 // src/utils/locationHandlers/smugglersDenHandler.js
-import { maxGritOf, willpowerOf } from '../heroConditions.js';
+import { isWanted, maxGritOf, wantedPatch, willpowerOf } from '../heroConditions.js';
 import { loadTownState, saveTownState, patchDayMods } from '../../utils/townState';
 import { hasKeyword } from '../keywords';
 
@@ -43,14 +43,8 @@ function ensureStatuses(h) {
   const list = Array.isArray(h.statuses) ? [...h.statuses] : [];
   return list;
 }
-function addWanted(h) {
-  const next = ensureStatuses(h);
-  if (!next.some(s => String(s).toLowerCase() === 'wanted')) next.push('Wanted');
-  return { ...h, statuses: next };
-}
-function hasWanted(h) {
-  return ensureStatuses(h).some(s => String(s).toLowerCase() === 'wanted');
-}
+const addWanted = (h) => ({ ...h, ...wantedPatch(h) });
+const hasWanted = (h) => isWanted(h) || !!loadTownState()?.globalRules?.allWantedThisStay;
 
 function heroHasTransport(hero) {
   const gear = hero?.gear;

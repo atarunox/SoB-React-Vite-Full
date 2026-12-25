@@ -1,6 +1,8 @@
 // src/data/townLocations/gamblingHallItems.js
 import { rollD6 } from '../../../../utils/diceHelpers.js';
-import { calculateCurrentStats } from '../../../../utils/calculateStats.js';
+import { applyAction } from '../../../../utils/cardEffects.js';
+import { killPatch, skillOf, skillTest, wantedPatch } from '../../../../utils/heroConditions.js';
+import { ejectHero } from '../../../../utils/townState.js';
 
 export default [
 
@@ -76,274 +78,43 @@ export default [
       'Cunning 6+ test. Each 6 = D6×$100 +1 UA. Each 1 = 1 Hit. If fail, arrested → Lore 4+ escape or die.',
 
     async exec(hero, posseApi, uiApi) {
+      const id = hero.id || hero.localId;
+      const now = () => posseApi.getHero(id) || hero;
+      const change = (fn) => posseApi.updateHero(id, fn);
       const log = [];
-      const actions = {};
-      const heroId = hero.id;
-
-      // -------------------------------------------------------
-      // Get REAL computed stats (DefenseTarget, ArmorTarget, etc.)
-      // -------------------------------------------------------
-      let totals = null;
-
-      if (posseApi?.getTotalsForHero) {
-        try {
-          totals = posseApi.getTotalsForHero(heroId);
-        } catch {
-          totals = null;
-        }
-      }
-
-      if (!totals) {
-        try {
-          totals = calculateCurrentStats(hero);
-        } catch {
-          totals = {};
-        }
-      }
-
-      totals = totals || {};
-
-      const cunningVal =
-        totals.Cunning ?? hero.Cunning ?? hero.stats?.Cunning ?? 3;
-      const loreVal =
-        totals.Lore ?? hero.Lore ?? hero.stats?.Lore ?? 2;
-
-      // ---- helper to parse things like "4+" or numeric 4 ----
-      const extractThreshold = (v) => {
-        if (!v && v !== 0) return null;
-        if (typeof v === 'number') return v;
-        if (typeof v === 'string') {
-          const m = v.match(/(\d)\s*\+/);
-          if (m) return Number(m[1]);
-          const n = Number(v);
-          if (Number.isFinite(n)) return n;
-        }
-        return null;
+      const skill = async (stat, target) => {
+        const rules = skillTest(now());
+        const rolls = await uiApi.roll(rules.dice(Math.max(1, skillOf(now(), stat))), 6, `Rob the Cashier: ${stat} ${target}+`);
+        log.push(`${stat} ${target}+: rolled ${rolls.join(', ')}.`);
+        return rolls.map((r) => rules.result(r));
       };
 
-      const defenseTarget =
-        extractThreshold(totals.DefenseTarget) ??
-        extractThreshold(totals.Defense) ??
-        extractThreshold(totals.DefenseValue) ??
-        extractThreshold(totals.defense) ??
-        extractThreshold(hero.stats?.Defense) ??
-        extractThreshold(hero.Defense) ??
-        null;
+      const rolls = await skill('Cunning', 6);
+      const sixes = rolls.filter((r) => r >= 6).length;
+      const ones = rolls.filter((r) => r === 1).length;
+      if (ones) {
+        const hit = await applyAction({ hero: now(), action: { kind: 'hits', amount: String(ones) }, ui: uiApi });
+        change(() => hit.patch);
+        log.push(...hit.log);
+      }
+      if (sixes) {
+        const dice = await uiApi.roll(sixes, 6, 'Payout: D6 x $100 for each 6');
+        const payout = dice.reduce((a, b) => a + b, 0) * 100;
+        change((h) => ({ gold: (h.gold || 0) + payout, unwantedAttention: (h.unwantedAttention || 0) + sixes }));
+        log.push(`You get away with $${payout} (${dice.join(', ')} x $100) and gain ${sixes} Unwanted Attention.`);
+        return { log };
+      }
 
-      const armorTarget =
-        extractThreshold(totals.ArmorTarget) ??
-        extractThreshold(totals.Armor) ??
-        extractThreshold(totals.ArmorValue) ??
-        extractThreshold(totals.armor) ??
-        extractThreshold(hero.stats?.Armor) ??
-        extractThreshold(hero.Armor) ??
-        null;
-
-      // -------------------------------------------------------
-      // CUNNING TEST
-      // -------------------------------------------------------
-      const autoCunning =
-        (await uiApi.promptYesNo?.({
-          message:
-            `Rob the Cashier\n\n` +
-            `Roll ${cunningVal} Cunning dice.\n` +
-            `Need at least one 6 to succeed.\n\n` +
-            `Auto-roll?`,
-          defaultValue: true,
-        })) ?? true;
-
-      let cunningRolls = [];
-
-      if (autoCunning) {
-        cunningRolls = Array.from({ length: cunningVal }, () => rollD6());
+      log.push('No 6 rolled. You are arrested.');
+      if ((await skill('Lore', 4)).some((r) => r >= 4)) {
+        change((h) => ({ xp: (h.xp || 0) + 20, isDone: true, ...wantedPatch(h) }));
+        log.push('You escape and flee Town. Gain 20 XP. You are Wanted, and your Town Stay is over.');
       } else {
-        for (let i = 0; i < cunningVal; i++) {
-          const d = await uiApi.promptNumber?.({
-            message: `Manual Cunning roll ${i + 1} of ${cunningVal}:`,
-            defaultValue: 1,
-          });
-          cunningRolls.push(Math.max(1, Math.min(6, Number(d) || 1)));
-        }
+        change((h) => ({ ...killPatch(true), isDone: true, ...wantedPatch(h) }));
+        log.push('You are hanged and your Hero is killed. The Posse may play the Hanging High Town Adventure to rescue you.');
       }
-
-      log.push(`Cunning Rolls: [${cunningRolls.join(', ')}]`);
-
-      const sixes = cunningRolls.filter((v) => v === 6).length;
-      const ones = cunningRolls.filter((v) => v === 1).length;
-      const success = sixes > 0;
-
-      // -------------------------------------------------------
-      // PROCESS 1s → HITS → DEFENSE → ARMOR
-      // -------------------------------------------------------
-      if (ones > 0) {
-        log.push(`${ones} Hit(s) from rolling 1s.`);
-
-        for (let i = 0; i < ones; i++) {
-          log.push(`Hit ${i + 1}: 1 incoming damage.`);
-
-          let prevented = false;
-
-          // ---------- DEFENSE ----------
-          if (defenseTarget) {
-            const autoDef =
-              (await uiApi.promptYesNo?.({
-                message:
-                  `Hit ${i + 1}\n` +
-                  `Incoming Damage: 1\n` +
-                  `Defense: ${defenseTarget}+` +
-                  `\nAuto-roll Defense?`,
-                defaultValue: true,
-              })) ?? true;
-
-            const r = autoDef
-              ? rollD6()
-              : Math.max(
-                  1,
-                  Math.min(
-                    6,
-                    Number(
-                      await uiApi.promptNumber?.({
-                        message: `Roll Defense (1–6):`,
-                        defaultValue: 1,
-                      }),
-                    ) || 1,
-                  ),
-                );
-
-            log.push(`Defense roll: ${r} (need ${defenseTarget}+)`);
-
-            if (r >= defenseTarget) {
-              prevented = true;
-              log.push(`Defense prevented the damage.`);
-            }
-          }
-
-          if (prevented) continue;
-
-          // ---------- ARMOR ----------
-          if (armorTarget) {
-            const autoArm =
-              (await uiApi.promptYesNo?.({
-                message:
-                  `Hit ${i + 1}\n` +
-                  `Defense failed.\n` +
-                  `Armor: ${armorTarget}+` +
-                  `\nAuto-roll Armor?`,
-                defaultValue: true,
-              })) ?? true;
-
-            const r = autoArm
-              ? rollD6()
-              : Math.max(
-                  1,
-                  Math.min(
-                    6,
-                    Number(
-                      await uiApi.promptNumber?.({
-                        message: `Roll Armor (1–6):`,
-                        defaultValue: 1,
-                      }),
-                    ) || 1,
-                  ),
-                );
-
-            log.push(`Armor roll: ${r} (need ${armorTarget}+)`);
-
-            if (r >= armorTarget) {
-              prevented = true;
-              log.push(`Armor prevented the damage.`);
-            }
-          }
-
-          if (!prevented) {
-            log.push(`Took 1 Wound.`);
-            if (posseApi?.applyHits) {
-              await posseApi.applyHits(heroId, 1);
-            } else {
-              actions.health = (actions.health ?? 0) - 1;
-            }
-          }
-        }
-      }
-
-      // -------------------------------------------------------
-      // SUCCESS → PAYOUT
-      // -------------------------------------------------------
-      if (success) {
-        let payout = 0;
-
-        for (let i = 0; i < sixes; i++) {
-          const r = rollD6();
-          const gain = r * 100;
-          payout += gain;
-
-          log.push(
-            `Cunning die ${i + 1} was a 6 → payout = ${r} × $100 = $${gain}.`,
-          );
-
-          // +1 Unwanted Attention for each 6
-          actions.unwantedAttention = (actions.unwantedAttention ?? 0) + 1;
-        }
-
-        actions.gold = (actions.gold ?? 0) + payout;
-        log.push(`Total Robbery Payout: $${payout}`);
-
-        return { log, actions };
-      }
-
-      // -------------------------------------------------------
-      // FAILURE → ARREST → LORE ESCAPE TEST
-      // -------------------------------------------------------
-      log.push(`No 6 rolled → Arrested.`);
-
-      const autoLore =
-        (await uiApi.promptYesNo?.({
-          message:
-            `Lore Escape Test\n\n` +
-            `Lore: ${loreVal}\n` +
-            `Roll ${loreVal} Lore dice, need at least one 4+.\n\n` +
-            `Auto-roll?`,
-          defaultValue: true,
-        })) ?? true;
-
-      // Lore test = roll loreVal dice, need >= 4 on ANY die
-      let loreRolls = [];
-
-      if (autoLore) {
-        loreRolls = Array.from({ length: loreVal }, () => rollD6());
-      } else {
-        for (let i = 0; i < loreVal; i++) {
-          const d = await uiApi.promptNumber?.({
-            message: `Manual Lore roll ${i + 1} of ${loreVal}:`,
-            defaultValue: 1,
-          });
-          loreRolls.push(Math.max(1, Math.min(6, Number(d) || 1)));
-        }
-      }
-
-      log.push(`Lore Rolls: [${loreRolls.join(', ')}]`);
-
-      const escaped = loreRolls.some((v) => v >= 4);
-
-      if (escaped) {
-        log.push(`You escaped! +20 XP. (Wanted) Town stay ends.`);
-        actions.xp = (actions.xp ?? 0) + 20;
-        actions.wanted = true;
-        actions.isDone = true;
-        return { log, actions };
-      }
-
-      // ---------- FAIL ESCAPE = DEAD ----------
-      log.push(
-        `Escape failed → HERO DEAD.\n` +
-          `The Posse may attempt the Hanging High scenario to rescue.`,
-      );
-
-      actions.dead = true;
-      actions.wanted = true;
-      actions.isDone = true;
-
-      return { log, actions };
+      ejectHero(id);
+      return { log };
     },
   },
 

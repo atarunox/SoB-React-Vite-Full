@@ -11,7 +11,7 @@ const keep = (conditions, drop) => Object.fromEntries(Object.entries(normalizeCo
 
 /** Printed "until..." text of a chart result, or ''. */
 const text = (c) => String(c?.effectText ?? c?.effect ?? c?.text ?? '');
-const untilNext = (c) => /until (the start of your next|next) (adventure|mission)/i.test(text(c));
+const untilNext = (c) => c?.duration === 'townStay' || /until (the start of your next|next) (adventure|mission)/i.test(text(c));
 const untilEnd = (c) => c?.adventure === true || /until the end of the adventure/i.test(text(c));
 
 /** Add Max Health and Sanity changes to a patch that is saved without updateHero. */
@@ -35,7 +35,7 @@ export function startAdventure(hero, { gritToMax = false } = {}, id = String(Dat
 
   // Results that lasted "until your next Adventure" are over.
   const conditions = keep(hero.conditions, untilNext);
-  conditions.temporary = conditions.temporary.map((c) => (c?.duration === 'nextAdventure' ? { ...c, adventure: true } : c));
+  conditions.temporary = conditions.temporary.map((c) => ([c?.duration, c?.expires].includes('nextAdventure') ? { ...c, adventure: true } : c));
   if (Object.keys(effects).length || buffs.firstKONoInjuryMadness) {
     const notes = [Object.entries(effects).map(([k, v]) => `${k} ${typeof v === 'number' ? signed(v) : v}`).join(', '),
       buffs.firstKONoInjuryMadness && 'Your first KO causes no Injury or Madness.'].filter(Boolean).join('. ');
@@ -67,20 +67,36 @@ export function startAdventure(hero, { gritToMax = false } = {}, id = String(Dat
     const c = activeConditions(hero).find((x) => x.name === name);
     if (c) remind.push(`${name}: ${c.effectText}`);
   }
+  for (const c of conditions.temporary) if (c?.remind) remind.push(`${c.name}: ${c.effectText}`);
   for (const s of hero.upgradeTree || []) if (/(at the start of|start|starts?) (every|each|all) Adventure/i.test(s?.description || '') && !/^(Hushed Whispers|Renown)$/.test(s.name))
     remind.push(`${s.name}: ${s.description}`);
+  // A Bounty Poster lasts one Adventure. It stays until the next one starts so it can still be cashed in.
+  if ((hero.inventory || []).some((it) => it?.bounty)) patch.inventory = hero.inventory
+    .filter((it) => !(it?.bounty && it.bounty.active)).map((it) => (it?.bounty ? { ...it, bounty: { ...it.bounty, active: true } } : it));
+
   // Max Health and Sanity are already in this patch, so updateHero must not add them again.
   patch.poolsDone = true;
   return { patch, log, remind };
 }
 
 /** Results and Town effects that end with the Adventure. */
-export function endAdventure(hero) {
+const DEPUTY = 'deputized_cunning_plus1';
+export function endAdventure(hero, random = Math.random) {
   const ended = Object.values(normalizeConditionsObject(hero.conditions)).flat().filter((c) => c && !c.removed && untilEnd(c));
   const patch = {};
   if (ended.length) Object.assign(patch, withPools(hero, { conditions: keep(hero.conditions, untilEnd) }));
   if (hero.fortuneTellerPath) Object.assign(patch, { fortuneTellerPath: null, fortuneReviveToken: false });
-  return { patch, log: ended.map((c) => c.name) };
+  const log = ended.map((c) => c.name);
+  // Deputized: roll a D6 at the end of each Adventure. On 1 to 3 the badge is gone.
+  if (Object.values(normalizeConditionsObject(hero.conditions)).flat().some((c) => c?.id === DEPUTY)) {
+    const die = 1 + Math.floor(random() * 6);
+    if (die <= 3) {
+      patch.conditions = keep(patch.conditions ?? hero.conditions, (c) => c?.id === DEPUTY);
+      patch.keywords = (hero.keywords || []).filter((k) => k !== 'Law');
+    }
+    log.push(`Deputized: rolled ${die}, ${die <= 3 ? 'you are no longer a Deputy' : 'you stay a Deputy'}`);
+  }
+  return { patch, log };
 }
 
 /** One patch per hero that has something ending, for battle.commit or updateHero. */

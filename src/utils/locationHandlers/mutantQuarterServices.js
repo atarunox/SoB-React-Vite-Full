@@ -1,5 +1,7 @@
 // src/utils/locationHandlers/mutantQuarterServices.js
-import { removeCondition, willpowerOf } from '../heroConditions.js';
+import { ailments, removeCondition, skillOf, skillTest } from '../heroConditions.js';
+import { withConditionAppended } from '../mergeConditions.js';
+import { applyAction } from '../cardEffects.js';
 import { d6, d3 } from '../../utils/diceHelpers';
 
 const safeNum = (v, def = 0) => (Number.isFinite(+v) ? +v : def);
@@ -9,14 +11,6 @@ const mergePatch = (hero, patch) => {
   const id = hero?.id || hero?.localId;
   return id ? { id, ...patch } : null;
 };
-
-// Best-effort read of hero Spirit (dice count) and Willpower target (TN)
-function readSpiritDice(hero) {
-  // prefer numeric Spirit; otherwise ask caller UI when missing
-  const s = safeNum(hero?.Spirit ?? hero?.spirit ?? hero?.stats?.Spirit, NaN);
-  return Number.isFinite(s) && s > 0 ? s : null;
-}
-const readWillpowerTN = (hero) => Number(willpowerOf(hero).match(/\d+/)?.[0]) || 5;
 
 // Common UI roll that respects your TownTab promptRoll
 async function roll1d6(ui, label) {
@@ -54,13 +48,7 @@ function removeOneMutation(hero, pick) {
 
 // Count total mutations on a list of heroes
 function countMutationsOnHeroes(list) {
-  let total = 0;
-  for (const h of list || []) {
-    const n1 = Array.isArray(h?.conditions?.mutation) ? h.conditions.mutation.length : 0;
-    const n2 = Array.isArray(h?.mutations) ? h.mutations.length : 0;
-    const n3 = Array.isArray(h?.mutation) ? h.mutation.length : 0;
-    total += Math.max(n1, n2, n3); // prefer the populated one; avoid double-counting the same data
-  }
+  const total = (list || []).reduce((n, h) => n + ailments(h, ['mutation']).length, 0);
   return total;
 }
 
@@ -97,6 +85,7 @@ export async function performMqSurgeon({ hero, ui }) {
     // Butchered: not removed; −1 Max Health
     const newMax = Math.max(0, safeNum(hero?.maxHealth ?? hero?.health?.max, 0) - 1);
     patch.maxHealth = newMax;
+    patch.currentHealth = Math.min(newMax, safeNum(hero?.currentHealth, newMax));
     patch.conditionNotes = pushMaxChangeNote(hero?.conditionNotes, {
       stat: 'Max Health',
       delta: -1,
@@ -111,6 +100,7 @@ export async function performMqSurgeon({ hero, ui }) {
     const curMax = safeNum(hero?.maxSanity ?? hero?.sanity?.max, 0);
     const newMax = Math.max(0, curMax - 1);
     patch.maxSanity = newMax;
+    patch.currentSanity = Math.min(newMax, safeNum(hero?.currentSanity, newMax));
     patch.conditionNotes = pushMaxChangeNote(hero?.conditionNotes, {
       stat: 'Max Sanity',
       delta: -1,
@@ -148,12 +138,10 @@ export async function performMqSurgeon({ hero, ui }) {
 /**
  * performMqProphet
  * Cost: D6×$10
- * Test: Spirit 5+ with dice = hero.Spirit
- *  - On each 5+, gain +10XP.
- *  - If ≥1 success: grant a one-time Prophetic Blessing for next Adventure
- *  - If 0 successes: take D6 Horror Hits; prompt Willpower TN; for each failed save, take D3 Sanity damage.
+ * Test: Spirit 5+
+ * Pass: 10 XP per 5+ and a one-time D6 heal next Adventure. Fail: D6 Horror Hits.
  */
-export async function performMqProphet({ hero, ui }) {
+export async function performMqProphet({ hero, ui, posseApi }) {
   const log = [];
   const note = (m) => { log.push(String(m)); try { ui?.toast?.(m); } catch {} };
 
@@ -162,98 +150,33 @@ export async function performMqProphet({ hero, ui }) {
   const price = priceRoll * 10;
   note(`Price roll: ${priceRoll} → $${price}`);
 
-  const ok = await (ui?.pay ? ui.pay(hero, price, `Pay $${price} for the Prophet’s counsel?`) : Promise.resolve(true));
-  if (!ok) {
-    note('Payment declined.');
-    return { log, ui: { title: 'Mutant Prophet', outcome: log } };
+  if ((Number(hero.gold) || 0) < price) {
+    note(`You have $${Number(hero.gold) || 0}. The Prophet cannot help you.`);
+    return { used: false, log, ui: { title: 'Mutant Prophet', outcome: log } };
   }
+  const id = hero.id || hero.localId;
+  posseApi.updateHero(id, (h) => ({ gold: Math.max(0, (Number(h.gold) || 0) - price) }));
 
-  // Spirit dice count
-  let spiritDice = readSpiritDice(hero);
-  if (!spiritDice || spiritDice <= 0) {
-    // ask user
-    const raw = await ui?.promptNumber?.({
-      title: 'Prophet – Spirit Test',
-      message: 'How many Spirit dice does this hero roll?',
-      min: 1, max: 10, defaultValue: 2,
-    });
-    spiritDice = Math.max(1, Math.min(10, safeNum(raw, 1)));
-  }
-  const TN = 5;
-
-  // Roll Spirit 5+ test
-  const rolls = ui?.roll ? await ui.roll(spiritDice, 6, `Spirit ${TN}+ Test (${spiritDice}d6)`) : Array.from({ length: spiritDice }, d6);
-  const successes = rolls.filter((r) => r >= TN).length;
-  note(`Spirit test: [${rolls.join(', ')}] → ${successes} successes.`);
-
-  const patch = {};
-  const actions = [];
-
-  if (successes >= 1) {
-    const xp = successes * 10;
-    // add XP and grant blessing tag
-    actions.push({ type: 'update', xp: safeNum(hero?.xp, 0) + xp });
-
-    // Add a temporary condition/tag so your UI shows the tip clearly
-    const blessing = {
-      id: `mq_prophetic_blessing_${Date.now()}`,
-      name: 'Prophetic Blessing',
-      type: 'temporary',
-      effect: 'Once during the next Adventure: Heal D6 Health/Sanity (any mix).',
-      expires: 'nextAdventure',
-      active: true,
-      addedAt: Date.now(),
-      source: 'Mutant Prophet',
-    };
-
-    // Merge into conditions.temporary
-    const cond = hero?.conditions || {};
-    const temp = Array.isArray(cond.temporary) ? cond.temporary.slice() : [];
-    temp.push(blessing);
-    patch.conditions = { ...cond, temporary: temp };
-
-    note(`Passed — +${xp} XP. Granted Prophetic Blessing (heal D6 Health/Sanity any mix once next Adventure).`);
+  const rules = skillTest(hero);
+  const dice = rules.dice(Math.max(1, skillOf(hero, 'Spirit')));
+  const rolls = await ui.roll(dice, 6, `Spirit 5+ Test (${dice}d6)`);
+  const successes = rolls.filter((r) => rules.result(r) >= 5).length;
+  note(`Paid $${price}. Spirit 5+: rolled ${rolls.join(', ')}. ${successes ? 'Passed' : 'Failed'}.`);
+  if (successes) {
+    posseApi.updateHero(id, (h) => ({
+      xp: (Number(h.xp) || 0) + successes * 10,
+      conditions: withConditionAppended(h.conditions, 'temporary', {
+        id: `mq_prophetic_blessing_${Date.now()}`, name: 'Prophetic Blessing', type: 'Temporary', temporary: true, active: true,
+        effectText: 'Once during the next Adventure, Heal D6 Health/Sanity (any mix).', duration: 'nextAdventure', source: 'Mutant Prophet',
+      }),
+    }));
+    note(`Gain ${successes * 10} XP. Once during the next Adventure you may Heal D6 Health/Sanity (any mix).`);
   } else {
-    // Fail: D6 Horror Hits, Willpower saves per hit
-    const hits = await roll1d6(ui, 'Prophet – Horror Hits (1d6)');
-    const wpTN = (() => {
-      // let player confirm their Willpower TN (default from hero or 5)
-      const defTN = readWillpowerTN(hero);
-      return defTN;
-    })();
-
-    note(`Failed — ${hits} Horror Hit(s). Willpower ${wpTN}+ vs each hit.`);
-    let failed = 0;
-
-    for (let i = 0; i < hits; i++) {
-      const [r] = ui?.roll ? await ui.roll(1, 6, `Willpower save (${i + 1}/${hits})`) : [d6()];
-      const save = r >= wpTN;
-      note(`  • WP roll: ${r} → ${save ? 'saved' : 'fail'}`);
-      if (!save) failed++;
-    }
-
-    // Each failed Horror Hit: take D3 Sanity damage
-    if (failed > 0) {
-      let totalSanityDmg = 0;
-      for (let i = 0; i < failed; i++) totalSanityDmg += d3();
-      const curSan = Number(hero?.sanity?.current ?? hero?.currentSanity ?? 0);
-      const nextSan = Math.max(0, curSan - totalSanityDmg);
-      actions.push({
-        type: 'update',
-        currentSanity: nextSan,
-      });
-      note(`Took ${totalSanityDmg} Sanity Damage.`);
-    } else {
-      note('No Sanity damage (all saves succeeded).');
-    }
+    const hit = await applyAction({ hero: posseApi.getHero(id) || hero, action: { kind: 'horror', amount: 'D6' }, ui });
+    posseApi.updateHero(id, () => hit.patch);
+    log.push(...hit.log);
   }
-
-  return {
-    log,
-    actions,
-    patch: mergePatch(hero, patch),
-    ui: { title: 'Mutant Prophet', outcome: log },
-  };
+  return { log, ui: { title: 'Mutant Prophet', outcome: log } };
 }
 
 /**
@@ -281,34 +204,20 @@ export async function performMqAid({ hero, ui, posseApi, shopId = 'mutantQuarter
     return { log, ui: { title: 'Mutant Revolutionaries', outcome: log } };
   }
 
-  // Grant two readable temp flags
-  const inv = Array.isArray(hero?.inventory) ? hero.inventory.slice() : [];
-
-  const daily = {
-    id: `mq_flag_daily_${Date.now()}`,
-    name: 'Cancel & Re-draw a Town Event (Mutant Quarter)',
-    type: 'Temporary',
-    expires: 'thisTownStay',
-    effect: 'Once this Town Stay, when a Daily Event is drawn, you may cancel it and re-draw.',
-    source: 'Mutant Revolutionaries',
-  };
-  const darkness = {
-    id: `mq_flag_darkness_${Date.now()}`,
-    name: 'Cancel first Darkness card next Adventure (Mutant Quarter)',
-    type: 'Temporary',
-    expires: 'nextAdventure',
-    effect: 'During the next Adventure, cancel the first Darkness card drawn.',
-    source: 'Mutant Revolutionaries',
-  };
-
-  inv.push(daily, darkness);
+  const favor = (id, name, effectText, duration) => ({
+    id: `${id}_${Date.now()}`, name, type: 'Temporary', temporary: true, active: true, effectText, duration, source: 'Mutant Revolutionaries',
+  });
+  let conditions = withConditionAppended(hero.conditions, 'temporary',
+    favor('mq_favor_town', 'Revolutionaries: Town favor', 'Once this Town Stay, cancel and re-draw a Daily Event.', 'townStay'));
+  conditions = withConditionAppended(conditions, 'temporary',
+    favor('mq_favor_darkness', 'Revolutionaries: Darkness favor', 'Cancel the first Darkness card drawn in the next Adventure.', 'nextAdventure'));
 
   note('Granted: Cancel & Re-draw a Town Event (Mutant Quarter).');
   note('Granted: Cancel first Darkness card next Adventure (Mutant Quarter).');
 
   return {
     log,
-    patch: mergePatch(hero, { inventory: inv }),
+    patch: mergePatch(hero, { conditions }),
     ui: { title: 'Mutant Revolutionaries', outcome: log },
   };
 }

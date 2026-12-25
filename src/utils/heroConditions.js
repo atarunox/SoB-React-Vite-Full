@@ -1,7 +1,7 @@
 // The one place that reads a hero's Injuries, Madness and Mutations.
 // Saved entries come in several shapes and older ones have no effects, so
 // anything named on a chart takes its effects and rules from the chart.
-import { withConditionAppended } from './mergeConditions.js';
+import { normalizeConditionsObject, withConditionAppended } from './mergeConditions.js';
 import { calculateCurrentStats } from './calculateStats.js';
 import { getConditionRules } from './conditionRules.js';
 import { equippedItems } from './items.js';
@@ -31,12 +31,44 @@ export function skillTest(hero) {
   };
 }
 
+/** Effective dice for a skill (gear, conditions and levels included). */
+export const skillOf = (hero, stat) => Math.max(0, Number(calculateCurrentStats(hero || {}).stats[stat]) || 0);
+/** Number to roll for a save such as Defense, or null when the hero has none. */
+export const saveOf = (hero, stat) => Number(String(calculateCurrentStats(hero || {}).stats[stat] ?? '').match(/\d+/)?.[0]) || null;
+
 export function isDead(hero) {
+  if (hero?.isDead || hero?.dead) return true;
   const list = activeConditions(hero).filter((c) => c.fromChart);
   const mutations = list.filter((c) => c.type === 'Mutation').map((c) => c.name);
   // "A Hero that ever rolls the same Mutation twice is Dead."
   return list.some((c) => c.rules.heroDead) || new Set(mutations).size < mutations.length;
 }
+
+/** Killed in Town. A hanged hero can still be saved with the Hanging High Town Adventure. */
+export const killPatch = (hanged = false) => ({ isDead: true, dead: false, currentHealth: 0, ...(hanged ? { hanged: true } : {}) });
+
+/** Back to life. Also takes away the chart result that killed the hero, or the hero would stay dead. */
+export function revivePatch(hero, health = 1) {
+  let next = { ...hero };
+  const patch = { isDead: false, dead: false, hanged: false };
+  const drop = (kind, c) => { const p = removeCondition(next, kind, c); if (p) { Object.assign(patch, p); next = { ...next, ...p }; } };
+  const seen = new Set();
+  for (const c of activeConditions(hero).filter((x) => x.fromChart)) {
+    const twice = c.type === 'Mutation' && seen.has(c.name);
+    if (c.type === 'Mutation') seen.add(c.name);
+    if (c.rules.heroDead || twice) drop(c.type, c);
+  }
+  return { ...patch, currentHealth: Math.max(1, health) };
+}
+
+const WANTED = /^(most )?wanted!?$/i;
+const wantedLists = (hero) => ['statuses', 'keywords'].map((k) => [k, Array.isArray(hero?.[k]) ? hero[k] : []]);
+export const isWanted = (hero) => !!(hero?.wanted || hero?.status?.wanted || hero?.status?.mostWanted || wantedLists(hero).some(([, l]) => l.some((x) => WANTED.test(x))));
+export const wantedPatch = (hero) => (isWanted(hero) ? {} : { statuses: [...(Array.isArray(hero?.statuses) ? hero.statuses : []), 'Wanted'] });
+export const clearWantedPatch = (hero) => ({
+  wanted: false, status: { ...(hero?.status || {}), wanted: false, mostWanted: false },
+  ...Object.fromEntries(wantedLists(hero).map(([k, l]) => [k, l.filter((x) => !WANTED.test(x))])),
+});
 
 /** Chart rolls still owed: from Corruption overflow and from Town events. */
 export function owedRolls(hero) {
@@ -99,21 +131,48 @@ export function inflictPatch(hero, type, entry, id = globalThis.crypto?.randomUU
   return patch;
 }
 
-/** Remove the picked Injury or Mutation ({ id, name }) wherever an older or newer save keeps it. */
-export function removeCondition(hero, kind, pick) {
-  const type = TYPES[String(kind).toLowerCase()];
-  if (!type) return null;
-  const same = (c) => c && !c.removed && !c.surgeryLocked && (pick?.id != null ? c.id === pick.id : !!pick?.name && c.name === pick.name);
-  const drop = (list) => { const at = list.findIndex(same); return at < 0 ? null : list.filter((_, i) => i !== at); };
-  const key = type.toLowerCase();
-  const nested = Array.isArray(hero?.conditions?.[key]) && drop(hero.conditions[key]);
-  if (nested) return { conditions: { ...hero.conditions, [key]: nested } };
-  for (const field of { injury: ['injuries', 'injury'], madness: ['madness'], mutation: ['mutations', 'mutation'] }[key]) {
-    const list = Array.isArray(hero?.[field]) && drop(hero[field]);
-    if (list) return { [field]: list };
+const FIELDS = {
+  injury: ['injuries', 'injury'], madness: ['madness'], mutation: ['mutations', 'mutation'],
+  curse: ['curses'], parasite: ['parasites'],
+};
+/** Everything of these kinds a Doc, Church or Medicine Man could treat: [{ kind, id, name, ... }]. */
+export function ailments(hero, kinds) {
+  const buckets = normalizeConditionsObject(hero?.conditions);
+  const out = [];
+  for (const kind of kinds) {
+    if (TYPES[kind]) { for (const c of activeConditions(hero)) if (c.type === TYPES[kind] && c.name !== MUTATION_OWED) out.push({ ...c, kind }); continue; }
+    const lists = [...Object.entries(buckets).filter(([k]) => k !== 'permanent' && k !== 'temporary').map(([k, l]) => (Array.isArray(l) ? l : [])
+      .filter((c) => (k === kind || String(c?.type).toLowerCase() === kind))), ...FIELDS[kind].map((f) => (Array.isArray(hero?.[f]) ? hero[f] : []))];
+    for (const c of lists.flat()) if (c && !c.removed) out.push({ ...(typeof c === 'string' ? { name: c } : c), kind });
   }
+  return out;
+}
+
+/** Change the picked entry wherever an older or newer save keeps it. `change` returns the new entry, or null to remove it. */
+function editCondition(hero, kind, pick, change) {
+  const key = String(kind).toLowerCase();
+  if (!FIELDS[key]) return null;
+  const nameOf = (c) => (typeof c === 'string' ? c : chartEntry(TYPES[key], c.name, c.roll)?.name ?? c.name);
+  const same = (c) => c && !c.removed && !c.surgeryLocked && (pick?.id != null ? c.id === pick.id : !!pick?.name && nameOf(c) === pick.name);
+  const edit = (list) => {
+    const at = Array.isArray(list) ? list.findIndex(same) : -1;
+    if (at < 0) return null;
+    const next = change(typeof list[at] === 'string' ? { name: list[at] } : list[at]);
+    return next ? list.map((c, i) => (i === at ? next : c)) : list.filter((_, i) => i !== at);
+  };
+  // Very old saves keep one flat list.
+  if (Array.isArray(hero?.conditions)) { const flat = edit(hero.conditions); if (flat) return { conditions: flat }; }
+  else for (const bucket of [key, 'other']) {
+    const nested = edit(hero?.conditions?.[bucket]);
+    if (nested) return { conditions: { ...hero.conditions, [bucket]: nested } };
+  }
+  for (const field of FIELDS[key]) { const list = edit(hero?.[field]); if (list) return { [field]: list }; }
   return null;
 }
+/** Remove the picked Injury, Madness, Mutation, Curse or Parasite ({ id, name }). */
+export const removeCondition = (hero, kind, pick) => editCondition(hero, kind, pick, () => null);
+/** Add fields to the picked entry, such as { exorcismLocked: true }. */
+export const markCondition = (hero, kind, pick, extra) => editCondition(hero, kind, pick, (c) => ({ ...c, ...extra }));
 
 /** Move worn items out of these slots. Returns a patch, empty when nothing is worn there. */
 export function takeOff(hero, slots) {

@@ -19,14 +19,14 @@
 // Returns { log: string[], used: boolean }. `used` is false when the service was
 // cancelled or unavailable, so the caller does not consume its once-per limit.
 
-import { willpowerOf } from '../heroConditions.js';
+import { isDead, revivePatch, willpowerOf } from '../heroConditions.js';
 import { rollPeril } from '../diceHelpers.js';
 
 const notUsed = (...log) => ({ log, used: false });
 const done = (log) => ({ log, used: true });
 const heroId = (h) => h?.id || h?.localId;
 const heroName = (h) => h?.name || 'Hero';
-const isActive = (h) => (h?.rosterStatus || 'active') === 'active' && !h?.isDead;
+const isActive = (h) => (h?.rosterStatus || 'active') === 'active' && !isDead(h);
 
 async function rollN(ctx, n, sides, label) {
   const r = await ctx.roll(n, sides, label);
@@ -160,7 +160,7 @@ export async function performHexService(serviceId, ctx) {
       if (!others.length) return notUsed('There is no other Hero in the Posse to bring back.');
       const costOf = (h) => 300 * (Number(h.level ?? h.Level) || 1);
       const pick = await ctx.promptChoice('The Prometheus Procedure: which DEAD Hero do you bring back?',
-        others.map((h) => ({ label: `${heroName(h)}${h.isDead ? ' (dead)' : ''}: $${costOf(h)}` })).concat({ label: 'Cancel' }));
+        others.map((h) => ({ label: `${heroName(h)}${isDead(h) ? ' (dead)' : ''}: $${costOf(h)}` })).concat({ label: 'Cancel' }));
       if (pick < 0 || pick >= others.length) return notUsed('Procedure cancelled.');
       const target = others[pick];
       const cost = costOf(target);
@@ -168,8 +168,7 @@ export async function performHexService(serviceId, ctx) {
       payGold(ctx, id, cost);
       addKeyword(ctx, heroId(target), 'Undead');
       ctx.updateHero(heroId(target), (h) => ({
-        isDead: false, dead: false, rosterStatus: 'active',
-        currentHealth: Math.max(1, Number(h.currentHealth) || 0),
+        ...revivePatch(h, Number(h.currentHealth) || 0), rosterStatus: 'active',
         currentSanity: Math.max(1, Number(h.currentSanity) || 0),
         // Move is a modifier (0 = normal) and lives on the hero itself:
         // sanitizeHero drops stats.Move, and calculateStats reads hero.move.

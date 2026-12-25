@@ -117,7 +117,6 @@ function applyGamblingMultiplier(amount) {
  *  - gh_brimstone_craps
  *  - gh_devils_wheel
  *  - gh_cash_in_dark_stone
- *  - gh_rob_cashier
  *  - gh_the_devils_own
  *  - gh_dark_stone_poker_chip
  */
@@ -349,74 +348,6 @@ export async function performGamblingHallService(serviceId, params = {}, ctx = {
 
     toast?.(`Sold ${count} shard(s) for $${gold}.`);
     log.push(`Sold ${count}× Dark Stone → $${gold}.`);
-    return { log };
-  }
-
-  // ---------- Rob the Cashier ----------
-  if (serviceId === 'gh_rob_cashier') {
-    // Ask if they passed the Cunning 6+ test
-    const passed = !!(await ctx.promptYesNo?.({
-      message: 'Did you pass the Cunning 6+ test to rob the cashier?',
-      defaultValue: false,
-    }));
-
-    if (!passed) {
-      // Arrested at dawn — Lore 4+ to escape and flee Town (end visit), +20 XP, become Wanted
-      const escapeResult = await ctx.doSkillCheck?.(id, {
-        stat: 'Lore',
-        target: 4,
-        returnDetails: true,
-        message: 'Rob the Cashier — Arrested!\nYou attempt to talk your way out of jail.',
-      });
-      const escaped = !!(escapeResult?.passed ?? escapeResult);
-
-      addXP(ctx, id, 20);
-      ctx.updateHero?.(id, (h) => ({
-        ...h,
-        isDone: true,
-        wanted: true,
-        jailed: !escaped,
-      }));
-
-      toast?.(
-        escaped
-          ? 'You slip out of jail and flee town.'
-          : 'You are jailed! Become Wanted and gain 20 XP.',
-      );
-      log.push(
-        escaped
-          ? 'Escaped and fled Town (Wanted, +20 XP).'
-          : 'Jailed (Wanted, +20 XP).',
-      );
-      return { log };
-    }
-
-    // On success: each 6 → D6×$100 & UA; each 1 → D6 Hits
-    const sixes = Number(
-      (await ctx.promptNumber?.('How many 6s did you roll on the Cunning test?', 'sixes')) || 0,
-    );
-    const ones = Number(
-      (await ctx.promptNumber?.('How many 1s did you roll on the Cunning test?', 'ones')) || 0,
-    );
-
-    for (let i = 0; i < sixes; i++) {
-      const die = D6();
-      const payout = die * 100;
-      addGold(ctx, id, payout);
-      addUA(ctx, id, 1);
-      log.push(`Robbery: 6 → D6(${die})×$100 = $${payout} and +1 Unwanted Attention.`);
-    }
-
-    for (let i = 0; i < ones; i++) {
-      const hits = D6();
-      ctx.updateHero?.(id, (h) => ({
-        ...h,
-        currentHealth: Math.max(0, (h.currentHealth ?? h.maxHealth ?? 10) - hits),
-      }));
-      log.push(`Robbery: 1 → D6(${hits}) Hits.`);
-    }
-
-    toast?.('Robbery resolved.');
     return { log };
   }
 

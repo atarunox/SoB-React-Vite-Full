@@ -122,7 +122,6 @@ import smugglersDenHexServices from './FrontierTown/SmugglersDen/smugglersDenHex
 // ---------------- Mutant Quarter ----------------
 import mutantQuarterItems from './FrontierTown/MutantQuarter/mutantQuarterItems.js';
 import mutantQuarterCommunity from './FrontierTown/MutantQuarter/mutantQuarterCommunity.js';
-import mutantQuarterServices from './FrontierTown/MutantQuarter/mutantQuarterServices.js';
 import mutantQuarterHexServices from './FrontierTown/MutantQuarter/mutantQuarterHexServices.js';
 
 // ---------------- Indian Trading Post ----------------
@@ -256,7 +255,6 @@ export const makeTabsByShop = (ctx) => ({
   mutantQuarter: catList(
     cat('community', 'Community', mutantQuarterCommunity, ctx),
     cat('items', 'Mutant Gear', mutantQuarterItems, ctx),
-    cat('services', 'Services', mutantQuarterServices, ctx),
     cat('hexServices', 'Hexcrawl Services', mutantQuarterHexServices, ctx),
   ),
 
