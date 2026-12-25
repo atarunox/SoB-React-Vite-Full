@@ -1,6 +1,5 @@
 // src/utils/sanitizeHero.js
 import getLevelingChart from '../data/getLevelingChart';
-import { gearCards } from '../data/items/gearCards';
 import churchBlessedAuras from '../data/townLocations/FrontierTown/Church/churchBlessedAuras.js';
 
 // small helpers
@@ -70,7 +69,8 @@ export function sanitizeHero(inputHero) {
   for (const slot of standardSlots) {
     const item = fixedGear[slot];
     gear[slot] = item && item.id
-      ? { ...item, slot }
+      // Keep the printed type (Gun, Hat). It decides where the item may go next.
+      ? { ...item, slot: item.slot || slot }
       : {
           id: `empty-${slot.replace(/\s+/g, '').toLowerCase()}`,
           name: 'Empty Slot',
@@ -81,7 +81,7 @@ export function sanitizeHero(inputHero) {
   for (const [slot, item] of Object.entries(fixedGear)) {
     if (standardSlots.includes(slot)) continue; // already handled
     if (item && item.id && !isEmptySlot(item)) {
-      gear[slot] = { ...item, slot };
+      gear[slot] = { ...item, slot: item.slot || slot };
     }
   }
 
@@ -124,27 +124,6 @@ export function sanitizeHero(inputHero) {
   for (let i = 0; i < inventory.length; i++) {
     if (isAuraItem(inventory[i])) {
       inventory[i] = fixAura({ ...inventory[i] });
-    }
-  }
-
-  // ---------------- Starting items (one-time auto-equip) ----------------
-  // Grant once, so sold or discarded starting equipment stays gone.
-  const startingItems = (hero.selectedClassCard ?? hero.classCard)?.startingItems ?? [];
-  const startingApplied = !!hero._startingGearApplied || startingItems.length > 0;
-  if (!hero._startingGearApplied) {
-    for (const name of startingItems) {
-      const card = gearCards.find(g => g.name === name) ?? {
-        id: 'starter-' + name.toLowerCase().replace(/[^a-z0-9]+/g,'-'), name,
-      };
-      if (Object.values(gear).some(item => item.name === name)) continue;
-      const owned = inventory.find(item => item.name === name);
-      if (!owned) inventory.push({ ...card });
-      const hand = ['Gun','Hand Weapon'].includes(card.slot);
-      const slot = hand ? 'Main Hand' : card.slot;
-      if (slot && isEmptySlot(gear[slot]) && (!card.twoHanded || isEmptySlot(gear['Off Hand']))) {
-        gear[slot] = { ...(owned ?? card), slot };
-        if (card.twoHanded) gear['Off Hand'] = { ...gear[slot], slot:'Off Hand' };
-      }
     }
   }
 
@@ -197,8 +176,6 @@ export function sanitizeHero(inputHero) {
     skills,
     levelTrack,
 
-    // one-time starter flag
-    _startingGearApplied: startingApplied,
 
     // top-line resources / caps
     Combat: hero.Combat ?? hero.combat ?? 1,

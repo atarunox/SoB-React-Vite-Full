@@ -1,5 +1,7 @@
 // src/utils/calculateStats.js
 import { flattenConditions } from './mergeConditions.js';
+import { equippedItems } from './items.js';
+import { collectModsFromItem } from './upgradeSlots.js';
 
 // Treat Empty Slot etc as non-items
 const isPlaceholder = (it) =>
@@ -180,10 +182,19 @@ function addMod(bucket, rawKey, delta) {
 
 /* ---------------------- collectors: gear/skills/conditions ---------------------- */
 
+// Threshold mods ("Armor": "5+") are text, so keep them and add upgrade numbers.
+function withUpgradeMods(item) {
+  const text = Object.fromEntries(Object.entries(item.mods || {}).filter(([, v]) => typeof v !== 'number'));
+  const total = collectModsFromItem({ ...item, mods: Object.fromEntries(Object.entries(item.mods || {}).filter(([, v]) => typeof v === 'number')) });
+  return { ...total, ...text };
+}
+
 function collectGearMods(gearObj = {}) {
   const bucket = {};
-  for (const it of Object.values(gearObj || {})) {
-    if (!it || isPlaceholder(it)) continue;
+  // A two-handed item sits in both hands but only counts once.
+  for (const { item } of equippedItems(gearObj)) {
+    if (isPlaceholder(item)) continue;
+    const it = item.upgrades?.length ? { ...item, mods: withUpgradeMods(item) } : item;
 
     // Explicit mods object (preferred)
     if (it.mods && typeof it.mods === 'object' && !Array.isArray(it.mods)) {
@@ -196,7 +207,10 @@ function collectGearMods(gearObj = {}) {
     if (Array.isArray(it.effects)) {
       // Printed cards also use "+2 Move". Only accept standalone stat
       // bonuses and never duplicate an explicit modifier on the same card.
-      const eff = parseEffectsList(it.effects.map(line => typeof line === 'string'
+      // Combat printed on a Free Attack is for that attack, not for the Hero.
+      const free = it.effects.some(line => /^\s*free attack/i.test(line));
+      const lines = it.effects.filter(line => !(free && /^\s*\+\d+\s+Combat\s*\.?\s*$/i.test(line)));
+      const eff = parseEffectsList(lines.map(line => typeof line === 'string'
         ? line.replace(/^\s*([+-]\d+)\s+(Move|Escape|Combat|Initiative|Strength|Agility|Spirit|Luck|Lore|Cunning)\s*\.?\s*$/i, '$2 $1')
         : line));
       for (const [k, v] of Object.entries(eff)) {

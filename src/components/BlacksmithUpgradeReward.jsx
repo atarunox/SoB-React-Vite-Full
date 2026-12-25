@@ -53,7 +53,9 @@ export default function BlacksmithUpgradeReward({ listedUpgrade, onDone }) {
 
     if (target._where === 'gear') {
       const cur = nextHero.gear[target._slot];
-      nextHero.gear[target._slot] = applyUpgrade(cur, listedUpgrade);
+      const upgraded = applyUpgrade(cur, listedUpgrade);
+      // A two-handed item is stored in both hands.
+      for (const [slot, it] of Object.entries(nextHero.gear)) if (it?.id === cur.id) nextHero.gear[slot] = upgraded;
     } else {
       const invIdx = parseInt(target._key.split('_')[1], 10);
       if (invIdx >= 0 && invIdx < nextHero.inventory.length) nextHero.inventory[invIdx] = applyUpgrade(nextHero.inventory[invIdx], listedUpgrade);

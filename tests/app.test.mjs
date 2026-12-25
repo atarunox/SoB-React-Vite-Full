@@ -55,17 +55,14 @@ test('isolated app checks', async t => {
     assert.equal(unequipped.mutations.length,1);
     assert.equal(unequipped.currentCorruption,0);
   });
-  await t.test('grant class equipment once and preserve Combat and existing hands',()=>{
-    for (const key of ['selectedClassCard','classCard']) {
-      const hero=sanitizeHero({stats:{Combat:4},[key]:{startingItems:['Pistol','Ancestral Shield']}});
-      assert.equal(hero.gear['Main Hand'].id,'pistol');
-      assert.equal(hero.stats.Combat,4);
-      assert.deepEqual(sanitizeHero(hero).inventory.map(i=>i.name),['Pistol','Ancestral Shield']);
-      assert.equal(sanitizeHero({...hero,inventory:[],gear:{}}).inventory.length,0);
-    }
-    const armed=sanitizeHero({gear:{'Main Hand':{id:'custom',name:'Custom'}},selectedClassCard:{startingItems:['Pistol']}});
-    assert.equal(armed.gear['Main Hand'].id,'custom');
-    assert.equal(armed.inventory[0].name,'Pistol');
+  await t.test('loading a hero never adds or renames equipment',()=>{
+    const hero=sanitizeHero({stats:{Combat:4},selectedClassCard:{startingItems:['Pistol']},
+      gear:{'Main Hand':{id:'pistol',name:'Pistol',slot:'Gun'},Head:{id:'hat',name:'Hat',slot:'Hat'}}});
+    assert.equal(hero.stats.Combat,4);
+    assert.equal(hero.gear['Main Hand'].slot,'Gun');
+    assert.equal(hero.gear.Head.slot,'Hat');
+    assert.equal(hero.gear['Off Hand'].slot,'Off Hand');
+    assert.equal(hero.inventory.length,0);
   });
   for (const [file, label] of [['IncomingHits','Manual entry'], ['RecoveryPanel','Save history'], ['DM/WorldDrawer','Draw World']]) {
     await t.test(file + ' renders', async () => {
