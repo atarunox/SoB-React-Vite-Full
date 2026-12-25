@@ -1,7 +1,7 @@
 // src/utils/locationHandlers/templeHandler.js
 
 import { maxGritOf, willpowerOf } from '../heroConditions.js';
-import { loadTownState, saveTownState } from '../../utils/townState';
+import { destroyLocation, loadTownState, saveTownState } from '../../utils/townState';
 import { d6 as _d6, d3 as _d3 } from '../../utils/diceHelpers';
 import { templeIdols } from '../../data/townLocations/BlastedWastesTown/Temple/templeIdols.js';
 
@@ -227,6 +227,7 @@ async function applyIdolEvent4(idolRoll, ctx, id, log) {
         ]
       );
       if (choice === 0) {
+        destroyLocation('temple');
         const outcome = 'You flee the radiation! Your Location Visit is over and the Temple is Destroyed.';
         log.push(outcome);
         await showResult(ctx, 'RADIATION LEAK — Result', [outcome]);
@@ -271,6 +272,7 @@ async function applyIdolEvent4(idolRoll, ctx, id, log) {
           }));
         }
 
+        destroyLocation('temple');
         const outcome = `The followers catch you tampering and burn you on the core! Take ${corruptRoll} Corruption Hits (${unblocked} after Willpower saves). The Temple is Destroyed anyway.`;
         log.push(outcome);
         await showResult(ctx, 'RADIATION LEAK — Failed!', [checkLine, corruptLine, wpLine, '', outcome]);
@@ -297,6 +299,7 @@ async function applyIdolEvent4(idolRoll, ctx, id, log) {
         await showResult(ctx, 'ACTIVE BEACON — Result', [checkLine, '', outcome]);
         ctx.toast?.('Active Beacon: signal fades. No effect.');
       } else {
+        destroyLocation('temple');
         const outcome = 'The beacon has been received by another Warden! It attacks the Town, immediately destroying the Temple and 1 other Random Building!';
         log.push(outcome);
         await showResult(ctx, 'ACTIVE BEACON — Warden Incoming!', [checkLine, '', outcome]);

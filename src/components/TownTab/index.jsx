@@ -5,6 +5,7 @@ import {
   isHeroEjected,
   resetTownState,
   saveTownState,
+  eventFlags,
   isLocationDestroyed,
   isDebugMode,
   resetAllLocationEvents,
@@ -1406,10 +1407,16 @@ const foWorldArtifactOffer =
   // ------- Perform (services) -------
   const handlePerform = async (shopId, svc, idx = 0) => {
     if (hero.chosenLocation !== shopId || !svc || performingRef.current) return;
+    if (isLocationDestroyed(shopId)) {
+      window.alert('This location has been destroyed. Its services are closed for the rest of this Town Stay.');
+      return;
+    }
     const id = hero.id || hero.localId;
     // Hexcrawl, Trading Post and Tunnel services keep their own count.
     const limit = svc.source === 'Hexcrawl' || ['indianTradingPost', 'miningOperation'].includes(shopId) ? null : serviceLimit(svc);
     const town = loadTownState();
+    // Low Attendance: one Bet on a Match today.
+    if (svc.id === 'arena_bet' && eventFlags(town, shopId).betLimitOnce) limit.times = 1;
     const key = limit && serviceLimitKey(svc, limit, id, town.day);
     const used = Number(town.flags?.[key]) || 0;
     if (limit && used >= limit.times && !isDebugMode(town) &&
@@ -2010,10 +2017,10 @@ const foWorldArtifactOffer =
     }
 
     // ---------- Blasted Wastes Town ----------
-    if (['desertMarketplace', 'temple', 'scavengerDoc'].includes(shopId)) {
+    if (['desertMarketplace', 'temple', 'scavengerDoc', 'gladiatorArena'].includes(shopId)) {
       const res = await performWastesService(svc.id, {
         ...serviceCtx,
-        flags: loadTownState()?.[shopId],
+        flags: eventFlags(loadTownState(), shopId),
         gritReroll: async (rolls) => (await offerGritReroll(rolls, getLatestHero(meId) || hero, {
           promptChoice: uiApi.promptChoice, updateHero: posseApi.updateHero, heroId: meId, sides: 6,
         })).rolls,

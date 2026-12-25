@@ -2,7 +2,7 @@ import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 
-let vite, W, Church, Trading, C, Limits, A, Sheriff, Den, Bank, Cashier, Prophet, saved;
+let vite, W, Church, Trading, C, Limits, A, Sheriff, Den, Bank, Cashier, Prophet, Once, Turn, Town, Arena, saved;
 before(async () => {
   let store = {};
   globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; }, clear: () => { store = {}; } };
@@ -10,10 +10,11 @@ before(async () => {
   vite = await createServer({ configFile: false, envFile: false, server: { middlewareMode: true, watch: null, hmr: false }, appType: 'custom', logLevel: 'silent', optimizeDeps: { noDiscovery: true } });
   const load = (p) => vite.ssrLoadModule('/src/' + p);
   const H = 'utils/locationHandlers/';
-  [W, Church, Trading, C, Limits, A, Sheriff, Den, Bank, Cashier, Prophet] = await Promise.all([load(H + 'blastedWastesServices.js'),
+  [W, Church, Trading, C, Limits, A, Sheriff, Den, Bank, Cashier, Prophet, Once, Turn, Town, Arena] = await Promise.all([load(H + 'blastedWastesServices.js'),
     load('data/townLocations/FrontierTown/Church/churchRituals.js'), load(H + 'indianTradingPostServices.js'), load('utils/heroConditions.js'), load('utils/serviceLimits.js'),
     load('utils/adventureEffects.js'), load(H + 'sheriffsOfficeServices.js'), load(H + 'smugglersDenServices.js'), load(H + 'frontierOutpostBankServices.js'),
-    load('data/townLocations/FrontierTown/GamblingHall/gamblingHallItems.js'), load(H + 'mutantQuarterServices.js')]);
+    load('data/townLocations/FrontierTown/GamblingHall/gamblingHallItems.js'), load(H + 'mutantQuarterServices.js'),
+    load('utils/onceLimits.js'), load('utils/turnOrder.js'), load('utils/townState.js'), load(H + 'gladiatorArenaHandler.js')]);
 });
 after(async () => { await vite.close(); globalThis.window = saved; });
 
@@ -174,4 +175,73 @@ test('printed limits', () => {
   assert.deepEqual(f({ limit: 'oncePerStay' }), { times: 1, scope: 'stay', shared: false });
   assert.deepEqual(f({ tags: ['Limit:OncePerTown'] }), { times: 1, scope: 'stay', shared: false });
   assert.equal(f({ rules: { text: ['Once per Adventure, heal D6.'] } }), null);
+});
+
+test('Bet on a Match', async () => {
+  assert.deepEqual([[1, 2, 4, 5, 3], [1, 1, 6, 4, 3], [1, 4, 4, 3, 3], [1, 2, 4, 4, 4], [2, 2, 2, 3, 4]].map(W.matchWinner), ['smaller', 'smaller', 'larger', null, 'smaller']);
+  const bet = async (rolls, o, flags) => { const t = table(make({ currentGrit: o.grit ?? 0 }), rolls, { numbers: [100], ...o }); await W.performWastesService('arena_bet', { ...t.ctx, flags }); return t.hero; };
+  assert.equal((await bet([6, 5, 4, 3, 1], { choices: [0] })).gold, 1100);
+  assert.equal((await bet([1, 2, 1, 3, 4], { choices: [1] })).gold, 1200);
+  assert.equal((await bet([1, 2, 1, 3, 4], { choices: [0] })).gold, 900);
+  assert.equal((await bet([1, 2, 4, 4, 4], { choices: [0] })).gold, 1000);
+  const cheer = await bet([4, 5, 2, 2, 3, 6], { choices: [0, 3], grit: 1 });
+  assert.deepEqual([cheer.gold, cheer.currentGrit], [1100, 0]);
+  const carnage = await bet([6, 6, 3, 3, 6], { choices: [0] }, { carnage: true });
+  assert.deepEqual([carnage.gold, carnage.currentGrit], [900, 1]);
+  assert.equal((await bet([6, 6, 1, 3, 3, 4, 4, 2], { choices: [0] }, { extraBetDice: 3, bonusPerSixOrOne: 50 })).gold, 1200);
+});
+test('Fight in the Arena', async () => {
+  // Agility 3 dice, Cunning 4 dice, Spirit 3 dice.
+  const fight = async (rolls, extra = {}, choices = [0, 0, 0]) => { const t = table(make(), rolls, { choices }); const r = await W.performWastesService('arena_fight', { ...t.ctx, ...extra }); return [t.hero, r]; };
+  let [h] = await fight([6, 1, 1, 5, 1, 1, 1, 5, 5, 1], { drawArtifact: () => ({ artifact: { id: 'z', name: 'Relic' }, world: 'W' }) });
+  assert.deepEqual([h.xp, h.gold, h.inventory[0].name, C.owedRolls(h).length], [100, 1900, 'Relic', 0]);
+  [h] = await fight([6, 1, 1, 1, 1, 1, 1, 5, 1, 1]);
+  assert.deepEqual([h.xp, h.gold, C.owedRolls(h).length], [20, 1300, 2], 'one success is not enough for Skill C');
+  [h] = await fight([6, 1, 1, 1, 1, 1, 1, 5, 1, 1], { flags: { ignoreFirstInjury: true } });
+  assert.equal(C.owedRolls(h).length, 1);
+  [h] = await fight([1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+  assert.ok(C.isDead(h) && !h.hanged);
+  const asked = [];
+  await fight([], { flags: { fightRequiresLuck: true }, promptChoice: async (m, o) => { asked.push(o.map((x) => x.label)); return 0; } });
+  assert.deepEqual(asked[2], ['Luck (1 dice)', 'Cancel']);
+  assert.equal((await fight([], {}, [6]))[1].used, false);
+});
+test('Pit Doc and Arena Veteran', async () => {
+  let t = table(make(), [3]);
+  await W.performWastesService('arena_pit_doc', t.ctx);
+  assert.deepEqual([names(t.hero, 'injury'), t.hero.maxHealth, t.hero.gold], [[], 11, 650]);
+  t = table(make(), [2]);
+  await W.performWastesService('arena_pit_doc', t.ctx);
+  assert.deepEqual(names(t.hero, 'injury'), ['Broken Leg']);
+  const train = async (rolls, choices, flags, over) => { const x = table(make(over), rolls, { choices }); await W.performWastesService('arena_train', { ...x.ctx, flags }); return x.hero; };
+  let h = await train([2, 2], []);
+  assert.deepEqual([h.gold, h.xp, h.currentGrit], [800, 25, 2]);
+  h = await train([2, 2], [], { trainModifier: -1 });
+  assert.equal(h.xp, 0);
+  h = await train([3, 4], []);
+  assert.deepEqual([h.xp, Once.onceAbilities(h).map((a) => [a.name, a.scope])], [10, [['Something to Work On', 'adventure']]]);
+  const before = Turn.getHeroInitiative(make(), 1);
+  h = await train([5, 5], [1, 2], {}, { currentGrit: 2 });
+  assert.deepEqual([h.currentGrit, Turn.getHeroInitiative(h, 1), Turn.getHeroInitiative(h, 2)], [1, before + 2, before]);
+  h = await train([6, 6], [0], {}, { conditions: h.conditions });
+  assert.deepEqual([Once.onceAbilities(h).map((a) => a.name), names(h, 'permanent')], [['Diving Roll'], ["Gladiator's Reflexes", 'Diving Roll']]);
+  assert.deepEqual(names(h, 'injury'), ['Broken Leg']);
+});
+test('Arena events: closing, forced fight, and effects that end with the day', async () => {
+  localStorage.clear();
+  const go = async (roll, t) => Arena.apply(roll, { ...t.ctx, getActiveHeroId: () => 'a', getHero: (id) => t.heroes[id], updateHero: t.posseApi.updateHero, doSkillCheck: async () => ({ passed: false, rolls: [1] }) });
+  let t = table(make(), [6, 1, 1, 5, 1, 1, 1, 1, 1, 1]);
+  await go(3, t);
+  assert.deepEqual([t.hero.xp, t.hero.gold, C.owedRolls(t.hero).length, Town.loadTownState().flags.limit_arena_fight_a], [40, 1600, 1, 1]);
+  await go(12, t);
+  assert.equal(Town.eventFlags(Town.loadTownState(), 'gladiatorArena').trainModifier, 2);
+  Town.startNewDay(Town.loadTownState());
+  assert.equal(Town.eventFlags(Town.loadTownState(), 'gladiatorArena').trainModifier, undefined);
+  Town.setEventFlags('scavengerDoc', { surgeryDisabled: true });
+  Town.startNewDay(Town.loadTownState());
+  assert.equal(Town.eventFlags(Town.loadTownState(), 'scavengerDoc').surgeryDisabled, true);
+  assert.equal(Town.isLocationDestroyed('gladiatorArena'), false);
+  await go(2, table(make(), [8]));
+  assert.equal(Town.isLocationDestroyed('gladiatorArena'), true);
+  assert.deepEqual(Limits.serviceLimit({ limit: 'Limit Three per Visit' }), { times: 3, scope: 'visit', shared: false });
 });

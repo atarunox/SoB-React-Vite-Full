@@ -2,6 +2,7 @@
 // A use is stored with the turn, Fight or Adventure it belongs to, so it is
 // ready again by itself when the next one starts.
 import { cardIdOf, equippedItems } from './items.js';
+import { activeConditions } from './conditionList.js';
 
 const RE = /\bonce per (turn|fight|adventure|town (?:stay|visit)|travel)\b/i;
 export function onceAbilities(hero = {}) {
@@ -12,6 +13,8 @@ export function onceAbilities(hero = {}) {
   const card = hero.selectedClassCard || hero.classCard;
   if (card?.name) add(card.name, [card.description, card.effect].filter((x) => typeof x === 'string').join(' '), 'card:' + card.name);
   for (const { item } of equippedItems(hero.gear || {})) add(item.name, [].concat(item.effects, item.description, item.effect).filter((x) => typeof x === 'string').join(' '), 'item:' + (item.id ?? cardIdOf(item)));
+  // Town training and blessings: "Once per Fight...", "Once during the next Adventure...".
+  for (const c of activeConditions(hero)) if (!c.fromChart) add(c.name, String(c.effectText ?? '').replace(/once during the next adventure/i, 'Once per Adventure'), 'condition:' + (c.id ?? c.name));
   return out;
 }
 

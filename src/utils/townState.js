@@ -194,7 +194,6 @@ export function setLodgingForTomorrow(state, heroId, choice /* 'Hotel' | 'Camp' 
  * - Clears per-day visits
  * - Resets dayMods
  * - Preps dailyEventByDay for the new day
- * - Leaves locationEvents as-is (still one per stay)
  * - Shops availability typically re-ticked by DM each day
  */
 export function startNewDay(state) {
@@ -203,6 +202,7 @@ export function startNewDay(state) {
 
   // reset per-day things
   state.dayMods = {};
+  state.blockedServices = {};
 
   // Prepare per-day structures
   state.visitByDay[nextDay] = state.visitByDay[nextDay] || {};
@@ -441,7 +441,25 @@ export function applyShopPriceMods(baseGold, shopId, opts = {}) {
  */
 export function isLocationDestroyed(shopId) {
   const s = loadTownState();
-  return !!(s.shopMods?.[shopId]?.destroyed);
+  // Older events saved this in their own places.
+  return !!(s.shopMods?.[shopId]?.destroyed || s[shopId]?.destroyed || s[shopId]?.closed || s.destroyedLocations?.includes?.(shopId));
+}
+
+export function destroyLocation(shopId) {
+  const s = loadTownState();
+  return commit({ ...s, shopMods: { ...s.shopMods, [shopId]: { ...s.shopMods?.[shopId], destroyed: true } } });
+}
+
+// Location Events that say "today" end with the day. The others last all Town Stay.
+const ALL_STAY = ['surgeryDisabled', 'destroyed', 'closed'];
+export function eventFlags(state, shopId) {
+  const saved = state?.[shopId] || {};
+  if (saved.day === (state?.day || 1)) return saved;
+  return Object.fromEntries(Object.entries(saved).filter(([k]) => ALL_STAY.includes(k)));
+}
+export function setEventFlags(shopId, patch) {
+  const s = loadTownState();
+  return commit({ ...s, [shopId]: { ...eventFlags(s, shopId), ...patch, day: s.day || 1 } });
 }
 
 // ---- Commit ---------------------------------------------------------------

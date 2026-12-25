@@ -154,6 +154,7 @@ import wastelandWorkshopArmor from './BlastedWastesTown/WastelandWorkshop/wastel
 import wastelandWorkshopUpgrades from './BlastedWastesTown/WastelandWorkshop/wastelandWorkshopUpgrades.js';
 
 // ---------------- Temple ----------------
+import { arenaBattles, arenaHealing, arenaItems } from './BlastedWastesTown/GladiatorArena/gladiatorArenaServices.js';
 import templeServices from './BlastedWastesTown/Temple/templeServices.js';
 
 // ============================================================================
@@ -274,6 +275,12 @@ export const makeTabsByShop = (ctx) => ({
 
   temple: catList(
     cat('temple_services', 'Blessings, Items, and Services', templeServices, ctx),
+  ),
+
+  gladiatorArena: catList(
+    cat('arena_battles', 'Arena Battles', arenaBattles, ctx),
+    cat('arena_healing', 'Healing and Training', arenaHealing, ctx),
+    cat('arena_items', 'Side Bag Tokens', arenaItems, ctx),
   ),
 
   scavengerDoc: catList(

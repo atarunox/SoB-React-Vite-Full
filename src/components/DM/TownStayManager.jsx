@@ -99,6 +99,9 @@ export default function TownStayManager({ posse = [], updateHero }) {
 
     // Start new day (increments counter, clears per-day state)
     state = startNewDay(state);
+    // Every Location rolls a new event for the new day.
+    resetAllLocationEvents();
+    resetAllEngineEvents();
 
     // Clear hero per-day flags
     posse.forEach(h => {

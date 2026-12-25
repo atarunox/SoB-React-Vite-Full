@@ -1,13 +1,13 @@
-// Blasted Wastes Town services: Desert Marketplace, Temple and Scavenger Doc,
+// Blasted Wastes Town services: Desert Marketplace, Temple, Scavenger Doc and Gladiator Arena,
 // following the text on each printed service.
 //
 // ctx = { getHero(), posse(), updateHero(patchOrFn), roll(n, sides, label),
 //         promptChoice(title, options) -> index or -1, promptNumber(label, { min, max, initial }),
-//         gritReroll(rolls) -> rolls, drawArtifact() -> { artifact, world } | null, endVisit(), flags }
+//         gritReroll(rolls) -> rolls, forced (no way to back out), drawArtifact() -> { artifact, world } | null, endVisit(), flags }
 // Returns { used, log }. `used` is false when nothing was paid or rolled.
 import { applyAction } from '../cardEffects.js';
 import { ailments, killPatch, maxGritOf, owePatch, removeCondition, skillOf, skillTest } from '../heroConditions.js';
-import { appendPermanent, normalizeConditionsObject } from '../mergeConditions.js';
+import { appendPermanent, appendTemporary, normalizeConditionsObject } from '../mergeConditions.js';
 import { newItem } from '../items.js';
 
 const stop = (...log) => ({ used: false, log });
@@ -25,15 +25,21 @@ export function wastesTools(ctx) {
     ctx.updateHero(r.patch);
     log.push(...r.log);
   };
-  const test = async (log, stat, target) => {
+  const test = async (log, stat, target, needed = 1) => {
     const rules = skillTest(hero());
     let rolls = await roll(rules.dice(Math.max(1, skillOf(hero(), stat))), `${stat} ${target}+ test`);
-    if (ctx.gritReroll && !rolls.some((r) => rules.result(r) >= target)) rolls = await ctx.gritReroll(rolls);
-    const successes = rolls.filter((r) => rules.result(r) >= target).length;
-    log.push(`${stat} ${target}+: rolled ${rolls.join(', ')}. ${successes ? 'Passed' : 'Failed'}.`);
-    return successes;
+    const count = () => rolls.filter((r) => rules.result(r) >= target).length;
+    if (ctx.gritReroll && count() < needed) rolls = await ctx.gritReroll(rolls);
+    const successes = count();
+    log.push(`${stat} ${target}+${needed > 1 ? ` (${needed} successes)` : ''}: rolled ${rolls.join(', ')}. ${successes >= needed ? 'Passed' : 'Failed'}.`);
+    return successes >= needed ? successes : 0;
   };
-  return { hero, roll, pay, gain, effect, test };
+  const recoverGrit = (log, n) => {
+    const got = Math.min(n, Math.max(0, maxGritOf(hero()) - num(hero().currentGrit)));
+    if (got) gain('currentGrit', got);
+    log.push(got ? `Recover ${got} Grit.` : 'You already have your Max Grit.');
+  };
+  return { hero, roll, pay, gain, effect, test, recoverGrit };
 }
 
 /** Surgery and Banishment share one printed table. */
@@ -179,8 +185,167 @@ async function research(ctx, id) {
   return { used: true, log };
 }
 
+/** Who wins a Match: 'larger', 'smaller', or null when it is tied and nobody rolled a 3. */
+export function matchWinner(dice) {
+  const n = (face) => dice.filter((d) => d === face).length;
+  const smaller = n(1) * 2 + n(2);
+  const larger = n(4) + n(5) + n(6) * 2;
+  if (larger !== smaller) return larger > smaller ? 'larger' : 'smaller';
+  return n(3) ? 'larger' : null;
+}
+
+async function betOnMatch(ctx) {
+  const { hero, roll, pay, gain, recoverGrit } = wastesTools(ctx);
+  const flags = ctx.flags || {};
+  const max = Math.min(150, num(hero().gold));
+  if (max < 10) return stop(`The smallest bet is $10. You have $${num(hero().gold)}.`);
+  const bet = Math.floor(await ctx.promptNumber(`Bet how much? ($10 to $${max})`, { min: 0, max, initial: Math.min(50, max) }));
+  if (!(bet >= 10)) return stop('Cancelled. The smallest bet is $10.');
+  const pick = await ctx.promptChoice(`You bet $${bet}. On which fighter?`, [{ label: 'Larger Fighter (pays 2x)' }, { label: 'Smaller Scrappy One (pays 3x)' }, { label: 'Cancel' }]);
+  if (pick !== 0 && pick !== 1) return stop('Cancelled. Nothing was paid.');
+  const mine = pick === 0 ? 'larger' : 'smaller';
+  const NAME = { larger: 'the Larger Fighter', smaller: 'the Smaller Scrappy One' };
+  pay(bet);
+  const dice = await roll(5 + num(flags.extraBetDice), 'Bet on a Match: watch the battle');
+  const log = [`Bet $${bet} on ${NAME[mine]}. Rolled ${dice.join(', ')}.`];
+  if (num(hero().currentGrit) > 0) {
+    const leader = matchWinner(dice);
+    const cheer = await ctx.promptChoice(`Rolled ${dice.join(', ')}. ${leader ? `${NAME[leader].replace('the', 'The')} is winning` : 'It is a tie'}.\nUse 1 Grit to Cheer and re-roll one die?`, [{ label: 'No' }, ...dice.map((d) => ({ label: `Re-roll the ${d}` }))]);
+    if (cheer > 0) {
+      ctx.updateHero((h) => ({ currentGrit: Math.max(0, num(h.currentGrit) - 1) }));
+      const was = dice[cheer - 1];
+      [dice[cheer - 1]] = await roll(1, `Cheer: re-roll the ${was}`);
+      log.push(`You Cheer (1 Grit): the ${was} becomes a ${dice[cheer - 1]}.`);
+    }
+  }
+  if (flags.carnage && dice.filter((d) => d === 3).length >= 2) {
+    log.push('Carnage! The fighters tear each other apart. All bets are lost.');
+    recoverGrit(log, 1);
+    return { used: true, log };
+  }
+  const winner = matchWinner(dice);
+  if (!winner) {
+    gain('gold', bet);
+    log.push(`A dead tie with no 3s. The card does not cover this, so you get your $${bet} back.`);
+  } else if (winner !== mine) log.push(`${NAME[winner].replace('the', 'The')} wins. You lose your bet.`);
+  else {
+    const bonus = num(flags.bonusPerSixOrOne) * dice.filter((d) => d === (mine === 'larger' ? 6 : 1)).length;
+    const won = bet * (mine === 'larger' ? 2 : 3) + bonus;
+    gain('gold', won);
+    log.push(`${NAME[winner].replace('the', 'The')} wins! You collect $${won}${bonus ? `, with a $${bonus} bonus` : ''}.`);
+  }
+  return { used: true, log };
+}
+
+const SKILLS = ['Agility', 'Cunning', 'Spirit', 'Strength', 'Lore', 'Luck'];
+const FIGHT = [['A', 6, 1], ['B', 5, 1], ['C', 5, 2]];
+async function fightInArena(ctx) {
+  const { hero, gain, test } = wastesTools(ctx);
+  const flags = ctx.flags || {};
+  const chosen = [];
+  for (const [name, target, needed] of FIGHT) {
+    // Black Smoke and Spinning Wheels: Luck must be one of the three.
+    const mustLuck = flags.fightRequiresLuck && chosen.length === 2 && !chosen.includes('Luck');
+    const open = mustLuck ? ['Luck'] : SKILLS.filter((s) => !chosen.includes(s));
+    const options = open.map((s) => ({ label: `${s} (${Math.max(1, skillOf(hero(), s))} dice)` }));
+    if (!ctx.forced) options.push({ label: 'Cancel' });
+    const note = flags.fightRequiresLuck && !chosen.includes('Luck') ? '\nLuck must be one of your 3 Skills today.' : '';
+    let pick = -1;
+    do pick = await ctx.promptChoice(`Fight in the Arena, Skill ${name}: ${target}+ test${needed > 1 ? ` with at least ${needed} successes` : ''}.\nWhich Skill?${note}`, options);
+    while (ctx.forced && !open[pick]);
+    if (!open[pick]) return stop('You stay in the stands.');
+    chosen.push(open[pick]);
+  }
+  const log = [];
+  let passed = 0;
+  for (const [i, [, target, needed]] of FIGHT.entries()) if (await test(log, chosen[i], target, needed)) passed++;
+  if (!passed) {
+    ctx.updateHero(killPatch());
+    log.push('All 3 tests failed. You are killed in the arena.');
+    return { used: true, log };
+  }
+  gain('xp', passed * 20);
+  gain('gold', passed * 300);
+  log.push(`${passed} passed: gain ${passed * 20} XP and $${passed * 300}.`);
+  let injuries = 3 - passed;
+  if (injuries && flags.ignoreFirstInjury) { injuries--; log.push('Singing and Chanting: you ignore the first Injury roll.'); }
+  for (let i = 0; i < injuries; i++) ctx.updateHero((h) => owePatch(h, 'injury', 'Fight in the Arena'));
+  if (injuries) log.push(`Roll ${injuries === 1 ? 'once' : 'twice'} on the Injury chart in the Conditions tab.`);
+  if (passed === 3) {
+    gain('xp', 40);
+    const drawn = ctx.drawArtifact?.();
+    if (drawn) ctx.updateHero((h) => ({ inventory: [...(h.inventory || []), newItem(drawn.artifact)] }));
+    log.push(`Champion! Gain an extra 40 XP. ${drawn ? `You take an Artifact from your opponent: ${drawn.artifact.name} (${drawn.world}).` : 'Draw a World card, then an Artifact from that World.'}`);
+  }
+  return { used: true, log };
+}
+
+async function pitDoc(ctx) {
+  const { hero, roll, pay } = wastesTools(ctx);
+  const list = ailments(hero(), ['injury']).filter((a) => !a.surgeryLocked);
+  if (!list.length) return stop('This Hero has no Injury to remove.');
+  if (num(hero().gold) < 350) return stop(`This costs $350. You have $${num(hero().gold)}.`);
+  const chosen = list[await ctx.promptChoice('Pit Doc: which Injury?', [...list.map((a) => ({ label: a.name })), { label: 'Cancel' }])];
+  if (!chosen) return stop('Cancelled. Nothing was paid.');
+  pay(350);
+  const [die] = await roll(1, 'Pit Doc Surgery');
+  const log = [`Paid $350. Rolled ${die}.`];
+  if (die <= 2) log.push(`Failed. ${chosen.name} is not Healed.`);
+  else {
+    ctx.updateHero((h) => removeCondition(h, 'injury', chosen) || {});
+    if (die === 3) ctx.updateHero((h) => {
+      const maxHealth = Math.max(1, num(h.maxHealth ?? 10) - 1);
+      return { maxHealth, currentHealth: Math.min(maxHealth, num(h.currentHealth ?? maxHealth)) };
+    });
+    log.push(die === 3 ? `Not quite good as new. ${chosen.name} is Healed, but you have -1 Max Health permanently.` : `Success! ${chosen.name} is Healed.`);
+  }
+  return { used: true, log };
+}
+
+export const ARENA_TRICKS = [
+  { id: 'arena_diving_roll', name: 'Diving Roll', effectText: 'Once per Adventure, you may ignore all Damage you would take from a single Hit and immediately shift one space in any direction.' },
+  { id: 'arena_dirty_trick', name: 'Dirty Trick', effectText: "Once per Fight, take 1 Corruption Hit to ignore a target's Defense for a single Combat Hit." },
+  { id: 'arena_reflexes', name: "Gladiator's Reflexes", effectText: 'You are +2 Initiative in the first turn of a Fight.', rules: { firstRoundInitiativeDelta: 2 } },
+];
+async function trainWithVeteran(ctx) {
+  const { hero, roll, pay, gain, recoverGrit } = wastesTools(ctx);
+  if (num(hero().gold) < 200) return stop(`This costs $200. You have $${num(hero().gold)}.`);
+  const grit = Math.min(num(hero().currentGrit), maxGritOf(hero()));
+  const mod = num(ctx.flags?.trainModifier);
+  const spend = grit ? await ctx.promptChoice(`Train with Arena Veteran ($200)${mod ? `. Today: ${mod > 0 ? '+' : ''}${mod} to the result` : ''}.\nSpend Grit first for +1 each?`,
+    [...Array.from({ length: grit + 1 }, (_, i) => ({ label: i ? `Spend ${i} Grit` : 'Spend no Grit' })), { label: 'Cancel' }]) : 0;
+  if (spend < 0 || spend > grit) return stop('Cancelled. Nothing was paid.');
+  pay(200);
+  if (spend) ctx.updateHero((h) => ({ currentGrit: Math.max(0, num(h.currentGrit) - spend) }));
+  const dice = await roll(2, 'Train with Arena Veteran (2D6)');
+  const total = Math.max(0, sum(dice) + spend + mod);
+  const log = [`Paid $200. Rolled ${dice.join(' + ')}${spend ? ` + ${spend} Grit` : ''}${mod ? ` ${mod > 0 ? '+' : '-'} ${Math.abs(mod)} trainer` : ''} = ${total}.`];
+  if (total <= 3) log.push('Poor Training. No Effect.');
+  else if (total <= 5) {
+    gain('xp', 25);
+    log.push('Getting Better. Gain 25 XP.');
+    const [d] = await roll(1, 'Recover D3 Grit (1-2 = 1, 3-4 = 2, 5-6 = 3)');
+    recoverGrit(log, Math.ceil(d / 2));
+  } else if (total <= 10) {
+    gain('xp', 10);
+    ctx.updateHero((h) => ({ conditions: appendTemporary(h.conditions, { id: `arena_training_${Date.now()}`, name: 'Something to Work On', duration: 'nextAdventure', source: 'Gladiator Arena',
+      effectText: 'Once during the next Adventure, you may ignore all Damage you would take from a single Hit.' }) }));
+    log.push('Something to Work On. Gain 10 XP. Once during the next Adventure, you may ignore all Damage from a single Hit.');
+  } else {
+    const known = normalizeConditionsObject(hero().conditions).permanent.map((c) => c?.id);
+    const open = ARENA_TRICKS.filter((t) => !known.includes(t.id));
+    if (!open.length) log.push('New Trick! You already know all three.');
+    else {
+      const trick = open[await ctx.promptChoice('New Trick! Choose one to gain permanently.', open.map((t) => ({ label: `${t.name}: ${t.effectText}` })))] || open[0];
+      ctx.updateHero((h) => ({ conditions: appendPermanent(h.conditions, { ...trick, source: 'Gladiator Arena' }) }));
+      log.push(`New Trick! You learn ${trick.name}. ${trick.effectText}`);
+    }
+  }
+  return { used: true, log };
+}
+
 export async function performWastesService(id, ctx) {
-  const { hero, roll, pay, gain, effect, test } = wastesTools(ctx);
+  const { hero, roll, pay, gain, effect, test, recoverGrit } = wastesTools(ctx);
   const gold = num(hero().gold);
   const short = (cost) => stop(`This costs $${cost}. You have $${gold}.`);
   const flags = ctx.flags || {};
@@ -204,11 +369,13 @@ export async function performWastesService(id, ctx) {
     case 'dm_alien_dancer':
       if (gold < 20) return short(20);
       pay(20); gain('xp', 10); log.push('Paid $20. Gain 10 XP.');
-      if (await test(log, 'Lore', 4)) {
-        const max = maxGritOf(hero());
-        if (num(hero().currentGrit) < max) { gain('currentGrit', 1); log.push('Recover 1 Grit.'); } else log.push('You already have your Max Grit.');
-      } else await effect(log, 'corruption', 1);
+      if (await test(log, 'Lore', 4)) recoverGrit(log, 1);
+      else await effect(log, 'corruption', 1);
       return { used: true, log };
+    case 'arena_bet': return betOnMatch(ctx);
+    case 'arena_fight': return fightInArena(ctx);
+    case 'arena_pit_doc': return pitDoc(ctx);
+    case 'arena_train': return trainWithVeteran(ctx);
     case 'dm_slot_pot': return slotPot(ctx);
     case 'dm_eanarri_dice': return eanarriDice(ctx);
     case 'temple_banishment_of_madness': return treat(ctx, { kinds: ['madness', 'curse'], minus: 'curse', cost: 250, title: 'Banishment of Madness' });
