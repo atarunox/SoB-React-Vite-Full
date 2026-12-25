@@ -34,3 +34,17 @@
   font-weight:700;
   cursor:pointer;
 }
+.elite-rolls {
+  background:#fff5dc;
+  color:#321c11;
+  padding:.55rem .65rem 0;
+  font:500 .95rem/1.35 system-ui,sans-serif;
+  border-bottom:1px solid #bda075;
+}
+.elite-rolls [role=status] {color:#532652}
+.elite-result,.elite-buttons {display:flex;align-items:center;gap:.5rem;margin-top:.4rem}
+.elite-result b {background:#603568;color:white;border-radius:5px;padding:.22rem .45rem;white-space:nowrap}
+.elite-buttons .btn {flex:auto;padding:.35rem;min-height:44px}
+.elite-rolls summary {min-height:44px;padding:.6rem 0;cursor:pointer;font-weight:bold}
+.elite-rolls .elite-row {width:100%;display:block;text-align:left;min-height:44px;padding:.5rem;border-top:1px solid #bda075}
+.elite-rolls .elite-row[data-active=true] {background:#efdcef;border-left:4px solid #603568;color:#421b41;opacity:1}

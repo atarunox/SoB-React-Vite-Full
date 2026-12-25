@@ -3,15 +3,18 @@ import { applyThreatEffects } from './threatEffects.js';
 
 // Roll N unique abilities from an elite chart (D6 table, indices 0-5).
 // If the chart has fewer entries than needed, allow repeats.
-function rollEliteAbilities(eliteChart, count) {
+export function elitePool(eliteChart,active=[]) {
+  const available=eliteChart.map((text,i)=>({roll:i+1,text})).filter(a=>a.text);
+  const remaining=available.filter(a=>!active.some(r=>(r.text ?? r)===a.text));
+  return remaining.length ? remaining : available;
+}
+
+export function rollEliteAbilities(eliteChart, count, active=[]) {
   if (!Array.isArray(eliteChart) || eliteChart.length === 0 || count <= 0) return [];
   const results = [];
-  const available = eliteChart.map((text, i) => ({ roll: i + 1, text }));
-
   for (let n = 0; n < count; n++) {
-    // Pick from remaining if possible, otherwise allow repeats
-    const pool = available.filter(a => !results.some(r => r.text === a.text));
-    const source = pool.length > 0 ? pool : available;
+    const source=elitePool(eliteChart,[...active,...results]);
+    if (!source.length) break;
     const pick = source[Math.floor(Math.random() * source.length)];
     results.push({ ...pick });
   }

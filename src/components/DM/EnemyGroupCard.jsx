@@ -1,3 +1,4 @@
+import EliteRolls from './EliteRolls';
 import EnemyAbilities from './EnemyAbilities';
 import React, { useState } from "react";
 import EnemyHealth from './EnemyHealth';
@@ -18,7 +19,6 @@ export default function EnemyGroupCard({
 }) {
   const [breakdownModal, setBreakdownModal] = useState({ show: false, stat: "", breakdown: null });
   const [manualOverrides, setManualOverrides] = useState(group.manualOverrides || {});
-  const [showElite, setShowElite] = useState(false);
 
   const statBundle = getAllStatsWithBreakdown(group, globalModifiers, manualOverrides);
 
@@ -28,7 +28,7 @@ export default function EnemyGroupCard({
   const growingDreadModifier = globalModifiers.reduce((sum, mod) => sum + (mod.eliteModifier || 0), 0);
   const manualExtraElite = group.manualExtraElite || 0;
 
-  const { elite: eliteAbilities, brutal } = getEnemyDifficulty({
+  const { brutal } = getEnemyDifficulty({
     heroLevel: highestLevel,
     hasDrifter,
     darknessPassed,
@@ -38,12 +38,6 @@ export default function EnemyGroupCard({
 
   // Use brutal flag from enemy data OR from posse level
   const isBrutal = group.baseStats?.brutal ?? brutal;
-
-  function setManualElite(val) {
-    const newGroups = structuredClone(allGroups);
-    newGroups[groupIdx].manualExtraElite = val;
-    setCombatGroups(newGroups);
-  }
 
   const drawTrait = () => {
     const traitDeck = TRAIT_DECKS[group.baseStats.world] || [];
@@ -150,6 +144,7 @@ export default function EnemyGroupCard({
         </div>
       </div>
 
+      <EliteRolls group={group} setCombatGroups={setCombatGroups} />
       <EnemyAbilities group={group} />
       <EnemyHealth group={group} setCombatGroups={setCombatGroups} />
 
@@ -191,39 +186,8 @@ export default function EnemyGroupCard({
         </div>
       </div>
 
-      {/* ── Elite chart ── */}
-      {Array.isArray(bs.eliteChart) && bs.eliteChart.length > 0 && (
-        <div className="border-t border-leather">
-          <button
-            className="w-full flex items-center justify-between px-3 py-1.5 bg-green-950 text-parchment/80 text-xs"
-            onClick={() => setShowElite(v => !v)}
-          >
-            <span className="font-bold uppercase tracking-widest" style={{ fontVariant: 'small-caps' }}>Elite Chart</span>
-            <span className="text-parchment/50">{showElite ? '▲ Hide' : '▼ Roll a D6 for Elite Ability'}</span>
-          </button>
-          {showElite && (
-            <div className="bg-green-950/80 px-3 py-2 space-y-1">
-              {bs.eliteChart.map((entry, i) => {
-                const [title, ...rest] = entry.split(/\s[–-]\s/);
-                const desc = rest.join(' – ');
-                return (
-                  <div key={i} className="text-xs text-parchment/90 leading-snug">
-                    <b>{i + 1}) {title}</b>{desc && ` – ${desc}`}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-
       {/* ── Controls ── */}
       <div className="bg-parchment border-t border-leather px-3 py-2 flex flex-wrap gap-2 items-center">
-        <div className="flex gap-1">
-          <button className="btn btn-xs btn-outline" onClick={() => setManualElite(manualExtraElite + 1)}>+1 Elite</button>
-          <button className="btn btn-xs btn-outline" disabled={manualExtraElite === 0}
-            onClick={() => setManualElite(Math.max(0, manualExtraElite - 1))}>−1 Elite</button>
-        </div>
         <div className="flex gap-1">
           <button className="btn btn-xs btn-outline" onClick={drawTrait}>Trait</button>
           <button className="btn btn-xs btn-outline" onClick={drawDarkness}>Darkness</button>
