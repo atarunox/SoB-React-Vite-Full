@@ -6,8 +6,8 @@ import { useEnemyCards } from '../../hooks/useEnemyCards';
 import { mineCards } from '../../data/maps/mineCards';
 import { blastedWastesCards } from '../../data/maps/blastedWastesCards';
 import { ENCOUNTER_DECKS } from '../../data/encounters';
-import { THREAT_DECKS } from '../../data/enemies/threatDecks';
-import { buildThreatGroups } from '../../utils/threatGroups';
+import { threatPool } from '../../utils/threatDraw';
+import { startThreat } from '../../utils/threatGroups';
 import { calculateCurrentStats } from '../../utils/calculateStats';
 import { victory } from '../../utils/battle.mjs';
 import { drawCard, journeyChange, objectives, progress, rollCheck, skillTest, tableResult } from '../../utils/mission.mjs';
@@ -47,8 +47,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer }
   const [override, setOverride] = useState('');
   const levels = ['low','medium','high','epic'];
   const level = override || levels[Math.min(3,Math.max(0,Math.ceil(posse.length/2)-1))];
-  const source = THREAT_DECKS[region]?.[level]?.length && enemies[region] ? region : 'Mines';
-  const threat = THREAT_DECKS[source][level];
+  const { world:source, cards:threat } = threatPool(region, level);
   const card = p?.card && JSON.parse(p.card);
   const table = p?.die && tableResult(card,p.die);
   const branch = card?.choices?.[p?.choice] || table || card;
@@ -105,8 +104,9 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer }
         patches.push({id:r.id,xp:Number(hero.xp || 0)+r.xp});
       }
     }
-    const drawn = spawn && threat[Math.floor(Math.random()*threat.length)];
-    const groups = drawn && buildThreatGroups(drawn,source,enemies,posse);
+    const fight = spawn && startThreat(region, level, enemies, posse);
+    if (spawn && !fight) return window.alert('No playable Threat with complete enemy stats.');
+    const {card:drawn, groups} = fight || {};
     const outcome = [card?.name, drawn?.name].filter(Boolean).join(' · ') || 'Clear';
     changes.tiles = [...m.tiles.slice(0,-1),{...last,outcome}];
     save(changes,{},patches,groups);

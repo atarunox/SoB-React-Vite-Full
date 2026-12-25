@@ -36,7 +36,7 @@ export default function EnemyGroupCard({
   });
 
   // Use brutal flag from enemy data OR from posse level
-  const isBrutal = brutal || group.baseStats?.brutal;
+  const isBrutal = group.baseStats?.brutal ?? brutal;
 
   function setManualElite(val) {
     const newGroups = structuredClone(allGroups);
@@ -119,9 +119,10 @@ export default function EnemyGroupCard({
                 {isBrutal ? 'Brutal' : 'Normal'}
               </div>
             )}
+            {group.threatNotes?.map((note, i) => <p key={i} className="text-xs text-amber-200">{note}</p>)}
             {bs.statVariantMissing && (
               <div className="text-[10px] text-amber-400 italic mb-0.5">
-                ({isBrutal ? 'Brutal' : 'Normal'} side not scanned yet — showing the {isBrutal ? 'normal' : 'brutal'} side)
+                ({bs.brutal ? 'Normal' : 'Brutal'} side not scanned yet — showing the {bs.brutal ? 'brutal' : 'normal'} side)
               </div>
             )}
             <div className="text-parchment-light font-bold text-lg leading-tight truncate" style={{ fontVariant: 'small-caps' }}>

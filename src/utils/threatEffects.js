@@ -1,0 +1,57 @@
+// Only apply unconditional changes here. Board position, targets, time of day
+// and turn triggers stay visible with the group for the DM.
+export function applyThreatEffects(stats, line, heroes) {
+  const rules = line.rules || '';
+  const name = line.name;
+  if (rules.includes('Arena Training') && (heroes >= 5 || (heroes >= 3 && line.count === 1)))
+    stats.arenaTraining = true;
+  if (/Always (?:Attacks from Ambush|starts in Ambush|Ambushes)/i.test(rules))
+    stats.ambush = true;
+  const leader = /^Leader - (.*?) has/.exec(rules)?.[1];
+  const isLeader = leader && name.includes(leader);
+  if (isLeader || (/Very Ancient/.test(rules) && name === 'Ancient Horror') ||
+      (/Heavy Brute/.test(rules) && name === 'Dark Stone Brutes')) stats.health *= 2;
+  if (/Super Brute/.test(rules) && name === 'Dark Stone Brutes') stats.health *= 3;
+  if (isLeader && rules.includes('+2 Combat')) stats.combat += 2;
+  const shots = isLeader && /\+(\d+) Shot/.exec(rules);
+  if (shots && stats.ranged) {
+    const base = stats.ranged.shots;
+    stats.ranged = {...stats.ranged, shots:base == null ? 'Noise +1' : Number(base) + Number(shots[1])};
+  }
+  if (/Enraged/.test(rules) && name === 'Dark Stone Scorpion')
+    stats.melee = {...stats.melee, toHit:'3+'};
+
+  if (line.sheet && name !== line.sheet) {
+    stats.name = name;
+    const xp = /\+(\d+) XP|XP: \+(\d+)/.exec(rules);
+    if (xp) stats.xp = Number(stats.xp) + Number(xp[1] || xp[2]);
+    const keywords = new Set(stats.keywords || []);
+    if (/Desert Strangler/.test(name)) stats.initiative += 3;
+    if (/Void Runner/.test(name)) keywords.add('Undead').add('Void');
+    if (/Elder Wasteland/.test(name)) {
+      keywords.add('Ancient');
+      stats.health *= 2;
+      stats.combat += 4;
+    }
+    if (/Bone Scorpion/.test(name)) {
+      stats.combat += 2;
+      stats.damage -= 1;
+    }
+    if (/Giant/.test(name)) {
+      const bile = name === 'Bile Giant';
+      stats.combat += bile ? -1 : 1;
+      if (bile) { stats.damage += 1; stats.defense -= 1; }
+      keywords.delete('Cynder');
+      keywords.add(bile ? 'Belly of the Beast' : 'Blasted Wastes');
+      const replace = s => s.replace(/Burning/g,bile ? 'Bleeding' : 'Stunned');
+      stats.abilities = stats.abilities.map(replace);
+      const replacement = rules.split('replaced with: ')[1];
+      const first = bile ? [replacement,replacement] : replacement.split(/ (?=2\) Erupts)/);
+      stats.eliteChart = [...first,...stats.eliteChart.slice(2).map(replace)];
+    }
+    if (stats.melee) stats.melee = {...stats.melee, damage:stats.damage};
+    stats.keywords = [...keywords];
+  }
+  return (line.elite || 0) + Number(/free Elite Ability/i.test(rules) &&
+    (!rules.includes('5-6 Heroes') || heroes >= 5));
+}

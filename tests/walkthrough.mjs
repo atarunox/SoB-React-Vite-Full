@@ -2,6 +2,26 @@ import { createServer } from 'vite';
 import { chromium } from 'playwright-core';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
+import { IncomingMessage, ServerResponse } from 'node:http';
+import { Socket } from 'node:net';
+
+// Run the same Vite middleware in process on hosts without browser loopback.
+async function serveLocal(route) {
+  const url = new URL(route.request().url());
+  const req = new IncomingMessage(new Socket());
+  req.method = 'GET';
+  req.url = url.pathname + url.search;
+  req.headers = {host:url.host, accept:route.request().headers().accept || '*/*'};
+  const res = new ServerResponse(req);
+  const chunks = [];
+  res.write = chunk => { chunks.push(Buffer.from(chunk)); return true; };
+  res.end = chunk => {
+    if (chunk) res.write(chunk);
+    return route.fulfill({status:res.statusCode, body:Buffer.concat(chunks),
+      contentType:String(res.getHeader('content-type') || 'application/octet-stream')});
+  };
+  server.middlewares(req, res);
+}
 
 const docs = { 'shared/world': { name: 'Targa Plateau' } };
 const writes = [], pages = [], errors = [];
@@ -46,11 +66,17 @@ async function raceCommits(actions, beforeRelease) {
 async function client(width, offline = false) {
   const page = await browser.newPage({ viewport: { width, height: 850 } });
   if (offline) await page.addInitScript(() => { window.testOffline = true; });
-  page.setDefaultTimeout(6000);
+  page.setDefaultTimeout(process.env.IN_PROCESS_VITE ? 30000 : 6000);
+  if (process.env.IN_PROCESS_VITE) {
+    await page.routeWebSocket('ws://127.0.0.1:*/**', socket => socket.send('{"type":"connected"}'));
+  }
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0,180)); });
   page.on('dialog', dialog => /^(Add a recovered copy|Close the fight|Completed\.)/.test(dialog.message()) ? dialog.accept() : dialog.dismiss());
-  await page.route('**/*', route => route.request().url().startsWith(server.resolvedUrls.local[0]) ? route.continue() : route.abort());
+  await page.route('**/*', route => {
+    if (!route.request().url().startsWith(server.resolvedUrls.local[0])) return route.abort();
+    return process.env.IN_PROCESS_VITE ? serveLocal(route) : route.continue();
+  });
   await page.exposeFunction('readStore', () => docs);
   await page.exposeFunction('commitChanges', async (reads, changes) => {
     if (pendingCommit) await pendingCommit();
@@ -97,18 +123,22 @@ try {
   await selects.nth(2).selectOption({index: 1});
   for (let i = 3; i < await selects.count(); i++) await selects.nth(i).selectOption({index: 1});
   await click(a, 'Create Hero');
-  await a.waitForFunction(() => window.game.active.hero?.name === 'Test Ranger');
-  console.log('Created hero', await a.evaluate(() => game.active.hero.heroClass));
+  // Capture both fields together. Sync may temporarily clear the selection.
+  const created = await (await a.waitForFunction(() => {
+    const h = window.game?.active?.hero;
+    return h?.name === 'Test Ranger' && h.id && h.heroClass && {id:h.id, heroClass:h.heroClass};
+  })).jsonValue();
+  console.log('Created hero', created.heroClass);
   const b = await client(1100);
   await b.waitForFunction(() => window.game.active.hero?.name === 'Test Ranger');
-  await a.evaluate(() => game.posse.updateHero(game.active.hero.id, {gold: 321}));
-  await b.waitForFunction(() => game.posse.posse[0].gold === 321);
-  await b.waitForFunction(() => game.active.hero.gold === 321);
+  await a.evaluate(id => game.posse.updateHero(id, {gold: 321}), created.id);
+  await b.waitForFunction(() => game.posse.posse[0]?.gold === 321);
+  await b.waitForFunction(() => game.active.hero?.gold === 321);
   await Promise.all([
-    a.evaluate(() => game.posse.updateHero(game.active.hero.id, {gold: 250})),
-    b.evaluate(() => game.posse.updateHero(game.active.hero.id, {xp: 45})),
+    a.evaluate(id => game.posse.updateHero(id, {gold: 250}), created.id),
+    b.evaluate(id => game.posse.updateHero(id, {xp: 45}), created.id),
   ]);
-  for (const p of pages) await p.waitForFunction(() => game.active.hero.gold === 250 && game.active.hero.xp === 45);
+  for (const p of pages) await p.waitForFunction(() => game.active.hero?.gold === 250 && game.active.hero.xp === 45);
   console.log('World and active hero synced, concurrent XP and gold preserved');
   const move = () => a.getByText('Move', {exact:true}).first().locator('..').innerText().then(text => Number(text.split('\n').pop()));
   const baseMove = await move();
@@ -225,8 +255,26 @@ try {
   await click(local,'Return to town');
   await local.getByRole('button',{name:'Roll Travel Hazard'}).waitFor();
   await click(local,'Enemies');
-  await local.getByRole('button',{name:/Draw Threat Card/}).click();
+  await local.evaluate(() => game.world.setWorld('Mines'));
+  await local.getByLabel('Threat level').selectOption('high');
+  await local.evaluate(async () => {
+    const {threatPool} = await import('/src/utils/threatDraw.js');
+    const pool = threatPool('Mines','high').cards;
+    const index = pool.findIndex(c => c.name === '2 Ancient Horrors');
+    if (index < 0) throw Error('Missing printed Ancient Horrors');
+    window.originalRandom = Math.random;
+    Math.random = () => (index + 0.5) / pool.length;
+  });
+  try {
+    await local.getByRole('button',{name:/Draw Threat Card .*Mines/}).click();
+  } finally {
+    await local.evaluate(() => { Math.random = window.originalRandom; });
+  }
   await local.getByText(/standing$/).first().waitFor();
+  assert.deepEqual(await local.evaluate(() => {
+    const [g] = JSON.parse(localStorage.getItem('sob_field_v1')).groups;
+    return [g.name, g.count, g.modifiedStats.health];
+  }), ['Ancient Horror',2,36]);
   await local.getByRole('button',{name:'Wound',exact:true}).first().click();
   await local.waitForFunction(() => JSON.parse(localStorage.getItem('sob_field_v1')).groups[0].figures?.[0]?.wounds === 1);
   await local.reload();
@@ -237,7 +285,7 @@ try {
   assert.deepEqual(errors, []);
   console.log('Adventure ended and hero reloaded without browser errors');
 } catch (err) {
-  console.error(err.message, errors.slice(0,5));
+  console.error(err.stack, errors.slice(0,5));
   for (const p of pages) console.log((await p.locator('body').innerText()).slice(-700));
   process.exitCode = 1;
 } finally {

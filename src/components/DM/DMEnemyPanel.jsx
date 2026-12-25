@@ -4,8 +4,7 @@ import { usePosse } from '../../context/PosseContext';
 import { useCombatState } from "../../hooks/useCombatState";
 
 import { useEnemyCards } from '../../hooks/useEnemyCards';
-import { THREAT_DECKS, getThreatDeck } from '../../data/enemies/threatDecks';
-import { buildThreatGroups, getEliteAndBrutal } from '../../utils/threatGroups';
+import { startThreat, getEliteAndBrutal } from '../../utils/threatGroups';
 
 import DMActiveEnemiesPanel from './DMActiveEnemiesPanel';
 import { victory } from '../../utils/battle.mjs';
@@ -34,20 +33,9 @@ export default function DMEnemyPanel() {
   // Draw threat card and generate groups
   const drawThreatCard = async () => {
     if (victory(combatGroups) && !window.confirm('Start a new fight and discard the previous fight results? Unawarded XP will be lost.')) return;
-    const deck = getThreatDeck(world, threatLevel);
-    if (!Array.isArray(deck) || deck.length === 0) {
-      alert(`No threat deck for world "${world}" (${threatLevel}) or deck is empty.`);
-      return;
-    }
-    const idx = Math.floor(Math.random() * deck.length);
-    const card = deck[idx];
-
-    if (!card || !Array.isArray(card.enemies)) {
-      alert(`Threat card missing or has no enemies array!`);
-      return;
-    }
-
-    const newGroups = buildThreatGroups(card, world, ENEMY_CARDS, activePosse);
+    const fight = startThreat(world, threatLevel, ENEMY_CARDS, activePosse);
+    if (!fight) return alert('No playable Threat with complete enemy stats.');
+    const { card, groups:newGroups } = fight;
     if (await setCombatGroups(prev => [...(prev || []), ...newGroups])) setDrawnCard(card);
   };
 
@@ -72,6 +60,7 @@ export default function DMEnemyPanel() {
       <div className="mb-4 flex flex-col sm:flex-row items-start gap-2">
         <div className="flex gap-2 items-center">
           <select
+            aria-label="Threat level"
             className="select select-bordered select-sm"
             value={threatLevel}
             onChange={e => setThreatLevel(e.target.value)}

@@ -1,4 +1,5 @@
-import { normalizeEnemyData } from './enemyUtils';
+import { sheetStats, drawThreat } from './threatDraw.js';
+import { applyThreatEffects } from './threatEffects.js';
 
 // Roll N unique abilities from an elite chart (D6 table, indices 0-5).
 // If the chart has fewer entries than needed, allow repeats.
@@ -49,27 +50,42 @@ export function getEliteAndBrutal(posse) {
 
 export function buildThreatGroups(card,world,ENEMY_CARDS,posse) {
   const { elite: eliteCount, brutal: isBrutal } = getEliteAndBrutal(posse);
-  return card.enemies.map((eg, i) => {
-    // Mine threats can bring in enemies from other worlds, so look there too.
-    const named = e => e.name === eg.name;
-    const rawEnemyData = ENEMY_CARDS[world]?.find(named) || Object.values(ENEMY_CARDS).flat().find(named) || {};
-    const enemyData = normalizeEnemyData(rawEnemyData, isBrutal, posse.length);
+  if (!Array.isArray(card?.enemies)) return [];
+  if (card.extras || card.enemies.some(line => 'quantity' in line) || !card.enemies.length) {
+    const region = card.world || world;
+    card = drawThreat(region, card.level, ENEMY_CARDS, posse.length, isBrutal,
+      Math.random, {world:region, cards:[card]});
+    if (!card) return [];
+  }
+  const groups = card.enemies.map((eg, i) => {
+    const region = eg.world || world;
+    const enemyData = sheetStats(ENEMY_CARDS, region, eg.sheet || eg.name, isBrutal, posse.length);
+    if (!enemyData || !Number.isInteger(eg.count) || eg.count <= 0) return null;
+    const bonus = applyThreatEffects(enemyData, eg, posse.length);
     const chart = enemyData.eliteChart || [];
-    const rolled = rollEliteAbilities(chart, eliteCount);
+    const rolled = rollEliteAbilities(chart, eliteCount + bonus);
 
     return {
       id: `${Date.now()}-${card.name}-grp${i}`,
       name: eg.name,
       count: eg.count,
-      baseStats: { ...enemyData, world },
+      baseStats: { ...enemyData, world:region },
       modifiers: [],
       modifiedStats: { ...enemyData },
       eliteAbilityList: rolled,
       eliteChart: chart,
-      manualExtraElite: 0,
+      manualExtraElite: bonus,
+      threatNotes: [eg.rules, ...(eg.notes || [])].filter(Boolean),
       traits: [],
       keywords: [...(enemyData.keywords || [])],
       threatCard: card
     };
   });
+  return groups.every(Boolean) ? groups : [];
+}
+
+export function startThreat(world, level, sheets, posse) {
+  const card = drawThreat(world, level, sheets, posse.length, getEliteAndBrutal(posse).brutal);
+  const groups = card && buildThreatGroups(card, world, sheets, posse);
+  return groups?.length ? {card, groups} : null;
 }

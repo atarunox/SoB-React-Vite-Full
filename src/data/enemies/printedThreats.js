@@ -1,5 +1,4 @@
-// Every Threat card in Nox's scans, as printed. Not drawn directly yet: most need
-// dice quantities or Hero-count bands. Fixed-quantity cards are in threatDecks.js.
+// Every Threat card in Nox's scans, as printed. Draw through threatDraw.js.
 //
 // level: null = an OtherWorld Threat that scales by Hero count instead.
 // enemies[].heroes: the Hero-count band the line applies to ('all' = every count).

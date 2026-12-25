@@ -30,7 +30,8 @@ export default function DMMapDrawer({ world = 'Mines' }) {
   const [drawn, setDrawn] = useState([]);
   const [enlarged, setEnlarged] = useState(null); // {tile, encounter}
 
-  const encounters = ENCOUNTER_DECKS[world] || [];
+  const encounters = [...(ENCOUNTER_DECKS[world] || ENCOUNTER_DECKS.Mines),
+    ...useScannedCards('encounter', world)];
   const scanned = useScannedCards('map', world);
   const LS_KEY = `sob_mapDrawerState_${world}`;
 

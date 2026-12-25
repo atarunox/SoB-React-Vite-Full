@@ -13,8 +13,12 @@ export function attackProfile(stats, mode) {
     if (mode === 'ranged') {
       const values = text.match(/Shots (\d+), Damage (\d+)\b/i);
       if (values) {
-        profile.shots = Number(values[1]);
-        profile.damage = Number(values[2]);
+        // Older cards only specify the weapon in prose. Printed sheets may
+        // already include fight-specific adjustments to that weapon.
+        if (stats.stats?.[stats.brutal ? 'brutal' : 'normal']?.ranged == null) {
+          profile.shots = Number(values[1]);
+          profile.damage = Number(values[2]);
+        }
       }
     }
     break;

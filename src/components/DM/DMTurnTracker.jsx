@@ -57,6 +57,11 @@ function buildTurnOrder(posse, combatGroups, excluded) {
       group,
       fear: parseFearFromGroup(group),
     });
+    if (group.baseStats?.arenaTraining) {
+      const entry = entries.at(-1);
+      entries.push({...entry, id:group.id + ':arena', name:entry.name + ' · Arena Training',
+        initiative:entry.initiative - 3});
+    }
   }
 
   entries.sort((a, b) => b.initiative - a.initiative);
@@ -131,7 +136,7 @@ export default function DMTurnTracker({ posse = [], combatGroups = [] }) {
         let log;
         if (current.type === 'enemy') {
           const result = await activateEnemies(current.group, rollND);
-          groups = groups.map(g => g.id === current.id ? result.group : g);
+          groups = groups.map(g => g.id === current.group.id ? result.group : g);
           log = result.log;
         } else {
           let next = current.hero;

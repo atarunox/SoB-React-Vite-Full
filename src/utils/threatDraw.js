@@ -1,0 +1,128 @@
+import { printedThreats } from '../data/enemies/printedThreats.js';
+import { THREAT_DECKS } from '../data/enemies/threatDecks.js';
+import { normalizeEnemyData } from './enemyUtils.js';
+
+const pick = (array, random) => array[Math.floor(random() * array.length)];
+const peril = [3, 3, 4, 4, 5, 6]; // diceHelpers.rollPeril
+export function quantity(value, random = Math.random) {
+  if (/^[1-9]\d*$/.test(value)) return Number(value);
+  const match = /^(\d*)\s*(D3|D6|Peril(?: Die)?)(?:\+(\d+))?$/i.exec(value);
+  if (!match) return null;
+  let total = Number(match[3] || 0);
+  for (let i = 0; i < Number(match[1] || 1); i++)
+    total += /^P/i.test(match[2]) ? pick(peril, random) : 1 + Math.floor(random() * Number(match[2][1]));
+  return total || null;
+}
+
+function inBand(line, heroes) {
+  if (!line.heroes || line.heroes === 'all') return true;
+  const [min, max] = line.heroes.split('-').map(Number);
+  return heroes >= min && heroes <= max;
+}
+
+const variants = {
+  'Dune Stinger': 'Swamp Stingers', 'Desert Strangler': 'Stranglers',
+  'Corrosive Tentacle': 'Tentacles', 'Void Runner': 'Ghost Warriors',
+  'Bone Scorpion': 'Dark Stone Scorpion', 'Space Terror': 'Night Terrors',
+  'Dark Strangler': 'Stranglers', 'Wasteland Giant': 'Magma Giant',
+  'Bile Giant': 'Magma Giant', 'Elder Wasteland Terralisk': 'Wasteland Terralisk',
+};
+function sheetName(line, rules = '') {
+  if (line.sheet !== null) return line.sheet ?? line.name;
+  const variant = line.name.replace(/s$/, '');
+  if (rules.includes('A ' + variant + ' is a ') ||
+      (variant === 'Elder Wasteland Terralisk' && rules.includes('Ancient Menace')))
+    return variants[variant];
+  return null;
+}
+
+export function sheetStats(cards, world, sheet, brutal, heroes) {
+  if (!sheet) return null;
+  for (const deck of [cards[world], ...Object.values(cards)]) {
+    const raw = deck?.find(e => e.name === sheet);
+    if (!raw) continue;
+    const stats = normalizeEnemyData(raw, brutal, Math.max(1, heroes));
+    if (Number.isFinite(+stats.health) && +stats.health > 0 &&
+        stats.defense != null && stats.defense !== '' &&
+        (stats.combat != null || stats.melee?.toHit || stats.ranged?.toHit)) return stats;
+  }
+  return null;
+}
+
+// Each draw uses exactly one source. Scaled OtherWorld cards replace standard
+// draws there, but an explicit Epic draw uses the world's Epic deck.
+export function threatPool(world, level) {
+  const key = world?.replace(/^OtherWorld: /, '');
+  const region = ({Jargono:'Swamps of Jargono', Cynder:'Caverns of Cynder'})[key] || key;
+  const local = printedThreats.filter(c => c.world === region);
+  const epic = local.filter(c => c.level === 'epic');
+  const scaled = local.filter(c => c.level === null);
+  if (level === 'epic' && epic.length) return {world:region, cards:epic};
+  if (scaled.length) return {world:region, cards:scaled};
+  if (region === 'Hexcrawl') return {world:region, cards:THREAT_DECKS.Hexcrawl[level] || []};
+  const cards = ['low','medium'].includes(level) ? THREAT_DECKS.Mines[level]
+    : printedThreats.filter(c => c.world === 'Mines' && c.level === level);
+  return {world:'Mines', cards};
+}
+
+export function drawThreat(world, level, sheets, heroes, brutal, random = Math.random, initial) {
+  const size = Math.max(1, heroes);
+  const standard = size <= 2 ? 'low' : size <= 4 ? 'medium' : 'high';
+  const active = line => inBand(line, size);
+  const seen = new Set();
+  function draw(pool, elite = 0, depth = 0) {
+    if (depth > 8) return null;
+    const options = pool.cards.filter(c => !seen.has(c));
+    while (options.length) {
+      const [card] = options.splice(Math.floor(random() * options.length), 1);
+      const lines = card.enemies.filter(active);
+      if (card.enemies.length && !lines.length) continue;
+      const enemies = lines.map(line => {
+        const sheet = sheetName(line, card.rules);
+        const count = quantity(line.quantity ?? line.count, random);
+        if (!count || !sheetStats(sheets, pool.world, sheet, brutal, size)) return null;
+        return {name:line.sheet === null ? line.name : sheet, sheet, count, elite,
+          world:pool.world, rules:card.rules || '', source:card.name};
+      });
+      if (enemies.some(e => !e)) continue;
+      const ownEnemies = enemies.slice();
+      const extras = (card.extras || []).filter(active);
+      if (card.rules?.startsWith('Draw a standard')) extras.push({name:'Threat Card',quantity:1});
+      if (card.rules?.startsWith('Draw a World')) extras.push({name:'OtherWorld Threat Card',quantity:1});
+      const names = [card.name], notes = [];
+      if (card.rules?.includes('War Shaman - Roll')) {
+        const roll = quantity('D6', random);
+        notes.push('War Shaman roll: ' + roll + (roll <= 3
+          ? ' — resolve the War Shaman manually (no sheet).' : ' — no War Shaman.'));
+      }
+      const checkpoint = new Set(seen);
+      seen.add(card);
+      let valid = true;
+      for (const extra of extras) {
+        const n = quantity(extra.quantity, random);
+        if (!n) { valid = false; break; }
+        if (!/Threat Cards?$/.test(extra.name)) {
+          notes.push(n + ' ' + extra.name);
+          continue;
+        }
+        const tier = /^Low/.test(extra.name) ? 'low' : /^Med/.test(extra.name) ? 'medium' : standard;
+        for (let i = 0; i < n; i++) {
+          const region = /^OtherWorld/.test(extra.name) ? pick(['Blasted Wastes','Derelict Ship'], random)
+            : /^Cynder/.test(extra.name) ? 'Caverns of Cynder' : 'Mines';
+          const child = draw(threatPool(region, tier), elite + Number(/^Elite/.test(extra.name)), depth + 1);
+          if (!child) { valid = false; break; }
+          names.push(child.name);
+          enemies.push(...child.enemies);
+        }
+        if (!valid) break;
+      }
+      if (valid && enemies.length) {
+        for (const e of ownEnemies) e.notes = notes;
+        return {name:names.join(' + '), enemies, effect:notes.join(', ')};
+      }
+      for (const c of seen) if (!checkpoint.has(c)) seen.delete(c);
+    }
+    return null;
+  }
+  return draw(initial || threatPool(world, level));
+}
