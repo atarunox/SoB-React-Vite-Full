@@ -39,7 +39,8 @@ export default function HeroScreen({startDM=false}) {
   const {world} = useWorld();
   const {scale,fullWidth} = useUIScale();
   const [diceMode,setDiceMode] = useState(()=>read('sob_rollMode','auto'));
-  const [dragLocked,setDragLocked] = useState(false);
+  // Unresolved tabletop hits are transient, independent of synced hero data.
+  const [heldHits,setHeldHits] = useState([]);
   const [undoSlot,setUndoSlot] = useState(null);
   const [mode,changeMode] = useState(()=>startDM ? 'DM' : read('sob:deviceMode','Both'));
   const [dm,setDM] = useState(()=>mode==='DM' || (mode==='Both' && read('sob:side','Hero')==='DM'));
@@ -112,7 +113,7 @@ export default function HeroScreen({startDM=false}) {
   const next = suggest();
 
   if (!activeHero && !dm) return <div className="max-w-lg mx-auto bg-amber-50 p-6 text-center">
-    <p className="font-bold mb-4">No hero loaded. Please create or select a hero.</p>
+    <p className="font-bold mb-4">{posse.length ? 'Choose a hero' : 'Start your posse'}</p>
     <HeroSelector placeholder="Choose a hero…" />
     <RecoveryPanel />
     <button className="btn mt-4" onClick={()=>setMode('DM')}>Open DM mode</button>
@@ -147,9 +148,8 @@ export default function HeroScreen({startDM=false}) {
         {selectedTab === 'Stats' && (
           <StatsTab key={resolvedHeroId} diceMode={diceMode}
             undoSlot={!dm ? undoSlot : null}
-            heroId={resolvedHeroId}
-            dragLocked={dragLocked}
-            setDragLocked={setDragLocked}
+            heldHits={heldHits.filter(hit=>hit.heroId===resolvedHeroId)}
+            setHeldHits={setHeldHits}
           />
         )}
 

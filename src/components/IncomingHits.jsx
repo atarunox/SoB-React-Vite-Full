@@ -1,4 +1,6 @@
-import React, { useState, useRef } from 'react';
+import React, {useState,useRef,useEffect} from 'react';
+import HeroSheet from './HeroSheet';
+import {AttackFields,DefenseFields,sampleAttackOptions} from './HeroActions';
 import { rollND } from '../utils/diceHelpers';
 import { useCombatState } from '../hooks/useCombatState';
 import { getConditionRules } from '../utils/conditionRules';
@@ -33,8 +35,13 @@ function manualRoll(count, sides = 6, label = 'Roll') {
   }
 }
 
-export default function IncomingHits({ hero, stat, apply, diceMode }) {
-  const panel = useRef(null);
+export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[], setHeldHits, attackOptions }) {
+  const [sheet,setSheet] = useState('');
+  const [weapon,setWeapon] = useState(null);
+  const [figure,setFigure] = useState('');
+  const [values,setValues] = useState({hits:1,damage:1,source:''});
+  const [selected,setSelected] = useState(null);
+  const resultRef=useRef(null);
   const manual = diceMode==='manual';
   const { combatGroups = [], setCombatGroups, battle } = useCombatState() || {};
   const [source, setSource] = useState('');
@@ -53,21 +60,48 @@ export default function IncomingHits({ hero, stat, apply, diceMode }) {
   const [log, setLog] = useState([]);
   const [busy, setBusy] = useState(false);
 
-  function openAction(action) {
-    setKind(action);
+  useEffect(()=>{
+    if (log.length) resultRef.current?.scrollIntoView({block:'nearest'});
+  },[log]);
+
+  function selectHit(hit) {
+    setSelected(hit?.id ?? null);
+    setKind(hit?.kind || 'Physical');
+    setValues(hit || {hits:1,damage:1,source:''});
     setLog([]);
-    panel.current.open = true;
-    panel.current.querySelector('select')?.focus({preventScroll:true});
-    requestAnimationFrame(()=>panel.current?.scrollIntoView({block:'nearest'}));
+  }
+  function remove(id) {
+    setHeldHits(list=>list.filter(hit=>hit.id!==id));
+    if (selected===id) selectHit(null);
+  }
+  function hold() {
+    const hit={...values,kind,heroId:hero.id || hero.localId,id:Date.now()};
+    setHeldHits(list=>[...list,hit]);
+    selectHit(hit);
+  }
+  function openAction(action) {
+    setSheet(action);
+    setSource('');
+    setMode('melee');
+    setFigure('');
+    setWeapon(null);
+    selectHit(action==='Defend' ? heldHits[0] : null);
+    if (action==='Attack') setKind('Hero attack');
+    if (action==='Healing') setKind('Post-combat healing');
   }
 
   async function resolve(event) {
     event.preventDefault();
     if (busy) return;
     const fields = new FormData(event.currentTarget);
+    if (healing && combatGroups.length) return;
+    if (sheet==='Defend') {
+      fields.set('hits',values.hits);
+      fields.set('damage',values.damage);
+    }
     const damage = attack && diceDamage ? 'D8' : Number(fields.get('damage'));
     const target = targets.find(f => f.index === Number(fields.get('figure')));
-    if (source && (outgoing || attack) && (!targets.length || (outgoing && !target?.hp))) {
+    if (source && (outgoing || attack) && (!targets.length || (outgoing && (!target?.hp || !fields.get('figure'))))) {
       setLog(['Choose a standing enemy with known HP or use Manual.']);
       return;
     }
@@ -126,21 +160,42 @@ export default function IncomingHits({ hero, stat, apply, diceMode }) {
           (!left ? 'Defeated' : left.hp + '/' + left.max + ' HP'));
       }
       if (Object.keys(patch).length) apply(patch);
+      if (sheet==='Defend' && selected) remove(selected);
       setLog(result.log);
     } catch (error) {
       setLog([error.name === 'AbortError' ? 'Roll cancelled. No changes applied.' : 'Could not resolve hits. Check your hero stats.']);
     } finally { setBusy(false); }
   }
 
-  return (
-    <>
+
+  const submit = manual ? 'Enter dice & apply' : healing ? 'Roll D3 & heal' : outgoing ?
+    'Roll hero attack' : attack ? 'Roll attack & apply' : 'Roll saves & apply';
+  const blocked = busy || (healing && !!combatGroups.length) ||
+    (sheet==='Attack' && (!weapon || (source && !targets.some(f=>String(f.index)===figure && f.hp))));
+  return <>
     <div className="hero-actions">
-      <button disabled={busy} onClick={()=>openAction('Hero attack')}>Attack</button>
-      <button disabled={busy} onClick={()=>openAction('Physical')}>Defend</button>
+      <button onClick={()=>openAction('Attack')}>Attack</button>
+      <button onClick={()=>openAction('Defend')}>Defend{heldHits.length ? ' ('+heldHits.length+')' : ''}</button>
     </div>
-    <details ref={panel} className="hero-rolls">
-      <summary className="cursor-pointer font-bold">Incoming hits, attacks &amp; healing</summary>
-      <form className="my-2 flex flex-wrap items-end gap-3" onSubmit={resolve}>
+    <div className="dashboard-tools more-actions">
+      <button className="btn" onClick={()=>openAction('Healing')}>Healing</button>
+      <button className="btn" onClick={()=>openAction('Manual entry')}>Manual entry</button>
+    </div>
+    {sheet && <HeroSheet title={sheet} close={()=>setSheet('')} busy={busy}
+      footer={<>
+        <span>Dice · {manual?'Manual':'Auto'}</span>
+        <button form="hero-action" type="submit" className="btn btn-primary" disabled={!!blocked}>{submit}</button>
+      </>}>
+      <form id="hero-action" onSubmit={resolve}>
+        {sheet==='Attack' && <AttackFields options={attackOptions ?? sampleAttackOptions(stat)}
+          sample={!attackOptions} weapon={weapon} choose={option=>{
+            setWeapon(option);setMode(option.type);setLog([]);
+          }} groups={combatGroups} source={source} setSource={id=>{setSource(id);setLog([]);}}
+          figure={figure} setFigure={index=>{setFigure(index);setLog([]);}} stats={stats}/>}
+        {sheet==='Defend' && <DefenseFields kind={kind} setKind={type=>{setKind(type);setLog([]);}}
+          {...{values,setValues,hold,selected,remove,stat}} groups={combatGroups} queue={heldHits} select={selectHit}/>}
+        {sheet==='Healing' && !combatGroups.length && <p>Roll D3 to recover after combat.</p>}
+        {sheet==='Manual entry' && <div className="manual-fields">
         <label>Type<br /><select className="border p-2" value={kind} onChange={e => { setKind(e.target.value); setLog([]); }}>
           {Object.keys(resolvers).map(k => <option key={k} disabled={k === 'Post-combat healing' && !!combatGroups.length}>{k}</option>)}
         </select></label>
@@ -187,11 +242,10 @@ export default function IncomingHits({ hero, stat, apply, diceMode }) {
           <label>Hits<br /><input className="w-16 border p-2" type="number" name="hits" required min="1" max="99" defaultValue="1" /></label>
           <label>Damage per hit<br /><input className="w-16 border p-2" type="number" name="damage" required min="1" max="99" defaultValue="1" /></label>
         </>}
-        <button disabled={busy} className="btn">{manual ? 'Enter dice & apply' : healing ? 'Roll D3 & heal' : outgoing ? 'Roll hero attack' : attack ? 'Roll attack & apply' : 'Roll saves & apply'}</button>
+        </div>}
       </form>
-      {!!battle?.field.groups.length && <p className="text-sm">Use DM → Fight results for post-combat healing.</p>}
-      <div role="status" className="text-sm break-words">{log.map((line, i) => <p key={i}>{line}</p>)}</div>
-    </details>
-    </>
-  );
+      {healing && !!combatGroups.length && <p>Finish the fight first. Use DM → Rewards for post-combat healing.</p>}
+      <div ref={resultRef} role="status" className="action-result">{log.map((line,i)=><p key={i}>{line}</p>)}</div>
+    </HeroSheet>}
+  </>;
 }

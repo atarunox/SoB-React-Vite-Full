@@ -60,7 +60,7 @@ export default function HeroSelector({
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-3">
-        <select
+        {heroes.length>0 && <select
           className="flex-1 px-4 py-3 bg-parchment-dark border-2 border-leather rounded-lg shadow-horror text-leather-dark font-semibold focus:outline-none focus:ring-2 focus:ring-brass focus:border-brass transition-all"
           value={currentId || ""}
           onChange={(e) => notifyChange(e.target.value)}
@@ -71,14 +71,14 @@ export default function HeroSelector({
               {h.name}
             </option>
           ))}
-        </select>
+        </select>}
 
         <button
-          className="px-4 py-3 bg-leather text-parchment-light font-bold rounded-lg hover:bg-leather-light transition-all shadow-horror border-2 border-brass hover:shadow-horror-lg transform hover:scale-105"
+          className={"btn btn-primary" + (heroes.length ? "" : " w-full")}
           type="button"
           onClick={() => setShowCreate((v) => !v)}
         >
-          {showCreate ? "✕ Close" : "⊕ New Hero"}
+          {showCreate ? "✕ Close" : heroes.length ? "⊕ New Hero" : "Create your first hero"}
         </button>
       </div>
 

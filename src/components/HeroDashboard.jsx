@@ -25,10 +25,11 @@ export function ResourceBars({resources, change}) {
   </section>;
 }
 
-const combat = ['Melee','Ranged','Defense','Willpower','Armor','Initiative','Combat','Move','Spirit Armor'];
-const skills = ['Agility','Cunning','Spirit','Strength','Lore','Luck'];
 
-export function HeroNumbers({read, special, scale}) {
+export function HeroNumbers({read, special, scale,layout}) {
+  const shown=name=>!layout.hidden.includes(name);
+  const combat=layout.combat.filter(shown);
+  const skills=layout.skills.filter(shown);
   function grid(labels) {
     return <div className="hero-numbers">
       {labels.map(label=><div key={label}>
@@ -38,12 +39,12 @@ export function HeroNumbers({read, special, scale}) {
     </div>;
   }
   return <div className="hero-sheet" style={{'--tile-scale':scale}}>
-    <section aria-label="Combat stats">{grid(combat)}</section>
-    <section aria-label="Skills">
+    {!!combat.length && <section aria-label="Combat stats">{grid(combat)}</section>}
+    {!!skills.length && <section aria-label="Skills">
       <h2>Skills</h2>
       {grid(skills)}
-    </section>
-    {(special!=='Special' || read('Special')!=='—') &&
+    </section>}
+    {shown("Special") && (special!=='Special' || read('Special')!=='—') &&
       <div className="hero-special">{special} <strong>{read('Special')}</strong></div>}
   </div>;
 }

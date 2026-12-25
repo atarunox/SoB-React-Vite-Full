@@ -1,7 +1,8 @@
 import { createPortal } from 'react-dom';
 // src/components/StatsTab.jsx
-import React, { useRef, useState, useEffect, useMemo } from 'react';
-import formatStatLabel from '../utils/formatStatLabel';
+import React, { useRef, useState, useEffect } from 'react';
+import LayoutEditor from './LayoutEditor';
+import { readLayout, movement } from '../utils/dashboardLayout.mjs';
 import { ResourceBars, HeroNumbers } from './HeroDashboard';
 import IncomingHits from './IncomingHits';
 import { useHero } from '../context/HeroContext';
@@ -235,79 +236,9 @@ const resolveThresholdFromAnySource = (statKey, merged = {}, brk = {}) => {
   );
 };
 
-/* ---------------------- default tile positions (responsive grid) ---------------------- */
-
-// Grouped so the default board sorts by category: Attributes → Combat/Thresholds → Resources.
-const STAT_ORDER_FOR_GRID = [
-  // Attributes (dice pools)
-  'Agility', 'Cunning', 'Spirit', 'Strength', 'Lore', 'Luck',
-  // Combat & threshold stats
-  'Melee', 'Ranged', 'Defense', 'Willpower', 'Armor', 'Spirit Armor',
-  'Initiative', 'Combat', 'Move', 'Special',
-  // Resource pools (the ones that change in play)
-  'Health', 'Sanity', 'Corruption', 'Grit',
-];
-
-// Category tints — let the eye sort tiles by color without reading each label.
-// Resources each get an alert color; combat stats share slate; attributes stay tan.
-const STAT_TILE_TINT = {
-  Health:     { grad: 'from-[#f3dede] to-[#e3bcbc]', border: 'border-[#9a4a4a]' },
-  Sanity:     { grad: 'from-[#e0f3fb] to-[#c3e4f2]', border: 'border-[#0a5a8a]' },
-  Corruption: { grad: 'from-[#eadff2] to-[#d6c2e2]', border: 'border-[#6b4a80]' },
-  Grit:       { grad: 'from-[#faf1da] to-[#f0e0b0]', border: 'border-[#bfa439]' },
-};
-const COMBAT_STATS = new Set([
-  'Initiative', 'Combat', 'Move', 'Special',
-  'Melee', 'Ranged', 'Defense', 'Willpower', 'Armor', 'Spirit Armor',
-]);
-function tileTint(label) {
-  if (STAT_TILE_TINT[label]) return STAT_TILE_TINT[label];
-  if (COMBAT_STATS.has(label)) return { grad: 'from-[#dfe6ee] to-[#c3cedd]', border: 'border-[#5b6b80]' };
-  return { grad: 'from-[#ede2c6] to-[#d4c3a1]', border: 'border-[#8b6b46]' }; // attributes (default tan)
-}
-
-const TILE_GAP = 8;
-
-function computeGridLayout(containerWidth) {
-  if (!containerWidth || containerWidth <= 0) {
-    // Fallback for SSR / initial render
-    return { cols: 5, tileW: 128, tileH: 96, colW: 140, rowH: 108 };
-  }
-  let cols;
-  if (containerWidth < 280) cols = 3;
-  else if (containerWidth < 400) cols = 4;
-  else cols = 5;
-
-  const tileW = Math.floor((containerWidth - TILE_GAP * (cols + 1)) / cols);
-  const tileH = Math.max(64, Math.floor(tileW * 0.75));
-  const colW = tileW + TILE_GAP;
-  const rowH = tileH + TILE_GAP;
-  return { cols, tileW, tileH, colW, rowH };
-}
-
-function buildDefaultPositions(cols, colW, rowH) {
-  return Object.fromEntries(
-    STAT_ORDER_FOR_GRID.map((label, i) => [
-      label,
-      { x: TILE_GAP + (i % cols) * colW, y: TILE_GAP + Math.floor(i / cols) * rowH },
-    ])
-  );
-}
-
-/* -------------------------------- component -------------------------------- */
-
-export default function StatsTab({
-  diceMode,
-  undoSlot,
-  heroId, // kept for compat
-  dragLocked,
-  setDragLocked,
-  resetLayout,
-  positions = {},
-  setPositions,
-}) {
+export default function StatsTab({diceMode,undoSlot,heldHits,setHeldHits,attackOptions}) {
   const { hero: activeHero, updateHero } = useHero();
-  const { statsScale, setStatsScale, layoutEditMode, fontSize } = useUIScale();
+  const { statsScale } = useUIScale();
 
   // ---- Undo / Redo history for stat changes ----
   const MAX_UNDO = 30;
@@ -358,38 +289,7 @@ export default function StatsTab({
     return patched;
   }, [rawMergedStats, visitBuffs]);
 
-  const dragAreaRef = useRef();
-  const [containerWidth, setContainerWidth] = useState(0);
-
-  useEffect(() => {
-    const el = dragAreaRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        setContainerWidth(entry.contentRect.width);
-      }
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  const gridLayout = useMemo(
-    () => computeGridLayout(containerWidth),
-    [containerWidth]
-  );
-
-  const defaultPositions = useMemo(
-    () => buildDefaultPositions(gridLayout.cols, gridLayout.colW, gridLayout.rowH),
-    [gridLayout.cols, gridLayout.colW, gridLayout.rowH]
-  );
-
-  const [localPositions, setLocalPositions] = useState(() => {
-    const saved = activeHero?.statPositions;
-    return saved && Object.keys(saved).length > 0 ? saved : {};
-  });
-  const [draggingLabel, setDraggingLabel] = useState(null);
-  const [dragStart, setDragStart] = useState(null);
-
+  const [layout,setLayout]=useState(readLayout);
   // Per-hero persistence for "Detailed Stats"
   const detailsKey =
     activeHero?.id || activeHero?.localId
@@ -405,31 +305,12 @@ export default function StatsTab({
   });
 
 
-  useEffect(() => {
-    const saved = activeHero?.statPositions;
-    setLocalPositions(saved && Object.keys(saved).length > 0 ? saved : {});
-  }, [activeHero?.statPositions, activeHero?.id, activeHero?.localId]);
-
   // Persist details toggle per hero
   useEffect(() => {
     try {
       localStorage.setItem(detailsKey, showDetails ? '1' : '0');
     } catch {}
   }, [detailsKey, showDetails]);
-
-  // Ensure we release drag even if pointer leaves the area
-  useEffect(() => {
-    const onUp = () => {
-      if (draggingLabel) {
-        setDraggingLabel(null);
-        setDragStart(null);
-        updateHeroFunc({ statPositions: localPositions });
-      }
-    };
-    window.addEventListener('pointerup', onUp);
-    return () => window.removeEventListener('pointerup', onUp);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draggingLabel, localPositions]);
 
   // Update BOTH: Posse (source of truth) and HeroContext (instant UI)
   const applyHeroUpdate = (changes) => {
@@ -482,30 +363,6 @@ export default function StatsTab({
   };
 
   if (!activeHero) return <div>No hero loaded</div>;
-
-  const handleResetLayout = () => {
-    setLocalPositions({});
-    updateHeroFunc({ statPositions: {} });
-    if (resetLayout) resetLayout();
-  };
-
-  const handlePointerDown = (e, label) => {
-    if (dragLocked || !layoutEditMode) return;
-    const { left, top } = e.currentTarget.getBoundingClientRect();
-    // Store offset in screen space — we'll convert when moving
-    setDraggingLabel(label);
-    setDragStart({ x: e.clientX - left, y: e.clientY - top });
-  };
-
-  const handlePointerMove = (e) => {
-    if (!draggingLabel || !dragStart) return;
-    const rect = dragAreaRef.current.getBoundingClientRect();
-    // Convert screen-space coordinates to local (unscaled) coordinates
-    const s = statsScale || 1;
-    const x = (e.clientX - rect.left - dragStart.x) / s;
-    const y = (e.clientY - rect.top - dragStart.y) / s;
-    setLocalPositions((pos) => ({ ...pos, [draggingLabel]: { x, y } }));
-  };
 
   const statOrder = [
     'Agility',
@@ -714,8 +571,6 @@ export default function StatsTab({
     toNum(getProp(mergedStats, 'Max Corruption') ?? activeHero.maxCorruption ?? 5, 5);
   const curCor = toNum(activeHero.currentCorruption ?? 0, 0);
 
-  // Keep the original grid for saved arrangements and layout editing.
-  const custom = layoutEditMode || Object.keys(localPositions).length > 0;
   function applyResources(patch) {
     if (patch.currentCorruption >= maxCor) {
       const result = handleCorruptionOverflow({ ...activeHero, ...patch }, maxCor);
@@ -732,10 +587,10 @@ export default function StatsTab({
   const curXP = toNum(activeHero.xp ?? 0, 0);
 
   return (
-    <div onPointerMove={handlePointerMove}>
+    <div>
       {undoSlot && createPortal(
         <button onClick={handleUndo} disabled={!undoStack.length} title="Undo last stat change">↶ Undo</button>, undoSlot)}
-      {(layoutEditMode || redoStack.length > 0) && (
+      {redoStack.length > 0 && (
         <div className="flex justify-end mb-2 gap-2 flex-wrap">
           <button
             className="btn btn-sm"
@@ -745,37 +600,6 @@ export default function StatsTab({
           >
             Redo
           </button>
-          {layoutEditMode && <>
-          <button className="btn btn-sm" onClick={() => setDragLocked?.(!dragLocked)}>
-            {dragLocked ? 'Unlock Drag' : 'Lock Drag'}
-          </button>
-          <button className="btn btn-sm" onClick={handleResetLayout}>
-            Reset to Grouped
-          </button>
-          <button className="btn btn-sm" onClick={() => setShowDetails((v) => !v)}>
-            {showDetails ? 'Hide Details' : 'Detailed Stats'}
-          </button>
-          {/* Tile scale controls */}
-          <div className="flex items-center gap-1 ml-auto">
-            <button
-              className="btn btn-sm px-2"
-              onClick={() => setStatsScale(Math.round((statsScale - 0.01) * 100) / 100)}
-              disabled={statsScale <= 0.5}
-              title="Shrink stat tiles"
-            >
-              -
-            </button>
-            <span className="text-xs font-medium w-10 text-center">{Math.round(statsScale * 100)}%</span>
-            <button
-              className="btn btn-sm px-2"
-              onClick={() => setStatsScale(Math.round((statsScale + 0.01) * 100) / 100)}
-              disabled={statsScale >= 1.5}
-              title="Enlarge stat tiles"
-            >
-              +
-            </button>
-          </div>
-          </>}
         </div>
       )}
 
@@ -925,55 +749,21 @@ export default function StatsTab({
           ['Health',curHealth,maxHealth], ['Sanity',curSanity,maxSanity],
           ['Grit',curGrit,maxGrit], ['Corruption',curCor,maxCor],
         ]} change={(name,value)=>applyResources({['current'+name]:value})} />
-        <IncomingHits diceMode={diceMode} hero={{...activeHero, currentGrit:curGrit}} stat={getStatValue}
+        <IncomingHits heldHits={heldHits} setHeldHits={setHeldHits} attackOptions={attackOptions} diceMode={diceMode} hero={{...activeHero, currentGrit:curGrit}} stat={getStatValue}
           apply={applyResources} />
 
-        {!custom && <HeroNumbers read={label=>displayVal(getStatValue(label))}
-          scale={statsScale} special={DISPLAY_LABELS.Special(activeHero)} />}
-        <div hidden={!custom}>
-          {/* Draggable stat tiles */}
-          <div
-            className={'hero-grid relative border-2 border-[#5C3A21] rounded-xl shadow-inner ' + (layoutEditMode && !dragLocked ? 'editing touch-none' : '')}
-            ref={dragAreaRef}
-            style={{
-              minHeight: `${(gridLayout.rowH * Math.ceil(statOrder.length / gridLayout.cols) + TILE_GAP * 2) * statsScale}px`,
-            }}
-          >
-            {statOrder.map((label) => {
-              const value = getStatValue(label);
-              const pos = localPositions[label] || defaultPositions[label] || { x: 0, y: 0 };
-              const displayLabel =
-                label === 'Special' ? DISPLAY_LABELS.Special(activeHero) : formatStatLabel(label);
-              const tint = tileTint(label);
-
-              return (
-                <div
-                  key={label}
-                  className={`absolute rounded-xl bg-gradient-to-b ${tint.grad} p-1 border ${tint.border} text-center cursor-grab flex flex-col justify-center items-center transition-transform duration-200 ease-in-out shadow-sm`}
-                  style={{
-                    left: pos.x * statsScale,
-                    top: pos.y * statsScale,
-                    width: `${gridLayout.tileW * statsScale}px`,
-                    height: `${gridLayout.tileH * statsScale}px`,
-                    touchAction: layoutEditMode && !dragLocked ? 'none' : 'pan-y pinch-zoom',
-                  }}
-                  onPointerDown={(e) => handlePointerDown(e, label)}
-                >
-                  <div className="font-bold text-[#3b2f1d] tracking-tight drop-shadow-sm leading-snug" style={{ fontSize: `${Math.max(fontSize === "lg" ? 14 : 12, gridLayout.tileW * 0.12) * statsScale}px` }}>
-                    {displayLabel}
-                  </div>
-                  <div className="font-black text-[#1f1f1f] leading-tight drop-shadow" style={{ fontSize: `${Math.max(fontSize === "lg" ? 19 : 14, gridLayout.tileW * 0.22) * statsScale}px` }}>
-                    {displayVal(value)}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <HeroNumbers layout={layout} read={label=>label==='Move' ? movement(getStatValue(label)) : displayVal(getStatValue(label))}
+          scale={statsScale} special={DISPLAY_LABELS.Special(activeHero)} />
         <HeroKeywordsPanel
           hero={activeHero}
           onChange={(keywords) => applyHeroUpdate({ keywords, _classKeywordsFilled: true })}
         />
+        <div className="dashboard-tools">
+          <LayoutEditor onSave={setLayout} />
+          <button className="btn" onClick={()=>setShowDetails(v=>!v)}>
+            {showDetails ? 'Hide details' : 'Detailed stats'}
+          </button>
+        </div>
       </div>
       <div className="mt-4 w-full flex flex-col gap-3">
         {/* Dark Stone & Gold */}

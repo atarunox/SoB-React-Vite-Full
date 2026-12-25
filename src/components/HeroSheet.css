@@ -1,0 +1,68 @@
+.action-sheet {
+  position:fixed;
+  inset:auto 0 0;
+  margin:0 auto;
+  padding:0;
+  width:min(100%,38rem);
+  max-width:100%;
+  max-height:92vh;
+  max-height:calc(100dvh - max(20px, env(safe-area-inset-top)));
+  border:1px solid var(--rule);
+  border-radius:18px 18px 0 0;
+  background:var(--paper);
+  color:var(--ink);
+  font:1rem/1.35 system-ui,sans-serif;
+  overflow:hidden;
+}
+.action-sheet[open] {display:flex;flex-direction:column}
+.action-sheet::backdrop {background:#1c0f09a6}
+.action-sheet header,.action-sheet footer {
+  flex:none;display:flex;align-items:center;justify-content:space-between;
+  padding:10px 14px;gap:6px;flex-wrap:wrap;
+  font-family:var(--display);font-weight:bold;
+}
+.action-sheet header {background:var(--espresso);color:white}
+.action-sheet h2 {font-size:1.38rem;font-weight:bold}
+.action-sheet h3 {font:bold 1.1rem var(--display);margin-top:6px}
+.action-sheet footer {background:#f4e4bf;border-top:1px solid var(--rule);padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.action-sheet footer p {flex-basis:100%}
+.action-sheet footer button {flex:1 1 auto;padding-inline:8px}
+.action-sheet .sheet-body {overflow:auto;overscroll-behavior:contain;min-height:0;padding:12px 14px 18px}
+.action-sheet :is(button,select,input:not([type=hidden])) {min-width:44px;min-height:44px;max-width:100%}
+.action-sheet button:not(.btn),.action-sheet :is(select,input) {
+  color:var(--ink);background:#fffaf0;border:1px solid var(--rule);border-radius:8px;
+  padding:6px;font-weight:600;
+}
+.action-sheet button:disabled {opacity:.58}
+.action-sheet button[aria-pressed=true] {border-color:var(--wine);box-shadow:inset 0 0 0 1px var(--wine);background:#ffe1c8}
+.action-sheet button {cursor:pointer;touch-action:manipulation}
+.action-sheet form,.manual-fields {display:grid;gap:12px}
+.action-sheet label {font-weight:600;min-width:0}
+.action-sheet :is(input,select) {display:block;width:100%;margin-top:4px}
+.action-sheet input[type=hidden] {display:none}
+.action-sheet label br {display:none}
+.action-sheet form p,.action-sheet .sheet-body>p {font-size:.9rem;color:#56412c}
+.action-sheet .sample-hint,.save-preview {background:#f7e6bd;padding:9px;border-radius:8px}
+.weapon-list,.target-list,.roll-values,.damage-types,.dashboard-tools {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.damage-types {grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr))}
+.weapon-list button {text-align:left;display:grid;gap:4px}
+.weapon-list button span {font-size:.88rem;font-weight:500}
+.hit-counter,.held-hit,.layout-row,.special-toggle {display:flex;align-items:center;gap:5px;min-height:48px}
+.held-hit button:first-child,.hit-counter span,.layout-row span:nth-child(2) {flex:1;min-width:0;overflow-wrap:anywhere}
+.hit-counter output {min-width:34px;text-align:center;font-size:1.25rem;font-weight:bold}
+.hit-counter button,.layout-row button:nth-child(-n+4) {font-size:1.3rem}
+.action-result:not(:empty) {margin-top:12px;padding:10px;border:1px solid var(--rule);border-radius:8px;background:#fffbf2;font-size:.94rem}
+.action-result p+p {margin-top:5px}
+.layout-row {border-bottom:1px solid #c6aa7b;font-weight:600;padding-block:4px}
+.layout-row .drag-grip {display:grid;place-items:center;min-width:44px;height:44px;touch-action:none;user-select:none;cursor:grab;font-size:1.5rem}
+.layout-row button:last-child {min-width:60px}
+.layout-row.drop-row {background:#f9d48d}
+.dim-stat {text-decoration:line-through;color:#69513e}
+.special-toggle input[type=checkbox] {width:22px;min-width:22px;min-height:22px;margin:0}
+.action-sheet section h3 {margin:16px 0 6px}
+.dashboard-tools.more-actions {order:2}
+.dashboard-tools .btn {padding-inline:4px}
+@media (max-width:355px) {
+  .action-sheet .sheet-body {padding-inline:7px}
+  .layout-row {gap:2px;font-size:.88rem}
+}

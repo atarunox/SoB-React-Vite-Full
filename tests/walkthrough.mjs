@@ -125,11 +125,12 @@ try {
   const a = await client(390);
   assert.equal(docs['shared/world'].name, 'Targa Plateau');
   assert.equal(writes.length, 0);
-  await a.getByRole('button', {name:/New Hero/}).click();
+  assert.equal(await a.locator('select').count(),0);
+  await click(a,'Create your first hero');
   await a.getByPlaceholder('Enter hero name').fill('Test Ranger');
   const selects = a.locator('select');
-  await selects.nth(2).selectOption({index: 1});
-  for (let i = 3; i < await selects.count(); i++) await selects.nth(i).selectOption({index: 1});
+  await selects.nth(1).selectOption({index: 1});
+  for (let i = 2; i < await selects.count(); i++) await selects.nth(i).selectOption({index: 1});
   await click(a, 'Create Hero');
   // Capture both fields together. Sync may temporarily clear the selection.
   const created = await (await a.waitForFunction(() => {
@@ -148,8 +149,8 @@ try {
   ]);
   for (const p of pages) await p.waitForFunction(() => game.active.hero?.gold === 250 && game.active.hero.xp === 45);
   console.log('World and active hero synced, concurrent XP and gold preserved');
-  const move = () => a.getByText('Move', {exact:true}).first().locator('..').innerText().then(text => Number(text.split('\n').pop()));
-  const baseMove = await move();
+  const move = () => a.getByText('Move', {exact:true}).first().locator('..').locator('strong').innerText();
+  assert.equal(await move(),'D6');
   await a.evaluate(async () => {
     const { setHouseRule } = await import('/src/utils/houseRules.js');
     const { hexcrawlGear } = await import('/src/data/items/hexcrawlGear.js');
@@ -165,7 +166,7 @@ try {
   await b.waitForFunction(() => game.active.hero.lodging === 'Hotel');
   console.log('Hotel selection synced');
   await click(a, 'Stats');
-  assert.equal(await move(), baseMove + 2);
+  assert.equal(await move(), 'D6+2');
   await click(b, 'DM');
   await click(b, 'Adventure');
   await b.getByLabel('Mission objective').selectOption('fights');
@@ -186,8 +187,8 @@ try {
   }
   console.log('Adventure started, depth and darkness synced, equipped boots retained');
   const hp = await a.evaluate(() => game.active.hero.currentHealth);
-  await click(a,'Defend');
-  const panel = a.locator('details').filter({hasText: 'Incoming hits,'}).last();
+  await click(a,'Manual entry');
+  const panel = a.getByRole('dialog');
   await panel.locator('select').first().selectOption({label: 'Enemy attack'});
   await panel.locator('[name=dice]').fill('2');
   await panel.locator('[name=target]').fill('2');
@@ -201,18 +202,21 @@ try {
   await click(a, 'Roll attack & apply');
   await a.evaluate(() => window.restoreRandom());
   await b.waitForFunction(hp => game.active.hero.currentHealth === hp - 2, hp);
+  await click(a,'Close');
   await a.getByTitle('Undo last stat change').click();
   await b.waitForFunction(hp => game.active.hero.currentHealth === hp, hp);
   await a.getByTitle('Redo last undone change').click();
   await b.waitForFunction(hp => game.active.hero.currentHealth === hp - 2, hp);
-  await panel.locator('select').first().selectOption({label:'Post-combat healing'});
+  await click(a,'Healing');
   await click(a, 'Roll D3 & heal');
   await b.waitForFunction(hp => game.active.hero.currentHealth > hp - 2, hp);
+  await click(a,'Close');
   await click(a,'Attack');
-  assert.equal(await panel.locator('select').first().inputValue(),'Hero attack');
+  await panel.getByRole('button',{name:/Knife/}).click();
   await panel.locator('[name=defense]').fill('3');
   await click(a, 'Roll hero attack');
   await panel.getByText(/Total wounds dealt/).waitFor();
+  await click(a,'Close');
   console.log('Enemy attack, undo, redo and healing synced');
   await (await import('./battleWalkthrough.mjs')).battle(a, b, click);
   await click(b, 'Return to town');
@@ -222,7 +226,7 @@ try {
   await a.waitForFunction(() => window.game?.active.hero?.xp === 105);
   await click(a, 'Stats');
   assert.equal(await a.evaluate(() => game.active.hero.gear.Feet?.id), 'hx_clockwork_boots');
-  assert.equal(await move(), baseMove + 2);
+  assert.equal(await move(), 'D6+2');
   assert.equal(writes.length, totalWrites, 'Reload must not write to the shared campaign');
   await click(b, 'Adventure');
   await (await import('./adventureWalkthrough.mjs')).journey(a,b,click,raceCommits);

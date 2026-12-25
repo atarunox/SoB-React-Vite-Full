@@ -23,7 +23,7 @@ test('isolated app checks', async t => {
     }],
   });
   t.after(() => server.close());
-  for (const [file, label] of [['IncomingHits','Roll saves'], ['RecoveryPanel','Save history'], ['DM/WorldDrawer','Draw World']]) {
+  for (const [file, label] of [['IncomingHits','Manual entry'], ['RecoveryPanel','Save history'], ['DM/WorldDrawer','Draw World']]) {
     await t.test(file + ' renders', async () => {
       const { default: Panel } = await server.ssrLoadModule('/src/components/' + file + '.jsx');
       assert.ok(renderToStaticMarkup(React.createElement(Panel)).includes(label));
