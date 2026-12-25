@@ -1,9 +1,9 @@
 // src/components/ConditionsTab.jsx
-import React from 'react';
+import React, { useState } from 'react';
 import { usePosse } from '../context/PosseContext';
-import { useHero } from '../context/HeroContext';
-// Pull lookups to enrich roll-only entries:
-import { lookupInjury } from './DM/charts/injuryChart'; // safe to import here
+import DMChartPanel from './DM/DMChartPanel';
+import { chartEntry, isDead, owedRolls, takeOff, MUTATION_OWED } from '../utils/heroConditions';
+import { getConditionRules } from '../utils/conditionRules';
 
 /* ---------------- small helpers ---------------- */
 const isActive = (c) => c && c.active !== false && !c.removed;
@@ -13,7 +13,7 @@ function EffectsInline({ effects = {} }) {
   if (!entries.length) return null;
   const fmt = (v) => (typeof v === 'number' ? (v > 0 ? `+${v}` : `${v}`) : String(v));
   return (
-    <div className="text-xs italic text-amber-800 mt-0.5">
+    <div className="text-sm italic text-amber-800 mt-0.5">
       Effects{' '}
       {entries.map(([k, v], i) => (
         <span key={k}>
@@ -255,58 +255,34 @@ function updateBySrc(hero, src, updater) {
 }
 
 /* ---------------- display enrichment ---------------- */
-function materializeForDisplay(entry) {
-  const c = entry?.cond || {};
-  if ((c.name && (c.effectText || c.effect)) || c.effects) return entry;
-
-  const type = String(c.type || '').toLowerCase();
-  if (type === 'injury' && Number.isFinite(Number(c.roll))) {
-    const row = lookupInjury(Number(c.roll));
-    if (row) {
-      const effects = row.effects || undefined;
-      return {
-        ...entry,
-        cond: {
-          ...c,
-          name: c.name || row.name,
-          effectText: c.effectText || row.effect,
-          flavor: c.flavor || row.flavor,
-          effects: c.effects || effects,
-        },
-      };
-    }
-  }
-  return entry;
-}
+// Saved entries may only hold a name or roll. The chart has the rest.
+const materializeForDisplay = (type) => (entry) => {
+  const row = chartEntry(type, entry.cond.name, entry.cond.roll);
+  return row ? { ...entry, cond: { ...entry.cond, name: row.name, effectText: entry.cond.effectText || row.effect,
+    effects: row.effects, rules: row.rules } } : entry;
+};
 
 /* ---------------- component ---------------- */
 export default function ConditionsTab({ hero }) {
   const { updateHero: cloudUpdateHero } = usePosse();
-  const { hero: activeHero, updateHero: updateActiveHero } = useHero();
 
   const heroId = hero?.id || hero?.localId;
+  const [rolling, setRolling] = useState(() => owedRolls(hero).length > 0);
 
-  const injuriesWithSrc   = buildInjuryWithSources(hero).map(materializeForDisplay);
-  const madnessWithSrc    = buildMadnessWithSources(hero).map(materializeForDisplay);
-  const mutationsWithSrc  = buildMutationWithSources(hero).map(materializeForDisplay);
-  const permanentWithSrc  = buildPermanentWithSources(hero).map(materializeForDisplay);
-  const temporaryWithSrc  = buildTemporaryWithSources(hero).map(materializeForDisplay);
+  const injuriesWithSrc   = buildInjuryWithSources(hero).map(materializeForDisplay('Injury'));
+  const madnessWithSrc    = buildMadnessWithSources(hero).map(materializeForDisplay('Madness'));
+  const mutationsWithSrc  = buildMutationWithSources(hero).filter(e => e.cond.name !== MUTATION_OWED).map(materializeForDisplay('Mutation'));
+  const permanentWithSrc  = buildPermanentWithSources(hero);
+  const temporaryWithSrc  = buildTemporaryWithSources(hero);
 
   const notes = Array.isArray(hero?.conditionNotes) ? hero.conditionNotes : [];
 
   const savePatch = (patchOrUpdater) => {
     if (!heroId) return;
-    const payload =
-      typeof patchOrUpdater === 'function'
-        ? { id: heroId, ...patchOrUpdater(hero), updatedAt: Date.now() }
-        : { id: heroId, ...patchOrUpdater, updatedAt: Date.now() };
-
-    cloudUpdateHero?.(payload);
-
-    const activeId = activeHero?.id || activeHero?.localId;
-    if (activeId && String(activeId) === String(heroId)) {
-      updateActiveHero?.(payload);
-    }
+    const next = typeof patchOrUpdater === 'function' ? patchOrUpdater(hero) : patchOrUpdater;
+    // Send only what changed, so Max Health from a Mutation is not put back.
+    const patch = Object.fromEntries(Object.entries(next).filter(([k, v]) => v !== hero[k]));
+    cloudUpdateHero?.({ id: heroId, ...patch });
   };
 
   const removeCondition = (entry) => {
@@ -316,12 +292,10 @@ export default function ConditionsTab({ hero }) {
 
   const setForeignObjectSlot = (entry, chosen) => {
     if (!entry?.src) return;
-    savePatch((h) =>
-      updateBySrc(h, entry.src, (c) => ({
-        ...c,
-        resolvedForbid: chosen ? [chosen] : [],
-      }))
-    );
+    savePatch((h) => {
+      const next = updateBySrc(h, entry.src, (c) => ({ ...c, resolvedForbid: chosen ? [chosen] : [] }));
+      return { ...next, ...takeOff(next, getConditionRules(next).forbidSlots) };
+    });
   };
 
   const removeNote = (noteId) => {
@@ -370,7 +344,7 @@ export default function ConditionsTab({ hero }) {
                       <div className="mt-1 text-xs">
                         <label className="mr-1">Blocked slot:</label>
                         <select
-                          className="border px-1 py-0.5 rounded text-xs"
+                          className="border px-2 min-h-[44px] rounded text-sm"
                           value={(c.resolvedForbid && c.resolvedForbid[0]) || ''}
                           onChange={(e) => setForeignObjectSlot(entry, e.target.value || null)}
                         >
@@ -387,7 +361,7 @@ export default function ConditionsTab({ hero }) {
 
                   <button
                     type="button"
-                    className="bg-red-500 hover:bg-red-600 text-white text-xs px-2 py-1 rounded shrink-0"
+                    className="bg-red-500 hover:bg-red-600 text-white text-sm px-3 min-h-[44px] rounded shrink-0"
                     onClick={() => removeCondition(entry)}
                     title="Remove / mark inactive"
                   >
@@ -458,6 +432,16 @@ export default function ConditionsTab({ hero }) {
   return (
     <div className="p-4">
       <h2 className="text-xl font-bold mb-4">Conditions</h2>
+
+      {isDead(hero) && (
+        <p role="alert" className="mb-4 rounded border-2 border-red-700 bg-red-100 p-3 font-bold text-red-900">
+          This Hero is dead. Remove the result below if they are resurrected.
+        </p>
+      )}
+      <details className="mb-4 rounded border p-3" open={rolling} onToggle={e => setRolling(e.currentTarget.open)}>
+        <summary className="min-h-[44px] cursor-pointer py-2 font-semibold">Roll Injury, Madness or Mutation</summary>
+        <DMChartPanel key={heroId} hero={hero} />
+      </details>
 
       {renderList('Permanent Effects', permanentWithSrc)} {/* shows Dark Road */}
       {renderList('Temporary Conditions', temporaryWithSrc)}

@@ -31,14 +31,16 @@ const NOT_WORN = ['token', 'tokens', 'upgrade', 'transport upgrade', 'saddle', '
   'consumable', 'whiskey', 'tonic', 'explosive', 'hatchet', 'fungus', 'poster'];
 const WORN_SLOTS = ['main hand', 'off hand', 'head', 'torso', 'coat', 'gloves', 'hands', 'pants', 'feet',
   'shoulders', 'face', 'necklace', 'belt', 'ring', 'light source', 'container', 'ally', 'misc', 'mark', 'charm',
-  'book', 'injection', 'blessed aura', 'ammo', 'transport', 'badge', 'glyph', 'arrow'];
+  'book', 'injection', 'blessing', 'blessed aura', 'ammo', 'transport', 'badge', 'glyph', 'arrow'];
 
 /** Can this item go in this slot? Condition and free-hand checks are separate. */
 export function fitsSlot(item, slot) {
   if (!item) return false;
-  const type = String(item.slot || '').trim().toLowerCase();
   const target = String(slot).toLowerCase();
   const tags = (item.tags || []).map((t) => String(t).toLowerCase());
+  // Some shop items only say what they are in their tags.
+  const type = String(item.slot || '').trim().toLowerCase()
+    || tags.find((t) => HAND_TYPES.includes(t) || SLOT_FOR[t] || NOT_WORN.includes(t) || WORN_SLOTS.includes(t)) || '';
   if (type === target) return true;
   if (target === 'blessed aura') return tags.includes('blessed aura');
   if (HAND_TYPES.includes(type) && HANDS.includes(slot)) return true;

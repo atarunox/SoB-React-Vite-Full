@@ -120,6 +120,9 @@ export async function battle(page, observer, click) {
   await form.locator('[name=dice]').fill('1');
   await fixed(.99, () => button('Roll attack & apply'));
   await form.locator('..').getByText(/Enemy rolled \[6\] → 1 hit/).waitFor();
+  // Smash: a 6 ignores Defense, so the 6 the Hero would have rolled cannot block it.
+  await form.locator('..').getByText(/Smash: triggered by a 6/).waitFor();
+  await observer.waitForFunction(() => game.posse.posse.find(h => h.id === 'marshal').currentHealth === 6);
   await button('Close');
   await button('DM');
   await button('Initiative');
@@ -142,9 +145,9 @@ export async function battle(page, observer, click) {
     const dismiss = p.getByRole('button',{name:'Dismiss',exact:true});
     if (await dismiss.count()) await dismiss.first().click();
   }
-  await button('Roll healing for Marshal');
-  await button('Heal +1 HP · +0 Sanity');
-  await observer.waitForFunction(() => game.posse.posse.find(h => h.id === 'marshal').currentHealth === 10);
+  await fixed(.99, () => button('Roll healing for Marshal'));
+  await button('Heal +3 HP · +0 Sanity');
+  await observer.waitForFunction(() => game.posse.posse.find(h => h.id === 'marshal').currentHealth === 9);
   console.log('Kill XP awarded once across simultaneous requests. Shared healing verified.');
   await button('Loot Pool');
   await click(observer,'Loot Pool');
@@ -165,7 +168,7 @@ export async function battle(page, observer, click) {
   await page.getByText(/0 unclaimed · 2 distributed/).waitFor();
   await observer.waitForFunction(id => game.posse.posse.find(h => h.id === id)?.gold === 350 &&
     game.posse.posse.find(h => h.id === 'marshal')?.gold === 100, ranger);
-  assert.equal(await observer.evaluate(() => game.posse.posse.find(h => h.id === 'marshal').currentHealth), 10);
+  assert.equal(await observer.evaluate(() => game.posse.posse.find(h => h.id === 'marshal').currentHealth), 9);
   await button('Finish distribution');
   console.log('Two heroes defeated three Tentacles over two rounds. Both received 100 gold across a reload.');
   // A rolled award must retain its amount if it changes hands or returns.

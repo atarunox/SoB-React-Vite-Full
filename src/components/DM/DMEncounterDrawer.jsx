@@ -1,3 +1,4 @@
+import CardActions from './CardActions';
 import React, { useState, useEffect } from 'react';
 import { ENCOUNTER_DECKS } from '../../data/encounters';
 import { useScannedCards } from '../../hooks/useScannedCards';
@@ -243,6 +244,7 @@ export default function DMEncounterDrawer({ world = 'Mines' }) {
       {current && (
         <div className="mt-4">
           <EncounterCard card={current} />
+          <CardActions key={current.id || current.name} card={current} />
           <div className="flex flex-wrap gap-2 mt-3">
             <button className="btn btn-info btn-sm min-h-[44px]" onClick={addCurrentToHand}>
               Add to Hand

@@ -1,5 +1,7 @@
 // src/utils/sanitizeHero.js
 import getLevelingChart from '../data/getLevelingChart';
+import { cardIdOf } from './items.js';
+import { getConditionRules } from './conditionRules.js';
 import churchBlessedAuras from '../data/townLocations/FrontierTown/Church/churchBlessedAuras.js';
 
 // small helpers
@@ -23,6 +25,14 @@ const normStatThresholds = (statsObj = {}) => {
 export function sanitizeHero(inputHero) {
   if (!inputHero) return null;
   const hero = { ...inputHero };
+  // Some town services once saved { max, current } here, and it went out of date.
+  for (const [pool, Pool] of [['health', 'Health'], ['sanity', 'Sanity']]) {
+    const old = hero[pool];
+    if (!old || typeof old !== 'object') continue;
+    hero['max' + Pool] ??= old.max;
+    hero['current' + Pool] ??= old.current;
+    hero[pool] = hero['max' + Pool];
+  }
 
   // ---------------- Core stats with safe defaults ----------------
   const stats = normStatThresholds({
@@ -96,7 +106,7 @@ export function sanitizeHero(inputHero) {
     if (!item) return item;
     const auraList = Array.isArray(churchBlessedAuras) ? churchBlessedAuras : [];
     // Match by id first, then by name substring
-    const canonical = auraList.find(a => a.id === item.id) ||
+    const canonical = auraList.find(a => a.id === cardIdOf(item)) ||
       auraList.find(a => item.name && item.name.includes(a.name.replace(/\s*\(.*\)$/, '')));
     if (canonical) {
       item.mods = canonical.mods ? { ...canonical.mods } : {};
@@ -147,7 +157,7 @@ export function sanitizeHero(inputHero) {
     if (typeof add === 'number' && Number.isFinite(add)) maxCorruption += add;
   }
 
-  maxCorruption = Math.max(1,maxCorruption);
+  maxCorruption = Math.max(1,maxCorruption + getConditionRules(hero).corruptionCapacityDelta);
   let currentCorruption = hero.currentCorruption ?? 0;
   const newMutations = [];
   if (currentCorruption >= maxCorruption) {

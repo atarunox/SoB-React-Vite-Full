@@ -1,3 +1,6 @@
+import CardActions from './CardActions';
+import { useAdventure } from '../../context/AdventureContext';
+import { dailyRules } from '../../utils/dailyEvents';
 import React, { useState } from 'react';
 import { townDailyEvents } from '../../data/townDailyEvents';
 
@@ -26,30 +29,18 @@ export default function TownVisitPanel({ posse = [] }) {
   const [locations, setLocations] = useState({});
   const [doneForDay, setDoneForDay] = useState({});
   const [deck, setDeck] = useState(shuffle([...townDailyEvents]));
-  const [currentEvent, setCurrentEvent] = useState(null);
+  // Shared, so every phone in Town uses today's dice and prices.
+  const { state, updateAdventure } = useAdventure();
+  const currentEvent = townDailyEvents.find(e => e.name === state.townDaily?.name) || null;
+  const setCurrentEvent = card => updateAdventure({ townDaily: card ? { name: card.name } : null });
   const [discard, setDiscard] = useState([]);
-  const [locationEvents, setLocationEvents] = useState({}); // new
 
-  // Update selected location for a hero, auto-mark done, and auto-roll event
+  // Update selected location for a hero, auto-mark done
   const handleLocationChange = (heroName, location) => {
     setLocations(prev => ({ ...prev, [heroName]: location }));
 
     // Auto-mark as done
     setDoneForDay(prev => ({ ...prev, [heroName]: true }));
-
-    // Draw a town daily event for this hero's visit
-    let eventCard = null;
-    if (deck.length === 0) {
-      // If no cards left, reshuffle discard into deck first
-      setDeck(shuffle([...discard]));
-      setDiscard([]);
-    }
-    if (deck.length > 0) {
-      eventCard = deck[0];
-      setDeck(deck.slice(1));
-      setDiscard(prev => [...prev, eventCard]);
-      setLocationEvents(prev => ({ ...prev, [heroName]: eventCard }));
-    }
   };
 
   const toggleDone = heroName => {
@@ -71,7 +62,6 @@ export default function TownVisitPanel({ posse = [] }) {
     setDeck(shuffle([...deck, ...discard]));
     setDiscard([]);
     setCurrentEvent(null);
-    setLocationEvents({});
   };
 
   const allDone = posse.length > 0 && posse.every(h => doneForDay[h.name]);
@@ -82,7 +72,6 @@ export default function TownVisitPanel({ posse = [] }) {
     setCurrentEvent(null);
     setDiscard([]);
     setDeck(shuffle([...townDailyEvents]));
-    setLocationEvents({});
   };
 
   return (
@@ -108,11 +97,6 @@ export default function TownVisitPanel({ posse = [] }) {
           >
             {doneForDay[hero.name] ? 'Done for Day' : 'Mark Done'}
           </button>
-          {locationEvents[hero.name] && (
-            <div className="ml-4 p-1 bg-gray-100 border rounded text-xs">
-              <strong>{locationEvents[hero.name].name}:</strong> {locationEvents[hero.name].effect}
-            </div>
-          )}
         </div>
       ))}
 
@@ -128,6 +112,9 @@ export default function TownVisitPanel({ posse = [] }) {
         <div className="mt-4 p-2 border rounded bg-gray-100">
           <p><strong>{currentEvent.name}</strong></p>
           <p>{currentEvent.effect}</p>
+          {Object.keys(dailyRules(currentEvent)).length > 0 && <p className="text-sm font-semibold">Town dice and prices use this until the next card.</p>}
+          <CardActions key={currentEvent.name} card={currentEvent} />
+          <button className="btn mt-2 min-h-[44px]" onClick={() => setCurrentEvent(null)}>Day over</button>
         </div>
       )}
 

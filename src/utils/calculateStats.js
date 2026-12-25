@@ -1,5 +1,7 @@
 // src/utils/calculateStats.js
-import { flattenConditions } from './mergeConditions.js';
+import { activeConditions } from './conditionList.js';
+import { progressionEffects } from './progression.js';
+import { getConditionRules } from './conditionRules.js';
 import { equippedItems } from './items.js';
 import { collectModsFromItem } from './upgradeSlots.js';
 
@@ -44,6 +46,8 @@ const THRESH_KEYS = new Set([
   'Armor',
   'Spirit Armor',
 ]);
+
+const MIN_ONE = new Set(['Agility', 'Cunning', 'Spirit', 'Strength', 'Lore', 'Luck', 'Initiative', 'Combat', 'Max Corruption']);
 
 // Default thresholds if we have nothing else
 const defaultThresholds = {
@@ -233,8 +237,12 @@ function collectSkillMods(hero = {}) {
   const bucket = {};
   const list = Array.isArray(hero.upgradeTree) ? hero.upgradeTree : [];
 
+  // Health, Sanity and Side Bag size are saved into the hero when chosen.
+  for (const effects of progressionEffects(hero)) for (const [k, v] of Object.entries(effects))
+    if (!['Health', 'Sanity', 'Side Bag'].includes(k)) addMod(bucket, k, v);
+
   for (const skill of list) {
-    if (!skill || typeof skill !== 'object') continue;
+    if (!skill || typeof skill !== 'object' || skill.applied === true) continue;
 
     if (skill.mods && typeof skill.mods === 'object' && !Array.isArray(skill.mods)) {
       for (const [k, v] of Object.entries(skill.mods)) {
@@ -261,35 +269,7 @@ function collectSkillMods(hero = {}) {
 
 function collectConditionMods(hero = {}) {
   const bucket = {};
-  let list = [];
-
-  // New bucketed conditions object
-  if (hero.conditions) {
-    if (Array.isArray(hero.conditions)) {
-      list = list.concat(hero.conditions);
-    } else {
-      // Flatten { injury:[], madness:[], ... } into one list
-      try {
-        list = list.concat(
-          flattenConditions(hero.conditions, { includeRemoved: false })
-        );
-      } catch {
-        // ignore
-      }
-    }
-  }
-
-  // Legacy arrays (injury/madness/mutations top-level)
-  const extraArrays = [
-    hero.injury,
-    hero.injuries,
-    hero.madness,
-    hero.mutation,
-    hero.mutations,
-  ];
-  for (const arr of extraArrays) {
-    if (Array.isArray(arr)) list = list.concat(arr);
-  }
+  const list = activeConditions(hero);
 
   // Extra keys that may hold numeric stat deltas on a condition
   const COND_MOD_KEYS = [
@@ -332,11 +312,16 @@ function collectConditionMods(hero = {}) {
     // effects as object { Stat: +1, ... }
     if (c.effects && !Array.isArray(c.effects) && typeof c.effects === 'object') {
       for (const [k, v] of Object.entries(c.effects)) {
+        // Chart changes to these are saved in maxHealth and maxSanity.
+        if ((c.fromChart || c.pools) && (k === 'Health' || k === 'Sanity')) continue;
         addMod(bucket, k, v);
       }
     }
   }
 
+  const rules = getConditionRules(hero);
+  if (rules.gainArmor4Plus) addMod(bucket, 'Armor', '4+');
+  if (rules.corruptionCapacityDelta) addMod(bucket, 'Max Corruption', rules.corruptionCapacityDelta);
   return bucket;
 }
 
@@ -358,7 +343,7 @@ function applyDeltas(base, { gear = {}, skills = {}, conditions = {} }) {
     return Number(m[1]);
   };
 
-  for (const { data } of buckets) {
+  for (const { name, data } of buckets) {
     for (const [rawKey, rawVal] of Object.entries(data || {})) {
       const key = canonStatKey(rawKey);
       const v = toNumber(rawVal, 0);
@@ -400,6 +385,8 @@ function applyDeltas(base, { gear = {}, skills = {}, conditions = {} }) {
         // Normal numeric stat: add deltas
         const cur = toNumber(out[key], 0);
         out[key] = cur + v;
+        // Charts say "minimum of 1".
+        if (name === 'conditions' && v < 0 && MIN_ONE.has(key)) out[key] = Math.max(Math.min(cur, 1), out[key]);
       }
     }
   }
@@ -419,7 +406,9 @@ export function calculateCurrentStats(hero = {}) {
   const conditions = collectConditionMods(hero);
 
   const stats = applyDeltas(base, { gear, skills, conditions });
-stats.CurrentGrit = hero.currentGrit ?? stats.Grit;
+  const { gritCap } = getConditionRules(hero);
+  if (gritCap != null) stats.Grit = Math.min(Number(stats.Grit) || 0, gritCap);
+  stats.CurrentGrit = hero.currentGrit ?? stats.Grit;
 
   const breakdown = { base, gear, skills, conditions };
 

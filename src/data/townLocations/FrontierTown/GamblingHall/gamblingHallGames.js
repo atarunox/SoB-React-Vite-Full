@@ -294,7 +294,7 @@ export default [
         }
 
         if (rerolled > 0) {
-          actions.unwanted = (actions.unwanted ?? 0) + 1;
+          actions.unwantedAttention = (actions.unwantedAttention ?? 0) + 1;
           cunningRolls = newCunning;
           successCount = cunningRolls.filter((r) => r >= target).length;
           log.push(

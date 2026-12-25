@@ -1,4 +1,5 @@
 // src/utils/locationHandlers/smugglersDenHandler.js
+import { isWanted, maxGritOf, wantedPatch, willpowerOf } from '../heroConditions.js';
 import { loadTownState, saveTownState, patchDayMods } from '../../utils/townState';
 import { hasKeyword } from '../keywords';
 
@@ -42,14 +43,8 @@ function ensureStatuses(h) {
   const list = Array.isArray(h.statuses) ? [...h.statuses] : [];
   return list;
 }
-function addWanted(h) {
-  const next = ensureStatuses(h);
-  if (!next.some(s => String(s).toLowerCase() === 'wanted')) next.push('Wanted');
-  return { ...h, statuses: next };
-}
-function hasWanted(h) {
-  return ensureStatuses(h).some(s => String(s).toLowerCase() === 'wanted');
-}
+const addWanted = (h) => ({ ...h, ...wantedPatch(h) });
+const hasWanted = (h) => isWanted(h) || !!loadTownState()?.globalRules?.allWantedThisStay;
 
 function heroHasTransport(hero) {
   const gear = hero?.gear;
@@ -335,7 +330,7 @@ export async function apply(roll, ctx) {
     const isWanted = hasWanted(hero);
 
     ctx.updateHero?.(id, h => {
-      const maxGrit = h.maxGrit ?? h.stats?.Grit ?? 2;
+      const maxGrit = maxGritOf(h);
       let grit = h.currentGrit ?? h.grit ?? 0;
 
       if (isWanted) {
@@ -455,7 +450,7 @@ export async function apply(roll, ctx) {
     let unblockedCorruption = 0;
     if (corruptionHits > 0) {
       const h = (ctx.getHeroById ?? ctx.getHero)?.(id) ?? null;
-      const wpStr = String(h?.willpower ?? h?.stats?.Willpower ?? '5+');
+      const wpStr = willpowerOf(h);
       const wpTarget = Number(String(wpStr).match(/\d+/)?.[0]) || 5;
       const saveRolls = await ctx.roll?.(corruptionHits, 6, `Willpower ${wpTarget}+ saves vs ${corruptionHits} Corruption Hits`) || [];
       const arr = Array.isArray(saveRolls) ? saveRolls : [saveRolls];

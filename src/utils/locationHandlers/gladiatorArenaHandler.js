@@ -1,24 +1,19 @@
 // src/utils/locationHandlers/gladiatorArenaHandler.js
-import { loadTownState, saveTownState } from '../../utils/townState';
-import { d6 as _d6, d3 as _d3 } from '../../utils/diceHelpers';
+import { maxGritOf } from '../heroConditions.js';
+import { destroyLocation, eventFlags, loadTownState, saveTownState, setEventFlags } from '../../utils/townState';
+import { d6 as _d6, offerGritReroll } from '../../utils/diceHelpers';
+import { performWastesService } from './blastedWastesServices.js';
+import { drawWorldCardAndArtifact } from './worldCardDraw.js';
+import { limitKey } from '../serviceLimits.js';
 
 // Use ctx.d6/ctx.d3 when available (respects manual roll mode); fallback to auto-roll
 const ctxD6 = async (ctx, label) => (typeof ctx?.d6 === 'function') ? ctx.d6(label) : _d6();
-const ctxD3 = async (ctx, label) => (typeof ctx?.d3 === 'function') ? ctx.d3(label) : _d3();
 const ctxRoll = async (ctx, n, sides, label) =>
   (typeof ctx?.roll === 'function') ? ctx.roll(n, sides, label) : Array.from({ length: n }, () => Math.floor(Math.random() * sides) + 1);
 
 const shopId = 'gladiatorArena';
 
-// ---------- townState helpers ----------
-function getTownFlags() {
-  const s = loadTownState() || {};
-  return s[shopId] || {};
-}
-function patchTownFlags(patch) {
-  const s = loadTownState() || {};
-  saveTownState({ ...s, [shopId]: { ...getTownFlags(), ...patch } });
-}
+const patchTownFlags = (patch) => setEventFlags(shopId, patch);
 
 // ---------- result formatting helper ----------
 function formatCheckResult(result, stat, target) {
@@ -138,8 +133,7 @@ export async function apply(roll, ctx) {
       await showResult(ctx, 'WARDEN RAID — Result', [checkLine, '', outcome, '', 'The Gladiator Arena is shut down for the rest of this Town Stay.']);
       ctx.toast?.('Warden Raid: Escaped! +15 XP. Arena shut down.');
     } else {
-      // D8 Wounds (roll a d8 via two dice: we simulate d8 since ctx only has d6)
-      const d8Roll = Math.floor(Math.random() * 8) + 1;
+      const [d8Roll] = await ctxRoll(ctx, 1, 8, 'Warden Raid: D8 Wounds');
       const woundLine = `Rolled [${d8Roll}] for D8 Wounds (ignoring Defense).`;
       log.push(woundLine);
       ctx.updateHero?.(id, (h) => ({
@@ -152,24 +146,41 @@ export async function apply(roll, ctx) {
       ctx.toast?.(`Warden Raid: Hit by shock prod! ${d8Roll} Wounds. Arena shut down.`);
     }
     // Arena is destroyed for the rest of this Town Stay
-    patchTownFlags({ destroyed: true });
+    destroyLocation(shopId);
     log.push('The Gladiator Arena is shut down (destroyed) for the rest of this Town Stay.');
     return { log };
   }
 
   // 3: Pulled From the Crowd — Must resolve a Fight in the Arena immediately
   if (roll === 3) {
-    const outcome = 'A local warlord singles you out and you are thrown onto the arena floor! You must immediately resolve a Fight in the Arena (even if you already have this Town Stay).';
+    const outcome = 'You are thrown onto the arena floor and must Fight in the Arena now.';
     log.push(outcome);
-    patchTownFlags({ forcedFight: true });
-    await showResult(ctx, 'PULLED FROM THE CROWD — Result', [outcome, '', 'Use the Fight in the Arena activity to resolve this battle.']);
-    ctx.toast?.('Pulled From the Crowd: You must Fight in the Arena!');
+    await showResult(ctx, 'PULLED FROM THE CROWD', [info.lore, '', outcome]);
+    const getHero = () => (ctx.getHeroById ?? ctx.getHero)(id);
+    const res = await performWastesService('arena_fight', {
+      forced: true,
+      getHero,
+      updateHero: (patch) => ctx.updateHero(id, patch),
+      roll: (n, sides, label) => ctxRoll(ctx, n, sides, label),
+      promptChoice: ctx.promptChoice,
+      gritReroll: async (rolls) => (await offerGritReroll(rolls, getHero(), { promptChoice: ctx.promptChoice, updateHero: ctx.updateHero, heroId: id })).rolls,
+      drawArtifact: () => {
+        const { artifact, worldName } = drawWorldCardAndArtifact();
+        return artifact ? { artifact, world: worldName } : null;
+      },
+      flags: eventFlags(loadTownState(), shopId),
+    });
+    log.push(...res.log);
+    // This was the Hero's Fight for this Town Stay.
+    const s = loadTownState();
+    saveTownState({ ...s, flags: { ...s.flags, [limitKey({ id: 'arena_fight' }, { scope: 'stay' }, id)]: 1 } });
+    await showResult(ctx, 'FIGHT IN THE ARENA — Result', res.log);
     return { log };
   }
 
   // 4: Wounded Trainer — All Train with Arena Veteran rolls are -1
   if (roll === 4) {
-    patchTownFlags({ trainModifier: (getTownFlags().trainModifier || 0) - 1 });
+    patchTownFlags({ trainModifier: -1 });
     const outcome = 'The veteran trainer has seen better days. All rolls to Train with an Arena Veteran today are -1 to the result.';
     log.push(outcome);
     await showResult(ctx, 'WOUNDED TRAINER — Result', [outcome]);
@@ -240,11 +251,11 @@ export async function apply(roll, ctx) {
   // 9: Roaring Crowd — Recover a Grit
   if (roll === 9) {
     const hero = (ctx.getHeroById ?? ctx.getHero)?.(id) ?? null;
-    const maxGrit = Number(hero?.maxGrit ?? hero?.stats?.Grit ?? 2);
+    const maxGrit = maxGritOf(hero);
     const curGrit = Number(hero?.currentGrit ?? hero?.grit ?? 0);
     if (curGrit < maxGrit) {
       ctx.updateHero?.(id, (h) => {
-        const max = Number(h.maxGrit ?? h.stats?.Grit ?? 2);
+        const max = maxGritOf(h);
         const cur = Number(h.currentGrit ?? h.grit ?? 0);
         return { ...h, currentGrit: Math.min(max, cur + 1) };
       });
@@ -283,7 +294,7 @@ export async function apply(roll, ctx) {
 
   // 12: Expert Trainer — All Train with Arena Veteran rolls are +2
   if (roll === 12) {
-    patchTownFlags({ trainModifier: (getTownFlags().trainModifier || 0) + 2 });
+    patchTownFlags({ trainModifier: 2 });
     const outcome = "Renowned veteran Kor'talay the Krusher is giving tips today. All rolls to Train with an Arena Veteran today are +2 to the result.";
     log.push(outcome);
     await showResult(ctx, 'EXPERT TRAINER — Result', [outcome]);

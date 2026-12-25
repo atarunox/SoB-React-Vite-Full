@@ -1,57 +1,48 @@
-# Enemy abilities that still need structured data
+# Enemy abilities as data
 
-Checked 24 December 2026 against all 181 enemies in `ENEMY_CARDS`, both sides, at 4 Heroes.
-Abilities are free text. Combat code reads them with regular expressions, so an odd
-wording is either missed or misread. No enemy data was changed for this audit.
+Checked 24 December 2026 against all 181 enemies in `ENEMY_CARDS`, both sides, plus the
+Elite charts on the printed sheets. No enemy card was changed.
 
-## Misread today (wrong results, fix first)
+## What reads what
 
-| Problem | Enemies | Where |
-|---|---|---|
-| Armor is only in the ability text, so it is never pre-filled | Conquistadors, Feljeagór Deathbringers, Feljeagór Slayers, Feral Vampires, Frost Giant, Samurai War Party, Scafford Highwaymen, Shikarri Nomad Crusaders, Frozen Sentinels, Targa Constructs, Centurions, Temple Guard, Dark Stone Construct, Magma Golem, Security Automatons, Scavenger Raiders, Junk Golems, Avalanche Golem, Fallen Samurai, Crab Spiders | `stats.armor` |
-| Critical Hits only reduce Defense to 2 or 3. The app ignores Defense completely | Undead Outlaws, Lost Marshals, Sand Crabs, Slashers, Swamp Slashers, Targa Pylons, Guardian, Archive Guardian, Targa Librarian, Wasteland Terralisk, The Devil of Black Rock | `equippedAttack`, `resolveHeroAttack` |
-| Immune to Critical Hits, but the text never says "Tough" | Ghost Warriors, Harvester Drill Team, Frozen Sentinels, Mire Stalkers, Dark Stone Construct, Magma Golem, Security Automatons, Acidic Amoebas, Avalanche Golem | `isTough` |
-| Treated as Tough because the ability name contains the word | Mutant Brute ("Tough Hide"), Hell Cannon ("Tough Crew", not when the attacker is adjacent) | `isTough` |
-| Cover that only applies sometimes is always applied | Frontier Bandits (next to a wall), Coffin Breakers (one result on the Unearthed chart) | `getCover` |
-| Regeneration is not a plain number at the start of the line | Dark Stone Hydra (D6), Gastric Horror (D3), Cave Trolls (D3), Dire Werewolf (silver ignores it), Lumia Vampires | `regeneration` |
-| Two Fear effects, only the first is read | Undead Outlaws, Bog Zombies | `parseFearFromGroup` |
+- `src/utils/enemyDefense.js`: Armor, Critical Hit rules, Tough, Cover.
+- `src/utils/enemyMechanics.js`: healing, automatic Horror Hits, D8 To Hit, To Hit roll
+  triggers, effects on a Hit or Wound, deaths, reinforcements. Field list is at the top.
 
-## Not automated yet
+Both read the printed text, so scanned cards and rolled Elite abilities work. A card's own
+`mechanics` object wins over the text.
 
-Counts are a text search, so treat them as a guide.
+`enemyMechanics` finds, on printed abilities (distinct wordings): 8 healing, 44 Horror,
+70 roll triggers, 16 on-hit effects, 16 deaths, 6 reinforcements, 10 D8 lines.
 
-| Mechanic | Enemies | Examples |
-|---|---|---|
-| Extra effect on To Hit rolls of 5, 6 or 7+ | about 64 | Tentacles, Stranglers, Magma Giant |
-| Ignores Defense or Armor | about 56, some only in part | VenomStrike Ballista, Hell Cannon, Trolls |
-| Adds a marker to the Hero on a Hit or Wound | about 25 | Void Spiders (Void Venom), Lava Men (Burning), Sting attacks |
-| Something happens when it dies | 8 | Dark Stone Hydra, Lumia Vampires, Bog Zombies |
-| Adds more enemies mid-fight | 6 | Egg Sacks, Corpse Pile, Harbinger, Occultist |
-| Uses the D8 To Hit | 6 | Lost Marshals, Scafford Highwaymen, Magma Giant, Croxin Beast |
-| Bonus to other enemies nearby | 6 | Colonel Scafford, Captain Burns, Nerve Clusters |
-| Value depends on Heroes, Noise or Corruption | 4 | Pa Scafford, Gastric Horror, Trench Spiders |
-| Behavior chart or several Activations per turn | 3 | Coffin Breakers, The Devil of Black Rock, Void Hounds |
+## Connected (branch claude/enemy-abilities)
 
-"Burning" on the cards is the app's `fire` marker. The app has no Void Venom or Stunned marker.
+`groupMechanics(group)` merges the current sheet with rolled Elites. Elite upgrades such as
+"are now Fear (3)" replace the printed level.
 
-## Suggested shape
+| Where | Uses |
+|---|---|
+| `turnOrder.js`, `DMTurnTracker.jsx` | `activationHorror(group)`: every Fear and Terror entry, each with its own In range box and Sanity Damage |
+| `battle.mjs` `activateEnemies` | `regeneration`: fixed, dice, per Hero, fewer or more by posse size |
+| `enemyAttack.js`, `resolveFullEnemyAttack` | `rolls`, `onHit`, `ignores`, resolved for each Hit |
+| `IncomingHits.jsx` | `toHitDie` default, dice damage such as 2D6 or Peril, `onDeath` text |
+| `EnemyHealth.jsx` | `onDeath` text once a figure is down |
+| `reinforcements.js`, `Reinforcements.jsx` | `reinforcements`, asked once when the next round starts |
 
-Add a `mechanics` object beside `abilities`. Keep the printed text for players, and let
-combat read `mechanics` first, then fall back to the text.
+Known limits:
 
-```js
-mechanics: {
-  armor: 5,                              // 5+
-  critDefense: 2,                        // Critical Hits reduce Defense to this
-  critImmune: true,                      // or 'ranged', or 'notAdjacent'
-  endurance: 3,
-  damageReduction: 1,
-  cover: { target: 5, when: 'always' },  // 'always' | 'explosives' | 'ask'
-  regeneration: { amount: 'D6', at: 'turnStart' },
-  horror: [{ hits: 1, range: 'tile' }, { hits: 2, range: 'adjacent' }],
-  attacks: [{ type: 'ranged', die: 8, range: 5, shots: 1, damage: 5, ignores: ['defense'] }],
-  onHit: [{ roll: 6, marker: 'fire', count: 1 }],   // no roll = every Hit
-  onDeath: 'text',                       // shown to the DM
-  spawns: { sheet: 'Void Spiders', count: 'D3', when: 'text' },
-}
-```
+- All healing happens at the start of the group's Activation, even when the card says end of turn.
+- Horror at other times (enemy Activation, start of the Fight) is card text only.
+- Healing from damage dealt is a reminder in the attack log. The DM applies it.
+- Void Venom, Potent Poison, Stunned and Corroded are counted, but have no effect in the app.
+
+## Stays with the DM
+
+- Behavior charts: Coffin Breakers, Harbinger, Serpent King.
+- Several Activations per turn: The Devil of Black Rock.
+- Bonuses that grow during the Fight: Fire Giant, Viking Raiding Party, Feljeagór, Order of the Crimson Hand, Oni Ravager.
+- Pools of markers: Black Fang Tribe, Colonel Scafford, Pa Scafford.
+- Terrain and zones: Lava Men, Acidic Amoebas, Void Spawn, Egg Sacks webbing.
+- Elites that change another ability by name, such as "Quake Smash is now triggered on 5 or 6".
+
+The app has no Bitten marker yet.

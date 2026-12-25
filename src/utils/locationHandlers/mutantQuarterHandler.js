@@ -1,4 +1,5 @@
 // src/utils/locationHandlers/mutantQuarterHandler.js
+import { maxGritOf } from '../heroConditions.js';
 import { loadTownState, saveTownState } from '../../utils/townState';
 import { d6 as _d6, d3 as _d3 } from '../../utils/diceHelpers';
 import { getEventDisplay } from '../locationEventText';
@@ -240,7 +241,7 @@ export async function apply(roll, ctx) {
     log.push(costLine);
 
     ctx.updateHero?.(id, (h) => {
-      const maxGrit = Number(h.maxGrit ?? h.stats?.Grit ?? 2);
+      const maxGrit = maxGritOf(h);
       const curGrit = Number(h.currentGrit ?? h.grit ?? 0);
       const nextGrit = Math.min(maxGrit, curGrit + 1);
       return {
@@ -304,7 +305,7 @@ export async function apply(roll, ctx) {
         log.push(wpLine);
 
         ctx.updateHero?.(id, (h) => {
-          const maxGrit = Number(h.maxGrit ?? h.stats?.Grit ?? 2);
+          const maxGrit = maxGritOf(h);
           const curGrit = Number(h.currentGrit ?? h.grit ?? 0);
           const nextGrit = Math.min(maxGrit, curGrit + 1);
           return {

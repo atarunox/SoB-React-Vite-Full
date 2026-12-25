@@ -5,6 +5,7 @@ import {
   isHeroEjected,
   resetTownState,
   saveTownState,
+  eventFlags,
   isLocationDestroyed,
   isDebugMode,
   resetAllLocationEvents,
@@ -17,12 +18,15 @@ import { shopDataById, BLASTED_WASTES_TOWN_IDS, FRONTIER_TOWN_IDS } from '../../
 import { useWorld } from '../../context/WorldContext';
 import { otherWorldArtifacts } from '../../data/items/otherWorldArtifacts.js';
 import { tabsByShop } from '../../data/townLocations/tabsByShop.js';
+import { useAdventure } from '../../context/AdventureContext';
+import { gateTest, gateTestStamp } from '../../utils/locationHandlers/frontierOutpostHandler';
+import { dailyRules } from '../../utils/dailyEvents';
 import { makeLocEventCtx } from '../../utils/locationEventContext';
 // 🔧 FIXED PATH: now points into FrontierTown/Church
 import { applyChurchRitual } from '../../data/townLocations/FrontierTown/Church/churchRituals.js';
 
 import BlackMarketPanel from './BlackMarketPanel';
-import { hasKeyword, removeKeyword } from '../../utils/keywords';
+import { addKeyword, hasKeyword, removeKeyword } from '../../utils/keywords';
 
 // --- Service Executors ---
 import { performSaloonService } from '../../utils/locationHandlers/saloonServices.js';
@@ -91,7 +95,12 @@ import {
 import TownEventCard from './TownEventCard';
 import RareFindPanel from './RareFindPanel';
 import BlacksmithUpgradeReward from '../BlacksmithUpgradeReward';
-import { newItem } from '../../utils/items.js';
+import { cardIdOf, newItem } from '../../utils/items.js';
+import { heroPrice, isDead, revivePatch, skillTest, visitBlock } from '../../utils/heroConditions';
+import { performWastesService } from '../../utils/locationHandlers/blastedWastesServices.js';
+import { drawWorldCardAndArtifact } from '../../utils/locationHandlers/worldCardDraw.js';
+import { limitKey as serviceLimitKey, serviceLimit } from '../../utils/serviceLimits.js';
+import { getConditionRules } from '../../utils/conditionRules';
 import { FREE_ATTACK_UPGRADE } from '../../utils/locationHandlers/blacksmithHandler';
 
 // icons / helpers
@@ -103,6 +112,7 @@ import {
   isBanishCorruptionService,
   isResurrectionService,
   isTokenPurchase,
+  tokenGrant,
   willExceedCarryLikeGearTab,
   getCarryCapacityLikeGearTab,
   getTotalLoad,
@@ -614,7 +624,8 @@ function FrontierOutpostArtifactOfferPanel({ townStateApi, posseApi, uiApi }) {
 
 
 export default function TownTab({ heroId }) {
-  const { posse, activeHeroId, updateHero } = usePosse();
+  const { posse, activeHeroId, updateHero, getLatestHero } = usePosse();
+  const adventure = useAdventure()?.state;
   const { world } = useWorld();
   const resolvedHeroId = heroId ?? activeHeroId;
 
@@ -751,7 +762,16 @@ const foWorldArtifactOffer =
   const [openSubcatId, setOpenSubcatId] = useState(null);
   const [visitPurchases, setVisitPurchases] = useState({});
   const [eventNonce, setEventNonce] = useState(0);
-  const [serviceUi, setServiceUi] = useState(null);
+  const [serviceUi, showServiceUi] = useState(null);
+  const lastServiceUi = useRef(null);
+  const bmDiceRef = useRef({});
+  const performingRef = useRef(false);
+  const setServiceUi = (result) => {
+    // Handler notes such as "[Surgery] Healed" show without the tag.
+    const ui = result && { ...result, outcome: [result.outcome ?? result.body ?? result.log ?? []].flat().map((x) => (typeof x === 'string' ? x.replace(/^\[[A-Za-z' ]+\]\s*/, '') : x)) };
+    lastServiceUi.current = ui;
+    showServiceUi(ui);
+  };
 
   // ---------- new-day rollover ----------
   useEffect(() => {
@@ -785,6 +805,12 @@ const foWorldArtifactOffer =
   const ejected = isHeroEjected(state, resolvedHeroId);
   const canVisit = !hero.chosenLocation && !!hero.lodging && !ejected;
 
+  const daily = dailyRules(adventure?.townDaily);
+  const eventDice = (shopId) => ({
+    dice: daily.eventDice,
+    delta: getConditionRules(hero).locationEventDelta + (Number(hero.adventureDebuffs?.locationEventMod) || 0) + (daily.eventDelta || 0)
+      + (shopId === 'campSite' ? Number(state?.stayMods?.hazardRollMod) || 0 : 0),
+  });
   const handleOpenLocation = (shopId) => {
     setOpenLocationId(shopId);
     setOpenSubcatId(null);
@@ -794,7 +820,7 @@ const foWorldArtifactOffer =
         ? shop.shops[0]?.id || null
         : null;
     setOpenSubshopId(child);
-    ensureLocEventRolled(shopId);
+    ensureLocEventRolled(shopId, eventDice(shopId));
     setState(loadTownState());
     setServiceUi(null);
   };
@@ -806,13 +832,26 @@ const foWorldArtifactOffer =
     setServiceUi(null);
   };
 
-  const handleVisit = (shopId) => {
+  const handleVisit = async (shopId) => {
     if (hero.chosenLocation) return;
 
     // Destroyed locations cannot be visited
     if (isLocationDestroyed(shopId)) {
       window.alert('This location has been destroyed and cannot be visited this town stay.');
       return;
+    }
+
+    const blocked = visitBlock(hero, shopId, { posse, day: state?.day, churchOpen: !isLocationDestroyed('church') });
+    if (blocked) {
+      window.alert(blocked);
+      return;
+    }
+
+    const town = loadTownState();
+    if (town.stayMods?.foDailyGateTest && hero.gateTestDay !== gateTestStamp(town)) {
+      await gateTest(makeLocEventCtx({ posseApi, uiApi, townStateApi }), hero);
+      setState(loadTownState());
+      if (isHeroEjected(loadTownState(), hero.id || hero.localId)) return;
     }
 
     // Smuggler's Den: Law heroes get a warning but can still visit (look only)
@@ -824,7 +863,7 @@ const foWorldArtifactOffer =
 
     // Saloon: Conversion check — D6 roll, on 1-2 lose the blessing
     const heroId = hero.id || hero.localId;
-    if (shopId === 'saloon' && hero.gear?.['Blessing']?.id === 'ch_conversion') {
+    if (shopId === 'saloon' && cardIdOf(hero.gear?.['Blessing']) === 'ch_conversion') {
       const goAhead = window.confirm(
         'You have been Converted (Holy).\n\n' +
         'Visiting the Saloon means rolling a D6 — on a 1 or 2 you lose\n' +
@@ -855,12 +894,14 @@ const foWorldArtifactOffer =
 
     const id = heroId;
     setVisitPurchases((v) => ({ ...v, [id]: v[id] || {} }));
-    updateHero({ id, chosenLocation: shopId, isDone: true });
+    // "-1 on Location Event rolls tomorrow" is used up by this visit.
+    const { locationEventMod, ...debuffs } = hero.adventureDebuffs || {};
+    updateHero({ id, chosenLocation: shopId, isDone: true, ...(locationEventMod ? { adventureDebuffs: debuffs } : {}) });
 
     // --- Show Location Event flavor/effect on Visit ---
     try {
       // Ensure the event is rolled
-      ensureLocEventRolled(shopId);
+      ensureLocEventRolled(shopId, eventDice(shopId));
       const ev = getLocEventState(shopId);
       if (typeof window === 'undefined' || !ev) return;
 
@@ -930,6 +971,7 @@ const foWorldArtifactOffer =
 
     const id = hero.id || hero.localId;
     if (!id) return;
+    const current = getLatestHero(id) || hero;
 
     // Plain object of deltas (Gambling Hall mini-games, etc.)
     if (!Array.isArray(actions)) {
@@ -953,11 +995,7 @@ const foWorldArtifactOffer =
 
       if (gritDelta !== 0) {
         const baseGrit = asNum(
-          hero.currentGrit ??
-            hero.grit ??
-            hero.stats?.Grit ??
-            hero.derived?.Grit ??
-            hero.totals?.Grit ??
+          current.currentGrit ??
             0,
           0
         );
@@ -974,7 +1012,7 @@ const foWorldArtifactOffer =
         if (key === 'currentGrit' || key === 'grit') continue;
 
         if (typeof val === 'number') {
-          const baseRaw = hero[key];
+          const baseRaw = current[key];
           const base = Number.isFinite(Number(baseRaw)) ? Number(baseRaw) : 0;
           patch[key] = base + val;
         } else {
@@ -1084,11 +1122,11 @@ const foWorldArtifactOffer =
   // Posse & UI APIs for handlers
   const posseApi = {
     getActiveHeroId: () => resolvedHeroId,
-    getHero: (id) =>
-      posse.find((h) => (h.id || h.localId) === id) || null,
+    // Events change a hero several times in a row. Always read the latest one,
+    // or the second change undoes the first.
+    getHero: (id) => getLatestHero(id),
     updateHero: (id, patchOrFn) => {
-      const target =
-        posse.find((h) => (h.id || h.localId) === id) || {};
+      const target = getLatestHero(id) || {};
       const patch =
         typeof patchOrFn === 'function'
           ? patchOrFn(target)
@@ -1096,11 +1134,11 @@ const foWorldArtifactOffer =
       updateHero({ id, ...patch });
     },
     addToken: (id, tokenName) => {
-      const target =
-        posse.find((h) => (h.id || h.localId) === id) || {};
+      const target = getLatestHero(id) || {};
       const sidebags = nextSideBag(target, tokenName, 1);
       updateHero({ id, sidebags });
     },
+    getAllHeroes: () => posse.filter((h) => (h.rosterStatus ?? 'active') === 'active').map((h) => getLatestHero(h.id || h.localId) || h),
     getHeroesAtShop: (sid) => {
       if (!sid) return [resolvedHeroId].filter(Boolean);
       return posse
@@ -1111,13 +1149,11 @@ const foWorldArtifactOffer =
         .map((h) => h.id || h.localId);
     },
     getTotalsForHero: (id) => {
-      const target =
-        posse.find(
-          (h) => (h.id || h.localId) === (id || resolvedHeroId)
-        ) || null;
+      const target = getLatestHero(id || resolvedHeroId);
       if (!target) return null;
       try {
-        return calculateCurrentStats(target) || {};
+        const totals = calculateCurrentStats(target) || {};
+        return { ...totals, ...totals.stats };
       } catch {
         return {};
       }
@@ -1134,14 +1170,21 @@ const foWorldArtifactOffer =
   };
   function getBmPriceDieForToday(townState, itemId, dayStamp) {
     const s = townState || loadTownState() || {};
-    const reg = _ensureBmPriceReg(s);
-    const day = dayStamp || s.dayStamp || new Date().toDateString();
-    reg[day] = reg[day] || {};
-    if (!Number.isFinite(reg[day][itemId])) {
-      reg[day][itemId] = Math.floor(Math.random() * 6) + 1;
-      saveTownState(s);
+    const day = `${dayStamp || s.dayStamp || new Date().toDateString()}_${s.day || 1}`;
+    const saved = s.shopMods?.smugglersDen?.blackMarketPrices?.[day]?.[itemId];
+    if (Number.isFinite(saved)) return saved;
+    const key = `${day}_${itemId}`;
+    if (!bmDiceRef.current[key]) {
+      bmDiceRef.current[key] = Math.floor(Math.random() * 6) + 1;
+      // Saved after the screen is drawn.
+      setTimeout(() => {
+        const latest = loadTownState() || {};
+        const reg = _ensureBmPriceReg(latest);
+        reg[day] = { ...(reg[day] || {}), [itemId]: bmDiceRef.current[key] };
+        saveTownState(latest);
+      }, 0);
     }
-    return reg[day][itemId];
+    return bmDiceRef.current[key];
   }
   function priceForBlackMarketItem(item, townState) {
     const s = townState || loadTownState() || {};
@@ -1182,8 +1225,8 @@ const foWorldArtifactOffer =
         max,
         initial: defaultValue,
       }),
-    promptYesNo: async ({ message }) =>
-      !!window.confirm(message || 'Are you sure?'),
+    promptYesNo: async (ask) =>
+      !!window.confirm((typeof ask === 'string' ? ask : ask?.message) || 'Are you sure?'),
     promptText: async ({ message, defaultValue }) => {
       const v = window.prompt(
         message || 'Enter text',
@@ -1363,8 +1406,33 @@ const foWorldArtifactOffer =
 
   // ------- Perform (services) -------
   const handlePerform = async (shopId, svc, idx = 0) => {
-    if (hero.chosenLocation !== shopId) return;
-    if (!svc) return;
+    if (hero.chosenLocation !== shopId || !svc || performingRef.current) return;
+    if (isLocationDestroyed(shopId)) {
+      window.alert('This location has been destroyed. Its services are closed for the rest of this Town Stay.');
+      return;
+    }
+    const id = hero.id || hero.localId;
+    // Hexcrawl, Trading Post and Tunnel services keep their own count.
+    const limit = svc.source === 'Hexcrawl' || ['indianTradingPost', 'miningOperation'].includes(shopId) ? null : serviceLimit(svc);
+    const town = loadTownState();
+    // Low Attendance: one Bet on a Match today.
+    if (svc.id === 'arena_bet' && eventFlags(town, shopId).betLimitOnce) limit.times = 1;
+    const key = limit && serviceLimitKey(svc, limit, id, town.day);
+    const used = Number(town.flags?.[key]) || 0;
+    if (limit && used >= limit.times && !isDebugMode(town) &&
+      !window.confirm(`${svc.name}: limit ${limit.times} per ${limit.scope === 'visit' ? 'Visit' : 'Town Stay'}${limit.shared ? ' for the whole Posse' : ''}, already used. Do it again anyway?`)) return;
+    lastServiceUi.current = null;
+    performingRef.current = true;
+    try { await performService(shopId, svc, idx); } finally { performingRef.current = false; }
+    const result = lastServiceUi.current;
+    if (limit && result && result.used !== false && !/cancel|not enough|insufficient|declined|no shards|you have no |requires at least/i.test([result.outcome].flat().join(' '))) {
+      const ts = loadTownState();
+      saveTownState({ ...ts, flags: { ...ts.flags, [key]: used + 1 } });
+      setState(loadTownState());
+    }
+  };
+
+  const performService = async (shopId, svc, idx = 0) => {
 
     // ---------- HEXCRAWL SERVICES (any shop) ----------
     if (svc?.source === 'Hexcrawl') {
@@ -1414,11 +1482,11 @@ const foWorldArtifactOffer =
         promptText: async (message) => window.prompt(message, ''),
         stat: (name, id) =>
           getStatTotal(
-            posse.find((h) => (h.id || h.localId) === (id || hid)) || hero,
+            getLatestHero(id || hid) || hero,
             name
           ),
         takeToken: (id, re) => {
-          const h = posse.find((x) => (x.id || x.localId) === id) || hero;
+          const h = getLatestHero(id) || hero;
           const token = nextSideBag(h, '', 0).items.find(
             (t) => re.test(t.name || '') && (t.qty ?? 1) > 0
           );
@@ -1461,17 +1529,17 @@ const foWorldArtifactOffer =
         getActiveHeroId: () => heroView.id || heroView.localId,
         getHeroById: (id) => {
           const h =
-            posse.find((x) => (x.id || x.localId) === id) || null;
+            getLatestHero(id) || null;
           return withTotalStatsView(h);
         },
         getHero: (id) => {
           const h =
-            posse.find((x) => (x.id || x.localId) === id) || null;
+            getLatestHero(id) || null;
           return withTotalStatsView(h);
         },
         updateHero: (id, patchOrFn) => {
           const target =
-            posse.find((h) => (h.id || h.localId) === id) || {};
+            getLatestHero(id) || {};
           const patch =
             typeof patchOrFn === 'function'
               ? patchOrFn(target)
@@ -1627,6 +1695,8 @@ const foWorldArtifactOffer =
               }`,
               kind: 'injury',
               _idx: i,
+              id: c?.id,
+              name: c?.name,
             })),
             ...mutations.map((c, i) => ({
               label: `Mutation: ${
@@ -1634,6 +1704,8 @@ const foWorldArtifactOffer =
               }`,
               kind: 'mutation',
               _idx: i,
+              id: c?.id,
+              name: c?.name,
             })),
           ];
 
@@ -1685,7 +1757,7 @@ const foWorldArtifactOffer =
       }
 
       if (svc?.id === 'mq_visit_prophet') {
-        const res = await performMqProphet({ hero, ui: mqUi });
+        const res = await performMqProphet({ hero, ui: mqUi, posseApi });
         applyActions(res?.actions);
         if (res?.patch)
           updateHero({
@@ -1736,6 +1808,10 @@ const foWorldArtifactOffer =
         });
       if (town.flags?.[limitKey] && !isDebugMode(town)) {
         showResult(['Already used this visit.']);
+        return;
+      }
+      if (town.shopMods?.indianTradingPost?.spiritCleansingDisabled) {
+        showResult(['The Shaman is possessed. No Spirit Cleansing or Vision Quests today.']);
         return;
       }
       const perform =
@@ -1793,6 +1869,8 @@ const foWorldArtifactOffer =
               }`,
               kind: 'injury',
               _idx: i,
+              id: c?.id,
+              name: c?.name,
             })),
             ...mutations.map((c, i) => ({
               label: `Mutation: ${
@@ -1800,6 +1878,8 @@ const foWorldArtifactOffer =
               }`,
               kind: 'mutation',
               _idx: i,
+              id: c?.id,
+              name: c?.name,
             })),
           ];
 
@@ -1834,6 +1914,7 @@ const foWorldArtifactOffer =
           return options[idxPick];
         },
         notify: (msg) => console.log('[Doc]', msg),
+        alert: (msg) => window.alert(msg),
       };
 
       if (svc?.id === 'doc_surgery') {
@@ -1847,7 +1928,7 @@ const foWorldArtifactOffer =
         });
         if (res?.patch) posseApi.updateHero(meId, res.patch);
         if (res?.ui) setServiceUi(res.ui);
-        else setServiceUi(null);
+        else setServiceUi({ title: svc.name, outcome: res?.log?.length ? res.log : ['Cancelled.'] });
         if (res?.log?.length) console.log(res.log.join('\n'));
         setState(loadTownState());
         return;
@@ -1895,8 +1976,7 @@ const foWorldArtifactOffer =
         });
         applyActions(actions);
         if (log?.length) console.log(log.join('\n'));
-        if (ui) setServiceUi(ui);
-        else setServiceUi(null);
+        setServiceUi(ui || { title: svc.name, outcome: log?.length ? log : ['Cancelled.'] });
         setState(loadTownState());
         return;
       }
@@ -1912,8 +1992,7 @@ const foWorldArtifactOffer =
         if (patch) updateHero(patch);
         applyActions(actions);
         if (log?.length) console.log(log.join('\n'));
-        if (ui) setServiceUi(ui);
-        else setServiceUi(null);
+        setServiceUi(ui || { title: svc.name, outcome: log?.length ? log : ['Cancelled.'] });
         setState(loadTownState());
         return;
       }
@@ -1921,41 +2000,41 @@ const foWorldArtifactOffer =
 
     // ---------- Church rituals ----------
     const meId = hero.id || hero.localId;
-    if (svc?.id === 'ch_ritual_exorcism_of_madness') {
-      await applyChurchRitual(
-        { posseApi, uiApi, heroId: meId },
-        'ch_ritual_exorcism_of_madness'
-      );
-      setServiceUi(null);
-      setState(loadTownState());
-      return;
-    }
-    if (svc?.id === 'ch_ritual_banish_corruption') {
-      await applyChurchRitual(
-        { posseApi, uiApi, heroId: meId },
-        'ch_ritual_banish_corruption'
-      );
-      setServiceUi(null);
-      setState(loadTownState());
-      return;
-    }
-    if (svc?.id === 'ch_ritual_resurrection') {
-      await applyChurchRitual(
-        { posseApi, uiApi, heroId: meId },
-        'ch_ritual_resurrection'
-      );
-      setServiceUi(null);
-      setState(loadTownState());
-      return;
-    }
+    const serviceCtx = {
+      getHero: () => getLatestHero(meId) || hero,
+      posse: () => posse.map((h) => getLatestHero(h.id || h.localId) || h),
+      updateHero: (patchOrFn) => posseApi.updateHero(meId, patchOrFn),
+      updateOther: (id, patchOrFn) => posseApi.updateHero(id, patchOrFn),
+      roll: promptRoll,
+      promptChoice: uiApi.promptChoice,
+      promptNumber,
+    };
     if (String(svc?.id || '').startsWith('ch_ritual_')) {
-      await applyChurchRitual(
-        { posseApi, uiApi, heroId: meId },
-        String(svc.id)
-      );
-      setServiceUi(null);
+      const res = await applyChurchRitual(serviceCtx, String(svc.id));
+      setServiceUi({ title: svc.name, used: res.used, outcome: res.log });
       setState(loadTownState());
       return;
+    }
+
+    // ---------- Blasted Wastes Town ----------
+    if (['desertMarketplace', 'temple', 'scavengerDoc', 'gladiatorArena'].includes(shopId)) {
+      const res = await performWastesService(svc.id, {
+        ...serviceCtx,
+        flags: eventFlags(loadTownState(), shopId),
+        gritReroll: async (rolls) => (await offerGritReroll(rolls, getLatestHero(meId) || hero, {
+          promptChoice: uiApi.promptChoice, updateHero: posseApi.updateHero, heroId: meId, sides: 6,
+        })).rolls,
+        drawArtifact: () => {
+          const { artifact, worldName } = drawWorldCardAndArtifact();
+          return artifact ? { artifact, world: worldName } : null;
+        },
+        endVisit: () => posseApi.updateHero(meId, { chosenLocation: null, isDone: true }),
+      });
+      if (res) {
+        setServiceUi({ title: svc.name, used: res.used, outcome: res.log });
+        setState(loadTownState());
+        return;
+      }
     }
 
        // ---------- Frontier Outpost ----------
@@ -2106,6 +2185,8 @@ const foWorldArtifactOffer =
               }`,
               kind: 'injury',
               _idx: i,
+              id: c?.id,
+              name: c?.name,
             })),
             ...mutations.map((c, i) => ({
               label: `Mutation: ${
@@ -2113,6 +2194,8 @@ const foWorldArtifactOffer =
               }`,
               kind: 'mutation',
               _idx: i,
+              id: c?.id,
+              name: c?.name,
             })),
           ];
 
@@ -2146,6 +2229,7 @@ const foWorldArtifactOffer =
             return null;
           return options[idxPick];
         },
+        promptYesNo: uiApi.promptYesNo,
         notify: (msg) => console.log('[Smugglers]', msg),
       };
 
@@ -2281,19 +2365,19 @@ const foWorldArtifactOffer =
         getActiveHeroId: () => heroView.id || heroView.localId,
         getHeroById: (id) => {
           const h =
-            posse.find((x) => (x.id || x.localId) === id) || null;
+            getLatestHero(id) || null;
           return h ? withTotalStatsView(h) : null;
         },
         getHero: (id) => {
           const h =
-            posse.find((x) => (x.id || x.localId) === id) || null;
+            getLatestHero(id) || null;
           return h ? withTotalStatsView(h) : null;
         },
 
         // mutation-style updater
         updateHero: (id, patchOrFn) => {
           const target =
-            posse.find((h) => (h.id || h.localId) === id) || {};
+            getLatestHero(id) || {};
           const patch =
             typeof patchOrFn === 'function'
               ? patchOrFn(target)
@@ -2348,14 +2432,15 @@ const foWorldArtifactOffer =
 
         // skill check — roll dice equal to the hero's stat value
         doSkillCheck: async (_heroId, { stat, target = 4, message = '', returnDetails = false } = {}) => {
-          const statVal = Math.max(1, getStat(stat) || 1);
+          const rules = skillTest(getLatestHero(heroView.id || heroView.localId) || hero);
+          const statVal = rules.dice(Math.max(1, getStat(stat) || 1));
           const mechLabel = `${stat} ${target}+ test (${statVal}d6)`;
           const label = message ? `${message}\n\n${mechLabel}` : mechLabel;
           const rolls = await promptRoll(statVal, 6, label);
           let arr = Array.isArray(rolls) ? rolls : [rolls];
 
           // Offer grit reroll
-          const gritResult = await offerGritReroll(arr, heroView, {
+          const gritResult = await offerGritReroll(arr, getLatestHero(heroView.id || heroView.localId) || heroView, {
             promptChoice: uiApi.promptChoice,
             updateHero: (id, patchOrFn) => ghCtx.updateHero(id, patchOrFn),
             heroId: heroView.id || heroView.localId,
@@ -2363,7 +2448,7 @@ const foWorldArtifactOffer =
           });
           arr = gritResult.rolls;
 
-          const successes = arr.filter((r) => r >= target).length;
+          const successes = arr.filter((r) => rules.result(r) >= target).length;
           const passed = successes > 0;
           if (returnDetails) return { passed, rolls: arr, successes, gritRerolled: gritResult.rerolled };
           return passed;
@@ -2409,11 +2494,10 @@ const foWorldArtifactOffer =
             if (artifact) {
               const artName = artifact.name || artifact.id || 'Artifact';
               const heroId = heroView.id || heroView.localId;
-              const currentHero = posse.find(h => (h.id || h.localId) === heroId) || heroView;
+              const currentHero = getLatestHero(heroId) || heroView;
               const inv = Array.isArray(currentHero.inventory) ? [...currentHero.inventory] : [];
               inv.push({
-                ...artifact,
-                id: artifact.id || `art_${Date.now()}`,
+                ...newItem(artifact),
                 name: artName,
                 slot: artifact.slot || 'Misc',
                 type: artifact.type || 'Artifact',
@@ -2507,10 +2591,8 @@ const foWorldArtifactOffer =
         getStat: getStatSheriff,
       });
       applyActions(res?.actions);
-      if (res?.log?.length) console.log(res.log.join('\n'));
-      setServiceUi(
-        res?.ui || { title: svc.name, outcome: ['Performed.'] }
-      );
+      if (res?.used !== false && (svc.endsVisit || res?.endsVisit)) posseApi.updateHero(hero.id || hero.localId, { chosenLocation: null, isDone: true });
+      setServiceUi({ title: svc.name, used: res?.used, outcome: res?.log || [], ...(res?.ui || {}) });
       setState(loadTownState());
       return;
     }
@@ -2532,8 +2614,8 @@ const foWorldArtifactOffer =
       const moCtx = {
         ui: uiApi,
         getActiveHeroId: () => moId,
-        getHeroById: (hid) => posse.find((x) => (x.id || x.localId) === hid) || null,
-        getHero: (hid) => posse.find((x) => (x.id || x.localId) === hid) || null,
+        getHeroById: (hid) => getLatestHero(hid) || null,
+        getHero: (hid) => getLatestHero(hid) || null,
         updateHero: posseApi.updateHero,
       };
       const res = await performMiningOperationService(svc.id, {}, moCtx);
@@ -2550,24 +2632,13 @@ const foWorldArtifactOffer =
       return;
     }
 
-    // ---------- Generic fallback ----------
-    if (svc.resultTable) {
-      setServiceUi({
-        title: svc.name,
-        description: Array.isArray(svc.rules?.text)
-          ? svc.rules.text
-          : [],
-        outcome: ['Performed. Consult the result table below.'],
-      });
-    } else {
-      setServiceUi({
-        title: svc.name,
-        description: Array.isArray(svc.rules?.text)
-          ? svc.rules.text
-          : [],
-        outcome: ['Performed.'],
-      });
-    }
+    // ---------- Services the app has no rules for ----------
+    setServiceUi({
+      title: svc.name,
+      used: false,
+      description: [svc.rules?.text].flat().filter(Boolean),
+      outcome: ['The app cannot do this one yet. Follow the text on the card and change your Hero by hand.'],
+    });
   };
 
   // ------- Buy (items/tokens/injections) -------
@@ -2637,14 +2708,15 @@ const foWorldArtifactOffer =
       }
     }
 
-    // Doc's Office purchases
-    if (shopId === 'docsOffice') {
+    // Doc's Office purchases. Tokens go to the Side Bag like in any other shop.
+    if (shopId === 'docsOffice' && !isTokenPurchase(item)) {
       const io = {
         pay: (amount, label) => promptPay(hero, amount, label),
         roll: promptRoll,
         promptNumber: (label, opts) =>
           promptNumber(label, opts),
         notify: (msg) => console.log('[Doc]', msg),
+        alert: (msg) => window.alert(msg),
       };
 
       if (isInjection(item)) {
@@ -2667,7 +2739,7 @@ const foWorldArtifactOffer =
         io,
       });
       if (patch) updateHero(patch);
-        applyActions(actions);
+      applyActions(actions);
       if (log?.length) console.log(log.join('\n'));
       setState(loadTownState());
       return;
@@ -2718,7 +2790,7 @@ const foWorldArtifactOffer =
 
     const itemId = getItemId(item, idx);
     const costBase = getCost(item);
-    const costAdjusted = applyShopPriceMods(costBase, state, openLocationId);
+    const costAdjusted = heroPrice(hero, applyShopPriceMods(costBase, state, openLocationId), daily.price);
     let costObj = normalizeCostObject(costAdjusted);
 
     // Smuggler's Den — Black Market pricing (for tagged Black Market goods)
@@ -2803,10 +2875,7 @@ const foWorldArtifactOffer =
       }
 
       const grant =
-        item.grantsToken || {
-          type: item.name,
-          amount: 1,
-        };
+        tokenGrant(item);
       const amount = Number(grant.amount || 1);
       const type = String(
         grant.type || item.name || 'Token'
@@ -2833,6 +2902,21 @@ const foWorldArtifactOffer =
       });
 
       incVisitCount(itemId);
+      return;
+    }
+
+    // Conversion is a blessing on the Hero, not something to carry.
+    if (item.id === 'ch_conversion') {
+      if (hasKeyword(hero, 'Holy')) {
+        alert('Holy Heroes cannot be Converted.');
+        return;
+      }
+      updateHero({
+        id: hero.id || hero.localId,
+        gold: (hero.gold ?? 0) - (costObj.gold ?? 0),
+        gear: { ...(hero.gear || {}), Blessing: newItem({ ...item, name: 'Conversion', slot: 'Blessing', mods: { Spirit: 1 } }) },
+        keywords: addKeyword(hero, 'Holy'),
+      });
       return;
     }
 
@@ -3011,6 +3095,24 @@ const foWorldArtifactOffer =
           </button>
         )}
       </div>
+      {isDead(hero) && (
+        <div role="alert" className="mb-3 rounded border border-red-700 bg-red-50 p-3 text-sm text-stone-900">
+          <strong>{hero.name || 'This Hero'} is dead.</strong>{' '}
+          Another Hero can pay for a Resurrection at the Church.
+          {hero.hanged && (
+            <>
+              {' '}The Posse can also save this Hero by winning the Hanging High Town Adventure.
+              <button
+                type="button"
+                className="btn mt-2 min-h-[44px]"
+                onClick={() => window.confirm(`Did the Posse rescue ${hero.name || 'this Hero'} in Hanging High?`) && posseApi.updateHero(resolvedHeroId, (h) => revivePatch(h, 1))}
+              >
+                Rescued in Hanging High
+              </button>
+            </>
+          )}
+        </div>
+      )}
       <p className="italic text-sm mb-2">
         {hero.name
           ? `Welcome, ${hero.name}. `
@@ -3420,7 +3522,7 @@ const foWorldArtifactOffer =
                 !heroIsOutlaw;
 
               const costBase = getCost(item);
-              const costRaw = applyShopPriceMods(costBase, state, openLocationId);
+              const costRaw = heroPrice(hero, applyShopPriceMods(costBase, state, openLocationId), daily.price);
               const costObj =
                 typeof costRaw ===
                   'number' ||

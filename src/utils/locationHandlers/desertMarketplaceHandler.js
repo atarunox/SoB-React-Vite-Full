@@ -1,5 +1,6 @@
 // src/utils/locationHandlers/desertMarketplaceHandler.js
 
+import { maxGritOf } from '../heroConditions.js';
 import { d6 as _d6 } from '../../utils/diceHelpers';
 import { loadTownState, saveTownState } from '../../utils/townState';
 import { drawWorldCardAndArtifact, offerArtifactForSale } from './worldCardDraw.js';
@@ -324,7 +325,7 @@ export async function apply(roll, ctx) {
         return { log };
       }
       ctx.updateHero?.(id, (h) => {
-        const maxGrit = Number(h.maxGrit ?? h.stats?.Grit ?? 2);
+        const maxGrit = maxGritOf(h);
         const curGrit = Number(h.currentGrit ?? h.grit ?? 0);
         const nextGrit = Math.min(maxGrit, curGrit + 1);
         const nextCorruption = Math.max(0, (h.currentCorruption ?? h.corruption ?? 0) - 1);
@@ -342,7 +343,7 @@ export async function apply(roll, ctx) {
       ctx.toast?.('Starving Refugees: -$100, +1 Grit, -1 Corruption.');
     } else if (choice === 1) {
       ctx.updateHero?.(id, (h) => {
-        const maxGrit = Number(h.maxGrit ?? h.stats?.Grit ?? 2);
+        const maxGrit = maxGritOf(h);
         const curGrit = Number(h.currentGrit ?? h.grit ?? 0);
         const nextGrit = Math.min(maxGrit, curGrit + 1);
         const nextCorruption = Math.max(0, (h.currentCorruption ?? h.corruption ?? 0) - 1);

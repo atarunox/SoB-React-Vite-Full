@@ -7,7 +7,7 @@ import { calculateCurrentStats } from '../utils/calculateStats';
 import { getConditionRules } from '../utils/conditionRules';
 import { ASSETS } from './TownTab/townTabHelpers';
 import churchBlessedAuras from '../data/townLocations/FrontierTown/Church/churchBlessedAuras.js';
-import { equipItem, fitsSlot, separateCopies } from '../utils/items.js';
+import { cardIdOf, equipItem, fitsSlot, separateCopies } from '../utils/items.js';
 import { weaponProfile } from '../utils/attackOptions.js';
 import { attachUpgrade, canAttach, isUpgrade } from '../utils/upgradeSlots.js';
 import { grantStartingGear, missingStartingGear, startingGearFor } from '../data/items/startingGear.js';
@@ -17,7 +17,7 @@ const baseGearSlots = [
   'Main Hand', 'Off Hand', 'Head', 'Torso', 'Coat', 'Gloves', 'Hands',
   'Pants', 'Feet', 'Shoulders', 'Face', 'Necklace', 'Belt', 'Ring',
   'Light Source', 'Container', 'Ally', 'Misc', 'Mark', 'Charm',
-  'Book', 'Injection', 'Blessed Aura', 'Ammo', 'Transport', 'Badge', 'Glyph', 'Arrow', 'Extra 1', 'Extra 2',
+  'Book', 'Injection', 'Blessing', 'Blessed Aura', 'Ammo', 'Transport', 'Badge', 'Glyph', 'Arrow', 'Extra 1', 'Extra 2',
 ];
 
 const PAGE1_SLOTS = [
@@ -440,7 +440,8 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
 
   const rawSlots = (equipPage === 1 ? page1 : page2);
 
-  const cellsForThisPage = equipPage === 1 ? CELLS_PAGE1 : CELLS_PAGE2;
+  // Show every slot. Cutting the list off hid Badge, Extra 1 and Extra 2.
+  const cellsForThisPage = Math.max(rawSlots.length, equipPage === 1 ? CELLS_PAGE1 : CELLS_PAGE2);
   const overflowCount = Math.max(0, rawSlots.length - cellsForThisPage);
   const visibleSlots = rawSlots.slice(0, cellsForThisPage);
   const paddedSlots = [
@@ -1172,7 +1173,7 @@ function equipGearFactory(viewHero, saveHero, condRules) {
 
     // Blessed Auras take the printed bonus so stats update straight away.
     const patch = equipItem(viewHero, slot, id, item => {
-      const aura = slot === 'Blessed Aura' && churchBlessedAuras.find(a => a.id === item.id);
+      const aura = slot === 'Blessed Aura' && churchBlessedAuras.find(a => a.id === cardIdOf(item));
       if (!aura) return item;
       const { effects: _drop, ...rest } = item;
       return { ...rest, mods: { ...(aura.mods || {}) }, description: aura.effect || '',

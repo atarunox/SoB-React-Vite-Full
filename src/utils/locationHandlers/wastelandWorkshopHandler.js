@@ -1,5 +1,6 @@
 // src/utils/locationHandlers/wastelandWorkshopHandler.js
 
+import { maxGritOf } from '../heroConditions.js';
 import { d6 as _d6, d3 as _d3 } from '../../utils/diceHelpers';
 import { loadTownState, saveTownState } from '../../utils/townState';
 import { drawWorldCardAndArtifact, offerArtifactForSale } from './worldCardDraw.js';
@@ -407,7 +408,7 @@ export async function apply(roll, ctx) {
     log.push(payLine);
 
     ctx.updateHero?.(id, (h) => {
-      const maxGrit = Number(h.maxGrit ?? h.stats?.Grit ?? 2);
+      const maxGrit = maxGritOf(h);
       const curGrit = Number(h.currentGrit ?? h.grit ?? 0);
       const nextGrit = Math.min(maxGrit, curGrit + 1);
       return {

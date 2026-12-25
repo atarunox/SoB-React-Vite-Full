@@ -1,4 +1,5 @@
 // src/utils/locationHandlers/streetMarketHandler.js
+import { maxGritOf } from '../heroConditions.js';
 import { loadTownState, saveTownState } from '../townState';
 import { WORLD_CARDS } from '../../data/worldCards';
 import { filterHexWorlds } from '../hexContent';
@@ -336,7 +337,7 @@ export async function apply(roll, ctx) {
       await showResult(ctx, 'FORTUNE TELLER — Result', [outcome]);
       ctx.toast?.('Fortune Teller: Path of Glory chosen!');
     } else {
-      const maxHealth = hero?.health?.max ?? hero?.maxHealth ?? hero?.stats?.Health ?? 12;
+      const maxHealth = hero?.maxHealth ?? hero?.health?.max ?? hero?.stats?.Health ?? 12;
       const halfHealth = Math.ceil(maxHealth / 2);
 
       ctx.updateHero?.(id, h => {
@@ -362,15 +363,11 @@ export async function apply(roll, ctx) {
           source: 'Fortune Teller (Street Market)',
         });
 
-        const health = h.health ? { ...h.health } : { current: maxHealth, max: maxHealth };
-        health.current = halfHealth;
-
         return {
           ...h,
           fortuneTellerPath: 'fortune',
           fortuneReviveToken: true,
           conditions: { ...conds, temporary: tempList },
-          health,
           currentHealth: halfHealth,
         };
       });
@@ -400,7 +397,7 @@ export async function apply(roll, ctx) {
         effectText: 'Street Gambling: after all re-rolls, you may adjust one die by \u00B11.',
         source: 'Lucky Streak (Street Market Event #11)',
       });
-      const maxGrit = h.maxGrit ?? h.stats?.Grit ?? 2;
+      const maxGrit = maxGritOf(h);
       const curGrit = h.currentGrit ?? h.grit ?? 0;
       return {
         ...h,

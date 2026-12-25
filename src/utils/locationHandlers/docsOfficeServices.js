@@ -1,6 +1,7 @@
 // utils/locationHandlers/docsOfficeServices.js
 
 import { materializeInjuryByRoll } from '../../components/DM/charts/injuryChart';
+import { isRealItem, newItem } from '../items.js';
 import { d6, rollND as rollN, sum, clamp, clampFloor } from '../../utils/diceHelpers';
 
 // Normalize a hero patch result for TownTab's posseApi.updateHero
@@ -418,6 +419,12 @@ export async function performInjectionPurchase({ hero, item, townState, io = {} 
 
   const name = String(item?.name || 'Injection');
 
+  if (isRealItem(hero?.gear?.Injection)) {
+    io.alert?.(`Limit one Injection. ${hero.gear.Injection.name} is still active. Remove it in Gear first.`);
+    note(`${name} not bought. Limit one Injection.`);
+    return { actions, log };
+  }
+
   // Normalize cost
   const rawCost = item?.cost;
   const cost =
@@ -457,26 +464,14 @@ export async function performInjectionPurchase({ hero, item, townState, io = {} 
   const dsGrant = safeNumber(item?.grantsCurrency?.darkStone || item?.carries?.darkStone, 0);
   if (dsGrant) patch.darkStone = safeNumber(patch.darkStone, 0) + dsGrant;
 
-  // Side effects: very light parser — extend as needed
-  if (Array.isArray(item?.effects)) {
-    for (const e of item.effects) {
-      if (typeof e !== 'string') continue;
-      const s = e.trim().toLowerCase();
-
-      // +1 Max Health
-      if (/\+?\d+\s*max\s*health/.test(s)) {
-        const amt = parseInt(s, 10) || 1;
-        const maxHealth = safeNumber(hero?.maxHealth, 0) + amt;
-        patch.maxHealth = maxHealth;
-        note(`${name} — Max Health +${amt}.`);
-      }
-      // +N Corruption (injection side effect — direct, no Willpower save)
-      if (/\+?\d+\s*corruption/.test(s)) {
-        const amt = parseInt(s, 10) || 1;
-        patch.currentCorruption = safeNumber(hero?.currentCorruption ?? hero?.corruption, 0) + amt;
-        note(`${name} — +${amt} Corruption.`);
-      }
-    }
+  // The injection stays in its slot, so its bonus counts until it is removed.
+  const { cost: _cost, corruption, ...rest } = item;
+  patch.gear = { ...(hero?.gear || {}), Injection: newItem({ ...rest, slot: 'Injection',
+    effects: [item.effect].filter(Boolean), scope: 'nextAdventure' }) };
+  // Printed as "Gain 1 Corruption", a point and not a Hit, so there is no Willpower save.
+  if (corruption) {
+    patch.currentCorruption = safeNumber(hero?.currentCorruption, 0) + corruption;
+    note(`${name} — +${corruption} Corruption.`);
   }
 
   note(`${name} injected.`);

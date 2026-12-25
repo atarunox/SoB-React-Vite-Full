@@ -1,38 +1,26 @@
-import { calculateCurrentStats } from './calculateStats';
+import {isDead} from './heroConditions.js';
+import { calculateCurrentStats } from './calculateStats.js';
+import { getConditionRules } from './conditionRules.js';
 import { survivors } from './battle.mjs';
+import { activationHorror } from './enemyMechanics.js';
 
-export function getHeroInitiative(hero) {
-  return Number(calculateCurrentStats(hero).stats?.Initiative ?? hero?.stats?.Initiative ?? hero?.initiative ?? 4);
+export function getHeroInitiative(hero, round) {
+  const roundBonus = round === 1 ? getConditionRules(hero).firstRoundInitiativeDelta : 0;
+  const initiative = Number(calculateCurrentStats(hero).stats?.Initiative ?? hero?.stats?.Initiative ?? hero?.initiative ?? 4);
+  return roundBonus ? Math.max(1, initiative + roundBonus) : initiative;
 }
 
-export function parseFearFromGroup(group) {
-  const abilities = group.baseStats?.abilities || [];
-  for (const a of abilities) {
-    const m = String(a).match(/(?:Unspeakable\s+)?(?:Terror|Fear)\s*\((\d+)\)/i);
-    if (m) {
-      const hits = parseInt(m[1], 10);
-      const isUnspeakable = /unspeakable\s+terror/i.test(a);
-      const isTerror = /(?<!unspeakable\s)terror\s*\(/i.test(a);
-      const range = isUnspeakable ? 'same or adjacent Map Tile'
-        : isTerror ? 'same Map Tile'
-        : 'adjacent';
-      return { hits, range, label: isUnspeakable ? `Unspeakable Terror (${hits})` : isTerror ? `Terror (${hits})` : `Fear (${hits})` };
-    }
-  }
-  return null;
-}
-
-export function buildTurnOrder(posse, combatGroups, excluded) {
+export function buildTurnOrder(posse, combatGroups, excluded, round) {
   const entries = [];
 
   for (const hero of posse) {
     const id = hero.id || hero.localId;
-    if (excluded[id] || hero.currentHealth === 0 || hero.currentSanity === 0) continue;
+    if (excluded[id] || isDead(hero) || hero.currentHealth === 0 || hero.currentSanity === 0) continue;
     entries.push({
       type: 'hero',
       id,
       name: hero.name || 'Unknown Hero',
-      initiative: getHeroInitiative(hero),
+      initiative: getHeroInitiative(hero, round),
       hero,
     });
   }
@@ -47,7 +35,7 @@ export function buildTurnOrder(posse, combatGroups, excluded) {
       name: `${group.name} (×${living})`,
       initiative: Number(init),
       group,
-      fear: parseFearFromGroup(group),
+      fear: activationHorror(group),
     });
     if (group.baseStats?.arenaTraining) {
       const entry = entries.at(-1);

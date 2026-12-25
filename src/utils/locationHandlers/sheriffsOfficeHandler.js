@@ -1,3 +1,4 @@
+import { maxGritOf } from '../heroConditions.js';
 import { loadTownState, saveTownState } from '../../utils/townState';
 import { d6 } from '../../utils/diceHelpers';
 
@@ -318,7 +319,7 @@ async function apply(roll, ctx) {
     const sanityHeal = healTotal - healthHeal;
 
     ctx.updateHero?.(id, (h) => {
-      const maxGrit = h.maxGrit ?? 2;
+      const maxGrit = maxGritOf(h);
       const curGrit = Number(h.currentGrit ?? h.grit ?? 0);
       const nextGrit = Math.min(maxGrit, curGrit + 1);
       const maxHp = Number(h.maxHealth ?? h.max_health ?? 10);

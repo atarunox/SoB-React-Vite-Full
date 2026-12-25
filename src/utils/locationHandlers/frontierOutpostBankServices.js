@@ -6,6 +6,8 @@ import { getEventState as getLocEventState } from '../locationEventsEngine';
 
 // -------- Derived stats (gear/upgrades/conditions applied) --------
 import { calculateCurrentStats } from '../calculateStats';
+import { killPatch, saveOf } from '../heroConditions.js';
+import { ejectHero } from '../townState.js';
 
 // -------- Small helpers --------
 const heroIdOf = (h) => h?.id || h?.localId || h?._id || null;
@@ -55,64 +57,6 @@ function pickStat(obj, keys) {
   }
   return undefined;
 }
-
-/** Parse "4+" → 4, or plain numbers. Returns null if not parseable. */
-function parseTN(raw) {
-  if (raw == null) return null;
-  if (typeof raw === 'string') {
-    const m = raw.match(/(\d+)\s*\+/);
-    if (m) return Number(m[1]);
-    const n = Number(raw);
-    return Number.isFinite(n) ? n : null;
-  }
-  const n = Number(raw);
-  return Number.isFinite(n) ? n : null;
-}
-
-/** Resolve Defense X+ target number from effective stats with robust fallbacks. */
-function clampTN(n) {
-  // Defense TNs in SoB sensibly live in [2, 6]
-  if (!Number.isFinite(n)) return 6;
-  return Math.max(2, Math.min(6, Math.floor(n)));
-}
-
-function getDefenseTN(stats, hero) {
-  // Try the most likely derived keys first (common in your app)
-  const candidates = [
-    stats?.defenseTN,
-    stats?.DefenseTN,
-    stats?.defenseRoll,
-    stats?.DefenseRoll,
-    stats?.Defense,      // sometimes "4+"
-    stats?.defense,
-    hero?.Defense,
-    hero?.defense,
-    hero?.stats?.Defense,
-    hero?.stats?.defense,
-  ];
-
-  // Parse like "4+" or plain 4
-  const parseTN = (raw) => {
-    if (raw == null) return null;
-    if (typeof raw === 'string') {
-      const m = raw.match(/(\d+)\s*\+/);
-      if (m) return Number(m[1]);
-      const n = Number(raw);
-      return Number.isFinite(n) ? n : null;
-    }
-    const n = Number(raw);
-    return Number.isFinite(n) ? n : null;
-  };
-
-  for (const c of candidates) {
-    const tn = parseTN(c);
-    if (tn != null) return clampTN(tn);
-  }
-
-  // final sane default
-  return 6;
-}
-
 
 /** Read a numeric stat (e.g., Agility, Cunning) from effective stats with fallbacks. */
 function getNumDice(hero, statName, fallback = 1) {
@@ -266,7 +210,7 @@ async function performBankHoldUp({ hero, posseApi, townStateApi, io, forcedRolls
     const payout = sum(payoutRolls) * 50;
 
     // --- Step 3: Shootout damage from “1”s ---
-    const defenseTN = getDefenseTN(hero);
+    const defenseTN = saveOf(hero, 'Defense') || 6;
     let totalHits = 0;
     let hitRolls = [];
     if (ones > 0) {
@@ -357,6 +301,7 @@ async function performBankHoldUp({ hero, posseApi, townStateApi, io, forcedRolls
           return { ...h, xp, chosenLocation: null, isDone: true, lodging: null };
         })
       );
+      ejectHero(hid);
     } else {
       actions.push({
         type: 'HERO_UPDATE',
@@ -390,14 +335,14 @@ async function performBankHoldUp({ hero, posseApi, townStateApi, io, forcedRolls
   const out = [
     `Agility test failed: **[${agiRolls.join(', ')}]** → arrested.`,
     `Cunning escape (3+): **[${cunRolls.join(', ')}]** → FAILED.`,
-    'Hero is <b>KILLED</b>.',
+    'Your Hero is hanged and killed. The Posse may play the Hanging High Town Adventure to rescue you.',
   ];
 
   const actions = [];
   if (posseApi?.updateHero && hid) {
-    actions.push(posseApi.updateHero(hid, (h) => ({ ...h, currentHealth: 0, isDead: true })));
+    actions.push(posseApi.updateHero(hid, (h) => killPatch(true)));
   } else {
-    actions.push({ type: 'HERO_UPDATE', heroId: hid, patch: { currentHealth: 0, isDead: true } });
+    actions.push({ type: 'HERO_UPDATE', heroId: hid, patch: killPatch(true) });
   }
 
   io?.toast?.('You failed to escape the noose. Hero is killed.');

@@ -17,7 +17,9 @@ const docsOfficeInjections = [
     type: 'Boost',
     slot: 'Injection',
     tags: ['Injection', 'Void'],
-    effect: '+1 Max Grit, start Adventure with Max Grit. Gain 1 Corruption. Limit one Injection.'
+    effect: '+1 Max Grit, start Adventure with Max Grit. Gain 1 Corruption. Limit one Injection.',
+    mods: { Grit: 1 },
+    corruption: 1
   },
   {
     id: 'inj_sycorrath',
@@ -27,7 +29,9 @@ const docsOfficeInjections = [
     type: 'Boost',
     slot: 'Injection',
     tags: ['Injection'],
-    effect: '+1 Initiative and +1 Move for next Adventure. Gain 1 Corruption. Following Adventure without taking a Sycorrath Injection: -1 Initiative as you suffer from withdrawals. Limit one Injection'
+    effect: '+1 Initiative and +1 Move for next Adventure. Gain 1 Corruption. Following Adventure without taking a Sycorrath Injection: -1 Initiative as you suffer from withdrawals. Limit one Injection',
+    mods: { Initiative: 1, Move: 1 },
+    corruption: 1
   },
   {
     id: 'inj_dark_stone',

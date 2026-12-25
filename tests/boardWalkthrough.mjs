@@ -9,7 +9,10 @@ export async function boardRound(page,click) {
       id:'crowd'+i,name,count:i?12:6,modifiers:[],eliteAbilityList:[],
       baseStats:normalizeEnemyData(officialEnemies.find(s=>s.name===name),false,2),
     }));
-    const heroes=game.posse.posse.map((h,i)=>({...h,name:i?'Rose':'Jack',stats:{...h.stats,Combat:2,Initiative:9-i},
+    const {ARENA_TRICKS}=await import('/src/utils/locationHandlers/blastedWastesServices.js');
+    const reflexes=ARENA_TRICKS.find(t=>t.id==='arena_reflexes');
+    const heroes=game.posse.posse.map((h,i)=>({...h,name:i?'Rose':'Jack',stats:{...h.stats,Combat:2,Initiative:7+i},
+      conditions:{permanent:i?[]:[reflexes]},
       currentHealth:10,currentSanity:10,currentGrit:0,gear:{},markers:{}}));
     localStorage.setItem('posse',JSON.stringify(heroes));
     localStorage.setItem('sob_field_v1',JSON.stringify({rev:1,fightId:'crowd',groups,turn:{round:1,done:[],resolved:{},excluded:{}},loot:[],healed:{}}));
@@ -20,6 +23,7 @@ export async function boardRound(page,click) {
   const board=page.locator('.battle-board');
   const press=name=>click(page,name);
   await board.getByText('18 left').waitFor();
+  await board.locator('.battle-status b').getByText('Jack').waitFor();
   assert.equal(await board.locator('.battle-figures button').count(),18);
   for (const size of ['Normal','Large']) {
     await page.getByRole('button',{name:'Device settings'}).click();
@@ -86,5 +90,6 @@ export async function boardRound(page,click) {
   await board.locator('.battle-status b').getByText(/Stranglers/).waitFor();
   await press('End turn');
   await board.getByText('R2',{exact:true}).waitFor();
+  await board.locator('.battle-status b').getByText('Rose').waitFor();
   console.log('Both mode · 18 figures · manual split hits across reload, revival, strip, separate enemy rolls and full round verified');
 }

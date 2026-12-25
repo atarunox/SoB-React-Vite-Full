@@ -1,3 +1,4 @@
+import CardActions from './CardActions';
 import React, { useState } from 'react';
 import { travelHazardChart } from '../../data/charts/travelHazardChart';
 import { townTraitsChart } from '../../data/charts/townTraitsChart';
@@ -26,14 +27,17 @@ export default function TownPhaseTab({ posse = [], updateHero, world = 'Frontier
         <button className="btn btn-primary" onClick={rollHazard}>Roll Travel Hazard</button>
         <button className="btn btn-secondary" onClick={rollTrait}>Roll Town Trait</button>
       </div>
+      <p className="text-sm">The app only has 2 sample Travel Hazards. Use your printed chart until it is added.</p>
       {hazardRolled && (
         <div className="mt-2 p-2 bg-yellow-50 border rounded">
           <strong>Travel Hazard:</strong> {hazardRolled.name} — <span className="italic">{hazardRolled.effect}</span>
+          <CardActions key={hazardRolled.name} card={hazardRolled} />
         </div>
       )}
       {traitRolled && (
         <div className="mt-2 p-2 bg-blue-50 border rounded">
           <strong>Town Trait:</strong> {traitRolled.name} — <span className="italic">{traitRolled.effect}</span>
+          <CardActions key={traitRolled.name} card={traitRolled} />
         </div>
       )}
 

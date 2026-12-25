@@ -8,6 +8,9 @@
 // and return { used, log }. `used` is false when nothing happened, so the
 // caller does not spend the once-per-visit limit.
 
+import { ailments, owePatch, removeCondition } from '../heroConditions.js';
+import { withConditionAppended } from '../mergeConditions.js';
+
 export const SPIRIT_GUIDES = {
   1: ['Beaver', 'Do not discard a Side Bag Token just used.'],
   2: ['Wolf', 'Roll 5 extra dice for a Scavenge test.'],
@@ -16,8 +19,7 @@ export const SPIRIT_GUIDES = {
   5: ['Crow', 'All Heroes are +3 Initiative in the first turn of an Ambush.'],
   6: ['Snake', 'Gain one additional Starting Upgrade for your Hero Class for one turn (do not gain or change Starting Gear from it).'],
 };
-const AILMENTS = [['madness', 'Madness'], ['curses', 'Curse'], ['mutations', 'Mutation']];
-const ailmentName = (a) => (typeof a === 'string' ? a : a?.name || a?.title || 'Unnamed');
+const KINDS = { madness: 'Madness', curse: 'Curse', mutation: 'Mutation' };
 const idOf = (h) => h?.id || h?.localId;
 const rollOne = async (io, sides, label) => {
   const r = await io.roll(1, sides, label);
@@ -25,11 +27,7 @@ const rollOne = async (io, sides, label) => {
 };
 
 export async function performSpiritCleansing({ hero, io, posseApi }) {
-  const options = AILMENTS.flatMap(([field, kind]) =>
-    (Array.isArray(hero[field]) ? hero[field] : []).map((a, index) => ({
-      field, index, name: ailmentName(a), label: `${kind}: ${ailmentName(a)}`,
-    }))
-  );
+  const options = ailments(hero, Object.keys(KINDS)).map((a) => ({ ...a, name: a.name || 'Unnamed', label: `${KINDS[a.kind]}: ${a.name || 'Unnamed'}` }));
   if (!options.length) return { used: false, log: ['This Hero has no Madness, Curse or Mutation to remove.'] };
 
   const pick = await io.promptChoice('Spirit Cleansing: what do you want removed?', [...options, { label: 'Cancel' }]);
@@ -48,22 +46,13 @@ export async function performSpiritCleansing({ hero, io, posseApi }) {
   const r = await rollOne(io, 6, 'Spirit Cleansing: result (D6)');
   if (r === 1) {
     const count = await rollOne(io, 3, 'Possessed: D3 new Mutations');
-    posseApi.updateHero(id, (h) => ({
-      mutations: [
-        ...(Array.isArray(h.mutations) ? h.mutations : []),
-        ...Array.from({ length: count }, () => ({
-          name: 'Mutation \u2014 Roll Needed',
-          description: 'Gained from a failed Spirit Cleansing. Roll on the Mutation chart.',
-          source: 'Spirit Cleansing',
-        })),
-      ],
-    }));
-    log.push(`Rolled 1, Possessed! Not Healed. Gain ${count} new Mutation${count === 1 ? '' : 's'} (roll each on the Mutation chart).`);
+    for (let i = 0; i < count; i++) posseApi.updateHero(id, (h) => owePatch(h, 'mutation', 'Spirit Cleansing'));
+    log.push(`Rolled 1, Possessed! Not Healed. Gain ${count} new Mutation${count === 1 ? '' : 's'} (roll each in the Conditions tab).`);
   } else if (r <= 3) {
     log.push(`Rolled ${r}, Failed. ${chosen.name} is not Healed.`);
   } else {
     posseApi.updateHero(id, (h) => ({
-      [chosen.field]: (h[chosen.field] || []).filter((_, i) => i !== chosen.index),
+      ...removeCondition(h, chosen.kind, chosen),
       ...(r === 6
         ? { maxSanity: (Number(h.maxSanity) || 10) + 1, currentSanity: (Number(h.currentSanity) || 0) + 1 }
         : {}),
@@ -95,15 +84,10 @@ export async function performVisionQuest({ hero, spirit, io, posseApi }) {
   if (passed) {
     posseApi.updateHero(id, (h) => ({
       xp: (Number(h.xp) || 0) + 25,
-      conditions: [
-        ...(Array.isArray(h.conditions) ? h.conditions : []),
-        {
-          id: `vision_quest_${Date.now()}`, type: 'buff', name: `Vision Quest (${name})`,
-          description: `Use once during the next Adventure: ${bonus}`,
-          active: true, removable: true, effects: {},
-          duration: { type: 'adventure', until: 'end' }, source: 'indianTradingPost',
-        },
-      ],
+      conditions: withConditionAppended(h.conditions, 'temporary', {
+        id: `vision_quest_${Date.now()}`, type: 'Temporary', temporary: true, active: true, name: `Vision Quest (${name})`,
+        effectText: `Use once during the next Adventure: ${bonus}`, duration: 'nextAdventure', source: 'Vision Quest',
+      }),
     }));
     log.push(`Gain 25 XP. Use once during the next Adventure (${name}): ${bonus}`);
   }

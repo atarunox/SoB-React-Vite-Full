@@ -1,3 +1,5 @@
+import { startAdventure, endPatches } from '../../utils/adventureEffects';
+import { useHouseRules } from '../../utils/houseRules';
 import { journeyChange } from '../../utils/mission.mjs';
 import AdventureJourney, { MissionSetup } from './AdventureJourney';
 import React, { useState, useMemo, useCallback } from 'react';
@@ -92,7 +94,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
   const { battle } = useCombatState();
   if (!adventure) return null;
   const { state, updateAdventure, advanceDepth, retreatDepth, advanceDarkness, retreatDarkness, rollHBtD, resetAdventure, endAdventure } = adventure;
-  const { updateHero } = usePosse();
+  const { posse: roster, updateHero } = usePosse();
   const [showConfig, setShowConfig] = useState(false);
   const [configDraft, setConfigDraft] = useState({});
   const [drawnNightmares, setDrawnNightmares] = useState([]);
@@ -127,7 +129,16 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
     rollHBtD(bearerName, usesPerilDie ? 'peril' : null);
   }, [rollHBtD, currentBearer, usesPerilDie]);
 
+  const { startingGrit } = useHouseRules();
+  const [startNotes, setStartNotes] = useState([]);
   const handleStartAdventure = useCallback(() => {
+    const notes = [];
+    for (const hero of posse) {
+      const { patch, log, remind } = startAdventure(hero, { gritToMax: startingGrit === 'max' });
+      updateHero({ id: hero.id || hero.localId, ...patch });
+      notes.push({ name: hero.name, grit: patch.currentGrit, log, remind });
+    }
+    setStartNotes(notes);
     const config = {
       ...configDraft,
       trackLength: configDraft.trackLength || state.trackLength,
@@ -270,15 +281,24 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
   }
 
   function endWithoutTown() {
-    if (!state.mission) return endAdventure();
+    if (!state.mission) {
+      for (const patch of endPatches(roster)) updateHero({ ...patch, poolsDone: true });
+      return endAdventure();
+    }
     const warning = state.mission.pending ? ' Discard the pending tile and any unawarded encounter XP?' : '';
     if (!window.confirm('End without starting a town stay?' + warning)) return;
-    return battle.commit(f => f, [], false, journeyChange(adventure, {result:'Ended manually'}, {active:false}));
+    return battle.commit(f => f, endPatches(roster), false, journeyChange(adventure, {result:'Ended manually'}, {active:false}));
   }
 
   // Active adventure
   return (
     <div className="p-4 bg-white rounded shadow space-y-4">
+      {startNotes.length > 0 && <section className="rounded border border-amber-600 bg-amber-50 p-3 text-sm text-stone-900" aria-label="Adventure start">
+        <strong>Adventure started</strong>
+        {startNotes.map(n => <p key={n.name} className="mt-1"><b>{n.name}</b> · {n.grit} Grit{n.log.length ? ' · ' + n.log.join(' · ') : ''}
+          {n.remind.map(r => <span key={r} className="block">Your choice · {r}</span>)}</p>)}
+        <button className="btn mt-2 min-h-[44px]" onClick={() => setStartNotes([])}>OK</button>
+      </section>}
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-2">
         <h2 className="text-xl font-bold">Adventure Tracker</h2>

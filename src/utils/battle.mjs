@@ -1,4 +1,5 @@
 import { resolveActivationMarkers } from './statusMarkers.js';
+import { groupMechanics } from './enemyMechanics.js';
 
 // Only use explicit printed attack values. Leave positional abilities and
 // expressions such as "Shots = number of Heroes" to the player.
@@ -93,23 +94,23 @@ export function changeMarker(group, index, type, delta) {
   return changeFigure(group, index, 0, markers);
 }
 
-export function regeneration(group) {
-  const abilities = group.modifiedStats?.abilities || group.baseStats?.abilities || [];
-  for (const text of abilities) {
-    const match = String(text).match(/^regeneration\s*\(?(\d+)/i);
-    if (match) return Number(match[1]);
-  }
-  return 0;
-}
+// { amount, at, ... } or null. The amount can be a die, rolled for each figure.
+export const regeneration = group => groupMechanics(group).regeneration;
 
 // Share the existing marker rules with heroes. The DM decides when a card
 // permits a marker on an enemy. Defeated figures never regenerate.
-export async function activateEnemies(group, roll) {
-  const regen = regeneration(group);
+export async function activateEnemies(group, roll, {heroes = 4, heals = true} = {}) {
+  const rule = heals ? regeneration(group) : null;
+  const amount = rule && (heroes <= 2 && rule.fewHeroes || heroes >= 5 && rule.manyHeroes || (rule.amount === 'Heroes' ? Math.max(2, heroes) : rule.amount));
   let next = group;
   const log = [];
   for (const f of survivors(group)) {
     if (!f.max) continue;
+    let regen = Number(amount) || 0;
+    if (/^D\d+$/.test(amount) && f.hp < f.max) {
+      [regen] = await roll(1, Number(amount.slice(1)), group.name + ' healing');
+      log.push('#' + (f.index + 1) + ' rolled ' + regen + ' on the ' + amount + ' to heal.');
+    }
     const heal = Math.min(regen, f.max - f.hp);
     const result = await resolveActivationMarkers({ hero: f, ui: { roll } });
     const markers = { ...f.markers };
@@ -121,5 +122,6 @@ export async function activateEnemies(group, roll) {
       log.push('#' + (f.index + 1) + ' healed ' + heal + ', took ' + result.wounds + ' wounds.', ...result.log);
     }
   }
+  if (rule?.stoppedBySilver) log.push('Silver weapons stop this healing. Undo it with Wound if one was used.');
   return { group: next, log };
 }

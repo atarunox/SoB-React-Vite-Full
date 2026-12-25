@@ -1,3 +1,5 @@
+import CardActions from './CardActions';
+import ConditionReminders from './ConditionReminders';
 import React, { useState } from 'react';
 import { useCombatState } from '../../hooks/useCombatState';
 import { emptyField } from '../../hooks/useBattlefield';
@@ -11,6 +13,7 @@ import { startThreat } from '../../utils/threatGroups';
 import { calculateCurrentStats } from '../../utils/calculateStats';
 import { victory } from '../../utils/battle.mjs';
 import { drawCard, journeyChange, objectives, progress, rollCheck, skillTest, tableResult } from '../../utils/mission.mjs';
+import { endAdventure } from '../../utils/adventureEffects';
 import { EncounterCard } from './DMEncounterDrawer';
 
 const idOf = h => h.id || h.localId;
@@ -112,7 +115,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer }
   function arrive() {
     const result = failed ? 'Darkness prevailed' : ready ? 'Completed' : 'Withdrew';
     if (!window.confirm(result + '. Start a fresh town stay on day 1? This clears previous visits, lodging and town events. Wounds and conditions stay.')) return;
-    save({arrival:m.id,result},{active:false},posse.map(h => ({id:idOf(h),lodging:null,chosenLocation:null,isDone:false})));
+    save({arrival:m.id,result},{active:false},posse.map(h => ({id:idOf(h),lodging:null,chosenLocation:null,isDone:false,...endAdventure(h).patch})));
   }
 
   return <fieldset disabled={busy} className="min-w-0 rounded-lg border border-amber-700/40 bg-amber-50 text-stone-900 p-3 space-y-3">
@@ -148,6 +151,8 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer }
         </div>}
         {card && <>
           <EncounterCard card={card} />
+          <CardActions key={card.id || card.name} card={card} />
+          <ConditionReminders heroes={posse} when="explore" />
           {card.choices?.map((c,i) => <button key={i} className={p.choice === i ? primary : button}
             disabled={!!rolls.length} onClick={() => save({pending:{...p,choice:i}})}>{c.label}</button>)}
           {(card.rollTable?.dice === 'D6' || (card.followUp?.roll === 'D6' && card.followUp.table)) &&
@@ -159,7 +164,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer }
           </div>}
           {rolls.map(r => <p key={r.id} className="text-sm font-semibold">{r.name} [{r.dice.join(', ')}] · {r.successes ? 'Pass' : 'Fail'}
             {r.xp > 0 && ' · +' + r.xp + ' XP pending'}{r.attack && ' · Attack!'} {r.manual.join(' · ')}</p>)}
-          <p className="text-xs">Roll once per affected hero or use your tabletop rolls. Apply other effects manually. Only pending XP is added on resolution.</p>
+          <p className="text-xs">Roll once per affected hero or use your tabletop rolls. XP shown as pending is added when you resolve, so do not add it above as well. Only pending XP is added on resolution.</p>
           {attack && <p className="font-semibold">Threat required · Resolve &amp; spawn to start the fight.</p>}
           {!attack && <button className={primary} onClick={() => resolve(false)}>Resolve encounter</button>}
         </>}

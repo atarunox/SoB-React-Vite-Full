@@ -1,15 +1,8 @@
 // src/components/DM/DMChartPanel.jsx
 // src/components/DM/DMChartPanel.jsx
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { usePosse } from '../../context/PosseContext';
-import { injuryChart } from './charts/injuryChart';
-import { madnessChart } from './charts/madnessChart';
-import { mutationChart } from './charts/mutationChart';
-import { CONDITION_EFFECTS, inferEffectsFromText } from '../../utils/conditionEffects';
-import { withConditionAppended } from '../../utils/mergeConditions';
-
-const charts = { Injury: injuryChart, Madness: madnessChart, Mutation: mutationChart };
-
+import { chartResult, inflictPatch, owedRolls, rollChart } from '../../utils/heroConditions';
 
 const isValidD66 = (n) => {
   if (!Number.isFinite(n)) return false;
@@ -23,88 +16,31 @@ const toInt = (v) => {
   return Number.isFinite(n) ? n : null;
 };
 
-const expandRolls = (e) => {
-  if (!e || typeof e !== 'object') return [];
-  if (Array.isArray(e.range)) return e.range.map(toInt).filter(Number.isFinite);
-  if (e.min != null && e.max != null) {
-    const a = toInt(e.min), b = toInt(e.max);
-    if (Number.isFinite(a) && Number.isFinite(b)) {
-      const out = [];
-      for (let i = a; i <= b; i++) out.push(i);
-      return out;
-    }
-  }
-  if (e.start != null && e.end != null) {
-    const a = toInt(e.start), b = toInt(e.end);
-    if (Number.isFinite(a) && Number.isFinite(b)) {
-      const out = [];
-      for (let i = a; i <= b; i++) out.push(i);
-      return out;
-    }
-  }
-  if (e.roll != null) {
-    const n = toInt(e.roll);
-    return Number.isFinite(n) ? [n] : [];
-  }
-  if (e.Roll != null) {
-    const n = toInt(e.Roll);
-    return Number.isFinite(n) ? [n] : [];
-  }
-  return [];
-};
+// The DM picks a hero. On a hero's own Conditions page, `hero` is already set.
+export default function DMChartPanel({ hero: fixedHero }) {
+  const { posse, updateHero, getLatestHero } = usePosse();
+  const fixedId = fixedHero && (fixedHero.id || fixedHero.localId);
 
-const bucketKeyForType = (t) => {
-  const s = String(t || '').toLowerCase();
-  if (s === 'injury') return 'injury';
-  if (s === 'mutation') return 'mutation';
-  if (s === 'madness') return 'madness';
-  return null;
-};
-
-const makeId = (type, roll) => {
-  const rand = (typeof crypto !== 'undefined' && crypto.randomUUID)
-    ? crypto.randomUUID()
-    : Math.random().toString(36).slice(2, 10);
-  return `${String(type || 'Cond').toLowerCase()}_${rand}_${roll || 'xx'}`;
-};
-
-// D66 = two d6 read as tens/ones (11–66, 36 outcomes)
-const d6 = () => 1 + Math.floor(Math.random() * 6);
-const rollD66 = () => d6() * 10 + d6();
-
-export default function DMChartPanel() {
-  const { posse, updateHero } = usePosse();
-
-  const [selectedHeroId, setSelectedHeroId] = useState('');
-  const [type, setType] = useState('Injury');
+  const [pickedHeroId, setSelectedHeroId] = useState('');
+  const selectedHeroId = fixedId || pickedHeroId;
+  const [type, setType] = useState(() => owedRolls(fixedHero)[0]?.type || 'Injury');
   const [rolls, setRolls] = useState(['', '']);
   const [showSecond, setShowSecond] = useState(false);
-  const [resolved, setResolved] = useState(false);
-  const [inflictedIdx, setInflictedIdx] = useState(null);
+  const [resolved, setResolved] = useState(null);
 
   const selectedHero = Array.isArray(posse)
     ? posse.find(h => (h.id || h.localId) === selectedHeroId)
     : null;
 
-  const chart = charts[type] || [];
-
-  const lookup = useMemo(() => {
-    const m = new Map();
-    chart.forEach((entry) => {
-      expandRolls(entry).forEach((n) => {
-        if (Number.isFinite(n)) m.set(n, entry);
-      });
-    });
-    return m;
-  }, [chart]);
-
-  const getEntry = (roll) => {
+  const getResult = (roll) => {
     const n = toInt(roll);
-    if (!isValidD66(n)) return null;
-    return lookup.get(n) || null;
+    return isValidD66(n) ? chartResult(selectedHero || {}, type, n) : null;
   };
-
-  const entries = [getEntry(rolls[0]), getEntry(rolls[1])];
+  // Keep showing what was inflicted, not what the same roll would give next.
+  const results = resolved?.results ?? [getResult(rolls[0]), getResult(rolls[1])];
+  const inflictedIdx = resolved?.idx;
+  const owed = (fixedId ? [selectedHero] : posse || []).filter(Boolean)
+    .flatMap(h => owedRolls(h).map(o => ({ ...o, id: h.id || h.localId, name: h.name })));
 
   const handleRollChange = (idx, value) => {
     const sanitized = String(value).replace(/^0+/, '');
@@ -113,62 +49,32 @@ export default function DMChartPanel() {
     const next = [...rolls];
     next[idx] = sanitized;
     setRolls(next);
-    setResolved(false);
-    setInflictedIdx(null);
+    setResolved(null);
   };
 
   const reset = () => {
     setRolls(['', '']);
     setShowSecond(false);
-    setResolved(false);
-    setInflictedIdx(null);
+    setResolved(null);
   };
 
   // Auto-roll a D66 into a slot, avoiding a tie with the other slot
   const autoRoll = (idx) => {
     if (resolved) return;
     const other = idx === 0 ? 1 : 0;
-    let v = rollD66();
+    const roll = () => rollChart(selectedHero, type);
+    let v = roll();
     let guard = 0;
-    while (String(v) === rolls[other] && guard++ < 12) v = rollD66();
+    while (String(v) === rolls[other] && guard++ < 12) v = roll();
     handleRollChange(idx, String(v));
   };
 
   const handleInflict = (idx) => {
-    if (!selectedHero || !entries[idx]) return;
-    const entry = entries[idx];
-
-    const effects =
-      CONDITION_EFFECTS[entry.name] ||
-      inferEffectsFromText(entry.name, entry.effect) ||
-      undefined;
-
-    const rollVal = toInt(rolls[idx]);
-    const newCondition = {
-      id: makeId(type, rollVal),
-      type,                       // "Injury" | "Madness" | "Mutation"
-      roll: rollVal,
-      name: entry.name,
-      flavor: entry.flavor,
-      effectText: entry.effect,
-      ...(effects ? { effects } : {}),
-      addedAt: Date.now(),
-    };
-
-    const id = selectedHero.id || selectedHero.localId;
-    const bucket = bucketKeyForType(type) || 'injury';
-
-    // MERGE into existing conditions (do not overwrite other buckets like 'temporary')
-    const nextConditions = withConditionAppended(selectedHero.conditions, bucket, newCondition);
-
-    const patch = { id, conditions: nextConditions, updatedAt: Date.now() };
-    // Gaining a Mutation clears accumulated Corruption Points back to 0
-    if (type === 'Mutation') patch.currentCorruption = 0;
-
-    updateHero(patch);
-
-    setResolved(true);
-    setInflictedIdx(idx);
+    const result = results[idx];
+    const hero = getLatestHero(selectedHeroId);
+    if (!hero || !result || resolved) return;
+    setResolved({ idx, results });
+    updateHero({ id: selectedHeroId, ...inflictPatch(hero, type, result.entry) });
   };
 
   const heroes = Array.isArray(posse)
@@ -179,10 +85,29 @@ export default function DMChartPanel() {
 
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-bold">Apply Condition</h2>
+      <h2 className="text-xl font-bold">{fixedId ? 'Roll on a chart' : 'Apply Condition'}</h2>
+
+      {owed.length > 0 && (
+        <section className="rounded border-2 border-red-300 bg-red-50 p-3 text-stone-900" aria-label="Chart rolls owed">
+          <strong>Chart rolls owed</strong>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {owed.map((o, i) => (
+              <button key={i} type="button" className="btn min-h-[44px]"
+                onClick={() => { setSelectedHeroId(o.id); setType(o.type); reset(); }}>
+                {fixedId ? '' : o.name + ' · '}{o.type} · from {o.source}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <p className="text-sm">
+        These Injury and Madness charts come from the Hexcrawl rules. If your base game chart uses 2D6, use the printed one.
+      </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <select
+        {!fixedId && <select
+          aria-label="Hero"
           value={selectedHeroId}
           onChange={e => { setSelectedHeroId(e.target.value); reset(); }}
           className="select select-bordered"
@@ -191,9 +116,10 @@ export default function DMChartPanel() {
           {heroes.map(h => (
             <option key={h.id} value={h.id}>{h.name}</option>
           ))}
-        </select>
+        </select>}
 
         <select
+          aria-label="Chart"
           value={type}
           onChange={e => { setType(e.target.value); reset(); }}
           className="select select-bordered"
@@ -212,24 +138,24 @@ export default function DMChartPanel() {
             onChange={e => handleRollChange(0, e.target.value)}
             className="input input-bordered flex-1 min-w-0"
             placeholder="Roll or type (11–66)"
-            disabled={resolved}
+            disabled={!!resolved}
           />
           <button
             type="button"
             onClick={() => autoRoll(0)}
             className="btn btn-accent whitespace-nowrap"
-            disabled={resolved}
-            title="Roll D66 (two d6 read as tens/ones)"
+            disabled={!!resolved}
+            title="Tens die, then ones die"
           >
             Roll D66
           </button>
         </div>
 
-        {!showSecond && isValidD66(toInt(rolls[0])) && entries[0] && (
+        {!showSecond && results[0] && (
           <button
             onClick={() => { setShowSecond(true); autoRoll(1); }}
             className="btn btn-secondary"
-            disabled={resolved}
+            disabled={!!resolved}
             title="For reroll gear/abilities: roll a second result and keep either one"
           >
             Hear 2, Choose 1
@@ -246,24 +172,26 @@ export default function DMChartPanel() {
               onChange={e => handleRollChange(1, e.target.value)}
               className="input input-bordered flex-1 min-w-0"
               placeholder="Second roll (11–66)"
-              disabled={resolved}
+              disabled={!!resolved}
             />
             <button
               type="button"
               onClick={() => autoRoll(1)}
               className="btn btn-accent whitespace-nowrap"
-              disabled={resolved}
-              title="Roll D66 (two d6 read as tens/ones)"
+              disabled={!!resolved}
+              title="Tens die, then ones die"
             >
               Roll D66
             </button>
           </div>
         )}
       </div>
+      {resolved && <button type="button" className="btn min-h-[44px]" onClick={reset}>Roll again</button>}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {entries.map((entry, idx) =>
-          entry && rolls[idx] ? (
+        {results.map((result, idx) => {
+          const entry = result?.entry;
+          return entry && rolls[idx] ? (
             <div
               key={idx}
               className={`p-3 border rounded bg-base-100
@@ -278,30 +206,23 @@ export default function DMChartPanel() {
                 {entry.effect}
               </p>
 
-              {(() => {
-                const fromName = CONDITION_EFFECTS[entry.name];
-                const inferred = inferEffectsFromText(entry.name, entry.effect);
-                const eff = fromName || inferred;
-                if (!eff) return null;
-                return (
-                  <div className="mt-2 text-xs">
-                    <div className="font-semibold">Will apply:</div>
-                    <ul className="list-disc list-inside">
-                      {Object.entries(eff).map(([k, v]) => (
-                        <li key={k}>
-                          {k}: {v > 0 ? `+${v}` : v}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                );
-              })()}
+              {result.moved && (
+                <p className="mt-1 text-sm">Already has {result.moved}, so this uses the next result above it.</p>
+              )}
+              {result.twice && (
+                <p className="mt-1 text-sm font-semibold text-red-700">Already has this Mutation. Rolling it twice means the Hero is Dead.</p>
+              )}
+              {entry.effects && Object.values(entry.effects).some(Boolean) && (
+                <p className="mt-2 text-sm"><strong>Will apply:</strong>{' '}
+                  {Object.entries(entry.effects).filter(([, v]) => v).map(([k, v]) => `${k} ${v > 0 ? '+' : ''}${v}`).join(', ')}
+                </p>
+              )}
 
               <div className="mt-2 flex items-center gap-2">
                 <button
                   onClick={() => handleInflict(idx)}
                   className="btn btn-primary"
-                  disabled={resolved || !selectedHero}
+                  disabled={!!resolved || !selectedHero}
                 >
                   Inflict This
                 </button>
@@ -311,8 +232,8 @@ export default function DMChartPanel() {
                 )}
               </div>
             </div>
-          ) : null
-        )}
+          ) : null;
+        })}
       </div>
     </div>
   );

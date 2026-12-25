@@ -1,9 +1,9 @@
 // src/components/DM/charts/injuryChart.js
-import { withConditionAppended } from '../../../utils/mergeConditions';
+import { withConditionAppended } from '../../../utils/mergeConditions.js';
 // --- Base data (with structured effects/rules where applicable) ---
 export const injuryChart = [
-  { roll: 11, name: "Eviscerated", flavor: "A brutal wound tears through vital organs.", effect: "Hero is Dead." },
-  { roll: 12, name: "Eviscerated", flavor: "A brutal wound tears through vital organs.", effect: "Hero is Dead." },
+  { roll: 11, name: "Eviscerated", flavor: "A brutal wound tears through vital organs.", effect: "Hero is Dead.", rules: { heroDead: true } },
+  { roll: 12, name: "Eviscerated", flavor: "A brutal wound tears through vital organs.", effect: "Hero is Dead.", rules: { heroDead: true } },
 
   {
     roll: 13,
@@ -87,14 +87,16 @@ export const injuryChart = [
     flavor:
       "The room swirls about you and there's a constant ringing sound that isn't going away anytime soon",
     effect: "-1 Initiative and -1 Skill die until next Adventure.",
-    effects: { Initiative: -1 }
+    effects: { Initiative: -1 },
+    rules: { skillDiceDelta: -1 }
   },
   {
     roll: 32,
     name: "Internal Bleeding",
     flavor:
       "You've had worse scrapes shaving yourself in the morning. You'll be fine you tell everyone...",
-    effect: "Future rolls on this chart use D3x10+D3. -1 to Surgery roll on this injury."
+    effect: "Future rolls on this chart use D3x10+D3. -1 to Surgery roll on this injury.",
+    rules: { lowRolls: "Injury" }
   },
   {
     roll: 33,
@@ -116,7 +118,7 @@ export const injuryChart = [
     name: "Crushed Foot",
     flavor: "You can't seems to feel your foot too well anymore.",
     effect: "-1 Escape rolls (min 1).",
-    effects: { Agility: 0 } // left as narrative; you may translate to a concrete stat if desired
+    effects: { Escape: -1 }
   },
   {
     roll: 36,
@@ -216,7 +218,8 @@ export const injuryChart = [
     flavor:
       " The room is wobbling some all around you like you was drunk, but you'll manage... somehow.",
     effect:
-      "Until the end of the Adventure, you are -1 to all Skill Test rolls (minimum of 1 )."
+      "Until the end of the Adventure, you are -1 to all Skill Test rolls (minimum of 1 ).",
+    rules: { skillTestsDelta: -1 }
   },
   {
     roll: 61,
@@ -244,7 +247,8 @@ export const injuryChart = [
     flavor:
       " It's hard for you to talk now, though your friends appreciate the silence",
     effect:
-      " Until the start of your next Mission, you must pay +$25 for all Purchase Items or Services."
+      " Until the start of your next Mission, you must pay +$25 for all Purchase Items or Services.",
+    rules: { itemPriceDelta: 25 }
   },
   {
     roll: 65,

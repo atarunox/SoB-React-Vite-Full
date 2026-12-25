@@ -1,5 +1,6 @@
 // src/utils/locationHandlers/smugglersDenServices.js
-import { loadTownState, saveTownState } from '../../utils/townState';
+import { killPatch, maxGritOf, removeCondition, saveOf, skillOf, willpowerOf } from '../heroConditions.js';
+import { ejectHero, loadTownState, saveTownState } from '../../utils/townState';
 import gearCards from '../../data/items/gearCards.js';
 import { filterHexGear } from '../hexContent';
 import { otherWorldArtifacts } from '../../data/items/otherWorldArtifacts.js';
@@ -13,35 +14,8 @@ const num = (v, def = 0) => (Number.isFinite(+v) ? +v : def);
 const asArr = (v) => (Array.isArray(v) ? v : []);
 
 // --- stat helpers -----------------------------------------------------------
-function getStat(hero, key) {
-  const k = String(key);
-  const lower = k.toLowerCase();
-  const stats = hero?.stats || hero?.core || {};
-  if (Number.isFinite(stats?.[k])) return +stats[k];
-  if (Number.isFinite(hero?.[k])) return +hero[k];
-  if (Number.isFinite(hero?.[lower])) return +hero[lower];
-  return 0;
-}
-
-// Try to find a Defense X+ target on the hero; if not found, return null.
-function parseXPlus(v) {
-  if (typeof v === 'string') {
-    const m = v.match(/(\d+)\s*\+/);
-    if (m) return clamp(parseInt(m[1], 10) || 0, 2, 6);
-  }
-  if (Number.isFinite(v)) return clamp(v, 2, 6);
-  return null;
-}
-function getDefenseTarget(hero) {
-  // Common places this may live in your app
-  return (
-    parseXPlus(hero?.defense?.roll) ||
-    parseXPlus(hero?.defenseRoll)     ||
-    parseXPlus(hero?.Defense)         ||
-    parseXPlus(hero?.defense)         ||
-    null
-  );
-}
+const getStat = (hero, key) => skillOf(hero, key);
+const getDefenseTarget = (hero) => saveOf(hero, 'Defense');
 
 function setGoldPatch(prev, delta) {
   const gold = num(prev?.gold, 0) + num(delta, 0);
@@ -52,13 +26,6 @@ function decHealthIgnoringDefense(prev, wounds) {
   const next = Math.max(0, cur - Math.max(0, wounds));
   return {
     currentHealth: next,
-    health: { ...(prev?.health || {}), current: next },
-  };
-}
-function addPermanentCondition(prev, condObj) {
-  const perm = asArr(prev?.conditions?.permanent);
-  return {
-    conditions: { ...(prev?.conditions || {}), permanent: [...perm, condObj] },
   };
 }
 function removeOneInventoryItemByPredicate(prev, pred) {
@@ -239,7 +206,6 @@ export async function performBackAlleyDoc({ hero, posseApi, ui }) {
       const perm = asArr(prev?.conditions?.permanent);
       return {
         ...prev,
-        health: { ...(prev.health || {}), max: newMax, current: newCur },
         maxHealth: newMax,
         currentHealth: newCur,
         conditions: {
@@ -250,7 +216,8 @@ export async function performBackAlleyDoc({ hero, posseApi, ui }) {
               id: `bad_surgery_perm_hp_${Date.now()}`,
               name: 'Back-Alley Scarring',
               type: 'Permanent',
-              effects: { maxHealth: -1 },
+              effects: {},
+              effectText: '-1 Max Health (already counted).',
               active: true,
               addedAt: Date.now(),
             },
@@ -263,27 +230,9 @@ export async function performBackAlleyDoc({ hero, posseApi, ui }) {
     if (!pick) return false;
     let removed = false;
     posseApi.updateHero(id, (prev) => {
-      const next = { ...prev, conditions: { ...(prev.conditions || {}) } };
-      if (pick.kind === 'injury') {
-        const list = Array.isArray(prev?.conditions?.injuries) ? prev.conditions.injuries.slice()
-                   : (Array.isArray(prev?.injuries) ? prev.injuries.slice() : []);
-        const idx = Number.isFinite(pick._idx)
-          ? pick._idx
-          : list.findIndex((c) => (c?.name || c?.title) === (pick.label || pick.name));
-        if (idx >= 0) { list.splice(idx, 1); removed = true; }
-        if (Array.isArray(prev?.conditions?.injuries)) next.conditions.injuries = list;
-        else next.injuries = list;
-      } else if (pick.kind === 'mutation') {
-        const list = Array.isArray(prev?.conditions?.mutations) ? prev.conditions.mutations.slice()
-                   : (Array.isArray(prev?.mutations) ? prev.mutations.slice() : []);
-        const idx = Number.isFinite(pick._idx)
-          ? pick._idx
-          : list.findIndex((c) => (c?.name || c?.title) === (pick.label || pick.name));
-        if (idx >= 0) { list.splice(idx, 1); removed = true; }
-        if (Array.isArray(prev?.conditions?.mutations)) next.conditions.mutations = list;
-        else next.mutations = list;
-      }
-      return next;
+      const patch = removeCondition(prev, pick.kind, pick);
+      removed = !!patch;
+      return patch || {};
     });
     return removed;
   };
@@ -291,7 +240,7 @@ export async function performBackAlleyDoc({ hero, posseApi, ui }) {
   if (r === 1) {
     log.push('<b>Dead!</b> Your Hero dies on the table during the attempt.');
     ui?.notify?.('Back-Alley Doc: Dead! Your Hero dies on the table during the attempt.');
-    const patch = { dead: true, currentHealth: 0, health: { ...(hero.health || {}), current: 0 } };
+    const patch = { dead: true, currentHealth: 0 };
     return { log, actions: [{ type: 'update', ...patch }], ui: { title: 'Back-Alley Doc', outcome: log } };
   }
   if (r === 2 || r === 3) {
@@ -328,8 +277,8 @@ export async function performBuyRoundOfShots({ hero, posseApi, ui }) {
 
   const wounds = rollD3();
 
-  const curGrit = Number(hero?.grit ?? hero?.currentGrit ?? 0);
-  const maxGrit = Number(hero?.maxGrit ?? 3);
+  const curGrit = Number(hero?.currentGrit ?? hero?.grit ?? 0);
+  const maxGrit = maxGritOf(hero);
   const nextGrit = Math.min(curGrit + 1, maxGrit);
 
   const curHP = Number(hero?.health?.current ?? hero?.currentHealth ?? hero?.health ?? 0);
@@ -480,7 +429,6 @@ export async function performBankHeist({ hero, posseApi, ui }) {
           return {
             ...prev,
             currentHealth: next,
-            health: { ...(prev?.health || {}), current: next }
           };
         });
         ui?.notify?.(`Bank Heist: Took ${wounds} Wound(s) after defense (${blocks} blocked).`);
@@ -494,10 +442,10 @@ export async function performBankHeist({ hero, posseApi, ui }) {
   const endStay = () => {
     posseApi.updateHero(id, (prev) => ({
       ...prev,
-      townVisitEnded: true,
       isDone: true,
       chosenLocation: null,
     }));
+    ejectHero(id);
   };
 
   if (successes > 0) {
@@ -523,10 +471,7 @@ export async function performBankHeist({ hero, posseApi, ui }) {
     ui?.notify?.('Bank Heist: You slip the noose and escape into the crowd, fleeing Town! +25 XP. Your Town Stay is over.');
     log.push('You slip the noose and escape into the crowd, fleeing Town! +25 XP. <i>Town Stay ends.</i>');
   } else {
-    posseApi.updateHero(id, (prev) => {
-      const note = { id: `awaiting_hanging_${Date.now()}`, name: 'Awaiting Hanging', type: 'Status', active: true, addedAt: Date.now() };
-      return { ...prev, ...addPermanentCondition(prev, note) };
-    });
+    posseApi.updateHero(id, () => killPatch(true));
     endStay();
     ui?.notify?.('Bank Heist: You swing from the gallows\u2026 your Hero is killed (though your Hero Posse may play the Hanging High Town Adventure to rescue you).');
     log.push('You swing from the gallows\u2026 your Hero is killed (though your Hero Posse may play the Hanging High Town Adventure to rescue you). <i>Town Stay ends.</i>');
@@ -541,7 +486,7 @@ export async function performRustleCattle({ hero, posseApi, ui }) {
   if (!id) return { log: ['No active hero.'] };
 
   // Take 1 Corruption Hit (with Willpower save)
-  const wpStr = String(hero?.willpower ?? hero?.stats?.Willpower ?? '5+');
+  const wpStr = willpowerOf(hero);
   const wpTarget = Number(String(wpStr).match(/\d+/)?.[0]) || 5;
   const saveRolls = (await ui?.roll?.(1, 6, `Willpower ${wpTarget}+ save vs 1 Corruption Hit`)) || rollND(1, 6);
   const wpArr = Array.isArray(saveRolls) ? saveRolls : [saveRolls];
@@ -574,10 +519,10 @@ export async function performRustleCattle({ hero, posseApi, ui }) {
   const endStay = () => {
     posseApi.updateHero(id, (prev) => ({
       ...prev,
-      townVisitEnded: true,
       isDone: true,
       chosenLocation: null,
     }));
+    ejectHero(id);
   };
 
   if (successes > 0) {
@@ -603,9 +548,9 @@ export async function performShadyContacts({ hero, posseApi, ui }) {
   const id = hero?.id || hero?.localId;
   if (!id) return { log: ['No active hero.'] };
 
-  const r = d6();
+  const [r] = (await ui?.roll?.(1, 6, 'Shady Contacts: D6-2 cards')) || [d6()];
   const n = Math.max(0, r - 2);
-  log.push(`You ask around to get the word on the street. You may look at the top <b>${n}</b> card(s) of the Daily Event deck. Place those cards back on top of the deck in any order. Gain <b>10 XP</b>.`);
+  log.push(n ? `Rolled ${r}. Look at the top <b>${n}</b> card${n > 1 ? 's' : ''} of the Daily Event deck and put them back on top in any order. Gain <b>10 XP</b>.` : `Rolled ${r}. Nobody knows what is coming next. Gain <b>10 XP</b>.`);
   posseApi.updateHero(id, (prev) => ({ ...prev, xp: num(prev?.xp, 0) + 10 }));
 
   const s = loadTownState() || {};
@@ -622,10 +567,12 @@ export async function performBlackMarketGoods({ hero, posseApi, ui }) {
   const id = hero?.id || hero?.localId;
   if (!id) return { log: ['No active hero.'] };
 
-  const dice = (await ui?.roll?.(3, 6, 'Black Market Goods (3×D6)')) || rollND(3, 6);
+  const extra = Number(loadTownState()?.dayMods?.smugglersBigHaulExtra) || 0; // A Big Haul
+  const count = 3 + extra;
+  const dice = (await ui?.roll?.(count, 6, `Black Market Goods (${count}×D6)`)) || rollND(count, 6);
   const drawn = [];
 
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < count; i++) {
     const r = Number(dice[i] ?? d6());
     if (r <= 3) {
       const gear = drawMinesGear();

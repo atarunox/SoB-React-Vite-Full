@@ -1,3 +1,4 @@
+import CardActions from './CardActions';
 import React, { useState } from "react";
 import { DARKNESS_CARDS } from "../../data/darknessCards";
 import { useScannedCards } from "../../hooks/useScannedCards";
@@ -183,6 +184,7 @@ export default function DMDarknessDrawer({ world = "Mines" }) {
             <button onClick={holdCard} className="btn btn-info btn-sm">Add to Hand</button>
             <button onClick={discardCard} className="btn btn-secondary btn-sm">Discard</button>
           </div>
+          <CardActions key={current.name} card={current} />
         </div>
       )}
 
@@ -252,6 +254,7 @@ export default function DMDarknessDrawer({ world = "Mines" }) {
             {darknessActive.map((card, idx) => (
               <li key={idx}>
                 <strong>{card.name}</strong>: {card.effect}
+                <CardActions card={card} />
               </li>
             ))}
           </ul>

@@ -1,15 +1,19 @@
 import BattleBoard from './BattleBoard';
 import {manualRoll} from '../IncomingHits';
+import ConditionReminders from './ConditionReminders';
 import EnemyAbilities from './EnemyAbilities';
 import { useCombatState } from '../../hooks/useCombatState';
 import { freshTurn } from '../../hooks/useBattlefield';
 import { survivors, activateEnemies, regeneration } from '../../utils/battle.mjs';
 import { calculateCurrentStats } from '../../utils/calculateStats';
-import { resolveWillpowerPerHitThenSpiritArmorPerWound } from '../../utils/combatResolution';
+import { resolveWillpowerPerHitThenSpiritArmorPerWound, resolveDefensePerHitThenArmorPerWound } from '../../utils/combatResolution';
 import React, { useState, useMemo, useCallback } from 'react';
 import { resolveActivationMarkers, getAllMarkers } from '../../utils/statusMarkers';
 import { rollND } from '../../utils/diceHelpers';
-import {getHeroInitiative,parseFearFromGroup,buildTurnOrder} from '../../utils/turnOrder';
+import {getHeroInitiative,buildTurnOrder} from '../../utils/turnOrder';
+import {activationHorror} from '../../utils/enemyMechanics';
+import Reinforcements from './Reinforcements';
+import { allergyHits, isDead } from '../../utils/heroConditions';
 import {createPortal} from 'react-dom';
 
 export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [], board, diceMode, changeDice, openDrawer }) {
@@ -21,8 +25,8 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
   const [activationLog, setActivationLog] = useState(null);
   const changeTurn = patch => commit(f => ({...f, turn:{...f.turn, ...patch}}));
   const turnOrder = useMemo(
-    () => buildTurnOrder(posse, combatGroups, excluded),
-    [posse, combatGroups, excluded]
+    () => buildTurnOrder(posse, combatGroups, excluded, round),
+    [posse, combatGroups, excluded, round]
   );
 
   const currentIdx = turnOrder.findIndex(entry => !done.includes(entry.id));
@@ -43,18 +47,16 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
         });
       }
 
+      const stones = allergyHits(entry.hero);
+      if (stones) effects.push({ type: 'markers', label: `Dark Stone Allergy: ${stones} Hit${stones === 1 ? '' : 's'}` });
+
       for (const group of combatGroups) {
         if (!survivors(group).length || excluded[group.id]) continue;
-        const fear = parseFearFromGroup(group);
-        if (fear) {
-          effects.push({
-            type: 'fear',
-            label: `${group.name}: ${fear.label} — ${fear.hits} Horror Hit(s) if ${fear.range}`,
-            hits: fear.hits,
-            groupId: group.id,
-            enemyName: group.name,
-          });
-        }
+        activationHorror(group).forEach((h, i) => effects.push({
+          type: 'fear',
+          label: `${group.name}: ${h.name} — ${h.hits} Horror Hit(s)${h.sanity === 1 ? '' : `, ${h.sanity} Sanity each,`} if ${h.where}`,
+          hits: h.hits, sanity: h.sanity, id: group.id + ':' + i,
+        }));
       }
     }
 
@@ -62,11 +64,12 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
   }, [combatGroups, excluded]);
 
   const effects = current ? getActivationEffects(current) : [];
-  const horrorHits = effects.reduce((total, effect) =>
-    total + (effect.type === 'fear' && inRange[activationKey + effect.groupId] ? effect.hits : 0), 0);
+  const horror = effects.filter(e => e.type === 'fear' && inRange[activationKey + e.id]);
+  // Arena Training activates a group twice in a round. It only heals once.
+  const heals = current?.id === current?.group?.id;
   const hasEffects = current?.type === 'enemy'
-    ? regeneration(current.group) || survivors(current.group).some(f => getAllMarkers(f).length)
-    : horrorHits || getAllMarkers(current?.hero).some(m => m.definition.applyAtActivation);
+    ? (heals && regeneration(current.group)) || survivors(current.group).some(f => getAllMarkers(f).length)
+    : horror.length || allergyHits(current?.hero) || getAllMarkers(current?.hero).some(m => m.definition.applyAtActivation);
 
   const roll=diceMode==='manual' ? manualRoll : rollND;
   const unassigned=current?.type==='hero' && field.attacks?.[current.id];
@@ -81,7 +84,7 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
       if (hasEffects && !alreadyResolved) {
         let log;
         if (current.type === 'enemy') {
-          const result = await activateEnemies(current.group, roll);
+          const result = await activateEnemies(current.group, roll, {heroes:posse.filter(h => !isDead(h) && (h.currentHealth ?? 1) > 0 && (h.currentSanity ?? 1) > 0).length, heals});
           groups = groups.map(g => g.id === current.group.id ? result.group : g);
           log = result.log;
         } else {
@@ -90,20 +93,35 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
             ui: { roll, reroll:roll }, hero: next, heroId: current.id,
             updateHero: (_, change) => { next = change(next); },
           });
-          const currentHealth = Math.max(0, Number(next.currentHealth ?? next.maxHealth ?? 10) - result.wounds);
+          let currentHealth = Math.max(0, Number(next.currentHealth ?? next.maxHealth ?? 10) - result.wounds);
           const patch = { currentHealth };
           if (next.markers) patch.markers = next.markers;
           log = result.log;
-          if (horrorHits) {
+          const stones = allergyHits(next);
+          if (stones && currentHealth > 0) {
             const stats = calculateCurrentStats(next).stats;
-            const horror = await resolveWillpowerPerHitThenSpiritArmorPerWound({
-              hero: { ...next }, heroId: current.id, hits: horrorHits, woundsPerHit: 1,
+            const hurt = await resolveDefensePerHitThenArmorPerWound({
+              hero: { ...next, ...patch }, heroId: current.id, hits: stones, woundsPerHit: 1,
               getStat: (_, key) => stats[key], ui: { roll, reroll:roll,
                 promptChoice: message => window.confirm(message) ? 0 : 1 },
               updateHero: (_, change) => Object.assign(patch, change),
             });
-            patch.currentSanity = Math.max(0, (next.currentSanity ?? next.maxSanity ?? 10) - horror.wounds);
-            log.push(...horror.log);
+            currentHealth = Math.max(0, currentHealth - hurt.wounds);
+            patch.currentHealth = currentHealth;
+            log.push('Dark Stone Allergy', ...hurt.log);
+          }
+          // Hits that do the same Sanity Damage are saved together.
+          for (const sanity of new Set(horror.map(h => h.sanity))) {
+            const stats = calculateCurrentStats(next).stats;
+            const hits = horror.reduce((n, h) => n + (h.sanity === sanity ? h.hits : 0), 0);
+            const result = await resolveWillpowerPerHitThenSpiritArmorPerWound({
+              hero: { ...next, ...patch }, heroId: current.id, hits, woundsPerHit: sanity,
+              getStat: (_, key) => stats[key], ui: { roll, reroll:roll,
+                promptChoice: message => window.confirm(message) ? 0 : 1 },
+              updateHero: (_, change) => Object.assign(patch, change),
+            });
+            patch.currentSanity = Math.max(0, (patch.currentSanity ?? next.currentSanity ?? next.maxSanity ?? 10) - result.wounds);
+            log.push(...result.log);
           }
           patches.push({id: current.id, ...patch});
           lost = result.lostActivation || currentHealth === 0;
@@ -112,7 +130,7 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
         setActivationLog([current.name, ...log]);
       } else setActivationLog(null);
       if (!resolveOnly || lost) turn.done = [...done, current.id];
-      const remaining = buildTurnOrder(posse.map(h => ({...h, ...patches.find(p => p.id === (h.id || h.localId))})), groups, excluded);
+      const remaining = buildTurnOrder(posse.map(h => ({...h, ...patches.find(p => p.id === (h.id || h.localId))})), groups, excluded, round);
       if (!remaining.some(e => !turn.done.includes(e.id))) {
         turn.round++;
         turn.done = [];
@@ -146,8 +164,8 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
                 }`}>
                   {eff.type === 'fear' ? <label>
                     <input type="checkbox" className="mr-2" disabled={busy || alreadyResolved}
-                      checked={!!inRange[activationKey + eff.groupId]}
-                      onChange={e => setInRange({ ...inRange, [activationKey + eff.groupId]: e.target.checked })} />
+                      checked={!!inRange[activationKey + eff.id]}
+                      onChange={e => setInRange({ ...inRange, [activationKey + eff.id]: e.target.checked })} />
                     In range · {eff.label}
                   </label> : eff.label}
                 </div>
@@ -165,7 +183,7 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
 
   </>;
   if (board) return <BattleBoard {...{current,turnOrder,undoSlot,round,done,prevTurn,finish,busy,alreadyResolved,
-    effectPanel,hasEffects,posse,diceMode,changeDice,openDrawer}} key={field.fightId}
+    effectPanel,hasEffects,diceMode,changeDice,openDrawer}} posse={posse.filter(h=>!isDead(h))} key={field.fightId}
     needsCheck={effects.some(e=>e.type==='fear')} nextRound={()=>changeTurn({round:round+1,done:[]})}/>;
   if (turnOrder.length === 0) {
     return (
@@ -199,6 +217,9 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
         <ExcludeSettings posse={posse} combatGroups={combatGroups} excluded={excluded} toggleExclude={toggleExclude} />
       )}
 
+      <Reinforcements heroes={posse.length} />
+      {current?.type === 'hero' && <ConditionReminders heroes={[current.hero]} when="turn" />}
+
       {/* Turn order list */}
       <div className="space-y-1">
         {turnOrder.map((entry, idx) => {
@@ -220,11 +241,11 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
                   {isHero ? 'H' : 'E'}
                 </span>
                 <span>{entry.name}</span>
-                {entry.fear && (
-                  <span className="text-xs px-1.5 py-0.5 bg-purple-100 text-purple-700 rounded">
-                    {entry.fear.label}
+                {entry.fear?.map((h, i) => (
+                  <span key={i} className="text-xs px-1.5 py-0.5 bg-purple-100 text-purple-700 rounded">
+                    {h.name}
                   </span>
-                )}
+                ))}
               </div>
               <span className="text-xs text-gray-500 font-mono">Init {entry.initiative}</span>
             </div>

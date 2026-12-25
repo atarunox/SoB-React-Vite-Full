@@ -6,6 +6,9 @@
 // Nothing auto-resolves: the DM rolls, sees the breakdown, then chooses to apply.
 import React, { useState } from 'react';
 import { usePosse } from '../../context/PosseContext';
+import { maxGritOf, willpowerOf } from '../../utils/heroConditions';
+import { getConditionRules } from '../../utils/conditionRules';
+import { calculateCurrentStats } from '../../utils/calculateStats';
 import { useHouseRules } from '../../utils/houseRules';
 
 const d6 = () => 1 + Math.floor(Math.random() * 6);
@@ -15,7 +18,7 @@ const isActive = (h) => (h?.rosterStatus ?? 'active') === 'active';
 
 // Willpower target (e.g. "5+" -> 5), mirrors the project's save pattern
 const wpTarget = (h) => {
-  const wpStr = String(h?.willpower ?? h?.stats?.Willpower ?? '5+');
+  const wpStr = willpowerOf(h);
   return Number(String(wpStr).match(/\d+/)?.[0]) || 5;
 };
 
@@ -48,7 +51,7 @@ export default function DMUpkeepPanel() {
   const houseRules = useHouseRules();
   const heroes = Array.isArray(posse) ? posse.filter(isActive) : [];
   const gritToMax = houseRules.startingGrit === 'max';
-  const startGritFor = (h) => (gritToMax ? Number(h.Grit ?? h.maxGrit ?? 2) || 1 : 1);
+  const startGritFor = (h) => (gritToMax ? maxGritOf(h) || 1 : 1);
 
   // --- Dark Stone end-of-adventure --------------------------------------
   const [dsResults, setDsResults] = useState({}); // id -> result
@@ -61,13 +64,14 @@ export default function DMUpkeepPanel() {
       return;
     }
     const dsRolls = Array.from({ length: ds }, d6);     // D6 per Dark Stone
-    const hits = dsRolls.filter((n) => n <= 3).length;  // 1-3 => Corruption Hit
+    const hits = dsRolls.filter((n) => n <= 3).length // 1-3 => Corruption Hit
+      * (getConditionRules(h).dsCorruptionOn123IsTwoHits ? 2 : 1);  // Dark Temptation
     const target = wpTarget(h);
     const saveRolls = Array.from({ length: hits }, d6); // Willpower save per hit
     const blocks = saveRolls.filter((n) => n >= target).length;
     const unblocked = Math.max(0, hits - blocks);
     const before = Number(h.currentCorruption ?? 0);
-    const max = Number(h.maxCorruption ?? 5);
+    const max = Number(calculateCurrentStats(h).stats['Max Corruption'] ?? 5);
     setDsResults((r) => ({
       ...r,
       [id]: { ds, dsRolls, hits, target, saveRolls, blocks, unblocked, before, max, applied: false },

@@ -122,7 +122,6 @@ import smugglersDenHexServices from './FrontierTown/SmugglersDen/smugglersDenHex
 // ---------------- Mutant Quarter ----------------
 import mutantQuarterItems from './FrontierTown/MutantQuarter/mutantQuarterItems.js';
 import mutantQuarterCommunity from './FrontierTown/MutantQuarter/mutantQuarterCommunity.js';
-import mutantQuarterServices from './FrontierTown/MutantQuarter/mutantQuarterServices.js';
 import mutantQuarterHexServices from './FrontierTown/MutantQuarter/mutantQuarterHexServices.js';
 
 // ---------------- Indian Trading Post ----------------
@@ -155,6 +154,7 @@ import wastelandWorkshopArmor from './BlastedWastesTown/WastelandWorkshop/wastel
 import wastelandWorkshopUpgrades from './BlastedWastesTown/WastelandWorkshop/wastelandWorkshopUpgrades.js';
 
 // ---------------- Temple ----------------
+import { arenaBattles, arenaHealing, arenaItems } from './BlastedWastesTown/GladiatorArena/gladiatorArenaServices.js';
 import templeServices from './BlastedWastesTown/Temple/templeServices.js';
 
 // ============================================================================
@@ -256,7 +256,6 @@ export const makeTabsByShop = (ctx) => ({
   mutantQuarter: catList(
     cat('community', 'Community', mutantQuarterCommunity, ctx),
     cat('items', 'Mutant Gear', mutantQuarterItems, ctx),
-    cat('services', 'Services', mutantQuarterServices, ctx),
     cat('hexServices', 'Hexcrawl Services', mutantQuarterHexServices, ctx),
   ),
 
@@ -276,6 +275,12 @@ export const makeTabsByShop = (ctx) => ({
 
   temple: catList(
     cat('temple_services', 'Blessings, Items, and Services', templeServices, ctx),
+  ),
+
+  gladiatorArena: catList(
+    cat('arena_battles', 'Arena Battles', arenaBattles, ctx),
+    cat('arena_healing', 'Healing and Training', arenaHealing, ctx),
+    cat('arena_items', 'Side Bag Tokens', arenaItems, ctx),
   ),
 
   scavengerDoc: catList(

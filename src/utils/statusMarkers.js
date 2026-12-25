@@ -48,6 +48,11 @@ export const MARKER_TYPES = {
     applyAtActivation: true,
     effect: 'immobilize',
   },
+  // Counted and shown. Their rules are on the reference cards, not in the app yet.
+  voidVenom: { name: 'Void Venom', description: 'See the reference card. The app only counts these.' },
+  potentPoison: { name: 'Potent Poison', description: 'See the reference card. The app only counts these.' },
+  stunned: { name: 'Stunned', description: 'See the reference card. The app only counts these.' },
+  corroded: { name: 'Corroded', description: 'You are -1 Defense. The app only counts these.' },
 };
 
 /* ==================== Marker Management ==================== */

@@ -99,6 +99,9 @@ export default function TownStayManager({ posse = [], updateHero }) {
 
     // Start new day (increments counter, clears per-day state)
     state = startNewDay(state);
+    // Every Location rolls a new event for the new day.
+    resetAllLocationEvents();
+    resetAllEngineEvents();
 
     // Clear hero per-day flags
     posse.forEach(h => {
@@ -345,9 +348,9 @@ export default function TownStayManager({ posse = [], updateHero }) {
               ? 'bg-red-100 text-red-800 border border-red-300'
               : 'bg-green-100 text-green-800'
           }`}>
-            Rolled <strong>[{lastDarknessRoll.roll}]</strong> vs track level {lastDarknessRoll.trackWas} —{' '}
-            {lastDarknessRoll.townEvent
-              ? 'TOWN EVENT! Roll 2D6 on the Town Event Chart. Track resets to 1.'
+            {!lastDarknessRoll.skipped && <>Rolled <strong>[{lastDarknessRoll.roll}]</strong> vs track level {lastDarknessRoll.trackWas} —{' '}</>}
+            {lastDarknessRoll.skipped ? 'The Sound of Bugles: no Town Event roll today.' : lastDarknessRoll.townEvent
+              ? `TOWN EVENT! Roll 2D6${ts.stayMods?.hazardRollMod ? ' - 1 (Ambushed Caravan)' : ''} on your printed Town Event Chart. Track resets to 1.`
               : `Safe! Track advances to ${lastDarknessRoll.newLevel}.`}
           </div>
         )}

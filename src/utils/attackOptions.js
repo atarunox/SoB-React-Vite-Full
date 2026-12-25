@@ -86,7 +86,7 @@ function collectEffects(hero, gear) {
 function statWarnings(hero, stats) {
   const out = [];
   for (const s of hero.upgradeTree || []) {
-    if (!s || Object.keys({ ...(s.effects || {}), ...(s.mods || {}) }).some((k) => /combat|melee|ranged/i.test(k))) continue;
+    if (!s || s.applied || Object.keys({ ...(s.effects || {}), ...(s.mods || {}) }).some((k) => /combat|melee|ranged/i.test(k))) continue;
     const text = `${s.bonus || ''} ${s.description || ''}`;
     // Only the "bonus" line is a permanent Combat gain; descriptions are situational.
     const combat = (s.bonus || '').match(/\+\d+ Combat/i)?.[0];

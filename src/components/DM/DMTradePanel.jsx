@@ -1,3 +1,4 @@
+import ConditionReminders from './ConditionReminders';
 import React, { useState } from "react";
 
 export default function DMTradePanel({ posse = [], updateHero }) {
@@ -42,6 +43,7 @@ export default function DMTradePanel({ posse = [], updateHero }) {
   return (
     <div className="space-y-4">
       <h2 className="font-bold text-lg">Posse Item Trading</h2>
+      <ConditionReminders heroes={posse} when="trade" />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="font-semibold">From Hero:</label>

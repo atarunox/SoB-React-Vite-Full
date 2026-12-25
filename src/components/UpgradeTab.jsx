@@ -4,8 +4,9 @@ import getSkillTree from '../data/getSkillTree';
 import getLevelingChart from '../data/getLevelingChart';
 import './SkillTree.css';
 import LevelRoller from './LevelRoller';
-import { useHero } from '../context/HeroContext';
 import { usePosse } from '../context/PosseContext';
+import { maxGritOf } from '../utils/heroConditions';
+import { pendingSkills, rewardText, skillEffects } from '../utils/progression';
 
 // helpers
 const norm = (s) => (s || '').trim().toLowerCase();
@@ -35,14 +36,8 @@ function EffectsInline({ effects = {} }) {
   );
 }
 
-export default function UpgradeTab({ hero, updateHero }) {
-  // Mirror patches to active hero so StatsTab recomputes immediately
-  const { hero: activeHero, updateHero: updateActiveHero } = useHero();
-
-  // If updateHero prop wasn’t passed, use PosseContext
-  const posseCtx = usePosse();
-  const cloudUpdateHero =
-    typeof updateHero === 'function' ? updateHero : posseCtx?.updateHero;
+export default function UpgradeTab({ hero }) {
+  const { updateHero: cloudUpdateHero, getLatestHero } = usePosse();
 
   // Normalize class key to match your get* maps
   const heroId = useMemo(() => hero?.id || hero?.localId, [hero?.id, hero?.localId]);
@@ -76,23 +71,20 @@ export default function UpgradeTab({ hero, updateHero }) {
   const savePatch = useCallback(
     (patch) => {
       if (!heroId) return;
-      const payload = { id: heroId, ...patch, updatedAt: Date.now() };
-
-      if (typeof cloudUpdateHero === 'function') {
-        cloudUpdateHero(payload); // Firestore/posse merge
-      }
-
-      const activeId = activeHero?.id || activeHero?.localId;
-      if (
-        activeId &&
-        String(activeId) === String(heroId) &&
-        typeof updateActiveHero === 'function'
-      ) {
-        updateActiveHero(payload); // HeroContext -> StatsTab sees changes now
-      }
+      cloudUpdateHero({ id: heroId, ...patch });
     },
-    [heroId, cloudUpdateHero, activeHero?.id, activeHero?.localId, updateActiveHero]
+    [heroId, cloudUpdateHero]
   );
+  // A level-up heals to the new maximum, so it needs the bonus saved first.
+  const applyLevel = ({ leveledTo, ...patch }) => {
+    savePatch(leveledTo ? { ...patch, level: Math.max(leveledTo, Number(hero.level) || 1) } : patch);
+    const now = leveledTo && getLatestHero(heroId);
+    if (now) savePatch({ currentHealth: now.maxHealth, currentSanity: now.maxSanity,
+      currentGrit: Math.min(maxGritOf(now), Number(now.currentGrit ?? maxGritOf(now)) + 1) });
+  };
+  const pending = pendingSkills(hero);
+  const settleSkills = (applied) => savePatch({
+    upgradeTree: hero.upgradeTree.map((s) => (pending.includes(s) ? { ...s, applied } : s)) });
 
   // ---- toggle skill (minimal patch to Firestore + active hero) ----
   const toggleSkill = useCallback(
@@ -123,12 +115,14 @@ export default function UpgradeTab({ hero, updateHero }) {
             newSkills.some(
               (x) => norm(x) === norm(s.id || '') || norm(x) === norm(s.name || '')
             )
-        );
+        )
+        // Earlier choices keep how their numbers were counted. New ones count now.
+        .map((s) => (hero.upgradeTree || []).find((x) => skillKeyOf(x) === skillKeyOf(s)) || { ...s, applied: true });
 
       // minimal patch (matches how GearTab persists)
       savePatch({ skills: newSkills, upgradeTree: selectedUpgrades });
     },
-    [heroId, heroSkills, upgradeTree, hasSkill, savePatch]
+    [heroId, heroSkills, hero?.upgradeTree, upgradeTree, hasSkill, savePatch]
   );
 
   // ---- Aggregate selected skill effects for a quick summary ----
@@ -136,49 +130,13 @@ export default function UpgradeTab({ hero, updateHero }) {
     const list = Array.isArray(hero?.upgradeTree) ? hero.upgradeTree : [];
     const total = {};
     for (const s of list) {
-      const eff = s?.effects || {};
+      const eff = skillEffects(s);
       for (const [k, v] of Object.entries(eff)) {
-        if (typeof v === 'number') total[k] = (total[k] || 0) + v;
+        total[k] = typeof v === 'number' ? (total[k] || 0) + v : v;
       }
     }
     return total;
   }, [hero?.upgradeTree]);
-
-  // ---- Grid Level Chart (array-of-arrays) support ----
-  const isGrid = Array.isArray(levelChart);
-
-  const ensureLevelTrackGrid = useCallback(() => {
-    const track = Array.isArray(hero.levelTrack) ? hero.levelTrack.map((row) => [...row]) : [];
-    for (let r = 0; r < levelChart.length; r++) {
-      if (!Array.isArray(track[r])) track[r] = [];
-      const row = Array.isArray(levelChart[r]) ? levelChart[r] : [];
-      for (let c = 0; c < row.length; c++) {
-        if (typeof track[r][c] !== 'boolean') track[r][c] = false;
-      }
-    }
-    return track;
-  }, [hero.levelTrack, levelChart]);
-
-  const toggleGridUpgrade = useCallback(
-    (r, c) => {
-      if (!heroId) return;
-      const track = ensureLevelTrackGrid();
-      track[r][c] = !track[r][c];
-      savePatch({ levelTrack: track });
-    },
-    [heroId, ensureLevelTrackGrid, savePatch]
-  );
-
-  // ---- Map Level Chart (object) support (uses existing LevelRoller) ----
-  const toggleMapUpgrade = useCallback(
-    (key) => {
-      if (!heroId) return;
-      const track = { ...(hero.levelTrack || {}) };
-      track[key] = !track[key];
-      savePatch({ levelTrack: track });
-    },
-    [heroId, hero.levelTrack, savePatch]
-  );
 
   // ---- Long-press handlers for skill popover ----
   const handlePressStart = (skill, e) => {
@@ -210,6 +168,18 @@ export default function UpgradeTab({ hero, updateHero }) {
         </div>
       )}
 
+      {pending.length > 0 && (
+        <section className="rounded border-2 border-amber-600 bg-amber-100 p-3 text-sm text-stone-900" aria-label="Missing Upgrade bonuses">
+          <strong>These Upgrades never added their printed bonus</strong>
+          <ul className="my-2 list-disc pl-5">{pending.map((s) => <li key={skillKeyOf(s)}>{s.name}: {rewardText(skillEffects(s))}</li>)}</ul>
+          <p>If you already changed your stats by hand, adding them again would count them twice.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" className="btn btn-primary min-h-[44px]" onClick={() => settleSkills(true)}>Add them now</button>
+            <button type="button" className="btn min-h-[44px]" onClick={() => settleSkills('manual')}>I added them by hand</button>
+          </div>
+        </section>
+      )}
+
       {/* Skill Tree */}
       <h3 className="text-xl font-bold">Skill Tree</h3>
       {upgradeTree && upgradeTree.length > 0 ? (
@@ -232,7 +202,8 @@ export default function UpgradeTab({ hero, updateHero }) {
                       onContextMenu={(e) => { e.preventDefault(); setLongPressedSkill(skill); }}
                     >
                       <div className="skill-name">{skill.name}</div>
-                      {skill.effects && <EffectsInline effects={skill.effects} />}
+                      {skill.bonus && <div className="text-sm font-semibold">{skill.bonus}</div>}
+                      {!skill.bonus && <EffectsInline effects={skillEffects(skill)} />}
                       <div className="skill-desc">{skill.description || ''}</div>
                     </button>
                   )
@@ -247,53 +218,7 @@ export default function UpgradeTab({ hero, updateHero }) {
       {/* Level-Up Chart */}
       <h3 className="text-xl font-bold mt-6">Level-Up Chart</h3>
 
-      {/* If grid (array-of-arrays): render inline grid */}
-      {isGrid && levelChart.length > 0 ? (
-        <div className="flex flex-col gap-3">
-          {levelChart.map((row, r) => {
-            const cells = Array.isArray(row) ? row : [];
-            return (
-              <div key={r} className="flex gap-3">
-                {cells.map((cell, c) =>
-                  cell ? (
-                    <button
-                      key={`${r}-${c}-${cell.name}`}
-                      className={`px-3 py-2 rounded border ${
-                        Array.isArray(hero.levelTrack) && hero.levelTrack?.[r]?.[c] === true
-                          ? 'bg-emerald-200 border-emerald-600'
-                          : 'bg-white border-amber-700'
-                      }`}
-                      onClick={() => toggleGridUpgrade(r, c)}
-                      title={cell.description || ''}
-                    >
-                      <div className="font-semibold text-sm">{cell.name}</div>
-                      {cell.effects && <EffectsInline effects={cell.effects} />}
-                    </button>
-                  ) : (
-                    <div key={`${r}-${c}-empty`} className="w-16" />
-                  )
-                )}
-              </div>
-            );
-          })}
-        </div>
-      ) : null}
-
-      {/* If object-map: use LevelRoller */}
-      {!isGrid && levelChart && Object.keys(levelChart || {}).length > 0 ? (
-        <LevelRoller
-          levelChart={levelChart}
-          hero={hero}
-          updateHero={savePatch}   // ← mirror so HeroContext gets updates too
-          onToggle={toggleMapUpgrade}
-        />
-      ) : null}
-
-      {/* No chart fallback */}
-      {!levelChart ||
-      (isGrid ? levelChart.length === 0 : Object.keys(levelChart || {}).length === 0) ? (
-        <p className="text-sm italic">No level-up chart found for this hero class.</p>
-      ) : null}
+      <LevelRoller key={heroId} levelChart={levelChart} hero={hero} updateHero={applyLevel} />
 
       {/* Long-press popover */}
       {longPressedSkill && (

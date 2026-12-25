@@ -1,5 +1,5 @@
 // src/utils/locationHandlers/scavengerDocHandler.js
-import { loadTownState, saveTownState } from '../../utils/townState';
+import { loadTownState, saveTownState, setEventFlags } from '../../utils/townState';
 import { d6 as _d6 } from '../../utils/diceHelpers';
 import { mineArtifacts } from '../../data/items/mineArtifacts';
 
@@ -9,14 +9,7 @@ const ctxD6 = async (ctx, label) => (typeof ctx?.d6 === 'function') ? ctx.d6(lab
 const shopId = 'scavengerDoc';
 
 // ---------- townState helpers ----------
-function getShopFlags() {
-  const s = loadTownState() || {};
-  return s[shopId] || {};
-}
-function patchShopFlags(patch) {
-  const s = loadTownState() || {};
-  saveTownState({ ...s, [shopId]: { ...getShopFlags(), ...patch } });
-}
+const patchShopFlags = (patch) => setEventFlags(shopId, patch);
 
 // ---------- result formatting helper ----------
 function formatCheckResult(result, stat, target) {

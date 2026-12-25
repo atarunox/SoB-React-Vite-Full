@@ -1,0 +1,97 @@
+// Level-up and Upgrade rewards, read from the printed text.
+// A skill counts once it is saved with `applied: true`. A level counts once
+// hero.levelBonuses[level] is { v: 2, effects }. Older saves had neither, and
+// players may have added those numbers by hand, so they are never added silently.
+
+const STATS = { agility: 'Agility', cunning: 'Cunning', spirit: 'Spirit', strength: 'Strength', lore: 'Lore', luck: 'Luck',
+  initiative: 'Initiative', combat: 'Combat', move: 'Move', health: 'Health', 'max health': 'Health', maxhealth: 'Health',
+  sanity: 'Sanity', 'max sanity': 'Sanity', maxsanity: 'Sanity', grit: 'Grit', 'max grit': 'Grit', maxgrit: 'Grit',
+  'max fury': 'Max Fury', 'max corruption': 'Max Corruption', 'corruption resistance': 'Max Corruption', 'spirit magik': 'Spirit Magik',
+  'side bag capacity': 'Side Bag', 'side bag token capacity': 'Side Bag', defense: 'Defense', willpower: 'Willpower',
+  armor: 'Armor', 'spirit armor': 'Spirit Armor', melee: 'Melee To-Hit', 'melee to hit': 'Melee To-Hit', 'melee to-hit': 'Melee To-Hit',
+  ranged: 'Ranged To-Hit', 'ranged to hit': 'Ranged To-Hit', 'range to hit': 'Ranged To-Hit', 'ranged to-hit': 'Ranged To-Hit' };
+const statOf = (s) => STATS[String(s).trim().toLowerCase()];
+
+// "+1 Strength", "+D6 Health", "Melee To Hit 3+"
+function parseOne(text) {
+  const t = text.trim();
+  const gain = t.match(/^\+(\d+|D\d+)\s+(.+)$/i);
+  if (gain) {
+    const stat = statOf(gain[2]);
+    return stat && { stat, amount: /^D/i.test(gain[1]) ? gain[1].toUpperCase() : Number(gain[1]) };
+  }
+  const target = t.match(/^(.+?)\s+(\d\+)$/);
+  const stat = target && statOf(target[1]);
+  return stat ? { stat, amount: target[2] } : null;
+}
+
+/**
+ * "+1 Lore or +1 Luck and +D6 Sanity" → [{ options: [...] }, ...]. One option is
+ * picked from each part. "+D6 Health/Sanity (any mix)" → [{ mix: 'D6' }].
+ * Returns null when any piece is not a stat, so nothing is half applied.
+ */
+export function parseReward(text) {
+  const t = String(text ?? '').replace(/[.]\s*$/, '').trim();
+  if (!t) return [];
+  const mix = t.match(/^\+(\d+|D\d+)\s+Health\/Sanity \(any mix\)$/i);
+  if (mix) return [{ mix: /^D/i.test(mix[1]) ? mix[1].toUpperCase() : Number(mix[1]) }];
+  const parts = [];
+  for (const piece of t.split(/\s+and\s+|\s*,\s*/i)) {
+    const options = piece.split(/\s+or\s+/i).map(parseOne);
+    if (options.some((o) => !o)) return null;
+    parts.push({ options });
+  }
+  return parts;
+}
+
+const single = (parts) => Object.fromEntries((parts || []).filter((p) => p.options?.length === 1).map((p) => [p.options[0].stat, p.options[0].amount]));
+
+/** Permanent numbers from one Upgrade. Situational text is left to the player. */
+export function skillEffects(skill) {
+  if (!skill) return {};
+  const out = {};
+  for (const [k, v] of Object.entries({ ...skill.effects, ...skill.mods })) if (statOf(k)) out[statOf(k)] = v;
+  const text = String(skill.description ?? '').trim();
+  if (!Object.keys(out).length) {
+    Object.assign(out, single(parseReward(skill.bonus)));
+    // Some cards print the numbers in the text: "+1 Cunning and +1 Luck. Any time..."
+    if (!skill.bonus) Object.assign(out, single(parseReward(text)), single(parseReward(text.split(/[.\n]/)[0])));
+  }
+  const bag = text.match(/^You may (?:now )?carry (?:up to 3 extra|an extra 3) Tokens in your Side Bag/i);
+  if (bag) out['Side Bag'] = 3;
+  return out;
+}
+
+/** What a level offers: parts to pick and roll, plus the printed text. */
+export function levelParts(entry) {
+  if (!entry) return [];
+  const resist = /hold (\d) more Corruption Points/i.exec(entry.description || '');
+  return [
+    ...(parseReward(entry.bonus) ?? []), ...(parseReward(entry.extra) ?? []),
+    ...Object.entries(entry.effects || {}).filter(([k]) => statOf(k)).map(([k, amount]) => ({ options: [{ stat: statOf(k), amount }] })),
+    ...(entry.extraRoll ? [{ options: [{ stat: statOf(entry.extraRoll.stat), amount: entry.extraRoll.die }] }] : []),
+    ...(resist ? [{ options: [{ stat: 'Max Corruption', amount: Number(resist[1]) }] }] : []),
+  ];
+}
+
+/** Every counted bonus as a list of { stat: amount }. */
+export function progressionEffects(hero = {}) {
+  return [
+    ...(Array.isArray(hero.upgradeTree) ? hero.upgradeTree : []).filter((s) => s?.applied === true).map(skillEffects),
+    ...Object.values(hero.levelBonuses || {}).filter((b) => b?.v === 2).map((b) => b.effects || {}),
+  ];
+}
+
+/** Chosen Upgrades from an older save whose printed numbers were never added. */
+export function pendingSkills(hero = {}) {
+  return (Array.isArray(hero.upgradeTree) ? hero.upgradeTree : []).filter((s) => {
+    if (!s || s.applied) return false;
+    const legacy = { ...s.effects, ...s.mods };
+    const counted = new Set(Object.keys(legacy).filter((k) => !['Health', 'Sanity', 'Side Bag'].includes(statOf(k))).map(statOf));
+    return Object.keys(skillEffects(s)).some((k) => !counted.has(k));
+  });
+}
+
+/** "+1 Grit, Defense 3+" */
+export const rewardText = (effects) => Object.entries(effects).map(([k, v]) =>
+  typeof v === 'string' && v.endsWith('+') ? `${k} ${v}` : `${Number(v) < 0 ? '' : '+'}${v} ${k}`).join(', ');

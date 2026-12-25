@@ -2,6 +2,7 @@
 // Exports: canUseTribalTent, normalizeINDIAN_TP_Item, clampArrowStack, applyArrowConsumption
 // Main: handleIndianTradingPostEvent (full game-logic handler)
 
+import { maxGritOf } from '../heroConditions.js';
 import indianTradingPost from '../../data/townLocations/FrontierTown/IndianTradingPost/indianTradingPost.js';
 import { loadTownState, saveTownState } from '../townState';
 import { d6, d3, roll2d6 } from '../diceHelpers';
@@ -99,6 +100,35 @@ function display(roll) {
  * - promptChoice(title, options[]), promptNumber(msg, label), toast(msg)
  * - getHeroesAtShop(shopId)
  */
+// "This visit" only, so sell while the event is being resolved.
+async function sellToTribe(ctx, id, log) {
+  for (let sold = 0; sold < 200; sold++) {
+    const hero = (ctx.getHeroById ?? ctx.getHero)?.(id) || {};
+    const stones = Number(hero.darkStone) || 0;
+    const goods = (hero.inventory || []).filter((i) => i?.name && Number(i.value?.gold ?? i.value) > 0);
+    const options = [{ label: 'Done selling' }];
+    if (stones) options.push({ label: `Sell 1 Dark Stone for $100 (you have ${stones})` });
+    for (const g of goods) options.push({ label: `Sell ${g.name} for $${Number(g.value?.gold ?? g.value)} + D6 x $25` });
+    if (options.length === 1) return;
+    const pick = await ctx.promptChoice?.('TRADE OPPORTUNITIES\n\nThe tribe is buying.', options);
+    if (!(pick > 0)) return;
+    if (stones && pick === 1) {
+      ctx.updateHero(id, (h) => ({ darkStone: Math.max(0, (h.darkStone || 0) - 1), gold: (h.gold || 0) + 100 }));
+      log.push('Sold 1 Dark Stone for $100.');
+      continue;
+    }
+    const item = goods[pick - 1 - (stones ? 1 : 0)];
+    if (!item) return;
+    const [die] = await ctx.roll(1, 6, `Trade Opportunities: extra gold for ${item.name}`);
+    const price = Number(item.value?.gold ?? item.value) + die * 25;
+    ctx.updateHero(id, (h) => {
+      const at = (h.inventory || []).findIndex((i) => i === item || (i?.id != null && i.id === item.id));
+      return at < 0 ? {} : { inventory: h.inventory.filter((_, i) => i !== at), gold: (h.gold || 0) + price };
+    });
+    log.push(`Sold ${item.name} for $${price}.`);
+  }
+}
+
 async function apply(roll, ctx) {
   const id = ctx.getActiveHeroId();
   if (!id) return { log: [] };
@@ -168,7 +198,7 @@ async function apply(roll, ctx) {
       const passed = result?.passed ?? result;
       if (passed) {
         ctx.updateHero(id, h => {
-          const maxGrit = Number(h.maxGrit ?? h.stats?.Grit ?? 2);
+          const maxGrit = maxGritOf(h);
           const curGrit = Number(h.currentGrit ?? h.grit ?? 0);
           return {
             ...h,
@@ -237,6 +267,7 @@ async function apply(roll, ctx) {
     const outcome = 'The tribe is gearing up for war and paying top dollar! Sell Gear/Artifacts for an extra D6×$25 each. Dark Stone sells for $100/shard (this visit).';
     log.push(outcome);
     await showResult(ctx, 'TRADE OPPORTUNITIES — Result', [outcome]);
+    await sellToTribe(ctx, id, log);
     ctx.toast?.('Trade Opportunities: Extra D6×$25 per Gear/Artifact, Dark Stone $100/shard.');
     return { log };
   }

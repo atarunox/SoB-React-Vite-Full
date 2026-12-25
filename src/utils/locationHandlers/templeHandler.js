@@ -1,6 +1,7 @@
 // src/utils/locationHandlers/templeHandler.js
 
-import { loadTownState, saveTownState } from '../../utils/townState';
+import { maxGritOf, willpowerOf } from '../heroConditions.js';
+import { destroyLocation, loadTownState, saveTownState } from '../../utils/townState';
 import { d6 as _d6, d3 as _d3 } from '../../utils/diceHelpers';
 import { templeIdols } from '../../data/townLocations/BlastedWastesTown/Temple/templeIdols.js';
 
@@ -155,7 +156,7 @@ async function applyIdolEvent4(idolRoll, ctx, id, log) {
         for (const hid of allHeroes) {
           const h = (ctx.getHeroById ?? ctx.getHero)?.(hid) ?? null;
           const heroName = h?.name || 'Hero';
-          const wpStr = String(h?.willpower ?? h?.stats?.Willpower ?? '5+');
+          const wpStr = willpowerOf(h);
           const wpTarget = Number(String(wpStr).match(/\d+/)?.[0]) || 5;
           const saveRolls = await ctx.roll?.(corruptionHits, 6, `${heroName} — Willpower ${wpTarget}+ saves vs ${corruptionHits} Corruption Hits`) || [];
           const arr = Array.isArray(saveRolls) ? saveRolls : [saveRolls];
@@ -226,6 +227,7 @@ async function applyIdolEvent4(idolRoll, ctx, id, log) {
         ]
       );
       if (choice === 0) {
+        destroyLocation('temple');
         const outcome = 'You flee the radiation! Your Location Visit is over and the Temple is Destroyed.';
         log.push(outcome);
         await showResult(ctx, 'RADIATION LEAK — Result', [outcome]);
@@ -255,7 +257,7 @@ async function applyIdolEvent4(idolRoll, ctx, id, log) {
 
         // Willpower saves per Corruption Hit
         const h = (ctx.getHeroById ?? ctx.getHero)?.(id) ?? null;
-        const wpStr = String(h?.willpower ?? h?.stats?.Willpower ?? '5+');
+        const wpStr = willpowerOf(h);
         const wpTarget = Number(String(wpStr).match(/\d+/)?.[0]) || 5;
         const saveRolls = await ctx.roll?.(corruptRoll, 6, `Willpower ${wpTarget}+ saves vs ${corruptRoll} Corruption Hits`) || [];
         const arr = Array.isArray(saveRolls) ? saveRolls : [saveRolls];
@@ -270,6 +272,7 @@ async function applyIdolEvent4(idolRoll, ctx, id, log) {
           }));
         }
 
+        destroyLocation('temple');
         const outcome = `The followers catch you tampering and burn you on the core! Take ${corruptRoll} Corruption Hits (${unblocked} after Willpower saves). The Temple is Destroyed anyway.`;
         log.push(outcome);
         await showResult(ctx, 'RADIATION LEAK — Failed!', [checkLine, corruptLine, wpLine, '', outcome]);
@@ -296,6 +299,7 @@ async function applyIdolEvent4(idolRoll, ctx, id, log) {
         await showResult(ctx, 'ACTIVE BEACON — Result', [checkLine, '', outcome]);
         ctx.toast?.('Active Beacon: signal fades. No effect.');
       } else {
+        destroyLocation('temple');
         const outcome = 'The beacon has been received by another Warden! It attacks the Town, immediately destroying the Temple and 1 other Random Building!';
         log.push(outcome);
         await showResult(ctx, 'ACTIVE BEACON — Warden Incoming!', [checkLine, '', outcome]);
@@ -368,7 +372,7 @@ async function applyIdolEvent10(idolRoll, ctx, id, log) {
           const maxSanity = Number(h.maxSanity ?? h.SanityMax ?? 0);
           const curSanity = Number(h.currentSanity ?? h.sanity ?? 0);
           const newSanity = Math.min(maxSanity, curSanity + healRoll);
-          const maxGrit = Number(h.maxGrit ?? h.stats?.Grit ?? 2);
+          const maxGrit = maxGritOf(h);
           const curGrit = Number(h.currentGrit ?? h.grit ?? 0);
           const newGrit = Math.min(maxGrit, curGrit + 1);
           return {
@@ -456,15 +460,12 @@ async function applyIdolEvent10(idolRoll, ctx, id, log) {
 
     // Idol 5: Parade of Skulls — all Heroes fully heal Sanity + remove 1 Corruption
     case 5: {
-      ctx.updateHero?.(id, (h) => {
-        const maxSanity = Number(h.maxSanity ?? h.SanityMax ?? 0);
-        const corruption = Math.max(0, (h.corruption ?? 0) - 1);
-        return {
-          ...h,
-          currentSanity: maxSanity,
-          corruption,
-        };
-      });
+      // "Every Hero at the Temple."
+      for (const hid of new Set([id, ...(ctx.getHeroesAtShop?.('temple') || [])])) ctx.updateHero?.(hid, (h) => ({
+        ...h,
+        currentSanity: Number(h.maxSanity ?? h.SanityMax ?? 0),
+        currentCorruption: Math.max(0, (h.currentCorruption ?? 0) - 1),
+      }));
       const outcome = 'A festival of death and life! Every Hero at the Temple may fully heal their Sanity and remove 1 Corruption Point.';
       log.push(outcome);
       await showResult(ctx, 'PARADE OF SKULLS — Result', [outcome]);
@@ -645,7 +646,7 @@ export async function apply(roll, ctx) {
     );
     if (choice === 0) {
       ctx.updateHero?.(id, (h) => {
-        const maxGrit = Number(h.maxGrit ?? h.stats?.Grit ?? 2);
+        const maxGrit = maxGritOf(h);
         return { ...h, currentGrit: maxGrit };
       });
       const outcome = 'You place your offering at the foot of the Idol. Discard 1 token. Grit recovered to Max!';

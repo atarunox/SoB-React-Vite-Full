@@ -10,6 +10,7 @@ import React, {
   useState,
 } from 'react';
 import { db } from '../firebase/firebaseConfig';
+import { applyConditionMax } from '../utils/heroConditions';
 import {
   doc,
   setDoc,
@@ -348,8 +349,7 @@ export function PosseProvider({ children }) {
 
       const merged = current
         ? sanitize({
-            ...current,
-            ...updates,
+            ...applyConditionMax(current, { ...current, ...updates }),
             id,
             localId: current.localId || updates.localId || id,
             updatedAt: Date.now(),
@@ -472,6 +472,10 @@ export function PosseProvider({ children }) {
     await batch.commit();
   }, []);
 
+  // The hero after every write so far, even before React renders again.
+  const getLatestHero = useCallback(id => posseRef.current.find(h =>
+    [h.id, h.localId].some(x => x && normalizeDocId(x) === normalizeDocId(id))) || null, []);
+
   const value = useMemo(
     () => ({
       posse, saveError, ready,
@@ -479,6 +483,7 @@ export function PosseProvider({ children }) {
       setActiveHeroId,
       addHero,
       updateHero,
+      getLatestHero,
       removeHero,
       saveAwards,
     }),

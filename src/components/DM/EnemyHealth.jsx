@@ -1,9 +1,11 @@
 import React from 'react';
+import { groupMechanics } from '../../utils/enemyMechanics';
 import { figures, survivors, changeFigure, changeMarker, enemyMax } from '../../utils/battle.mjs';
 
 export default function EnemyHealth({ group, setCombatGroups }) {
   const edit = fn => setCombatGroups(groups => groups.map(g => g.id === group.id ? fn(g) : g), true);
   const alive = survivors(group).length;
+  const onDeath = alive < group.count ? groupMechanics(group).onDeath : [];
   return (
     <section className="bg-amber-50 p-3 text-stone-900" aria-label={group.name + ' health'}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -15,6 +17,7 @@ export default function EnemyHealth({ group, setCombatGroups }) {
             if (e.target.validity.valid && value > 0) edit(g => ({...g, healthOverride:value}));
           }} /></label>
       </div>
+      {onDeath.map(d => <p key={d.text} role="status" className="mt-2 rounded border border-red-300 bg-red-50 p-2 text-sm break-words">When killed · {d.text}</p>)}
       {figures(group).map(f => (
         <div key={f.index} className="border-t border-amber-900/20 py-2">
           <div className="flex flex-wrap items-center gap-2">

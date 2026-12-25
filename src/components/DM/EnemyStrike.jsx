@@ -1,3 +1,5 @@
+import {enemyMechanics} from '../../utils/enemyMechanics';
+import {isDice} from '../../utils/enemyAttack';
 import React,{useState} from 'react';
 import HeroSheet from '../HeroSheet';
 import {manualRoll} from '../IncomingHits';
@@ -16,7 +18,8 @@ export default function EnemyStrike({group,posse,hero,diceMode,commit,close}) {
   const [targets,setTargets]=useState({[hero.id || hero.localId]:1});
   const profile=attackProfile(stats,mode);
   const abilities=[...(stats.abilities || []),...(group.eliteAbilityList || []).map(a=>a.text || a)];
-  const night=abilities.some(a=>/^Very Nightmarish/i.test(a))?2:abilities.some(a=>/^Nightmarish/i.test(a))?1:0;
+  const mechanics=enemyMechanics({...stats,name:group.name,abilities});
+  const night=mechanics.onHit.find(e=>/nightmarish/i.test(e.text) && (e.attack==='any'||e.attack===mode))?.horrorHits;
   const damage=profile.damage ?? stats.damage;
   const roll=diceMode==='manual'?manualRoll:rollND;
   const chosen=posse.filter(h=>targets[h.id || h.localId]>0);
@@ -36,10 +39,9 @@ export default function EnemyStrike({group,posse,hero,diceMode,commit,close}) {
             promptChoice:message=>window.confirm(h.name+' · '+message)?0:1},
           hero:{...h,currentGrit:values.CurrentGrit},heroId:id,count:Number(targets[id]),
           getStat:(_,key)=>values[key],updateHero:(_,change)=>Object.assign(patch,change),
-          attack:{type:mode,combat:Number(fields.get('pool')),die:Number(fields.get('die')),
-            toHit:fields.get('toHit'),damage:damage==='D8'?damage:Number(fields.get('damage')),abilities,
+          attack:{type:mode,name:group.name,brutal:stats.brutal,mechanics,combat:Number(fields.get('pool')),die:Number(fields.get('die')),
+            toHit:fields.get('toHit'),damage:isDice(damage)?damage:Number(fields.get('damage')),abilities,
             doubleOn:abilities.some(a=>/^Death Blow/i.test(a))?(stats.brutal?6:8):undefined},
-          horror:{perHit:night,damagePerHit:abilities.some(a=>/^Shrieking.*Nightmarish/i.test(a))?2:1},
         });
         if (result.physicalWounds) patch.currentHealth=Math.max(0,(h.currentHealth ?? values.Health)-result.physicalWounds);
         if (result.sanityWounds) patch.currentSanity=Math.max(0,(h.currentSanity ?? values.Sanity)-result.sanityWounds);
@@ -72,8 +74,8 @@ export default function EnemyStrike({group,posse,hero,diceMode,commit,close}) {
       <div key={mode} className="roll-values">
         <label>Dice each<input name="pool" required type="number" min="1" max="30" defaultValue={profile.shots ?? profile.combat ?? stats.combat}/></label>
         <label>To hit<input name="toHit" required type="number" min="1" max="8" defaultValue={parseInt(profile.toHit,10)||''}/></label>
-        <label>Attack die<select name="die" defaultValue={abilities.some(a=>/^Death Blow/i.test(a))?8:6}><option value="6">D6</option><option value="8">D8</option></select></label>
-        {damage==='D8'?<strong>Damage D8</strong>:<label>Damage<input name="damage" required type="number" min="1" max="30" defaultValue={damage}/></label>}
+        <label>Attack die<select name="die" defaultValue={mechanics.toHitDie[mode]}><option value="6">D6</option><option value="8">D8</option></select></label>
+        {isDice(damage)?<strong>Damage {damage}</strong>:<label>Damage<input name="damage" required type="number" min="1" max="30" defaultValue={damage}/></label>}
       </div>
       {!!night && <p>Nightmarish · {night} Horror per hit, including Willpower saves.</p>}
       {error && <p role="alert">{error}</p>}
