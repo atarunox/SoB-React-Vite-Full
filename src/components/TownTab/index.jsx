@@ -91,6 +91,7 @@ import {
 import TownEventCard from './TownEventCard';
 import RareFindPanel from './RareFindPanel';
 import BlacksmithUpgradeReward from '../BlacksmithUpgradeReward';
+import { newItem } from '../../utils/items.js';
 import { FREE_ATTACK_UPGRADE } from '../../utils/locationHandlers/blacksmithHandler';
 
 // icons / helpers
@@ -1901,13 +1902,14 @@ const foWorldArtifactOffer =
       }
 
       if (isInjection(svc)) {
-        const { actions, log, ui } =
+        const { actions, patch, log, ui } =
           await performInjectionPurchase({
             hero,
             item: svc,
             townState: state,
             io,
           });
+        if (patch) updateHero(patch);
         applyActions(actions);
         if (log?.length) console.log(log.join('\n'));
         if (ui) setServiceUi(ui);
@@ -2646,24 +2648,26 @@ const foWorldArtifactOffer =
       };
 
       if (isInjection(item)) {
-        const { actions, log } = await performInjectionPurchase({
+        const { actions, patch, log } = await performInjectionPurchase({
           hero,
           item,
           townState: state,
           io,
         });
+        if (patch) updateHero(patch);
         applyActions(actions);
         if (log?.length) console.log(log.join('\n'));
         setState(loadTownState());
         return;
       }
 
-      const { actions, log } = await performDocItemPurchase({
+      const { actions, patch, log } = await performDocItemPurchase({
         hero,
         item,
         io,
       });
-      applyActions(actions);
+      if (patch) updateHero(patch);
+        applyActions(actions);
       if (log?.length) console.log(log.join('\n'));
       setState(loadTownState());
       return;
@@ -2848,7 +2852,7 @@ const foWorldArtifactOffer =
     const inventory = Array.isArray(hero.inventory)
       ? [...hero.inventory]
       : [];
-    inventory.push({ ...item, id: itemId });
+    inventory.push(newItem({ ...item, id: itemId }));
 
     updateHero({
       id: hero.id || hero.localId,

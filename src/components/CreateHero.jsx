@@ -1,6 +1,6 @@
 // src/components/CreateHero.jsx
 import React, { useState } from 'react';
-import {sanitizeHero} from '../utils/sanitizeHero';
+import { grantStartingGear } from '../data/items/startingGear.js';
 import { HEROES } from '../data/heroes';
 import { HERO_CLASS_CARDS } from '../data/heroClassCards';
 import { usePosse } from '../context/PosseContext';
@@ -75,10 +75,7 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
     };
 
     try {
-      if (selectedClassCardObj?.startingItems?.length) {
-        const {gear,inventory,_startingGearApplied}=sanitizeHero(hero);
-        Object.assign(hero,{gear,inventory,_startingGearApplied});
-      }
+      Object.assign(hero, grantStartingGear(hero));
       await addHero(hero);
 
       // optional callbacks for parent components

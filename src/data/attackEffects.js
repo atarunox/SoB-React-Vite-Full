@@ -20,6 +20,7 @@ const notActivated = (on) => ({ self: true, on, ask: 'Target has not Activated y
 const hellHits = { self: true, ask: 'Take Corruption Hits for +1 Damage each', damage: 1, perHit: true, max: 3, cost: { corruptionHits: 1 }, note: 'Up to 3 for each Hit.' };
 const hellShots = { self: true, ask: 'Take Corruption Hits for +1 Shot each', dice: 1, max: 3, cost: { corruptionHits: 1 } };
 const blackFang = { on: 'melee', ask: 'Use 1 Dark Stone: +3 Damage to one Hit', damage: 3, perHit: true, cost: { darkStone: 1 } };
+const marshalBadge = (on) => [{ on, ask: `Badge used: +2 ${on === 'gun' ? 'Shots' : 'Combat'}`, dice: 2, limit: 'adventure', note: 'The Badge helps every Hero on their next Activation.' }];
 const BLADE = /blade|sword|knife|hatchet|sabre|saber|dagger|katana|axe\b/i;
 const hasBlade = (c) => c.meleeItems.some((i) => (i.tags || []).includes('Blade') || BLADE.test(i.name || ''));
 const hasShield = (c) => c.gear.some((i) => /shield/i.test(i.name || ''));
@@ -58,6 +59,44 @@ export const ITEM_EFFECTS = {
   derelict_ship_artifact007: [{ on: 'melee', ask: 'Use Grit: +2 Damage to one Hit', damage: 2, perHit: true, max: 9, cost: { grit: 1 } }],
   canyon_indian_war_club: [{ on: 'melee', note: 'Gain $5 for every Wounding Hit.' }],
   canyon_ghost_warrior_hatchet: [{ ...notActivated('melee'), self: false }],
+  // Town weapons
+  outlaw_pistol: [{ self: true, on: 'gun', ask: 'Target is adjacent: can get Critical Hits', allowCrit: true }],
+  gh_gamblers_gun: [{ self: true, on: 'gun', ask: '+D6 minus 3 Damage to one Hit', damageDice: 'D6', damage: -3, perHit: true, limit: 'turn' }],
+  sm_ornate_pistol: [{ self: true, on: 'gun', ask: '+2 Damage to one Hit', damage: 2, perHit: true, limit: 'fight' }],
+  so_executioners_shotgun: [{ self: true, on: 'gun', ask: 'Target is adjacent', damage: 1 }],
+  mo_laser_drill: [{ on: 'melee', hitDie: 8, damage: 1 }],
+  bs_void_hammer: [{ on: 'melee', damage: 3, note: 'Adjacent Enemies take 1 automatic Wound, ignoring Defense.' }],
+  cavalry_sabre: [{ on: 'melee', note: 'You may make a Melee Attack as well as a Ranged Attack this Activation.' }],
+  indian_hatchet: [{ on: 'melee', damage: 1 }],
+  itp_indian_hatchet: [{ on: 'melee', damage: 1 }],
+  itp_feathered_hatchet: [{ on: 'melee', dice: 1, damage: 1 }],
+  tribal_knife: [{ on: 'melee', note: 'Any time you kill an Enemy, Heal 1 Sanity.' }],
+  splitter: [{ on: 'melee', damageDie: 8 }],
+  mq_rail_hammer: [{ on: 'melee', ask: '+D6 Damage to one Hit', damageDice: 'D6', perHit: true, limit: 'turn' }],
+  mq_rail_spike_driver: [{ on: 'melee', hitDie: 8, damageDie: 8 }, { on: 'melee', ask: 'Adjacent Enemies: +1 Combat each', dice: 1, max: 8 }],
+  sm_butchers_blade: [{ on: 'melee', note: 'Each Combat Hit that wounds gives +1 Damage to your other Combat Hits this turn.' }],
+  saloon_dark_stone_shiv: [{ note: 'Free Attack: discard to do D6 Wounds to an adjacent Enemy, ignoring Defense.' }],
+  // Town ammo, arrows and worn items
+  bs_dark_stone_bullets: [{ on: 'gun', damage: 1 }],
+  ammo_demon_shot: [{ on: 'gun', vs: ['Demon'], damage: 1 }],
+  ammo_void_shot: [{ on: 'gun', vs: ['Void'], damage: 1 }],
+  ammo_silver_shot: [{ on: 'gun', vs: ['Beast'], damage: 1 }],
+  ammo_holy_shot: [{ on: 'gun', vs: ['Undead'], damage: 1 }],
+  ammo_inferno_shot: [{ on: 'shotgun', critDamage: 1 }],
+  ammo_blood_rounds: [{ on: 'gun', note: 'Each Critical Hit that kills gives +1 Shot with that Gun (max +2 per turn).' }],
+  ammo_hell_bullets: [{ on: 'gun', critOnOnes: true, note: 'Each 1 rolled also gives you 1 Corruption Hit.' }],
+  itp_arrow_dark_stone: [{ on: 'bow', ask: 'Discard: +D3 Damage to one Hit', damageDice: 'D3', perHit: true }],
+  itp_arrow_hunting: [{ on: 'bow', vs: ['Beast'], ask: 'Discard: +3 Damage to one Hit', damage: 3, perHit: true }],
+  itp_arrow_spirit: [{ on: 'bow', vs: ['Void'], ask: 'Discard: +3 Damage to one Hit', damage: 3, perHit: true }],
+  itp_arrow_blessed: [{ on: 'bow', vs: ['Demon'], ask: 'Discard: +3 Damage to one Hit', damage: 3, perHit: true }],
+  itp_arrow_eagle_feather: [{ on: 'bow', note: 'Discard on a Critical Hit to gain +2 Shots with the Bow.' }],
+  itp_arrow_blood: [{ on: 'bow', note: 'Discard so one Hit ignores Cover and Tough.' }],
+  military_gloves: [{ critDamage: 1 }],
+  black_gunbelt: [{ on: 'gun', ask: '+2 Shots with a Gun', dice: 2, limit: 'adventure' }],
+  so_duelists_gunbelt: [{ on: 'gun', dual: true, dice: 1 }],
+  so_executioners_badge: [{ ask: '+3 Damage on every Hit until the end of the turn', damage: 3, limit: 'adventure' }],
+  so_marshal_badge: [marshalBadge('melee'), marshalBadge('gun')].flat(),
+  marshal_badge: [marshalBadge('melee'), marshalBadge('gun')].flat(),
   // Worn items
   mask_of_suffering: [{ on: 'melee', dice: 2, note: 'Take 1 Wound at the start of each Fight.' }],
   sharpening_stone: [{ on: 'melee', when: hasBlade, damage: 1 }],
@@ -91,6 +130,14 @@ export const UPGRADE_EFFECTS = {
   'Dark Stone Inlay': [{ self: true, note: 'Once per Attack with this weapon, Re-roll one To Hit roll.' }],
   'Dark Stone Grip': [{ self: true, dice: 1 }],
   'Dark Stone Barrel': [{ self: true, on: 'gun', range: 4 }],
+  // Wasteland Workshop
+  'Electro Shock': [{ self: true, on: 'melee', note: 'Any model your Combat Hits wound gains a Stunned marker on a D6 roll of 4+.' }],
+  'Axe Blade Attachment': [{ ask: 'Adjacent target: +1 Damage to one Hit', damage: 1, perHit: true, limit: 'turn' }],
+  'Chain Blade Attachment': [{ note: 'Once per turn, add a Bleeding marker to an adjacent model you just wounded.' }],
+  'Desert Scope': [{ self: true, on: 'gun', range: 2, note: 'Once per Attack, Re-roll one missed To Hit roll, even one already Re-rolled.' }],
+  'Laser Scope': [{ self: true, on: 'gun', ask: 'Target is at least 3 spaces away', damage: 1 }],
+  // Indian Trading Post
+  'War Glyph': [{ on: 'melee', ask: '+2 Combat until the end of the turn', dice: 2, limit: 'adventure' }],
   'Void Assembly': [{ self: true, on: 'gun', ask: 'Add a Peril Die of Damage to one Hit', damageDice: 'Peril', perHit: true, limit: 'fight' }],
 };
 

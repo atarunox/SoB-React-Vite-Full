@@ -6,7 +6,8 @@
 //   const ready   = applyChoices(options[0], { [choiceId]: 1 });
 //
 // An option:
-//   id, type ('melee' | 'ranged'), label, limit ('fight' = a Free Attack once per Fight)
+//   id, type ('melee' | 'ranged'), label, limit ('turn' | 'fight'),
+//   free: true for a Free Attack. A Hero may make one Free Attack per turn in total.
 //   parts: one per weapon rolled. { weaponId, name, hand, dice, toHit, hitDie, critOn,
 //     canCrit, range, damageDie, damage, damageDice[], critDamage, critDamageDice[],
 //     sixDamage, ignoresDefense, ignoresArmor, ignoresTough, critOnOnes, why[] }
@@ -22,10 +23,10 @@
 import { calculateCurrentStats } from './calculateStats.js';
 import { getConditionRules } from './conditionRules.js';
 import { getKeywords } from './keywords.js';
+import { cardIdOf, equippedItems, HANDS } from './items.js';
 import { WEAPONS } from '../data/items/weaponProfiles.js';
 import { ITEM_EFFECTS, UPGRADE_EFFECTS, SKILL_EFFECTS, CLASS_CARD_EFFECTS } from '../data/attackEffects.js';
 
-const HANDS = ['Main Hand', 'Off Hand'];
 const SIZES = ['small', 'medium', 'large', 'extra large', 'xxl', 'massive'];
 const threshold = (v) => Number(String(v ?? '').match(/\d+/)?.[0]) || null;
 const real = (it) => !!it && typeof it === 'object' && !!it.name && it.name !== 'Empty Slot' && !/^empty-/i.test(String(it.id || ''));
@@ -36,7 +37,7 @@ const signed = (n) => (n > 0 ? `+${n}` : String(n));
 // Known weapon, or a best reading of a scanned or custom one.
 export function weaponProfile(item) {
   if (!real(item)) return null;
-  const known = WEAPONS[item.id];
+  const known = WEAPONS[cardIdOf(item)];
   if (known) return { ...known, type: known.melee ? 'melee' : 'ranged' };
   const text = textOf(item);
   const range = Number(item.range ?? text.match(/\bRange\W{0,3}(\d+)/i)?.[1]);
@@ -54,6 +55,7 @@ export function weaponProfile(item) {
       check: 'Read from the item text. Check it against the card.',
     };
   }
+  if (item.needsCard && tags.has('gun')) return { type: 'ranged', kind: 'pistol', shots: 0, unknown: true };
   if (tags.has('hand weapon') || tags.has('hatchet') && item.slot === 'Hand Weapon') return { type: 'melee' };
   return null;
 }
@@ -72,7 +74,7 @@ function collectEffects(hero, gear) {
   const add = (effects, source, item = null, key = source) => (effects || []).forEach((e, i) =>
     list.push({ ...e, source, item, id: `${key}:${i}` }));
   for (const { item, slot } of gear) {
-    add(ITEM_EFFECTS[item.id], item.name, item, `${item.id}@${slot}`);
+    add(ITEM_EFFECTS[cardIdOf(item)], item.name, item, `${item.id}@${slot}`);
     for (const up of item.upgrades || []) add(UPGRADE_EFFECTS[up?.name], `${up?.name} (${item.name})`, item, `${up?.name}@${slot}`);
   }
   for (const skill of hero.upgradeTree || []) add(SKILL_EFFECTS[skill?.name], skill?.name, null, `skill ${skill?.name}`);
@@ -110,13 +112,14 @@ export function getAttackOptions(hero, target = null) {
   // Each equipped item once. A two-handed item fills both hands with one card,
   // but two of the same one-handed gun really are two guns.
   const gear = [];
-  for (const [slot, item] of Object.entries(hero.gear || {})) {
+  for (const { slot, item } of equippedItems(hero.gear)) {
     if (!real(item)) continue;
     const twin = gear.find((g) => g.item.id === item.id);
     if (twin && (item.twoHanded || !HANDS.includes(slot) || !HANDS.includes(twin.slot))) continue;
     gear.push({ slot, item });
   }
-  const held = gear.filter((g) => HANDS.includes(g.slot) || ['Gun', 'Hand Weapon'].includes(g.slot))
+  // Free Attacks on boots or a Hold-Out Pistol do not need a hand.
+  const held = gear.filter((g) => HANDS.includes(g.slot) || ['Gun', 'Hand Weapon'].includes(g.slot) || WEAPONS[cardIdOf(g.item)]?.free)
     .map((g) => ({ ...g, profile: weaponProfile(g.item) })).filter((g) => g.profile);
   const melee = held.filter((g) => g.profile.type === 'melee');
   const guns = held.filter((g) => g.profile.type === 'ranged')
@@ -139,7 +142,7 @@ export function getAttackOptions(hero, target = null) {
   const warnings = statWarnings(hero, stats);
 
   function build({ id, type, label, weapons, profileOverride, extra = {} }) {
-    const option = { id, type, label, limit: null, parts: [], choices: [], targetDefense: 0, blocked: null, cost: {}, notes: [], warnings, ...extra };
+    const option = { id, type, label, limit: null, free: false, parts: [], choices: [], targetDefense: 0, blocked: null, cost: {}, notes: [], warnings, ...extra };
     const defenseSources = new Set();
     weapons.forEach((w, index) => {
       const p = { ...(w?.profile || {}), ...(profileOverride || {}) };
@@ -148,13 +151,15 @@ export function getAttackOptions(hero, target = null) {
       const kind = p.kind || null;
       const part = {
         weaponId: w?.item.id ?? null, name: w?.item.name ?? 'Unarmed', hand: w?.slot ?? null,
-        dice: type === 'melee' ? Number(stats.Combat) || 0 : p.shots,
+        dice: type === 'melee' ? p.combat ?? (Number(stats.Combat) || 0) : p.shots === 'Spirit' ? Number(stats.Spirit) || 0 : p.shots,
         toHit: threshold(stats[type === 'melee' ? 'Melee To-Hit' : 'Ranged To-Hit']),
-        hitDie: p.hitDie || 6, critOn: p.critOn || 6, canCrit: true, range: type === 'ranged' ? p.range : null,
+        hitDie: p.hitDie || 6, critOn: p.critOn || 6, canCrit: !p.noCrit, range: type === 'ranged' ? p.range : null,
         damageDie: p.damageDie || 6, damage: p.damage || 0, damageDice: [],
         critDamage: Number(rules.critDamageDelta) || 0, critDamageDice: [], sixDamage: 0,
         ignoresDefense: !!p.ignoresDefense, ignoresArmor: !!p.ignoresArmor, ignoresTough: false, critOnOnes: false,
-        why: [{ label: type === 'melee' ? 'Your Combat' : w.item.name, change: type === 'melee' ? `${Number(stats.Combat) || 0} dice` : `${p.shots} shots` }],
+        why: [type === 'melee'
+          ? p.combat ? { label: `${w.item.name} Free Attack`, change: `Combat ${p.combat}` } : { label: 'Your Combat', change: `${Number(stats.Combat) || 0} dice` }
+          : { label: w.item.name, change: p.shots === 'Spirit' ? `${Number(stats.Spirit) || 0} shots (your Spirit)` : `${p.shots} shots` }],
       };
       if (part.damage) part.why.push({ label: part.name, change: `${signed(part.damage)} Damage` });
       if (type === 'ranged' && w.slot === 'Off Hand' && p.offHand) {
@@ -178,25 +183,30 @@ export function getAttackOptions(hero, target = null) {
       if (p.note) option.notes.push(`${part.name}: ${p.note}`);
       if (p.check) option.notes.push(`${part.name}: ${p.check}`);
       for (const [k, v] of Object.entries(p.cost || {})) option.cost[k] = (option.cost[k] || 0) + v;
-      if (p.free) option.limit = p.free;
+      if (p.free) { option.limit = p.free; option.free = true; }
+      if (p.unknown) option.blocked = 'Card stats not entered yet. Use Manual entry.';
+      if (p.noCrit && !p.critWhen) part.why.push({ label: part.name, change: 'no Critical Hits' });
 
       const c = { ...ctx, weapon: w?.item };
       for (const e of effects) {
         if (!applies(e, type, kind)) continue;
+        // A melee Free Attack uses its own Combat and no other weapon's bonuses.
+        if (p.free && type === 'melee' && e.item !== w?.item && (e.dice || melee.some((m) => m.item === e.item))) continue;
         // Upgrades and "with this weapon" rules stay on their own weapon. Melee is
         // one roll with every Hand Weapon you hold, so any held one counts.
         if (e.self && (type === 'melee' ? !melee.some((m) => m.item === e.item) : e.item !== w?.item)) continue;
         if (e.vs && !e.vs.some((k) => targetWords.has(k.toLowerCase()))) continue;
         if (e.size && size < SIZES.indexOf(e.size === 'XL' ? 'extra large' : e.size.toLowerCase())) continue;
+        if (e.dual && !both) continue;
         if (e.when && !e.when(c)) continue;
         const value = (v) => (typeof v === 'function' ? v(c) : v) || 0;
         const change = {
           dice: value(e.dice), damage: value(e.damage), critDamage: value(e.critDamage), sixDamage: value(e.sixDamage), range: value(e.range),
           damageDice: e.damageDice || null, critDamageDice: e.critDamageDice || null, diceRoll: e.diceRoll || null,
-          damageDie: e.damageDie || null, critOn: e.critOn || null, ignoreTough: !!e.ignoreTough, ignoresDefense: !!e.ignoresDefense, ignoresArmor: !!e.ignoresArmor, critOnOnes: !!e.critOnOnes, doubleDice: !!e.doubleDice,
+          damageDie: e.damageDie || null, hitDie: e.hitDie || null, allowCrit: !!e.allowCrit && !(rules.noCrit.all || rules.noCrit[type] || both), critOn: e.critOn || null, ignoreTough: !!e.ignoreTough, ignoresDefense: !!e.ignoresDefense, ignoresArmor: !!e.ignoresArmor, critOnOnes: !!e.critOnOnes, doubleDice: !!e.doubleDice,
         };
         const does = change.dice || change.damage || change.critDamage || change.sixDamage || (change.range && type === 'ranged')
-          || change.damageDice || change.critDamageDice || change.diceRoll || change.damageDie || change.critOn || change.ignoreTough || change.critOnOnes || change.doubleDice;
+          || change.damageDice || change.critDamageDice || change.diceRoll || change.damageDie || change.hitDie || change.allowCrit || change.critOn || change.ignoreTough || change.critOnOnes || change.doubleDice;
         if (e.note) option.notes.push(`${e.source}: ${e.note}`);
         if (e.targetDefense && !defenseSources.has(e.id)) { defenseSources.add(e.id); option.targetDefense += e.targetDefense; }
         if (!does) continue;
@@ -243,6 +253,8 @@ function change1(part, c, source, times = 1) {
   if (c.damageDice) { part.damageDice.push(...Array(times).fill(c.damageDice)); say(`+${c.damageDice} Damage`); }
   if (c.critDamageDice) { part.critDamageDice.push(c.critDamageDice); say(`+${c.critDamageDice} Damage on Critical Hits`); }
   if (c.damageDie) { part.damageDie = c.damageDie; say(c.damageDie === 'Peril' ? 'Peril Die for Damage' : `D${c.damageDie} for Damage`); }
+  if (c.hitDie) { part.hitDie = c.hitDie; say(`D${c.hitDie} To Hit`); }
+  if (c.allowCrit) { part.canCrit = true; say('can get Critical Hits'); }
   if (c.critOn && c.critOn < part.critOn) { part.critOn = c.critOn; say(`Critical Hits on ${c.critOn}+`); }
   if (c.ignoreTough) { part.ignoresTough = true; say('ignores Tough and Endurance'); }
   if (c.critOnOnes) { part.critOnOnes = true; say('1s are Critical Hits'); }

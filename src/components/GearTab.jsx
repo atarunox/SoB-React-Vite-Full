@@ -7,6 +7,10 @@ import { calculateCurrentStats } from '../utils/calculateStats';
 import { getConditionRules } from '../utils/conditionRules';
 import { ASSETS } from './TownTab/townTabHelpers';
 import churchBlessedAuras from '../data/townLocations/FrontierTown/Church/churchBlessedAuras.js';
+import { equipItem, fitsSlot, separateCopies } from '../utils/items.js';
+import { weaponProfile } from '../utils/attackOptions.js';
+import { attachUpgrade, canAttach, isUpgrade } from '../utils/upgradeSlots.js';
+import { grantStartingGear, missingStartingGear, startingGearFor } from '../data/items/startingGear.js';
 
 // --------------------------------- helpers ---------------------------------
 const baseGearSlots = [
@@ -216,7 +220,13 @@ function totalHandsAvailable(heroLike, rules) {
   return Math.max(0, base + Number(rules?.handsAvailableDelta || 0));
 }
 
-const isGun = (it) => !!it && (it.slot === 'Gun' || it.type === 'Gun' || it.category === 'Gun');
+// Some guns are saved with the hand they were held in instead of "Gun".
+const isGun = (it) => {
+  if (!it) return false;
+  if (it.slot === 'Gun' || it.type === 'Gun' || it.category === 'Gun') return true;
+  const p = weaponProfile(it);
+  return p?.type === 'ranged' && !['bow', 'crossbow'].includes(p.kind);
+};
 const isArtifact = (it) =>
   !!it && (it.isArtifact || it.artifact || it.rarity === 'Artifact' || hasTag(it, 'Artifact'));
 
@@ -338,17 +348,13 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
     }
   };
 
-  // Ensure IDs for inventory items
+  // Give copies of the same card their own id, or only one of them shows.
   useEffect(() => {
-    const inv = Array.isArray(viewHero?.inventory) ? viewHero.inventory : [];
-    if (inv.some(i => i && !i.id) && (viewHero?.id || viewHero?.localId)) {
-      const patched = inv.map(ensureItemId);
-      const nextHero = { ...viewHero, inventory: patched, updatedAt: Date.now() };
-      saveHero(nextHero);
-      try { setViewHero && setViewHero(nextHero); } catch {}
-    }
+    if (!(viewHero?.id || viewHero?.localId)) return;
+    const patch = separateCopies(viewHero);
+    if (patch) saveHero({ ...viewHero, ...patch, updatedAt: Date.now() });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewHero?.id, viewHero?.localId, viewHero?.inventory?.length]);
+  }, [viewHero?.id, viewHero?.localId, viewHero?.inventory, viewHero?.gear]);
 
   if (!viewHero) return <p className="p-4 text-lg">No hero selected.</p>;
 
@@ -411,7 +417,7 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
   const condRules = getConditionRules(viewHero);
 
   const equipGear = useMemo(
-    () => equipGearFactory(viewHero, saveHero, condRules, setViewHero),
+    () => equipGearFactory(viewHero, saveHero, condRules),
     [
       viewHero?.id,
       viewHero?.localId,
@@ -458,15 +464,11 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
       const eq = gear[slotName];
       if (!eq || eq.name === 'Empty Slot') continue;
 
-      const typeOk =
-        eq.slot === slotName ||
-        (['Main Hand', 'Off Hand'].includes(slotName) && ['Gun', 'Hand Weapon'].includes(eq.slot)) ||
-        (slotName === 'Blessed Aura' && hasTag(eq, 'Blessed Aura'));
-
-      let allowed = typeOk;
+      // Only injuries take gear off. An odd slot name on an old save does not.
+      let allowed = true;
       if (allowed) {
         if (condRules.forbidSlots.has(slotName)) allowed = false;
-        if (allowed && eq.slot === 'Gun') {
+        if (allowed && isGun(eq)) {
           if (condRules.noGuns) allowed = false;
           if (condRules.noGunsUnlessArtifact && !(
             eq.isArtifact || eq.artifact || eq.rarity === 'Artifact' || hasTag(eq, 'Artifact')
@@ -555,23 +557,12 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
 
   const optionsForSlot = (slot) =>
     inventoryUnique.filter(i => {
-      let typeOk =
-        i.slot === slot ||
-        (['Main Hand', 'Off Hand'].includes(slot) && ['Gun', 'Hand Weapon'].includes(i.slot));
-      if (!typeOk && slot === 'Blessed Aura' && hasTag(i, 'Blessed Aura')) typeOk = true;
-      if (!typeOk || !isItemAllowedForSlot(slot, i)) return false;
+      if (isUpgrade(i) || !fitsSlot(i, slot) || !isItemAllowedForSlot(slot, i)) return false;
 
       if (!['Main Hand', 'Off Hand'].includes(slot)) return true;
-      const available = totalHandsAvailable(viewHero, condRules);
-      const used = handsInUse(gear);
-      const free = available - used + (gear[slot] ? (gear[slot].name === 'Empty Slot' ? 0 : 1) : 0);
-      const requiresTwoHands = !!i.twoHanded;
-      const alreadyMirrored = gear['Main Hand'] && gear['Off Hand'] && gear['Main Hand'].id === gear['Off Hand'].id;
-      const sameIdInOtherHand =
-        ['Main Hand','Off Hand'].includes(slot) &&
-        gear[(slot === 'Main Hand') ? 'Off Hand' : 'Main Hand'] &&
-        String(gear[(slot === 'Main Hand') ? 'Off Hand' : 'Main Hand'].id) === String(i.id);
-      return requiresTwoHands ? (free >= 2 || alreadyMirrored) : (free >= 1 || sameIdInOtherHand);
+      // Whatever is in the way goes back to the inventory, so only the total matters.
+      const next = equipItem(viewHero, slot, i.id);
+      return !!next && handsInUse(next.gear) <= totalHandsAvailable(viewHero, condRules);
     });
 
   const aggregated = aggregateGearMods(gear);
@@ -754,11 +745,36 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
         );
       })()}
 
+      {/* Starting gear: offered once, never forced on a Hero already in play */}
+      {(() => {
+        if (viewHero.startingGearSettled) return null;
+        const missing = missingStartingGear(viewHero);
+        const { known, complete } = startingGearFor(viewHero);
+        if (!missing.length && known) return null;
+        const settle = (patch) => saveHero({ ...viewHero, ...patch, startingGearSettled: true, updatedAt: Date.now() });
+        return (
+          <section className="rounded-xl border border-gray-300 bg-white text-gray-900 p-3 space-y-2" aria-label="Starting gear">
+            <div className="font-bold">Starting gear</div>
+            <p className="text-sm">
+              {missing.length > 0 && `Not on this Hero: ${missing.map(c => c.name).join(', ')}. `}
+              {!known && 'The app has no printed starting gear for this class yet. Add it from your Hero sheet.'}
+              {known && !complete && 'Your Hero sheet may list more.'}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {missing.length > 0 && (
+                <button type="button" className="btn min-h-[44px]" onClick={() => settle(grantStartingGear(viewHero))}>Add starting gear</button>
+              )}
+              <button type="button" className="btn min-h-[44px]" onClick={() => settle({})}>{missing.length ? 'Not needed' : 'Got it'}</button>
+            </div>
+          </section>
+        );
+      })()}
+
       {/* Equipped (paged) */}
       {activeTab === 'Equipped' && (
         <section className="rounded-2xl border bg-white/80 p-3 space-y-4">
           {/* Pager */}
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="font-bold text-lg flex items-center gap-2">
               {equipPage === 1 ? 'Weapons, Clothes & Accessories' : 'Other Slots'}
               {totalWeight(viewHero).total > carryCapacity(viewHero, condRules) && (
@@ -766,8 +782,8 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
               )}
             </div>
             <div className="flex items-center gap-2">
-              <button className={`btn btn-sm ${equipPage === 1 ? 'btn-disabled opacity-50' : ''}`} onClick={() => setEquipPage(1)} disabled={equipPage === 1}>◀ Page 1</button>
-              <button className={`btn btn-sm ${equipPage === 2 ? 'btn-disabled opacity-50' : ''}`} onClick={() => setEquipPage(2)} disabled={equipPage === 2}>Page 2 ▶</button>
+              <button className={`btn btn-sm whitespace-nowrap ${equipPage === 1 ? 'btn-disabled opacity-50' : ''}`} onClick={() => setEquipPage(1)} disabled={equipPage === 1}>◀ Page 1</button>
+              <button className={`btn btn-sm whitespace-nowrap ${equipPage === 2 ? 'btn-disabled opacity-50' : ''}`} onClick={() => setEquipPage(2)} disabled={equipPage === 2}>Page 2 ▶</button>
             </div>
           </div>
 
@@ -969,6 +985,33 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
                   </div>
                 )}
 
+                {Array.isArray(item.upgrades) && item.upgrades.length > 0 && (
+                  <div className="mt-1 text-sm text-gray-700">Upgrades: {item.upgrades.map(u => u.name).join(', ')}</div>
+                )}
+
+                {isUpgrade(item) && (() => {
+                  const owned = [...new Map([...Object.values(gear), ...inventoryUnique]
+                    .filter(Boolean).map(i => [String(i.id), i])).values()].filter(i => canAttach(item, i));
+                  return owned.length ? (
+                    <label className="mt-2 block text-sm">
+                      Attach to
+                      <select
+                        className="mt-1 w-full border px-2 rounded min-h-[44px]"
+                        value=""
+                        onChange={e => {
+                          const target = owned.find(i => String(i.id) === e.target.value);
+                          if (!target || !window.confirm(`Attach ${item.name} to ${target.name}? It uses one Upgrade Slot.`)) return;
+                          const patch = attachUpgrade(viewHero, item.id, target.id);
+                          if (patch) saveHero({ ...viewHero, ...patch, updatedAt: Date.now() });
+                        }}
+                      >
+                        <option value="">(Choose item)</option>
+                        {owned.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}
+                      </select>
+                    </label>
+                  ) : <div className="mt-2 text-sm text-gray-700">No owned item has a free Upgrade Slot for this.</div>;
+                })()}
+
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <button onClick={() => { dropItem(item.id); }} className="btn btn-xs btn-error">
                     Drop to Pool
@@ -1107,139 +1150,38 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
 }
 
 // ------------------------------ equip logic -------------------------------
-function equipGearFactory(viewHero, saveHero, condRules, setViewHero) {
+function equipGearFactory(viewHero, saveHero, condRules) {
   return function equipGear(slot, id) {
-    const originalInventory = Array.isArray(viewHero.inventory) ? [...viewHero.inventory] : [];
-    const copy = {
-      gear: { ...(viewHero.gear || {}) },
-      inventory: originalInventory.map(ensureItemId)
-    };
+    const commit = (patch) => patch && saveHero({ ...viewHero, ...patch, updatedAt: Date.now() });
+    if (!id) { commit(equipItem(viewHero, slot, '')); return; }
 
-    if (id && condRules.forbidSlots.has(slot)) {
+    const it = (viewHero.inventory || []).find(i => String(i?.id) === String(id));
+    if (!it) return;
+    if (condRules.forbidSlots.has(slot)) {
       alert('Cannot equip in this slot due to an active condition.');
       return;
     }
-
-    // Unequip
-    if (id === '') {
-      if (copy.gear[slot] && copy.gear[slot].name !== 'Empty Slot') {
-        const removed = copy.gear[slot];
-        if (!copy.inventory.some(i => String(i.id) === String(removed.id))) {
-          copy.inventory.push(removed);
-        }
-        // replace with explicit placeholder rather than delete
-        copy.gear[slot] = { id: `empty-${slot.replace(/\s+/g, '').toLowerCase()}`, name: 'Empty Slot', slot };
-
-        if (slot === 'Main Hand' || slot === 'Off Hand') {
-          const other = slot === 'Main Hand' ? 'Off Hand' : 'Main Hand';
-          if (copy.gear[other] && String(copy.gear[other].id) === String(removed?.id)) {
-            if (!copy.inventory.some(i => String(i.id) === String(copy.gear[other].id))) {
-              copy.inventory.push(copy.gear[other]);
-            }
-            copy.gear[other] = { id: `empty-${other.replace(/\s+/g, '').toLowerCase()}`, name: 'Empty Slot', slot: other };
-          }
-        }
-        const nextHero = { ...viewHero, gear: copy.gear, inventory: copy.inventory, updatedAt: Date.now() };
-        saveHero(nextHero);
-        try { setViewHero && setViewHero(nextHero); } catch {}
-      }
+    if (isGun(it) && condRules.noGuns) {
+      alert('Cannot equip: Guns are disabled by an active condition.');
+      return;
+    }
+    if (isGun(it) && condRules.noGunsUnlessArtifact && !isArtifact(it)) {
+      alert('Cannot equip: Non-Artifact Guns are disabled by an active condition.');
       return;
     }
 
-    // Equip
-    const it = copy.inventory.find(i => String(i.id) === String(id));
-    if (!it) return;
-
-    if (isGun(it)) {
-      if (condRules.noGuns) {
-        alert('Cannot equip: Guns are disabled by an active condition.');
-        return;
-      }
-      if (condRules.noGunsUnlessArtifact && !isArtifact(it)) {
-        alert('Cannot equip: Non-Artifact Guns are disabled by an active condition.');
-        return;
-      }
-    }
-
-    const isHandSlot = ['Main Hand', 'Off Hand'].includes(slot);
-    const isHandCompatible = isHandSlot && ['Gun', 'Hand Weapon'].includes(it.slot);
-    const requiresTwoHands = !!it.twoHanded;
-
-    if (isHandSlot && isHandCompatible) {
-      const available = totalHandsAvailable(viewHero, condRules);
-      const used = handsInUse(copy.gear);
-      const free = available - used + ((copy.gear[slot] && copy.gear[slot].name !== 'Empty Slot') ? 1 : 0);
-
-      if (requiresTwoHands) {
-        const alreadyMirrored = (copy.gear['Main Hand'] && copy.gear['Off Hand'] && copy.gear['Main Hand']?.id === copy.gear['Off Hand']?.id);
-        if (!alreadyMirrored && free < 2) {
-          alert('Cannot equip: not enough free hands (a condition reduces available hands).');
-          return;
-        }
-      } else {
-        if (free < 1 && (!copy.gear[slot] || copy.gear[slot].name === 'Empty Slot')) {
-          alert('Cannot equip: no free hands (a condition reduces available hands).');
-          return;
-        }
-      }
-    }
-
-    // Two-handed mirror logic
-    if (isHandSlot && isHandCompatible && requiresTwoHands) {
-      const main = copy.gear['Main Hand'];
-      const off = copy.gear['Off Hand'];
-
-      // return currently equipped items (if real) back to inventory first
-      if (main && main.name !== 'Empty Slot' && !copy.inventory.some(i => String(i.id) === String(main.id))) {
-        copy.inventory.push(main);
-      }
-      if (off && off.name !== 'Empty Slot' && String(off?.id) !== String(main?.id) &&
-          !copy.inventory.some(i => String(i.id) === String(off.id))) {
-        copy.inventory.push(off);
-      }
-
-      copy.gear['Main Hand'] = it;
-      copy.gear['Off Hand'] = it;
-      copy.inventory = copy.inventory.filter(i => String(i.id) !== String(id));
-
-      const nextHero = { ...viewHero, gear: copy.gear, inventory: copy.inventory, updatedAt: Date.now() };
-      saveHero(nextHero);
-      try { setViewHero && setViewHero(nextHero); } catch {}
+    // Blessed Auras take the printed bonus so stats update straight away.
+    const patch = equipItem(viewHero, slot, id, item => {
+      const aura = slot === 'Blessed Aura' && churchBlessedAuras.find(a => a.id === item.id);
+      if (!aura) return item;
+      const { effects: _drop, ...rest } = item;
+      return { ...rest, mods: { ...(aura.mods || {}) }, description: aura.effect || '',
+        effect: aura.effect || '', name: aura.name.replace(/\s*\(.*\)$/, '') };
+    });
+    if (handsInUse(patch.gear) > totalHandsAvailable(viewHero, condRules)) {
+      alert('Cannot equip: not enough free hands (a condition reduces available hands).');
       return;
     }
-
-    // Regular equip into chosen slot
-    if (copy.gear[slot] && copy.gear[slot].name !== 'Empty Slot') {
-      copy.inventory.push(copy.gear[slot]);
-    }
-    // For Blessed Aura, apply canonical mods/effect so stats update immediately
-    let equipItem = it;
-    if (slot === 'Blessed Aura') {
-      const canonical = churchBlessedAuras.find(a => a.id === it.id);
-      if (canonical) {
-        const { effects: _drop, ...rest } = it;
-        equipItem = { ...rest,
-          mods: canonical.mods ? { ...canonical.mods } : {},
-          description: canonical.effect || '',
-          effect: canonical.effect || '',
-          name: canonical.name.replace(/\s*\(.*\)$/, ''),
-        };
-      }
-    }
-
-    copy.gear[slot] = equipItem;
-    copy.inventory = copy.inventory.filter(i => String(i.id) !== String(id));
-
-    // Break old 2H mirror if present
-    if (isHandSlot) {
-      const other = slot === 'Main Hand' ? 'Off Hand' : 'Main Hand';
-      if (copy.gear[other] && copy.gear[other].id === equipItem.id && equipItem.twoHanded !== true) {
-        copy.gear[other] = { id: `empty-${other.replace(/\s+/g, '').toLowerCase()}`, name: 'Empty Slot', slot: other };
-      }
-    }
-
-    const nextHero = { ...viewHero, gear: copy.gear, inventory: copy.inventory, updatedAt: Date.now() };
-    saveHero(nextHero);
-    try { setViewHero && setViewHero(nextHero); } catch {}
+    commit(patch);
   };
 }

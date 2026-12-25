@@ -41,6 +41,32 @@ export const WEAPONS = {
   canyon_captain_bohannas_pistol: { kind: 'pistol', range: 8, shots: 3 },
   canyon_ghost_warrior_bow: { kind: 'bow', range: 10, shots: 1, critOn: 5 },
   canyon_12th_cavalry_pistol: { kind: 'pistol', range: 6, shots: 2 },
-  // Melee weapons with their own damage rules
-  mine_phase_dagger: { melee: true, damageDie: 'Peril', ignoresDefense: true, free: 'fight', cost: { corruptionHits: 1 } },
+  // Town: General Store
+  light_pistol: { kind: 'pistol', range: 6, shots: 2, noCrit: true },
+  quickdraw_pistol: { kind: 'pistol', range: 6, shots: 2 },
+  gunfighters_pistol: { kind: 'pistol', range: 7, shots: 3 },
+  shotgun: { kind: 'shotgun', range: 5, shots: 1, ...D8_GUN },
+  double_barrel_shotgun: { kind: 'shotgun', range: 4, shots: 2, ...D8_GUN },
+  // Town: Gambling Hall, Sheriff's Office, Smuggler's Den, Street Market
+  gh_cheaters_holdout: { kind: 'pistol', range: 4, shots: 1, critOn: 5, free: 'fight', note: 'You may make this Free Attack at +3 Initiative.' },
+  gh_gamblers_gun: { kind: 'pistol', range: 7, shots: 2 },
+  so_peacekeeper_pistol: { kind: 'pistol', range: 6, shots: 3 },
+  so_executioners_shotgun: { kind: 'shotgun', range: 3, shots: 3, hitDie: 8 },
+  so_the_punisher: { kind: 'shotgun', range: 6, shots: 2, ...D8_GUN, note: 'Once per turn, Re-roll one Damage roll for a Hit with this Gun.' },
+  smugglers_hold_out_pistol: { kind: 'pistol', range: 3, shots: 3, critOn: 5, free: 'fight' },
+  outlaw_pistol: { kind: 'pistol', range: 5, shots: 3, noCrit: true, critWhen: true },
+  sm_ornate_pistol: { kind: 'pistol', range: 7, shots: 2 },
+  // Town: Indian Trading Post
+  itp_indian_bow: { kind: 'bow', range: 8, shots: 1, critOn: 5 },
+  itp_scouts_bow: { kind: 'bow', range: 5, shots: 2, critOn: 5 },
+  itp_long_bow: { kind: 'bow', range: 10, shots: 1, critOn: 4 },
+  itp_war_bow: { kind: 'bow', range: 8, shots: 3, critOn: 5 },
+  itp_spirit_bow: { kind: 'bow', range: 10, shots: 'Spirit', critOn: 5 },
+  // Town: Mutant Quarter, Blasted Wastes
+  mq_void_child_pistol: { kind: 'pistol', range: 3, shots: 1, critOn: 5, free: 'turn', note: 'Only for a Hero with a Child of the Void Mutation.' },
+  mq_brace_three_pistols: { kind: 'pistol', range: 6, shots: 5 },
+  mo_scrap_thrower: { kind: 'rifle', range: 10, shots: 2, damage: 2, note: 'Discard 1 Scrap for each Shot fired. Every model adjacent to the target takes 1 Hit doing D6-1 Damage.' },
+  // Melee Free Attacks. They use their own Combat, not the Hero's (core rulebook).
+  mine_phase_dagger: { melee: true, combat: 1, damageDie: 'Peril', ignoresDefense: true, free: 'fight', cost: { corruptionHits: 1 } },
+  desert_boots: { melee: true, combat: 1, damageDie: 'Peril', free: 'fight' },
 };

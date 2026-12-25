@@ -140,8 +140,10 @@ try {
   console.log('Created hero', created.heroClass);
   const b = await client(1100);
   await b.waitForFunction(() => window.game.active.hero?.name === 'Test Ranger');
-  assert.equal(await b.evaluate(()=>game.posse.posse[0].gear['Main Hand'].id),'pistol');
-  assert.equal(await b.evaluate(()=>game.posse.posse[0].inventory.filter(i=>i.id==='pistol').length),1);
+  assert.match(await b.evaluate(()=>game.posse.posse[0].gear['Main Hand'].id), /^pistol/);
+  // Twin Guns starts with two separate Pistols, one in each hand.
+  assert.match(await b.evaluate(()=>game.posse.posse[0].gear['Off Hand'].id), /^pistol/);
+  assert.equal(await b.evaluate(()=>game.posse.posse[0].inventory.length),0);
   await a.evaluate(id => game.posse.updateHero(id, {gold: 321}), created.id);
   await b.waitForFunction(() => game.posse.posse[0]?.gold === 321);
   await b.waitForFunction(() => game.active.hero?.gold === 321);
@@ -216,7 +218,7 @@ try {
   await a.evaluate(()=>game.active.updateHero({currentGrit:1,upgradeTree:[{name:'Barrage'}]}));
   await b.waitForFunction(()=>game.active.hero.currentGrit===1);
   await click(a,'Attack');
-  await panel.locator('.weapon-list').getByRole('button',{name:/Pistol/}).click();
+  await panel.locator('.weapon-list').getByRole('button',{name:/Pistol/}).first().click();
   await panel.getByRole('button',{name:/Barrage/}).click();
   await panel.getByRole('button',{name:/Why\?/}).click();
   await panel.getByText('Barrage · +1 shot').waitFor();
@@ -226,7 +228,7 @@ try {
   await click(a,'Close');
   await b.waitForFunction(()=>game.active.hero.currentGrit===0 && game.active.hero.attackUses?.some(u=>u.limit==='turn'));
   await click(a,'Attack');
-  await panel.locator('.weapon-list').getByRole('button',{name:/Pistol/}).click();
+  await panel.locator('.weapon-list').getByRole('button',{name:/Pistol/}).first().click();
   assert.ok(await panel.getByRole('button',{name:/Barrage/}).isDisabled());
   await click(a,'Close');
   console.log('Equipped pistol, bonus shots, Grit charge and turn limit synced. Enemy attack, undo, redo and healing synced');

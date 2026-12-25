@@ -21,7 +21,9 @@ const opt = (h, id, target) => getAttackOptions(h, target).find((o) => o.id === 
 const enemy = (...keywords) => ({ baseStats: { defense: 3, Size: 'Medium', keywords } });
 
 test('every table entry matches a real item, ability or class card', () => {
-  for (const id of [...Object.keys(WEAPONS), ...Object.keys(ITEM_EFFECTS)]) assert.ok(items.has(id), id);
+  const town = fs.readdirSync('src/data/townLocations', {recursive:true}).filter((f) => f.endsWith('.js'))
+    .map((f) => fs.readFileSync(`src/data/townLocations/${f}`, 'utf8')).join('') + fs.readFileSync('src/data/items/startingGear.js', 'utf8');
+  for (const id of [...Object.keys(WEAPONS), ...Object.keys(ITEM_EFFECTS)]) assert.ok(items.has(id) || town.includes(`'${id}'`), id);
   const trees = fs.readdirSync('src/data/skillTrees').map((f) => fs.readFileSync(`src/data/skillTrees/${f}`, 'utf8')).join('')
     + fs.readFileSync('src/data/levelingCharts/jargononativeLevelingChart.js', 'utf8');
   for (const name of Object.keys(SKILL_EFFECTS)) assert.ok(trees.replace(/\\/g, '').includes(name), name);
