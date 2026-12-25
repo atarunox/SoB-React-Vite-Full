@@ -1,7 +1,7 @@
 // src/data/SidebagLibrary.js
 // Side Bag Tokens. Checked against the official Flying Frog token reference (Oct 24, 2025):
 // flyingfrog.net/FAQ_Docs/SOBS_Reference_Tokens_2025_10_24.pdf
-// Not on that sheet: Blessed Bandages, Brimstone Ash, Grit, Salve. Its Wine amount could not be read.
+// Not on that sheet: Blessed Bandages, Brimstone Ash, Grit, Salve. Wine and Cooked Meat amounts confirmed by Nox.
 export const LIBRARY_ENTRIES = [
   {
     category: "Side Bag Tokens",
@@ -12,6 +12,7 @@ export const LIBRARY_ENTRIES = [
       { item: "Blessed Bandages", description: "Discard to Heal 2D6 Wounds from yourself or an adjacent Hero. You also take a Blessed Aura from the Deck and gain one Defense.", source: "Church, Brotherhood Temple" },
       { item: "Bomb", description: "Attack. Discard to throw it: Range Strength +3, Bounces like Dynamite. Everyone in that space and the spaces next to it takes D6 Wounds, ignoring Defense.", source: "Dwarf Cave, Expedition Supplies – Conquistador Camp, Guard House, Samurai Lord, Spanish Armory, Village Market" },
       { item: "Brimstone Ash", description: "Discard at any time to do 1 Wound to every adjacent Enemy, ignoring Defense.", source: "Church" },
+      { item: "Cooked Meat", description: "Discard to Heal Peril Die Wounds.", source: "Various" },
       { item: "Dark Stone Shiv", description: "Free Attack. Discard to do D6 Wounds to an adjacent Enemy, ignoring Defense. (Performer only)", source: "Saloon" },
       { item: "Dynamite", description: "Attack. Discard to throw it: Range Strength +3. If it misses, it Bounces. Everyone in that space and the spaces next to it takes D6 Wounds, ignoring Defense.", source: "Frontier Outpost, General Store, Mining Operation, Mutant Quarter" },
       { item: "Exotic Herbs", description: "Discard to remove D3 Corruption Points.", source: "Street Market, Tea House, Trade Cart, Western Trading Post" },
@@ -45,7 +46,7 @@ export const LIBRARY_ENTRIES = [
       { item: "Tonic", description: "Discard to Recover 1 Grit.", source: "Doc's Office, General Store, Field Hospital" },
       { item: "Void Sake", description: "Discard to Take 1 Corruption Hit to remove D3 Status Effect markers.", source: "Forbidden Fortress" },
       { item: "Whiskey", description: "Discard to Heal D6 Sanity Damage from yourself or an adjacent Hero.", source: "General Store, Mutant Quarter, Saloon" },
-      { item: "Wine", description: "Discard to Heal Peril die Sanity.", source: "Various" }
+      { item: "Wine", description: "Discard to Heal Peril Die Sanity Damage.", source: "Various" }
     ]
   },
   {
