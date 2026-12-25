@@ -2,7 +2,7 @@ import React from 'react';
 import { useAdventure } from '../context/AdventureContext';
 import { useCombatState } from '../hooks/useCombatState';
 import { usePosse } from '../context/PosseContext';
-import { isUsed, onceAbilities, scopeStamp } from '../utils/onceLimits';
+import { bountyPatch, isUsed, onceAbilities, scopeStamp } from '../utils/onceLimits';
 
 const LABEL = { turn: 'turn', fight: 'Fight', adventure: 'Adventure', 'town stay': 'Town Stay', travel: 'journey' };
 
@@ -12,16 +12,22 @@ export default function OnceTracker({ hero }) {
   const { updateHero } = usePosse();
   const list = onceAbilities(hero);
   const bounties = (hero.inventory || []).filter((it) => it?.bounty?.goldOnKill);
-  const cashIn = ({ bounty }) => {
-    const kills = Math.floor(Number(window.prompt(`Bounty: ${bounty.target}, $${bounty.goldOnKill} each.\nHow many were killed?`, '1')));
-    if (kills > 0) updateHero(hero.id || hero.localId, (h) => ({ gold: (Number(h.gold) || 0) + kills * bounty.goldOnKill }));
+  // The poster leaves the inventory in the same save that pays it, so it can only pay once.
+  const settle = (id, kills) => updateHero(hero.id || hero.localId, (h) => bountyPatch(h, id, kills), { atomic: true });
+  const cashIn = ({ id, bounty }) => {
+    const kills = Math.floor(Number(window.prompt(`Bounty: ${bounty.target}, $${bounty.goldOnKill} each.\nHow many were killed in the whole Adventure? This uses up the poster.`, '1')));
+    if (kills > 0) settle(id, kills);
   };
+  const discard = ({ id, bounty }) => { if (window.confirm(`Throw away the ${bounty.target} Bounty Poster without pay?`)) settle(id, 0); };
   if (!list.length && !bounties.length) return null;
   const rows = list.map((a) => { const stamp = scopeStamp(a.scope, { field, adventure: state }); return { ...a, stamp, used: isUsed(hero, a, stamp) }; });
   const set = (a) => updateHero({ id: hero.id || hero.localId, usedOnce: { ...hero.usedOnce, [a.key]: a.used ? null : a.stamp } });
   const posters = bounties.map((it) => <div key={it.id} className="m-4 flex items-center gap-2 rounded border border-amber-700 bg-amber-50 p-3 text-sm text-stone-900">
-    <div className="min-w-0 flex-1 break-words"><strong>Bounty: {it.bounty.target}</strong><p>${it.bounty.goldOnKill} for each one killed, until the end of the next Adventure.</p></div>
-    <button type="button" className="btn min-h-[44px] shrink-0" onClick={() => cashIn(it)}>Cash in</button>
+    <div className="min-w-0 flex-1 break-words"><strong>Bounty: {it.bounty.target}</strong><p>${it.bounty.goldOnKill} for each one killed. {it.bounty.over ? 'Its Adventure is over. Cash it in or throw it away.' : it.bounty.active ? 'For this Adventure. Cash it in once, when you are done.' : 'For your next Adventure.'}</p></div>
+    <div className="flex shrink-0 flex-col gap-2">
+      <button type="button" className="btn min-h-[44px]" onClick={() => cashIn(it)}>Cash in</button>
+      {it.bounty.over && <button type="button" className="btn min-h-[44px]" onClick={() => discard(it)}>Throw away</button>}
+    </div>
   </div>);
   if (!list.length) return posters;
   return <>{posters}<details className="m-4 rounded border border-amber-700 bg-amber-50 p-3 text-sm text-stone-900">

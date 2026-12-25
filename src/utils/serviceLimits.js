@@ -13,3 +13,15 @@ export function serviceLimit(svc) {
 
 export const limitKey = (svc, limit, heroId, day = 1) =>
   `limit_${svc.id}${limit.shared ? '' : `_${heroId}`}${limit.scope === 'visit' ? `_day${day}` : ''}`;
+
+/** Take the price from the stored hero and add what was bought. Null when they cannot pay any more. */
+export function purchasePatch(hero, cost, gain) {
+  const left = {};
+  for (const k of ['gold', 'darkStone', 'scrap', 'tech']) {
+    const price = Number(cost?.[k]) || 0;
+    if (!price) continue;
+    left[k] = (Number(hero?.[k]) || 0) - price;
+    if (left[k] < 0) return null;
+  }
+  return { ...left, ...gain(hero) };
+}

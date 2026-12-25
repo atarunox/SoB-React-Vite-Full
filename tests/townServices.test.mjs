@@ -154,7 +154,12 @@ test('Sheriff: rewards add up, warrants clear every Wanted mark', async () => {
   h = { ...h, ...A.startAdventure(h).patch };
   h = { ...h, ...A.endAdventure(h).patch };
   assert.equal(h.inventory.length, 1);
-  assert.equal(A.startAdventure(h).patch.inventory.length, 0);
+  // An uncashed poster is marked as over, never thrown away, and pays once.
+  h = { ...h, ...A.startAdventure(h).patch };
+  assert.deepEqual([h.inventory.length, h.inventory[0].bounty.over], [1, true]);
+  const paid2 = { ...h, ...Once.bountyPatch(h, h.inventory[0].id, 2) };
+  assert.deepEqual([paid2.gold - h.gold, paid2.inventory.length, Once.bountyPatch(paid2, h.inventory[0].id, 2)], [2 * poster.bounty.goldOnKill, 0, null]);
+  assert.equal('gold' in Once.bountyPatch(h, h.inventory[0].id, 0), false);
 });
 test('a Deputy may lose the badge after an Adventure', async () => {
   const r = await Sheriff.performSheriffsOfficeService({ hero: make({ xp: 60 }), svc: { id: 'so_become_deputized', name: 'x' }, ui: {}, posseApi: {} });
@@ -244,4 +249,11 @@ test('Arena events: closing, forced fight, and effects that end with the day', a
   await go(2, table(make(), [8]));
   assert.equal(Town.isLocationDestroyed('gladiatorArena'), true);
   assert.deepEqual(Limits.serviceLimit({ limit: 'Limit Three per Visit' }), { times: 3, scope: 'visit', shared: false });
+});
+
+test('buying takes the price from the stored hero, or nothing at all', () => {
+  const gain = (h) => ({ inventory: [...h.inventory, 'x'] });
+  assert.deepEqual(Limits.purchasePatch({ gold: 50, darkStone: 2, inventory: ['loot'] }, { gold: 50, darkStone: 1 }, gain), { gold: 0, darkStone: 1, inventory: ['loot', 'x'] });
+  assert.equal(Limits.purchasePatch({ gold: 49, inventory: [] }, { gold: 50 }, gain), null);
+  assert.deepEqual(Limits.purchasePatch({ inventory: [] }, {}, gain), { inventory: ['x'] });
 });

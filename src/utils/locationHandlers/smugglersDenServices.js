@@ -168,7 +168,7 @@ export async function performBackAlleyDoc({ hero, posseApi, ui }) {
   if (!id) return { log: ['No active hero.'] };
 
   const s = loadTownState() || {};
-  const day = s.dayStamp || new Date().toDateString();
+  const day = s.day || 1;
   s._locks = s._locks || {};
   const lockKey = `smugglers_backAlleyDoc_${day}_${id}`;
   if (s._locks[lockKey]) {

@@ -70,9 +70,9 @@ export function startAdventure(hero, { gritToMax = false } = {}, id = String(Dat
   for (const c of conditions.temporary) if (c?.remind) remind.push(`${c.name}: ${c.effectText}`);
   for (const s of hero.upgradeTree || []) if (/(at the start of|start|starts?) (every|each|all) Adventure/i.test(s?.description || '') && !/^(Hushed Whispers|Renown)$/.test(s.name))
     remind.push(`${s.name}: ${s.description}`);
-  // A Bounty Poster lasts one Adventure. It stays until the next one starts so it can still be cashed in.
+  // A Bounty Poster is for one Adventure. An older one is marked as over, never thrown away: it may still be owed.
   if ((hero.inventory || []).some((it) => it?.bounty)) patch.inventory = hero.inventory
-    .filter((it) => !(it?.bounty && it.bounty.active)).map((it) => (it?.bounty ? { ...it, bounty: { ...it.bounty, active: true } } : it));
+    .map((it) => (it?.bounty ? { ...it, bounty: { ...it.bounty, ...(it.bounty.active ? { over: true } : { active: true }) } } : it));
 
   // Max Health and Sanity are already in this patch, so updateHero must not add them again.
   patch.poolsDone = true;

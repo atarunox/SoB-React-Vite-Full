@@ -4,7 +4,7 @@
 import { normalizeConditionsObject, withConditionAppended } from './mergeConditions.js';
 import { calculateCurrentStats } from './calculateStats.js';
 import { getConditionRules } from './conditionRules.js';
-import { equippedItems } from './items.js';
+import { equippedItems, darkStoneCarried } from './items.js';
 import { activeConditions, CHARTS, chartEntry, conditionMax } from './conditionList.js';
 
 export { activeConditions, CHARTS, chartEntry, conditionMax };
@@ -216,10 +216,7 @@ export function applyConditionMax(before, after) {
 /** Hits at the start of an Activation from Dark Stone Allergy. */
 export function allergyHits(hero) {
   if (!getConditionRules(hero || {}).dsAllergy) return 0;
-  const worn = equippedItems(hero.gear || {}).map((g) => g.item);
-  const items = [...new Map([...worn, ...(hero.inventory || [])].filter(Boolean).map((it, i) => [it.id ?? i, it])).values()];
-  const icon = (it) => it.darkStoneIcon || it.hasDarkStone || it.dsIcon || it.darkstone || it.darkStone === true || it.isDarkStone;
-  return (Number(hero.darkStone) || 0) + items.filter(icon).length;
+  return darkStoneCarried(hero);
 }
 
 /** Why this hero may not visit a Town Location, or null. */
