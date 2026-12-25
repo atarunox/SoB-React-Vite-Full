@@ -29,11 +29,12 @@ export function AttackFields({options,weapon,choose,groups,source,setSource,figu
   const group=groups.find(g=>String(g.id)===source);
   const figures=survivors(group);
   return <>
-    <h3>1. Choose a weapon</h3>
+    <h3>1. {options.some(o=>!o.basic)?'Equipped weapons':'Basic attack'}</h3>
     <div className="weapon-list">
-      {options.map(o=><button type="button" key={o.id} aria-pressed={weapon?.id===o.id}
+      {options.map(o=><button type="button" key={o.id} className={o.basic && options.length>1?'basic-attack':''} aria-pressed={weapon?.id===o.id}
         disabled={!!o.blocked || !!limited(o,uses)} onClick={()=>choose(o)}>
         <strong>{o.label}</strong>
+        {!o.basic && <span>{o.handLabel}</span>}
         <span>{o.type==='melee'?'Melee':'Ranged'} · {o.parts.map(p=>p.dice+die(p.hitDie)+' '+p.toHit+'+').join(' / ')}</span>
         {o.limit && <span>{limited(o,uses)?'Used':'Once'} this {o.limit}</span>}
         {o.blocked && <span>{o.blocked}</span>}
@@ -44,7 +45,8 @@ export function AttackFields({options,weapon,choose,groups,source,setSource,figu
       return uses.some(u=>u.limit===scope) && <button key={scope} type="button"
         onClick={()=>reset(limits)}>New tabletop {scope}</button>;
     })}
-    {!weapon && <p>Equip weapons in Gear or use Manual entry for other attacks.</p>}
+    {options.every(o=>o.basic) && <p>Equip a weapon in Gear to add its attacks.</p>}
+    {!weapon && <p>Choose an attack from the cards above.</p>}
     {weapon && <>
       <h3>2. Choose a target</h3>
       <label>Enemy group

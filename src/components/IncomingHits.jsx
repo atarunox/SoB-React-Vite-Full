@@ -6,14 +6,12 @@ import {equippedAttack,scopesFor,currentUses,unavailable,costText} from '../util
 import {useAdventure} from '../context/AdventureContext';
 import { rollND,rollPeril } from '../utils/diceHelpers';
 import { useCombatState } from '../hooks/useCombatState';
-import { getConditionRules } from '../utils/conditionRules';
 import { survivors, changeFigure, attackProfile } from '../utils/battle.mjs';
 import {
   resolveDefensePerHitThenArmorPerWound,
   resolveWillpowerPerHitThenSpiritArmorPerWound,
   resolveCorruptionHits,
   resolveFullEnemyAttack,
-  resolveHeroAttack,
   resolvePostCombatHealing,
 } from '../utils/combatResolution';
 
@@ -22,7 +20,7 @@ const resolvers = {
   Horror: resolveWillpowerPerHitThenSpiritArmorPerWound,
   Corruption: resolveCorruptionHits,
   'Enemy attack': resolveFullEnemyAttack,
-  'Hero attack': resolveHeroAttack,
+  'Hero attack': equippedAttack,
   'Post-combat healing': resolvePostCombatHealing,
 };
 
@@ -50,11 +48,23 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
   const manual = diceMode==='manual';
   const { combatGroups = [], battle } = useCombatState() || {};
   const [source, setSource] = useState('');
-  const [mode, setMode] = useState('melee');
+  const [kind, setKind] = useState('Physical');
+  const outgoing = kind === 'Hero attack';
+  const [enemyMode, setEnemyMode] = useState('melee');
   const group = combatGroups.find(g => String(g.id) === source);
-  const equipped=sheet==='Attack';
-  const options=equipped ? getAttackOptions(hero,group) : [];
-  const option=options.find(o=>o.id===weaponId);
+  const manualAttack=sheet==='Manual entry' && outgoing;
+  // Basic Combat is always legal, but a held weapon is the first choice.
+  const options=sheet && outgoing ? getAttackOptions(hero,group)
+    .filter(o=>!manualAttack || o.parts.length===1)
+    .map(o=>{
+      const part=o.parts[0];
+      if (o.id==='melee' && !part.weaponId) return {...o,label:'Basic melee',basic:true};
+      const both=o.parts.length>1 || hero.gear?.[part.hand]?.twoHanded;
+      return {...o,handLabel:both ? 'Both hands' : part.hand};
+    })
+    .sort((a,b)=>Number(!!a.basic)-Number(!!b.basic)) : [];
+  const option=options.find(o=>o.id===weaponId) ?? (manualAttack ? options[0] : undefined);
+  const mode=outgoing ? option?.type : enemyMode;
   const scopes=scopesFor(battle?.field,adventure);
   const uses=currentUses(hero,scopes);
   const weapon=option && applyChoices(option,picks);
@@ -65,9 +75,7 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
   const abilities = [...(stats.abilities || []), ...(group?.eliteAbilityList || []).map(a => a.text || a)];
   const deathBlow = abilities.some(a => /^Death Blow.*D8/i.test(a));
   const diceDamage = (profile.damage ?? stats.damage) === 'D8';
-  const [kind, setKind] = useState('Physical');
   const attack = kind === 'Enemy attack';
-  const outgoing = kind === 'Hero attack';
   const healing = kind === 'Post-combat healing';
   const [log, setLog] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -94,9 +102,10 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
   function openAction(action) {
     setSheet(action);
     setSource('');
-    setMode('melee');
+    setEnemyMode('melee');
     setFigure('');
-    setWeapon(null);
+    const held=action==='Attack' ? getAttackOptions(hero,null).filter(o=>o.parts.some(p=>p.weaponId)) : [];
+    setWeapon(action==='Attack' && held.length<=1 ? held[0]?.id ?? 'melee' : null);
     setPicks({});
     selectHit(action==='Defend' ? heldHits[0] : null);
     if (action==='Attack') setKind('Hero attack');
@@ -123,13 +132,11 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
     try {
       // The resolver tracks Grit between saves. Work on a copy so undo
       // restores both Grit and damage in a single step.
-      const resolver=equipped ? equippedAttack : resolvers[kind];
-      const result = await resolver({
-        option,picks,scopes,
+      const resolvedOption=manualAttack ? {...option,parts:[{...option.parts[0],
+        dice:Number(fields.get('dice')),toHit:Number(fields.get('target'))}]} : option;
+      const result = await resolvers[kind]({
+        option:resolvedOption,picks,scopes,
         count: Number(fields.get('count')),
-        weapon: { type: mode, toHit: fields.get('target') },
-        dicePool: Number(fields.get('dice')),
-        conditionRules: outgoing ? getConditionRules(hero) : null,
         enemy: { defense: Number(fields.get('defense')), armor: fields.get('armor'), abilities },
         attack: { type: mode, combat: Number(fields.get('dice')), die: Number(fields.get('die')),
           toHit: fields.get('target'), damage, abilities,
@@ -172,7 +179,7 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
         patch[key] = Math.max(0, (hero[key] ?? max ?? 10) - result.wounds);
       }
       const hasCost=Object.keys(patch).length>0;
-      if (outgoing && (group || (equipped && hasCost && battle?.mode!=='local'))) {
+      if (outgoing && (group || (hasCost && battle?.mode!=='local'))) {
         const id=hero.id || hero.localId;
         const saved=await battle.commit(field=>{
           if (!group) return field;
@@ -187,7 +194,7 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
           result.log.push(group.name+' #'+(target.index+1)+' · '+(!left?'Defeated':left.hp+'/'+left.max+' HP'));
         }
       } else if (hasCost) apply(patch);
-      if (equipped) setPicks({});
+      if (outgoing) setPicks({});
       if (sheet==='Defend' && selected) remove(selected);
       setLog(result.log);
     } catch (error) {
@@ -199,7 +206,7 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
   const submit = manual ? 'Enter dice & apply' : healing ? 'Roll D3 & heal' : outgoing ?
     'Roll hero attack' : attack ? 'Roll attack & apply' : 'Roll saves & apply';
   const blocked = busy || (healing && !!combatGroups.length) ||
-    (sheet==='Attack' && (reason || !weapon || (source && !targets.some(f=>String(f.index)===figure && f.hp))));
+    (outgoing && (reason || !weapon || (!manualAttack && source && !targets.some(f=>String(f.index)===figure && f.hp))));
   return <>
     <div className="hero-actions">
       <button onClick={()=>openAction('Attack')}>Attack</button>
@@ -226,14 +233,14 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
           }}
           pick={(id,n)=>{setPicks({...picks,[id]:n});setLog([]);}}
           choose={option=>{
-            setWeapon(option.id);setPicks({});setMode(option.type);setLog([]);
+            setWeapon(option.id);setPicks({});setLog([]);
           }} groups={combatGroups} source={source} setSource={id=>{setSource(id);setPicks({});setLog([]);}}
           figure={figure} setFigure={index=>{setFigure(index);setLog([]);}} stats={stats}/>}
         {sheet==='Defend' && <DefenseFields kind={kind} setKind={type=>{setKind(type);setLog([]);}}
           {...{values,setValues,hold,selected,remove,stat}} groups={combatGroups} queue={heldHits} select={selectHit}/>}
         {sheet==='Healing' && !combatGroups.length && <p>Roll D3 to recover after combat.</p>}
         {sheet==='Manual entry' && <div className="manual-fields">
-        <label>Type<br /><select className="border p-2" value={kind} onChange={e => { setKind(e.target.value); setLog([]); }}>
+        <label>Type<br /><select className="border p-2" value={kind} onChange={e => { setKind(e.target.value); setWeapon(null); setLog([]); }}>
           {Object.keys(resolvers).map(k => <option key={k} disabled={k === 'Post-combat healing' && !!combatGroups.length}>{k}</option>)}
         </select></label>
         {(attack || outgoing) && <>
@@ -248,16 +255,21 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
               {targets.map(f => <option key={f.index} value={f.index}>#{f.index+1} · {f.hp ?? '?'} HP</option>)}
             </select>
           </label>}
-          <label>Attack<br /><select className="border p-2" value={mode} onChange={e => setMode(e.target.value)}>
+          {outgoing ? <label>Weapon
+            <select aria-label="Weapon" value={option?.id ?? ''} onChange={e=>{setWeapon(e.target.value);setLog([]);}}>
+              {options.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}
+            </select>
+          </label> : <label>Enemy attack profile<br /><select className="border p-2" value={enemyMode} onChange={e => setEnemyMode(e.target.value)}>
             <option value="melee">Melee</option><option value="ranged">Ranged</option>
-          </select></label>
+          </select></label>}
+          {reason && <p role="alert">{reason}</p>}
           <p className="w-full text-sm">{outgoing
             ? group ? 'Damage applies to the selected figure. Excess wounds do not carry over.' : 'Manual target. Record the final wounds on its card.'
             : 'Check the card for special abilities and adjust the dice before rolling. Horror hits are the total for the group.'}</p>
-          <div key={kind + source + mode + targets.length} className="flex flex-wrap gap-3">
+          <div key={kind + source + mode + weaponId + targets.length} className="flex flex-wrap gap-3">
             {(outgoing ? [
-              ['Dice', 'dice', mode === 'melee' ? stat('Combat') : undefined, 8],
-              ['To hit', 'target', parseInt(stat(mode === 'melee' ? 'Melee' : 'Ranged'), 10), 6],
+              ['Dice', 'dice', option?.parts[0].dice, 8],
+              ['To hit', 'target', option?.parts[0].toHit, option?.parts[0].hitDie],
               ['Defense', 'defense', stats.defense, 20],
               ['Armor (optional)', 'armor', parseInt(stats.armor, 10), 6],
             ] : [

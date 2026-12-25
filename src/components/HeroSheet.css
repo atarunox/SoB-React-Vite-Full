@@ -48,6 +48,8 @@
 .weapon-list,.target-list,.roll-values,.damage-types,.dashboard-tools {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .damage-types {grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr))}
 .weapon-list button {text-align:left;display:grid;gap:4px}
+.weapon-list .basic-attack,.weapon-list button:only-child,.weapon-list button:first-child:nth-last-child(2):has(+ .basic-attack) {grid-column:1/-1}
+.weapon-list button.basic-attack {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .weapon-list button span {font-size:.88rem;font-weight:500}
 .hit-counter,.held-hit,.layout-row,.special-toggle {display:flex;align-items:center;gap:5px;min-height:48px}
 .held-hit button:first-child,.hit-counter span,.layout-row span:nth-child(2) {flex:1;min-width:0;overflow-wrap:anywhere}

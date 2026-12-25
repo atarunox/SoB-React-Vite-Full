@@ -216,7 +216,8 @@ try {
   await a.evaluate(()=>game.active.updateHero({currentGrit:1,upgradeTree:[{name:'Barrage'}]}));
   await b.waitForFunction(()=>game.active.hero.currentGrit===1);
   await click(a,'Attack');
-  await panel.locator('.weapon-list').getByRole('button',{name:/Pistol/}).click();
+  assert.equal(await panel.locator('.weapon-list button').first().getAttribute('aria-pressed'),'true');
+  await panel.getByRole('button',{name:/Basic melee/}).waitFor();
   await panel.getByRole('button',{name:/Barrage/}).click();
   await panel.getByRole('button',{name:/Why\?/}).click();
   await panel.getByText('Barrage · +1 shot').waitFor();
@@ -228,6 +229,14 @@ try {
   await click(a,'Attack');
   await panel.locator('.weapon-list').getByRole('button',{name:/Pistol/}).click();
   assert.ok(await panel.getByRole('button',{name:/Barrage/}).isDisabled());
+  await click(a,'Close');
+  await click(a,'Manual entry');
+  await panel.locator('select').first().selectOption({label:'Hero attack'});
+  assert.equal(await panel.getByLabel('Weapon',{exact:true}).inputValue(),'ranged:Main Hand');
+  assert.equal(await panel.locator('[name=dice]').inputValue(),'2');
+  assert.equal(await panel.locator('option[value=ranged]').count(),0);
+  await panel.getByLabel('Weapon',{exact:true}).selectOption({label:'Basic melee'});
+  assert.equal(await panel.locator('[name=target]').inputValue(),'5');
   await click(a,'Close');
   console.log('Equipped pistol, bonus shots, Grit charge and turn limit synced. Enemy attack, undo, redo and healing synced');
   await (await import('./battleWalkthrough.mjs')).battle(a, b, click);
