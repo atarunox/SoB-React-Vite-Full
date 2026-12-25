@@ -27,7 +27,7 @@ export async function battle(page, observer, click) {
   await click(observer,'Enemies');
   await observer.getByText('3 of 3 standing').waitFor();
   await Promise.all([button('Wound'), click(observer,'Wound')]);
-  for (const p of [page, observer]) await p.getByText(/#1 · 6\/8 HP/).waitFor();
+  for (const p of [page, observer]) await p.getByText(/#1 · 2\/4 HP/).waitFor();
   console.log('Concurrent damage from two devices applied to the same enemy');
   await click(observer,'Initiative');
   await page.getByText('Markers #3').click();
@@ -63,7 +63,7 @@ export async function battle(page, observer, click) {
   await activation(/Tentacles.*×1.*Activation/);
   await button('Resolve start effects');
   await button('Enemies');
-  await page.getByText(/#3 · 7\/8 HP/).waitFor();
+  await page.getByText(/#3 · 3\/4 HP/).waitFor();
   await button('Initiative');
   await button('← Prev');
   await next();
@@ -76,7 +76,7 @@ export async function battle(page, observer, click) {
   assert.equal(await form.locator('[name=count]').inputValue(), '1');
   await form.locator('[name=dice]').fill('1');
   await fixed(.99, () => button('Roll attack & apply'));
-  await observer.waitForFunction(() => game.posse.posse.find(h => h.id === 'marshal')?.markers?.snare === 1);
+  await form.locator('..').getByText(/Enemy rolled \[6\] → 1 hit/).waitFor();
   await button('DM');
   await button('Initiative');
   await next();
@@ -87,14 +87,14 @@ export async function battle(page, observer, click) {
   await Promise.all([button('Fight results'),click(observer,'Fight results')]);
   for (const p of [page, observer]) {
     await p.getByText('Victory',{exact:true}).waitFor();
-    assert.equal(await p.getByLabel('Test Ranger XP award').inputValue(),'20');
-    assert.equal(await p.getByLabel('Marshal XP award').inputValue(),'10');
+    assert.equal(await p.getByLabel('Test Ranger XP award').inputValue(),'60');
+    assert.equal(await p.getByLabel('Marshal XP award').inputValue(),'30');
   }
   await Promise.all([page,observer].map(p => p.getByRole('button',{name:'Award posse XP'}).evaluate(el => el.click())));
   for (const p of [page, observer]) {
     await p.getByText('XP awarded',{exact:true}).waitFor();
-    await p.waitForFunction(id => game.posse.posse.find(h => h.id === id).xp === 65 &&
-      game.posse.posse.find(h => h.id === 'marshal').xp === 55, ranger);
+    await p.waitForFunction(id => game.posse.posse.find(h => h.id === id).xp === 105 &&
+      game.posse.posse.find(h => h.id === 'marshal').xp === 75, ranger);
     const dismiss = p.getByRole('button',{name:'Dismiss',exact:true});
     if (await dismiss.count()) await dismiss.first().click();
   }
@@ -159,7 +159,7 @@ export async function battle(page, observer, click) {
   await page.getByText(/0 unclaimed · 2 distributed/).waitFor();
   await button('Fight results');
   await page.getByText('XP awarded',{exact:true}).waitFor();
-  assert.equal(await page.evaluate(() => game.active.hero.xp),65);
+  assert.equal(await page.evaluate(() => game.active.hero.xp),105);
   await button('Close fight');
   await observer.getByText('No active fight.',{exact:false}).waitFor();
   assert.equal(await observer.evaluate(() => game.adventure.state.active), true);

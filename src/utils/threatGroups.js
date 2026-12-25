@@ -9,7 +9,7 @@ function rollEliteAbilities(eliteChart, count) {
 
   for (let n = 0; n < count; n++) {
     // Pick from remaining if possible, otherwise allow repeats
-    const pool = available.filter(a => !results.some(r => r.roll === a.roll));
+    const pool = available.filter(a => !results.some(r => r.text === a.text));
     const source = pool.length > 0 ? pool : available;
     const pick = source[Math.floor(Math.random() * source.length)];
     results.push({ ...pick });
@@ -50,8 +50,10 @@ export function getEliteAndBrutal(posse) {
 export function buildThreatGroups(card,world,ENEMY_CARDS,posse) {
   const { elite: eliteCount, brutal: isBrutal } = getEliteAndBrutal(posse);
   return card.enemies.map((eg, i) => {
-    const rawEnemyData = ENEMY_CARDS[world]?.find(e => e.name === eg.name) || {};
-    const enemyData = normalizeEnemyData(rawEnemyData, isBrutal);
+    // Mine threats can bring in enemies from other worlds, so look there too.
+    const named = e => e.name === eg.name;
+    const rawEnemyData = ENEMY_CARDS[world]?.find(named) || Object.values(ENEMY_CARDS).flat().find(named) || {};
+    const enemyData = normalizeEnemyData(rawEnemyData, isBrutal, posse.length);
     const chart = enemyData.eliteChart || [];
     const rolled = rollEliteAbilities(chart, eliteCount);
 

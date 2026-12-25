@@ -40,6 +40,15 @@ export function getEnemyDifficulty({
   return { elite: baseElite, brutal };
 }
 
+// "20 +5 per Hero" → 20 + 5 × heroes. Anything else is returned unchanged.
+function perHero(value, heroes) {
+  const m = heroes > 0 && /^(\d+) \+(\d+) per Hero$/.exec(value);
+  return m ? Number(m[1]) + Number(m[2]) * heroes : value;
+}
+
+// Fields a printed brutal side may change besides its stat bar.
+const SIDE_FIELDS = ['initiative', 'move', 'escape', 'toHit', 'abilities', 'eliteAbilities'];
+
 /**
  * Normalize enemy data from either schema into a flat structure.
  *
@@ -51,7 +60,7 @@ export function getEnemyDifficulty({
  * Old schema (mineEnemies, forestEnemies, etc.):
  *   health, defense, melee: { toHit, damage }, ranged, eliteChart: [...]
  */
-export function normalizeEnemyData(enemyData, isBrutal) {
+export function normalizeEnemyData(enemyData, isBrutal, heroes = 0) {
   if (!enemyData) return {};
 
   const hasNewSchema = enemyData.stats
@@ -64,11 +73,12 @@ export function normalizeEnemyData(enemyData, isBrutal) {
   const variant = preferred || fallback || {};
 
   const normalized = { ...enemyData };
+  for (const key of SIDE_FIELDS) if (variant[key] !== undefined) normalized[key] = variant[key];
 
-  normalized.combat = variant.combat;
+  normalized.combat = perHero(variant.combat, heroes);
   normalized.damage = variant.damage;
   normalized.defense = variant.defense;
-  normalized.health = variant.health;
+  normalized.health = perHero(variant.health, heroes);
   normalized.brutal = isBrutal && !!preferred;
   normalized.statVariantMissing = !preferred;
 
@@ -82,19 +92,18 @@ export function normalizeEnemyData(enemyData, isBrutal) {
   }
 
   // Normalize toHit: { melee, ranged } → melee/ranged objects
-  if (enemyData.toHit) {
+  const { toHit } = normalized;
+  if (toHit) {
     const dmg = variant.damage ?? null;
-    normalized.melee = enemyData.toHit.melee
-      ? { toHit: enemyData.toHit.melee, damage: dmg }
-      : null;
-    normalized.ranged = enemyData.toHit.ranged
-      ? { toHit: enemyData.toHit.ranged, damage: dmg }
-      : null;
+    normalized.melee = toHit.melee ? { toHit: toHit.melee, damage: dmg } : null;
+    // A sheet's own ranged profile wins over its melee damage.
+    normalized.ranged = variant.ranged ? { ...variant.ranged }
+      : toHit.ranged ? { toHit: toHit.ranged, damage: dmg } : null;
   }
 
   // Map eliteAbilities → eliteChart
-  if (enemyData.eliteAbilities && !enemyData.eliteChart) {
-    normalized.eliteChart = enemyData.eliteAbilities;
+  if (normalized.eliteAbilities && !enemyData.eliteChart) {
+    normalized.eliteChart = normalized.eliteAbilities;
   }
 
   return normalized;

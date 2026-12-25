@@ -121,7 +121,7 @@ export default function EnemyGroupCard({
             )}
             {bs.statVariantMissing && (
               <div className="text-[10px] text-amber-400 italic mb-0.5">
-                ({isBrutal ? 'Normal' : 'Brutal'} stats not yet scanned — using {isBrutal ? 'brutal' : 'normal'} fallback)
+                ({isBrutal ? 'Brutal' : 'Normal'} side not scanned yet — showing the {isBrutal ? 'normal' : 'brutal'} side)
               </div>
             )}
             <div className="text-parchment-light font-bold text-lg leading-tight truncate" style={{ fontVariant: 'small-caps' }}>

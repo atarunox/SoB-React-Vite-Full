@@ -22,7 +22,7 @@ export async function journey(a,b,click,raceCommits) {
   await raceCommits([a,b].map(page => () =>
     page.getByRole('button',{name:'Resolve encounter',exact:true}).evaluate(el => el.click())));
   for (const page of [a,b]) {
-    await page.waitForFunction(() => game.posse.posse.find(h => h.name === 'Test Ranger').xp === 90);
+    await page.waitForFunction(() => game.posse.posse.find(h => h.name === 'Test Ranger').xp === 130);
     assert.equal(await page.evaluate(() => game.adventure.state.mission.encounters.length),1);
     await page.evaluate(() => {
       localStorage.setItem('sob_town_state_v3',JSON.stringify({version:3,day:4,visitByDay:{4:{old:true}},
@@ -46,7 +46,7 @@ export async function journey(a,b,click,raceCommits) {
     localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key)), day:2}));
   });
   await a.reload();
-  await a.waitForFunction(() => window.game?.adventure.state.mission?.arrival && game.active.hero?.xp === 90);
+  await a.waitForFunction(() => window.game?.adventure.state.mission?.arrival && game.active.hero?.xp === 130);
   assert.equal(await a.evaluate(() => JSON.parse(localStorage.getItem('sob_town_state_v3')).day),2);
   console.log('Shared map, encounter and single XP payout verified. Fresh town stay survived reload.');
 }

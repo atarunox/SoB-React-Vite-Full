@@ -15,6 +15,7 @@ import westernEnemies from './westernEnemies';
 import { scannedEnemies as staticScannedEnemies } from './scannedEnemies';
 import { scaffordLieutenants } from './scaffordLieutenants';
 import { hexcrawlEnemies } from './hexcrawlEnemies';
+import { officialEnemies } from './officialEnemies';
 
 export { staticScannedEnemies };
 
@@ -30,6 +31,18 @@ function extractWesternBySet(data) {
   return bySet;
 }
 const westernBySet = extractWesternBySet(westernEnemies);
+
+// "Void Swarm" and "The Void Swarms" are the same enemy.
+const enemyKey = (name) => String(name).toLowerCase().replace(/^the /, '')
+  .replace(/[^a-z ]/g, '').split(/\s+/).filter(Boolean).map((w) => w.replace(/s$/, '')).join(' ');
+const officialByKey = new Map(officialEnemies.map((e) => [enemyKey(e.name), e]));
+
+// Printed sheets replace same-named older entries, then the rest of the world's
+// sheets are added.
+function withOfficial(list, world) {
+  const out = list.map((e) => officialByKey.get(enemyKey(e.name)) || e);
+  return [...new Set([...out, ...officialEnemies.filter((e) => e.world === world)])];
+}
 
 /**
  * Build the world → enemy-cards map.
@@ -74,6 +87,14 @@ export function buildEnemyCards(scanned = staticScannedEnemies) {
     "Scafford Lieutenants": [...scaffordLieutenants],
     "Hexcrawl": [...hexcrawlEnemies],
   };
+
+  for (const world of Object.keys(map)) {
+    // Lieutenants are add-on cards that share names with full Enemy sheets.
+    if (world === 'Hexcrawl' || world === 'Scafford Lieutenants') continue;
+    const source = { 'City of the Ancients': 'Mines', Jargono: 'Swamps of Jargono' }[world] || world;
+    map[world] = withOfficial(map[world], source);
+  }
+  map.Pharrox = withOfficial([], 'Pharrox');
 
   // Append cloud-saved cards to their explicit world (create the bucket if new).
   for (const e of worldScanned) {

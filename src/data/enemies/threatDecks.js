@@ -4,7 +4,7 @@ export const THREAT_DECKS = {
   Mines: {
     low: [
       { name: "3x Tentacles", enemies: [{ name: "Tentacles", count: 3 }] },
-      { name: "2x Void Swarm", enemies: [{ name: "Void Swarm", count: 2 }] },
+      { name: "2x Void Swarm", enemies: [{ name: "Void Swarms", count: 2 }] },
       { name: "3x Sand Crabs", enemies: [{ name: "Sand Crabs", count: 3 }] }
     ],
     medium: [
@@ -12,7 +12,7 @@ export const THREAT_DECKS = {
       { name: "2x Mutant Brutes", enemies: [{ name: "Mutant Brute", count: 2 }] },
       { name: "Captain Burns + 2x Scafford", enemies: [
           { name: "Captain Burns", count: 1 },
-          { name: "Silver Back Pa Scafford", count: 2 }
+          { name: "'Silver Back' Pa Scafford", count: 2 }
         ]
       }
     ],
@@ -28,30 +28,51 @@ export const THREAT_DECKS = {
         ]
       },
       { name: "4x Acidic Tentacles", enemies: [{ name: "Acidic Tentacles", count: 4 }] },
-      // From the printed deck (fixed quantities, enemies with stats on file)
+      // From the printed deck (cards with fixed quantities)
+      { name: "6x Hellfire Succubi", enemies: [{ name: "Hellfire Succubi", count: 6 }] },
+      { name: "6x Serpentmen Warriors", enemies: [{ name: "Serpentmen Warriors", count: 6 }] },
+      { name: "6x Ghost Warriors", enemies: [{ name: "Ghost Warriors", count: 6 }] },
+      { name: "6x Black Fang Tribe", enemies: [{ name: "Black Fang Tribe", count: 6 }] },
+      { name: "2x Ancient Horrors (double Health)", effect: "Special Notes: Very Ancient - These Ancient Horrors have double the normal Health.", enemies: [{ name: "Ancient Horror", count: 2 }] },
+      { name: "3x Night Terrors", enemies: [{ name: "Night Terrors", count: 3 }] },
+      { name: "3x Void Sorcerers", enemies: [{ name: "Void Sorcerers", count: 3 }] },
+      { name: "12x Crimson Hand", enemies: [{ name: "Order of the Crimson Hand", count: 12 }] },
+      { name: "1x Dark Stone Hydra", enemies: [{ name: "Dark Stone Hydra", count: 1 }] },
       { name: "6x Coffin Breakers", enemies: [{ name: "Coffin Breakers", count: 6 }] },
+      { name: "6x Scafford Highwaymen", enemies: [{ name: "Scafford Highwaymen", count: 6 }] },
       { name: "3x Void Hounds", enemies: [{ name: "Void Hounds", count: 3 }] },
+      { name: "2x Dark Stone Scorpions", enemies: [{ name: "Dark Stone Scorpion", count: 2 }] },
+      { name: "1x Wasteland Terralisk", enemies: [{ name: "Wasteland Terralisk", count: 1 }] },
+      { name: "6x Stranglers + 12x Void Spiders", enemies: [{ name: "Stranglers", count: 6 }, { name: "Void Spiders", count: 12 }] },
+      { name: "3x Dark Stone Brutes", enemies: [{ name: "Dark Stone Brutes", count: 3 }] },
+      { name: "6x Seeker Drones", enemies: [{ name: "Seeker Drones", count: 6 }] },
+      { name: "3x Slashers", enemies: [{ name: "Slashers", count: 3 }] },
       { name: "12x Lost Army", enemies: [{ name: "The Lost Army", count: 12 }] },
-      { name: "6x Tentacles + 6x Hellbats", enemies: [{ name: "Tentacles", count: 6 }, { name: "HellBats", count: 6 }] },
+      { name: "6x Shikarri Nomad Crusaders", enemies: [{ name: "Shikarri Nomad Crusaders", count: 6 }] },
       { name: "3x Hell Vermin", enemies: [{ name: "Hell Vermin", count: 3 }] },
+      { name: "3x Trun Hunters", enemies: [{ name: "Trun Hunters", count: 3 }] },
+      { name: "6x Tentacles + 6x Hellbats", enemies: [{ name: "Tentacles", count: 6 }, { name: "HellBats", count: 6 }] },
+      { name: "3x Custodians of Targa + 2x Targa Pylons", enemies: [{ name: "Custodians of Targa", count: 3 }, { name: "Targa Pylons", count: 2 }] },
       { name: "2x Hell Cannons", enemies: [{ name: "Hell Cannon", count: 2 }] },
       { name: "3x Sand Crabs", enemies: [{ name: "Sand Crabs", count: 3 }] }
     ],
     epic: [
       { name: "Captain Burns + Silver Back Pa + 2x Void Hounds", enemies: [
           { name: "Captain Burns", count: 1 },
-          { name: "Silver Back Pa Scafford", count: 1 },
+          { name: "'Silver Back' Pa Scafford", count: 1 },
           { name: "Void Hounds", count: 2 }
         ]
       },
       { name: "6x Coffin Breakers", enemies: [{ name: "Coffin Breakers", count: 6 }] },
       { name: "4x Lava Men + Void Swarm", enemies: [
           { name: "Lava Men", count: 4 },
-          { name: "Void Swarm", count: 1 }
+          { name: "Void Swarms", count: 1 }
         ]
       },
-      // From the printed deck (fixed quantities, enemies with stats on file)
-      { name: "Thunder of Cannons (3x Hell Cannons)", enemies: [{ name: "Hell Cannon", count: 3 }] }
+      // From the printed deck (cards with fixed quantities)
+      { name: "1x Magma Giant", enemies: [{ name: "Magma Giant", count: 1 }] },
+      { name: "Thunder of Cannons (3x Hell Cannons)", enemies: [{ name: "Hell Cannon", count: 3 }] },
+      { name: "2x Dark Stone Scorpions (Enraged: To Hit 3+, new targets each turn)", effect: "Special Notes: Enraged - Dark Stone Scorpions are Melee To hit 3+ and change targets each turn.", enemies: [{ name: "Dark Stone Scorpion", count: 2 }] }
     ]
   }
   // Add additional worlds below as needed!
