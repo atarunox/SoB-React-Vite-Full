@@ -30,6 +30,7 @@ export async function journey(a,b,click,raceCommits) {
     });
   }
   await click(b,'Return to town');
+  await click(b,'Town');
   await b.getByRole('heading',{name:'Town Phase',exact:true}).first().waitFor();
   for (const page of [a,b]) {
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('sob_town_state_v3')).arrivalId === game.adventure.state.mission.id);

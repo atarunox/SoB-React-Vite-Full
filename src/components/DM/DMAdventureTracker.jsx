@@ -49,9 +49,9 @@ function TrackSpace({ index, depth, darkness, trackLength, gdSpaces, bsSpaces })
 
   return (
     <div className={`relative flex flex-col items-center justify-center w-10 h-14 rounded border text-xs font-mono shrink-0 ${bg}`}>
-      <span className={`text-[10px] ${pastDarkness ? 'text-gray-500' : 'text-gray-400'}`}>{index}</span>
-      {isGD && <span className="text-[8px] text-purple-600">GD</span>}
-      {isBS && <span className="text-[8px] text-red-500">BS</span>}
+      <span className={`text-xs ${pastDarkness ? 'text-white' : 'text-gray-800'}`}>{index}</span>
+      {isGD && <span className="text-[10px] text-purple-800">GD</span>}
+      {isBS && <span className="text-[10px] text-red-800">BS</span>}
       {isParty && (
         <div className="absolute -top-2 w-5 h-5 rounded-full bg-blue-500 border-2 border-blue-700 flex items-center justify-center text-white text-[9px] font-bold shadow">P</div>
       )}

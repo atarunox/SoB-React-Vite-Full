@@ -9,21 +9,39 @@
   background-position: center;
 }
 
-/* Enhanced Button Styles */
+:root {
+  --paper:#fff6df;
+  --ink:#291a12;
+  --espresso:#2b1912;
+  --wine:#881c20;
+  --brass:#eac480;
+  --rule:#ae8962;
+  --display:Rockwell, Georgia, serif;
+}
+html[data-font-size="lg"] { font-size: 19px; }
+html[data-font-size="sm"] { font-size: 15px; }
+:focus-visible { outline:3px solid #1475b1; outline-offset:2px; }
+
+/* Shared controls */
 .btn {
-  font-family: 'RockwellCondensed', serif;
+  font-family: var(--display);
+  font-weight: 600;
+  min-height:44px;
+  min-width:44px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  color:var(--ink);
   padding: 0.5rem 1rem;
   font-size: 0.95rem;
   border-radius: 0.375rem;
   border: 2px solid #5c3a1e;
   background-color: #f5f0da;
-  transition: all 0.2s;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
 .btn:hover {
   background-color: #f6e7c1;
-  transform: translateY(-1px);
+  color:var(--ink);
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.4);
 }
 
@@ -40,18 +58,19 @@ html[data-btn-size="lg"] .btn {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #5c3a1e 0%, #3D2817 100%);
+  background: var(--wine);
   color: #FDF6E3;
   text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
 }
 
 .btn-primary:hover {
-  background: linear-gradient(135deg, #7B4B2A 0%, #5c3a1e 100%);
+  color:white;
+  background: #671519;
 }
 
 .btn-outline {
-  background-color: transparent;
-  color: #5c3a1e;
+  background-color:var(--paper);
+  color:var(--ink);
 }
 
 .btn-secondary {
@@ -69,7 +88,7 @@ html[data-btn-size="lg"] .btn {
 .btn-success { background-color: #15803d !important; color: #fff; }
 .btn-warn    { background-color: #b45309 !important; color: #fff; }
 .btn-brown:hover, .btn-dark:hover, .btn-danger:hover,
-.btn-info:hover, .btn-success:hover, .btn-warn:hover { filter: brightness(1.12); }
+.btn-info:hover, .btn-success:hover, .btn-warn:hover { color:white; filter: brightness(1.05); }
 
 /* Scrollbar Styling */
 .hide-scrollbar::-webkit-scrollbar { display: none; }

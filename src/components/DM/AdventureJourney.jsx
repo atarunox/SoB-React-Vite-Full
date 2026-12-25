@@ -67,11 +67,9 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer }
     setBusy(true);
     const fightId = groups && (globalThis.crypto?.randomUUID?.() || String(Date.now()));
     try {
-      const saved = await commit(f => groups
+      await commit(f => groups
         ? !f.groups.length && {...emptyField(), fightId, loot:f.loot, groups}
         : f, patches, false, journeyChange(adventure, changes, track));
-      if (saved && groups) openDrawer('initiative');
-      if (saved && track.active === false) openDrawer('townPhase');
     } finally { setBusy(false); }
   }
 

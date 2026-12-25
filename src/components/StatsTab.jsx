@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 // src/components/StatsTab.jsx
 import React, { useRef, useState, useEffect, useMemo } from 'react';
 import formatStatLabel from '../utils/formatStatLabel';
@@ -277,7 +278,7 @@ function computeGridLayout(containerWidth) {
   else cols = 5;
 
   const tileW = Math.floor((containerWidth - TILE_GAP * (cols + 1)) / cols);
-  const tileH = Math.floor(tileW * 0.75);
+  const tileH = Math.max(64, Math.floor(tileW * 0.75));
   const colW = tileW + TILE_GAP;
   const rowH = tileH + TILE_GAP;
   return { cols, tileW, tileH, colW, rowH };
@@ -295,6 +296,7 @@ function buildDefaultPositions(cols, colW, rowH) {
 /* -------------------------------- component -------------------------------- */
 
 export default function StatsTab({
+  undoSlot,
   heroId, // kept for compat
   dragLocked,
   setDragLocked,
@@ -303,7 +305,7 @@ export default function StatsTab({
   setPositions,
 }) {
   const { hero: activeHero, updateHero } = useHero();
-  const { statsScale, setStatsScale, layoutEditMode } = useUIScale();
+  const { statsScale, setStatsScale, layoutEditMode, fontSize } = useUIScale();
 
   // ---- Undo / Redo history for stat changes ----
   const MAX_UNDO = 30;
@@ -484,7 +486,7 @@ export default function StatsTab({
   };
 
   const handlePointerDown = (e, label) => {
-    if (dragLocked) return;
+    if (dragLocked || !layoutEditMode) return;
     const { left, top } = e.currentTarget.getBoundingClientRect();
     // Store offset in screen space — we'll convert when moving
     setDraggingLabel(label);
@@ -716,13 +718,15 @@ export default function StatsTab({
 
   return (
     <div onPointerMove={handlePointerMove}>
+      {undoSlot && createPortal(
+        <button onClick={handleUndo} disabled={!undoStack.length} title="Undo last stat change">↶ Undo</button>, undoSlot)}
       {(layoutEditMode || undoStack.length > 0 || redoStack.length > 0) && (
         <div className="flex justify-end mb-2 gap-2 flex-wrap">
           <button
             className="btn btn-sm"
             onClick={handleUndo}
             disabled={undoStack.length === 0}
-            title="Undo last stat change"
+            title="Undo stat edit"
           >
             Undo{undoStack.length > 0 ? ` (${undoStack.length})` : ''}
           </button>
@@ -917,7 +921,7 @@ export default function StatsTab({
 
       {/* Draggable stat tiles */}
       <div
-        className="relative border-2 border-[#5C3A21] rounded-xl shadow-inner touch-none"
+        className={'hero-grid relative border-2 border-[#5C3A21] rounded-xl shadow-inner ' + (layoutEditMode && !dragLocked ? 'editing touch-none' : '')}
         ref={dragAreaRef}
         style={{
           minHeight: `${(gridLayout.rowH * Math.ceil(statOrder.length / gridLayout.cols) + TILE_GAP * 2) * statsScale}px`,
@@ -939,14 +943,14 @@ export default function StatsTab({
                 top: pos.y * statsScale,
                 width: `${gridLayout.tileW * statsScale}px`,
                 height: `${gridLayout.tileH * statsScale}px`,
-                touchAction: 'none',
+                touchAction: layoutEditMode && !dragLocked ? 'none' : 'pan-y pinch-zoom',
               }}
               onPointerDown={(e) => handlePointerDown(e, label)}
             >
-              <div className="font-bold text-[#3b2f1d] tracking-tight drop-shadow-sm leading-snug" style={{ fontSize: `${Math.max(9, gridLayout.tileW * 0.12) * statsScale}px` }}>
+              <div className="font-bold text-[#3b2f1d] tracking-tight drop-shadow-sm leading-snug" style={{ fontSize: `${Math.max(fontSize === "lg" ? 14 : 12, gridLayout.tileW * 0.12) * statsScale}px` }}>
                 {displayLabel}
               </div>
-              <div className="font-black text-[#1f1f1f] leading-tight drop-shadow" style={{ fontSize: `${Math.max(14, gridLayout.tileW * 0.22) * statsScale}px` }}>
+              <div className="font-black text-[#1f1f1f] leading-tight drop-shadow" style={{ fontSize: `${Math.max(fontSize === "lg" ? 19 : 14, gridLayout.tileW * 0.22) * statsScale}px` }}>
                 {displayVal(value)}
               </div>
             </div>

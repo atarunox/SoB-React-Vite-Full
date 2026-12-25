@@ -7,17 +7,16 @@ import { WorldProvider } from './context/WorldContext';
 import { PosseProvider, usePosse } from './context/PosseContext';
 import { DeckRegistryProvider } from './context/DeckRegistryContext';
 import { HeroProvider, useHero } from './context/HeroContext'; // ⬅️ use HeroContext for active hero
-import { UIScaleProvider, useUIScale } from './context/UIScaleContext';
+import { UIScaleProvider } from './context/UIScaleContext';
 import { AdventureProvider } from './context/AdventureContext';
 
 import ErrorBoundary from './components/ErrorBoundary';
 import ClassKeywordFill from './components/ClassKeywordFill';
 import HeroScreen from './screens/HeroScreen';
-const DMTab = React.lazy(() => import('./components/DM/DMTab'));
 const EnemyStatsPage = React.lazy(() => import('./components/EnemyReferencePage'));
 const ActiveEnemyStatsPage = React.lazy(() => import('./components/ActiveEnemyStatsPage'));
 
-function Home() {
+function Home({startDM}) {
   const { posse } = usePosse();                 // only posse data here
   const { activeHeroId, setActiveHeroId } = useHero(); // ⬅️ selection lives in HeroContext
   const hero = posse.find(h => (h.id || h.localId) === activeHeroId) || null;
@@ -29,23 +28,20 @@ function Home() {
     }
   }, [hero, posse, setActiveHeroId]);
 
-  return <HeroScreen hero={hero} />;
+  return <HeroScreen startDM={startDM} />;
 }
 
 function AppShell() {
-  const { scale } = useUIScale();
+
   const { saveError } = usePosse();
   return (
-    <div className="min-h-screen bg-[url('/assets/Parchment.jpg')] bg-cover bg-fixed bg-center text-black">
-      <div
-        className="bg-[#fdf6e3]/40 min-h-screen px-2 py-4 border-[3px] border-[#5C3A21] shadow-lg rounded-lg w-full max-w-4xl mx-auto origin-top"
-        style={{ transform: `scale(${scale})`, transformOrigin: 'top center' }}
-      >
+    <div className="min-h-dvh bg-[url('/assets/Parchment.jpg')] bg-cover bg-fixed bg-center text-black">
+      <div>
         {saveError && <p role="alert" className="bg-red-50 text-red-900 p-2">{saveError}</p>}
         <React.Suspense fallback={<p role="status">Loading…</p>}>
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/dm" element={<DMTab />} />
+          <Route path="/dm" element={<Home startDM />} />
           <Route path="/active-enemies" element={<ActiveEnemyStatsPage />} />
           <Route path="/enemies" element={<EnemyStatsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

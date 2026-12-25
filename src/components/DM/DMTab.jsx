@@ -2,7 +2,7 @@ import { useAdventure } from '../../context/AdventureContext';
 // src/components/DM/DMTab.jsx
 import React, { useState, useEffect, useMemo } from 'react';
 import FightResults from './FightResults';
-import { victory } from '../../utils/battle.mjs';
+import { phases } from '../../screens/Navigation';
 import DMDarknessDrawer from './DMDarknessDrawer';
 import WorldDrawer from './WorldDrawer';
 import DMEnemyPanel from './DMEnemyPanel';
@@ -283,22 +283,17 @@ function calculateEliteAbilities(posse, modifiers = {}) {
 }
 
 // ------------------------- Main Component ----------------------------------
-export default function DMTab({ showEndOfDayButton = false }) {
+export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot }) {
   const houseRules = useHouseRules();
   // Hexcrawl tab only shows when the house rule is enabled.
   const visibleTabs = houseRules.hexEnabled ? TABS : TABS.filter(t => t.id !== 'hexcrawl');
 
-  // Persist current tab
-  const [currentDrawer, setCurrentDrawer] = useState(
-    () => localStorage.getItem('dm_current_drawer') || 'players'
-  );
   useEffect(() => {
     const valid = new Set(visibleTabs.map(t => t.id));
     if (!valid.has(currentDrawer)) {
-      setCurrentDrawer('players');
-      localStorage.setItem('dm_current_drawer', 'players');
+      setCurrentDrawer('adventure');
     }
-  }, [currentDrawer]);
+  }, [currentDrawer, houseRules.hexEnabled, setCurrentDrawer]);
   useEffect(() => {
     localStorage.setItem('dm_current_drawer', currentDrawer);
   }, [currentDrawer]);
@@ -396,74 +391,32 @@ export default function DMTab({ showEndOfDayButton = false }) {
     });
   };
 
+  const modifiers = getActiveModifiers(combat);
+  const modifierList = Array.isArray(modifiers) ? modifiers : modifiers?.list || [];
+
   // ---- Render --------------------------------------------------------------
   return (
-    <div className="p-4 max-w-screen-lg mx-auto bg-parchment min-h-screen relative">
-      {/* Header / Summary */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 mb-4">
-        <div className="flex items-center gap-3">
-          <h1 className="text-xl font-bold">Dungeon Master</h1>
-          <span className="text-xs px-2 py-1 rounded-full border bg-slate-50">
-            Posse: {posseCount} • Highest Lvl: {highestHeroLevel}{' '}
-            {drifterInPosse ? '• Drifter present' : ''}
-          </span>
-        </div>
-
-        {/* World selector bound to WorldContext */}
-        <div className="flex items-center gap-2">
-          <WorldDrawer value={world} onChange={setWorld} compact />
-          <button
-            className="btn btn-sm btn-warning"
-            onClick={startNextDay}
-            title="Clear lodging/choice so Town resets for everyone"
-          >
-            Start Next Day
-          </button>
-        </div>
-      </div>
-
-      {/* Active Modifiers overview */}
-      <div className="p-3 border rounded bg-white/60 mb-3">
-        <div className="text-sm font-medium mb-2">Active Modifiers</div>
-        {(() => {
-          const list = (getActiveModifiers(combat)?.list || getActiveModifiers(combat) || []);
-          return Array.isArray(list) && list.length ? (
-            <ul className="list-disc ml-5 space-y-1 text-sm">
-              {list.map((m, i) => (
-                <li key={i}>
-                  {m?.name || 'Modifier'} {m?.summary ? `— ${m.summary}` : ''}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="text-sm text-slate-600">None</div>
-          );
-        })()}
-      </div>
-
-      {/* DM Hand - always visible when cards are held */}
-      <div className="flex items-center flex-wrap justify-between p-2 mb-2 bg-amber-50 text-stone-900 rounded">
-        <span>Battlefield · {combat.battle.mode}</span>
-        {victory(combatGroups) && currentDrawer !== 'results' &&
-          <button className="btn" onClick={() => setCurrentDrawer('results')}>Victory · Review rewards</button>}
-      </div>
-      <DMHandPanel globalModifiers={getActiveModifiers(combat)?.list || []} />
-
-      {/* Tabs */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 justify-center mb-4 border-b pb-2">
-        {visibleTabs.map(tab => (
-          <button
-            key={tab.id}
-            onClick={() => setCurrentDrawer(tab.id)}
-            className={`btn btn-sm ${currentDrawer === tab.id ? 'btn-primary' : 'btn-outline'}`}
-          >
-            {tab.label || tab.id}
-          </button>
-        ))}
-      </div>
+    <div>
+      <nav className="subnav" aria-label="DM sections">
+        {phases[phase].map(id=>visibleTabs.find(t=>t.id===id)).filter(Boolean).map(tab=>
+          <button key={tab.id} aria-current={currentDrawer===tab.id?'page':undefined}
+            onClick={()=>setCurrentDrawer(tab.id)}>{tab.label}</button>)}
+      </nav>
+      <details className="dm-tools">
+        <summary>Posse {posseCount} · Lvl {highestHeroLevel} · Battlefield {combat.battle.mode}</summary>
+        {drifterInPosse && <p>Drifter present</p>}
+        <WorldDrawer value={world} onChange={setWorld} compact />
+        <button className="btn my-2" onClick={startNextDay}
+          title="Clear lodging/choice so Town resets for everyone">Start Next Day</button>
+        <h2>Active Modifiers</h2>
+        {!modifierList.length && <p>None</p>}
+        {modifierList.map((m,i)=>
+          <p key={i}>{m.name} {m.summary}</p>)}
+      </details>
+      <DMHandPanel globalModifiers={modifierList} />
 
       {/* Panels (keep mounted) */}
-      <div className="bg-white p-4 rounded shadow space-y-4">
+      <div className="dm-panel">
         {visibleTabs.map(tab => {
           if (!mountedTabs.has(tab.id)) return null; // not visited yet
           const Comp = tab.component;
@@ -483,6 +436,7 @@ export default function DMTab({ showEndOfDayButton = false }) {
             >
               <StableDrawer
                 component={Comp}
+                undoSlot={currentDrawer===tab.id ? undoSlot : null}
                 // Posse / heroes
                 posse={['initiative', 'loot', 'results', 'adventure'].includes(tab.id) ? activePosse : posse}
                 openDrawer={setCurrentDrawer}

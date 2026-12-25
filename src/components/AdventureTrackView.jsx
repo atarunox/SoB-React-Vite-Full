@@ -27,7 +27,7 @@ function TrackSpaceMini({ index, depth, darkness, trackLength, gdSpaces, bsSpace
 
   return (
     <div className={`relative flex items-center justify-center w-7 h-9 rounded border text-[9px] font-mono shrink-0 ${bg}`}>
-      <span className={pastDarkness ? 'text-gray-500' : 'text-gray-400'}>{index}</span>
+      <span className={pastDarkness ? 'text-white' : 'text-gray-800'}>{index}</span>
       {isParty && (
         <div className="absolute -top-1.5 w-4 h-4 rounded-full bg-blue-500 border border-blue-700 flex items-center justify-center text-white text-[7px] font-bold">P</div>
       )}

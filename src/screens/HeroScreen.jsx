@@ -1,5 +1,5 @@
 // src/screens/HeroScreen.jsx
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useLayoutEffect } from 'react';
 import { usePosse } from '../context/PosseContext';
 import { useHero } from '../context/HeroContext';
 
@@ -15,121 +15,129 @@ import RecoveryPanel from '../components/RecoveryPanel';
 import HeroSelector from '../components/HeroSelector';
 import AdventureTrackView from '../components/AdventureTrackView';
 
-export default function HeroScreen({
-  dragLocked,
-  setDragLocked = () => {},
-  resetLayout = () => {},
-  positions = {},
-  setPositions = () => {}
-}) {
-  const { posse, activeHeroId: posseActiveHeroId } = usePosse();
-  const { hero: activeHeroCtx, setActiveHeroId, updateHero: updateHeroCtx } = useHero();
+import {useAdventure} from '../context/AdventureContext';
+import {useCombatState} from '../hooks/useCombatState';
+import {useUIScale} from '../context/UIScaleContext';
+import {useWorld} from '../context/WorldContext';
+import {buildTurnOrder} from '../utils/turnOrder';
+import {victory} from '../utils/battle.mjs';
+import {TopBar,BottomBar,phases,phaseFor,heroTabs} from './Navigation';
+import './navigation.css';
 
-  const activeHero =
-    activeHeroCtx ||
-    posse.find(h => (h.id || h.localId) === posseActiveHeroId) ||
-    null;
+function read(key, fallback) {
+  try {return localStorage.getItem(key) || fallback;} catch {return fallback;}
+}
+function remember(key, value) {
+  try {localStorage.setItem(key,value);} catch {}
+}
 
-  const resolvedHeroId =
-    activeHero?.id || activeHero?.localId || posseActiveHeroId || '';
-
-  // ---------------- Tabs ----------------
-  const TABS = ['Stats', 'Gear', 'Town', 'Upgrade', 'Conditions', 'Posse', 'Misc', 'DM'];
-  const tabKey = resolvedHeroId ? `sob:lastTab:${resolvedHeroId}` : 'sob:lastTab';
-
-  const [selectedTab, setSelectedTab] = useState(() => {
-    try {
-      return localStorage.getItem(tabKey) || 'Stats';
-    } catch {
-      return 'Stats';
-    }
-  });
-
-  // When switching heroes, restore their last tab (fallback to Stats)
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(tabKey);
-      setSelectedTab(saved || 'Stats');
-    } catch {
-      setSelectedTab('Stats');
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resolvedHeroId]);
-
-  // Persist tab choice per-hero
-  useEffect(() => {
-    try {
-      if (selectedTab) localStorage.setItem(tabKey, selectedTab);
-    } catch {}
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedTab]);
-
-  // The active hero shares the roster's update path.
-  const updateHeroEverywhere = (changes) => {
-    if (!resolvedHeroId) return;
-    const payload = { id: resolvedHeroId, ...changes, updatedAt: Date.now() };
-    return updateHeroCtx(payload);
-  };
-
-  if (!activeHero) {
-    return (
-      <div className="p-8 text-center">
-        <p className="text-blood font-bold mb-6 text-xl text-shadow-lg">
-          No hero loaded. Please create or select a hero.
-        </p>
-        <HeroSelector placeholder="Choose a hero…" />
-        <RecoveryPanel />
-      </div>
-    );
+export default function HeroScreen({startDM=false}) {
+  const {posse} = usePosse();
+  const {hero:activeHero,updateHero} = useHero();
+  const {state} = useAdventure();
+  const {battle:{field}} = useCombatState();
+  const {world} = useWorld();
+  const {scale,fullWidth} = useUIScale();
+  const [dragLocked,setDragLocked] = useState(false);
+  const [undoSlot,setUndoSlot] = useState(null);
+  const [mode,changeMode] = useState(()=>startDM ? 'DM' : read('sob:deviceMode','Both'));
+  const [dm,setDM] = useState(()=>mode==='DM' || (mode==='Both' && read('sob:side','Hero')==='DM'));
+  const [visited,setVisited] = useState(dm);
+  const [playerVisited,setPlayerVisited] = useState(!dm);
+  const [drawer,setDrawer] = useState(()=>read('dm_current_drawer','adventure'));
+  const phase = phaseFor(drawer) || 'Explore';
+  const playerPane = useRef(null);
+  const dmPane = useRef(null);
+  const resolvedHeroId = activeHero?.id || activeHero?.localId;
+  const tabKey = 'sob:playerTab:' + resolvedHeroId;
+  const [tabs,setTabs] = useState({});
+  const selectedTab = tabs[tabKey] || read(tabKey,'Stats');
+  const heroPage = heroTabs.includes(selectedTab);
+  const playPage = ['Town','Adventure'].includes(selectedTab);
+  const current = dm ? phase : heroPage ? 'Hero' : playPage ? 'Play' : selectedTab;
+  const playNotice = playPage && (selectedTab==='Adventure') !== state.active;
+  function selectTab(tab) {
+    setTabs(prev=>({...prev,[tabKey]:tab}));
+    remember(tabKey,tab);
   }
-
-  return (
-    <div className="flex flex-col min-h-screen">
-      {/* Hero Name Header */}
-      <div className="text-center font-bold text-2xl pt-3 pb-4 bg-gradient-to-b from-leather-dark to-leather text-parchment-light text-shadow-lg border-b-2 border-brass">
-        {activeHero.name || 'Unnamed Hero'}
-      </div>
-
-      {/* Tab Navigation */}
-      <div className="flex flex-wrap justify-center items-center gap-1 border-y-2 border-leather bg-gradient-to-b from-parchment-dark to-parchment py-2 px-2 shadow-inner-dark">
-        {TABS.map(tab => (
-          <button
-            key={tab}
-            className={`
-              relative px-3 py-2 font-semibold text-sm rounded-md
-              transition-all duration-200 transform
-              ${selectedTab === tab
-                ? 'bg-leather text-parchment-light shadow-horror border-2 border-brass scale-105 text-shadow'
-                : 'bg-parchment-dark text-leather-dark hover:bg-leather-light hover:text-parchment hover:scale-105 border-2 border-leather-light shadow-sm'
-              }
-            `}
-            onClick={() => setSelectedTab(tab)}
-          >
-            {selectedTab === tab && (
-              <div className="absolute inset-0 bg-brass/20 rounded-md animate-pulse" />
-            )}
-            <span className="relative z-10">{tab}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* Adventure Track (visible to all players when active) */}
-      <div className="px-3 pt-2">
-        <AdventureTrackView />
-      </div>
+  function switchSide(next) {
+    if (next) setVisited(true);
+    else setPlayerVisited(true);
+    setDM(next);
+    remember('sob:side',next?'DM':'Hero');
+  }
+  function setMode(value) {
+    changeMode(value);
+    remember('sob:deviceMode',value);
+    if (startDM) window.history.replaceState(window.history.state,'','/');
+    switchSide(value==='Both' ? dm : value==='DM');
+  }
+  function navigate(name) {
+    if (dm) {
+      if (phase!==name) setDrawer(phases[name][0]);
+    } else if (name==='Play') {
+      selectTab(state.active ? 'Adventure' : 'Town');
+    } else selectTab(name==='Hero' ? 'Stats' : name);
+  }
+  useLayoutEffect(()=>{playerPane.current?.scrollTo(0,0);},[tabKey,selectedTab]);
+  useLayoutEffect(()=>{dmPane.current?.scrollTo(0,0);},[drawer]);
 
 
-      {/* Tab Content */}
-      <div className="flex-1 overflow-auto p-3">
-        <React.Suspense fallback={<p role="status">Loading…</p>}>
+  const updateHeroEverywhere = changes => updateHero(resolvedHeroId,changes);
+  const {groups,turn} = field;
+  const won = victory(groups);
+  const active = posse.filter(h=>(h.rosterStatus || 'active')==='active');
+  const actor = groups.length && !won ? buildTurnOrder(active,groups,turn.excluded || {})
+    .find(entry=>!turn.done.includes(entry.id)) : null;
+  function suggest() {
+    if (!dm && playNotice) return [state.active?'View adventure':'View town',()=>navigate('Play')];
+    if (dm && won && drawer!=='results' && drawer!=='loot') return ['Victory · Review rewards',()=>setDrawer('results')];
+    if (dm && won && drawer==='results' && field.loot.some(c=>!c.claimedBy))
+      return ['Distribute loot',()=>setDrawer('loot')];
+    if (actor) {
+      if (actor.type==='hero' && dm && mode==='Both' && actor.id===resolvedHeroId)
+        return [actor.name+' · View hero',()=>{selectTab('Stats');switchSide(false);}];
+      if (actor.type==='enemy' && (dm || mode==='Both') && (!dm || drawer!=='enemies'))
+        return [actor.name+' · View enemies',()=>{setDrawer('enemies');switchSide(true);}];
+      if (dm && drawer!=='initiative') return [actor.name+' · View turn',()=>setDrawer('initiative')];
+    }
+    if (dm && !groups.length && state.active && drawer!=='adventure')
+      return ['Resume adventure',()=>setDrawer('adventure')];
+    if (dm && !state.active && state.mission?.arrival && drawer!=='townPhase')
+      return ['Open Town Phase',()=>setDrawer('townPhase')];
+    return null;
+  }
+  const next = suggest();
+
+  if (!activeHero && !dm) return <div className="max-w-lg mx-auto bg-amber-50 p-6 text-center">
+    <p className="font-bold mb-4">No hero loaded. Please create or select a hero.</p>
+    <HeroSelector placeholder="Choose a hero…" />
+    <RecoveryPanel />
+    <button className="btn mt-4" onClick={()=>setMode('DM')}>Open DM mode</button>
+  </div>;
+
+  return <div className={'tracker'+(fullWidth?' full':'')}>
+    <TopBar {...{mode,setMode,dm,switchSide,setUndoSlot}} />
+    <div className="status-line" aria-label="Shared status">
+      <span>{world}</span>
+      {state.active ? <><span>Depth {state.depth}</span><span>Darkness {state.darkness}</span>
+        <span>{state.mission?.goal==='clues' ? 'Clues '+state.mission.clues+'/'+state.mission.target : 'Turn '+state.turn}</span></>
+        : <span>{state.mission?.arrival ? 'In town' : 'Between adventures'}</span>}
+    </div>
+    <div className="tracker-body">
+      <main className="tracker-pane" ref={playerPane} aria-hidden={dm} inert={dm?'':undefined}>
+        {activeHero && playerVisited && <div style={{zoom:scale}}>
+          <h1 className="hero-name">{activeHero.name || 'Unnamed hero'}</h1>
+          {heroPage && <nav className="subnav" aria-label="Hero sections">{heroTabs.map(t=>
+            <button key={t} aria-current={selectedTab===t?'page':undefined} onClick={()=>selectTab(t)}>{t}</button>)}</nav>}
+          <React.Suspense fallback={<p role="status">Loading…</p>}>
+          {selectedTab==='Adventure' && (state.active ? <AdventureTrackView /> : <p>Adventure ended. Tap Play to open town.</p>)}
         {selectedTab === 'Stats' && (
-          <StatsTab
+          <StatsTab key={resolvedHeroId}
+            undoSlot={!dm ? undoSlot : null}
             heroId={resolvedHeroId}
             dragLocked={dragLocked}
             setDragLocked={setDragLocked}
-            resetLayout={resetLayout}
-            positions={positions}
-            setPositions={setPositions}
           />
         )}
 
@@ -154,13 +162,23 @@ export default function HeroScreen({
 
         {selectedTab === 'Posse' && <PosseTab />}
 
-        {selectedTab === 'Misc' && (
+        {selectedTab === 'More' && (
           <MiscTab hero={activeHero} updateHero={updateHeroEverywhere} />
         )}
 
-        {selectedTab === 'DM' && <DMTab />}
+
+          </React.Suspense>
+        </div>}
+      </main>
+      {visited && <main className="tracker-pane" ref={dmPane} aria-hidden={!dm} inert={!dm?'':undefined}>
+        <React.Suspense fallback={<p role="status">Loading…</p>}>
+          <div style={{zoom:scale}}>
+            <DMTab currentDrawer={drawer} setCurrentDrawer={setDrawer} phase={phase} undoSlot={dm ? undoSlot : null} />
+          </div>
         </React.Suspense>
-      </div>
+      </main>}
     </div>
-  );
+    {next && <button className="next-step" onClick={next[1]}>{next[0]} →</button>}
+    <BottomBar {...{dm,current,navigate}}/>
+  </div>;
 }

@@ -63,8 +63,7 @@ export default function FightResults({ posse, openDrawer }) {
     if (!field.bonusDrawn && !window.confirm('Close without drawing fight loot?')) return;
     const { active, mission } = adventure.state;
     const change = active && mission ? journeyChange(adventure, { fights: mission.fights + 1 }) : null;
-    const saved = await commit(f => f.rewards && !f.loot.some(c => !c.claimedBy) && emptyField(), [], false, change);
-    if (saved) openDrawer('enemies');
+    await commit(f => f.rewards && !f.loot.some(c => !c.claimedBy) && emptyField(), [], false, change);
   }
   return <section className="space-y-4 text-stone-900">
     <header className="rounded-lg bg-stone-900 text-amber-50 p-4">

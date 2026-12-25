@@ -110,7 +110,15 @@ async function client(width, offline = false) {
   await page.waitForFunction(() => window.game?.posse.ready);
   return page;
 }
-const click = (p, name) => p.getByRole('button', {name, exact: true}).first().click();
+async function click(p, name) {
+  const phase = {Adventure:'Explore',Enemies:'Combat',Initiative:'Combat','Fight results':'Rewards','Loot Pool':'Rewards'}[name];
+  if (phase) await p.getByRole('navigation',{name:'DM navigation'}).getByRole('button',{name:phase,exact:true}).click();
+  if (name==='Stats') {
+    await p.getByRole('group',{name:'Switch view'}).getByRole('button',{name:'Hero'}).click();
+    await p.getByRole('navigation',{name:'Player navigation'}).getByRole('button',{name:'Hero'}).click();
+  }
+  return p.getByRole('button', {name, exact: true}).first().click();
+}
 try {
   await server.listen();
   browser = await chromium.launch({channel: process.env.BROWSER_CHANNEL || 'chrome', headless: true});
@@ -151,7 +159,7 @@ try {
     await game.posse.updateHero(hero.id, {gear: {...hero.gear, Feet: boots}});
     setHouseRule('hexEnabled', false);
   });
-  await click(a, 'Town');
+  await click(a, 'Play');
   await a.waitForFunction(() => !document.body.innerText.includes('Loading…') && !document.body.innerText.includes('Incoming hits,'));
   await click(a, 'Stay at Hotel');
   await b.waitForFunction(() => game.active.hero.lodging === 'Hotel');
@@ -253,6 +261,7 @@ try {
   await local.waitForFunction(() => window.game?.adventure.state.mission?.clues === 1);
   await click(local,'Adventure');
   await click(local,'Return to town');
+  await click(local,'Town');
   await local.getByRole('button',{name:'Roll Travel Hazard'}).waitFor();
   await click(local,'Enemies');
   await local.evaluate(() => game.world.setWorld('Mines'));
@@ -280,6 +289,7 @@ try {
   await local.reload();
   await local.getByText(/#1 · .* HP/).first().waitFor();
   assert.equal(await local.evaluate(() => JSON.parse(localStorage.getItem('sob_field_v1')).groups[0].figures[0].wounds),1);
+  await (await import('./navigationWalkthrough.mjs')).navigation(local,click);
   assert.equal(writes.length, totalWrites, 'Local mode must not contact the shared campaign');
   console.log('Local save, reload, removal and recovery passed');
   assert.deepEqual(errors, []);

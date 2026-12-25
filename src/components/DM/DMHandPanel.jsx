@@ -210,17 +210,17 @@ export default function DMHandPanel({ globalModifiers = [] }) {
           <span className="font-bold text-sm">DM Hand</span>
           <span className="text-xs opacity-80">({handSize} card{handSize !== 1 ? 's' : ''})</span>
           {/* Mini card type indicators */}
-          <div className="flex gap-1 ml-2">
+          <div className="flex gap-1 ml-2 flex-wrap">
             {hand.map((c, i) => {
               const s = getStyle(c.type);
               return (
                 <button
                   key={c._handId}
                   onClick={(e) => { e.stopPropagation(); setFocusIndex(i); setCollapsed(false); }}
-                  className={`w-5 h-5 rounded text-[8px] font-bold flex items-center justify-center border ${
+                  className={`min-w-[44px] min-h-[44px] rounded text-sm font-bold flex items-center justify-center border ${
                     i === safeFocus ? 'ring-2 ring-amber-400' : ''
                   } ${s.badge} ${s.border}`}
-                  title={c.name || c.groupData?.name || s.label}
+                  title={c.hidden ? 'Face-down card' : c.name || c.groupData?.name || s.label}
                 >
                   {c.type === 'enemy' ? 'E' : c.type === 'darkness' ? 'D' : c.type === 'growingDread' ? 'G' : c.type === 'encounter' ? 'N' : '?'}
                 </button>

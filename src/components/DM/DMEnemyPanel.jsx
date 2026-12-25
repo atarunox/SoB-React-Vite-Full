@@ -48,9 +48,9 @@ export default function DMEnemyPanel() {
       {/* Elite / Brutal info banner */}
       <div className="mb-3 p-2 rounded-lg bg-amber-900/20 border border-amber-700/40 text-sm">
         <div className="flex items-center gap-3 flex-wrap">
-          <span className="font-bold text-amber-200">Elite Abilities: {eliteCount}</span>
-          {isBrutal && <span className="font-bold text-red-400 px-2 py-0.5 rounded bg-red-900/40 border border-red-700/50">BRUTAL</span>}
-          <span className="text-xs text-amber-300/80">
+          <span className="font-bold text-amber-950">Elite Abilities: {eliteCount}</span>
+          {isBrutal && <span className="font-bold text-red-900 px-2 py-0.5 rounded bg-red-900/40 border border-red-700/50">BRUTAL</span>}
+          <span className="text-xs text-amber-950">
             (Highest Lvl: {highestLevel}{hasDrifter ? ' • Drifter +1' : ''})
           </span>
         </div>
@@ -58,7 +58,7 @@ export default function DMEnemyPanel() {
 
       {/* THREAT DRAWER */}
       <div className="mb-4 flex flex-col sm:flex-row items-start gap-2">
-        <div className="flex gap-2 items-center">
+        <div className="flex gap-2 flex-wrap items-center">
           <select
             aria-label="Threat level"
             className="select select-bordered select-sm"

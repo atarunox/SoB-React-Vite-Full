@@ -21,6 +21,8 @@ export async function battle(page, observer, click) {
   await button('DM');
   await button('Adventure');
   await fixed(0, () => button('Spawn enemies · Mines'));
+  await page.getByRole('button',{name:'Resume fight'}).waitFor();
+  await button('Initiative');
   await page.getByRole('heading').filter({hasText:/Activation/}).first().waitFor();
   await button('Enemies');
   await page.getByText('3 of 3 standing').waitFor();
@@ -31,6 +33,13 @@ export async function battle(page, observer, click) {
   console.log('Concurrent damage from two devices applied to the same enemy');
   await click(observer,'Initiative');
   await page.getByText('Markers #3').click();
+  const pane = page.locator('main[aria-hidden="false"]');
+  const offset = await pane.evaluate(el => el.scrollTop);
+  assert.ok(offset>0);
+  await page.getByRole('group',{name:'Switch view'}).getByRole('button',{name:'Hero'}).click();
+  await button('DM');
+  assert.equal(await pane.evaluate(el => el.scrollTop),offset);
+  await page.getByRole('button',{name:'Add bleeding #3'}).waitFor();
   await button('Add bleeding #3');
   await button('Initiative');
   const activation = name => page.getByRole('heading').filter({hasText:name}).first().waitFor();
@@ -39,8 +48,8 @@ export async function battle(page, observer, click) {
     await page.evaluate(id => game.active.setActiveHeroId(id), id);
     await page.waitForFunction(id => game.active.hero?.id === id, id);
     await button('Stats');
-    await page.getByText(/Incoming hits,/).click();
-    const form = page.locator('form').filter({hasText:'Damage per hit'});
+    if (!await page.locator('details').filter({hasText:'Incoming hits,'}).locator('form').first().isVisible()) await page.getByText(/Incoming hits,/).click();
+    const form = page.locator('details').filter({hasText:'Incoming hits,'}).locator('form');
     await form.locator('select').first().selectOption({label:'Hero attack'});
     const attack = page.locator('form').filter({hasText:'Enemy group'});
     await attack.locator('select').nth(1).selectOption({index:1});
@@ -69,8 +78,8 @@ export async function battle(page, observer, click) {
   await next();
   assert.equal(await page.getByRole('button',{name:'Resolve start effects'}).count(), 0);
   await button('Stats');
-  await page.getByText(/Incoming hits,/).click();
-  const form = page.locator('form').filter({hasText:'Damage per hit'});
+  if (!await page.locator('details').filter({hasText:'Incoming hits,'}).locator('form').first().isVisible()) await page.getByText(/Incoming hits,/).click();
+  const form = page.locator('details').filter({hasText:'Incoming hits,'}).locator('form');
   await form.locator('select').first().selectOption({label:'Enemy attack'});
   await form.locator('select').nth(1).selectOption({index:1});
   assert.equal(await form.locator('[name=count]').inputValue(), '1');
