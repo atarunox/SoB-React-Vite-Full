@@ -1,6 +1,7 @@
 // Conditions as one list, with chart effects and rules filled in.
 // Kept apart from heroConditions.js so calculateStats can use it.
 import { normalizeConditionsObject } from './mergeConditions.js';
+import { progressionEffects } from './progression.js';
 import { injuryChart } from '../components/DM/charts/injuryChart.js';
 import { madnessChart } from '../components/DM/charts/madnessChart.js';
 import { mutationChart } from '../components/DM/charts/mutationChart.js';
@@ -43,8 +44,9 @@ export function activeConditions(hero = {}) {
   return out;
 }
 
-/** Max Health and Max Sanity from chart results. Saved into the hero by applyConditionMax. */
+/** Max Health, Max Sanity and Side Bag size from chart results, Upgrades and levels. Saved into the hero by applyConditionMax. */
 export function conditionMax(hero) {
-  const sum = (stat) => activeConditions(hero).filter((c) => c.fromChart).reduce((n, c) => n + (Number(c.effects[stat]) || 0), 0);
-  return { Health: sum('Health'), Sanity: sum('Sanity') };
+  const sources = [...activeConditions(hero).filter((c) => c.fromChart || c.pools).map((c) => c.effects), ...progressionEffects(hero)];
+  const sum = (stat) => sources.reduce((n, e) => n + (Number(e?.[stat]) || 0), 0);
+  return { Health: sum('Health'), Sanity: sum('Sanity'), 'Side Bag': sum('Side Bag') };
 }

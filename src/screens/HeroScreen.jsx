@@ -1,4 +1,5 @@
 // src/screens/HeroScreen.jsx
+import OnceTracker from '../components/OnceTracker';
 import React, { useState, useRef, useLayoutEffect } from 'react';
 import { usePosse } from '../context/PosseContext';
 import { useHero } from '../context/HeroContext';
@@ -152,6 +153,7 @@ export default function HeroScreen({startDM=false}) {
             setHeldHits={setHeldHits}
           />
         )}
+        {selectedTab === 'Stats' && <OnceTracker hero={activeHero} />}
 
         {selectedTab === 'Gear' && (
           <GearTab

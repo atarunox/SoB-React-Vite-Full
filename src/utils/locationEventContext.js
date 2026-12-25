@@ -291,6 +291,7 @@ export function makeLocEventCtx({ posseApi = {}, uiApi = {}, townStateApi = null
     getActiveHero,
     getHeroesAtShop,
     listAllTownHeroes,
+    getAllHeroes: listAllTownHeroes,
     updateHero,                // handlers call ctx.updateHero(id, patchOrFn)
     doSkillCheck,              // handlers call ctx.doSkillCheck(id, { stat, target })
     enqueueChartRoll,          // handlers call ctx.enqueueChartRoll(id, chartType)

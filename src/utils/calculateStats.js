@@ -1,5 +1,6 @@
 // src/utils/calculateStats.js
 import { activeConditions } from './conditionList.js';
+import { progressionEffects } from './progression.js';
 import { getConditionRules } from './conditionRules.js';
 import { equippedItems } from './items.js';
 import { collectModsFromItem } from './upgradeSlots.js';
@@ -236,8 +237,12 @@ function collectSkillMods(hero = {}) {
   const bucket = {};
   const list = Array.isArray(hero.upgradeTree) ? hero.upgradeTree : [];
 
+  // Health, Sanity and Side Bag size are saved into the hero when chosen.
+  for (const effects of progressionEffects(hero)) for (const [k, v] of Object.entries(effects))
+    if (!['Health', 'Sanity', 'Side Bag'].includes(k)) addMod(bucket, k, v);
+
   for (const skill of list) {
-    if (!skill || typeof skill !== 'object') continue;
+    if (!skill || typeof skill !== 'object' || skill.applied === true) continue;
 
     if (skill.mods && typeof skill.mods === 'object' && !Array.isArray(skill.mods)) {
       for (const [k, v] of Object.entries(skill.mods)) {
@@ -308,7 +313,7 @@ function collectConditionMods(hero = {}) {
     if (c.effects && !Array.isArray(c.effects) && typeof c.effects === 'object') {
       for (const [k, v] of Object.entries(c.effects)) {
         // Chart changes to these are saved in maxHealth and maxSanity.
-        if (c.fromChart && (k === 'Health' || k === 'Sanity')) continue;
+        if ((c.fromChart || c.pools) && (k === 'Health' || k === 'Sanity')) continue;
         addMod(bucket, k, v);
       }
     }

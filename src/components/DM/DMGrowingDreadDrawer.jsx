@@ -1,4 +1,5 @@
 // src/components/DM/DMGrowingDreadDrawer.jsx
+import CardActions from './CardActions';
 import React, { useState } from "react";
 import { GROWING_DREAD_CARDS } from "../../data/growingDreadCards";
 import { useScannedCards } from "../../hooks/useScannedCards";
@@ -190,6 +191,7 @@ export default function DMGrowingDreadDrawer({ world = "Mines" }) {
                 <strong>{card.name}</strong>
                 {card.effect ? <>: {card.effect}</> : null}
                 {card.remainsInPlay && <span className="ml-2 text-xs text-blue-600">(Remains in Play)</span>}
+                <CardActions card={card} />
               </li>
             ))}
           </ul>

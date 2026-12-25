@@ -623,10 +623,12 @@ export async function performBlackMarketGoods({ hero, posseApi, ui }) {
   const id = hero?.id || hero?.localId;
   if (!id) return { log: ['No active hero.'] };
 
-  const dice = (await ui?.roll?.(3, 6, 'Black Market Goods (3×D6)')) || rollND(3, 6);
+  const extra = Number(loadTownState()?.dayMods?.smugglersBigHaulExtra) || 0; // A Big Haul
+  const count = 3 + extra;
+  const dice = (await ui?.roll?.(count, 6, `Black Market Goods (${count}×D6)`)) || rollND(count, 6);
   const drawn = [];
 
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < count; i++) {
     const r = Number(dice[i] ?? d6());
     if (r <= 3) {
       const gear = drawMinesGear();

@@ -3,7 +3,7 @@
 // Frontier Outpost – Location Event handler (2d6 table)
 // Canonical ctx-pattern implementation.
 
-import { loadTownState, saveTownState } from '../../utils/townState';
+import { ejectHero, loadTownState, saveTownState } from '../../utils/townState';
 import { d6 as _d6 } from '../../utils/diceHelpers';
 import { getEventDisplay } from '../locationEventText';
 import { otherWorldArtifacts } from '../../data/items/otherWorldArtifacts.js';
@@ -64,6 +64,69 @@ function sellAllDarkStone(ctx, id, rate, log) {
 
 // ---------- mechanics (apply) ----------
 
+/** Mad with Power: every Hero is tested at the start of each day in Town. */
+export async function gateTest(ctx, h, log = []) {
+  const info = display(2);
+  const hid = h.id || h.localId;
+  if (!hid) return;
+  const heroName = h.name || 'Hero';
+
+  // Player chooses Agility or Cunning
+  const statIdx = await ctx.promptChoice?.(
+    `MAD WITH POWER — Gate Test\n\n${heroName} must pass an Agility 5+ or Cunning 5+ test to avoid the corrupt soldiers.\n\nChoose which stat to test:`,
+    [
+      { label: 'Agility 5+ test' },
+      { label: 'Cunning 5+ test' },
+    ]
+  );
+
+  const stat = statIdx === 1 ? 'Cunning' : 'Agility';
+  const result = await ctx.doSkillCheck(hid, {
+    stat, target: 5, returnDetails: true,
+    message: `MAD WITH POWER\n${info.lore}\n${heroName} tries to out-maneuver the corrupt soldiers.`,
+  });
+  const checkLine = formatCheckResult(result, stat, 5);
+  if (checkLine) log.push(checkLine);
+  const passed = result?.passed ?? result;
+
+  if (passed) {
+    const outcome = `${heroName} passes the ${stat} test and may continue the day as normal.`;
+    log.push(outcome);
+    await showResult(ctx, `MAD WITH POWER — ${heroName}`, [checkLine, '', outcome]);
+  } else {
+    // Failed: pay D6×$50 or leave
+    const costRoll = await ctxD6(ctx, 'Mad with Power — Roll D6 for cost (×$50)');
+    const cost = costRoll * 50;
+    const costLine = `Rolled [${costRoll}] × $50 = $${cost}.`;
+    log.push(costLine);
+
+    const canPay = Number((ctx.getHeroById ?? ctx.getHero)?.(hid)?.gold ?? h.gold ?? 0) >= cost;
+    const pick = await ctx.promptChoice?.(
+      `MAD WITH POWER — ${heroName} Failed\n\n${checkLine}\n${costLine}\n\n${heroName} failed the gate test. Choose:`,
+      [
+        ...(canPay ? [{ label: `Pay $${cost} to stay in town` }] : []),
+        { label: canPay ? 'Leave town immediately' : 'Not enough gold. Leave town immediately' },
+      ]
+    );
+    const payIdx = canPay ? pick : 1;
+
+    if (payIdx === 0) {
+      ctx.updateHero?.(hid, prev => ({ ...prev, gold: Math.max(0, (prev.gold || 0) - cost) }));
+      const outcome = `${heroName} pays $${cost} and may remain in town.`;
+      log.push(outcome);
+      await showResult(ctx, `MAD WITH POWER — ${heroName}`, [checkLine, costLine, '', outcome]);
+    } else {
+      ejectHero(hid);
+      ctx.updateHero?.(hid, { isDone: true });
+      const outcome = `${heroName} leaves town immediately.`;
+      log.push(outcome);
+      await showResult(ctx, `MAD WITH POWER — ${heroName}`, [checkLine, costLine, '', outcome]);
+    }
+  }
+  ctx.updateHero?.(h.id || h.localId, { gateTestDay: gateTestStamp(loadTownState()) });
+}
+export const gateTestStamp = (town) => `${town?.arrivalId || 'town'}:${town?.day || 1}`;
+
 export async function apply(roll, ctx) {
   const id = ctx.getActiveHeroId?.();
   if (!id) return { log: [] };
@@ -84,58 +147,7 @@ export async function apply(roll, ctx) {
     // Test each hero in the posse
     const allHeroes = ctx.getAllHeroes?.() || ctx.listHeroes?.() || [];
     for (const h of allHeroes) {
-      const hid = h.id || h.localId;
-      if (!hid) continue;
-      const heroName = h.name || 'Hero';
-
-      // Player chooses Agility or Cunning
-      const statIdx = await ctx.promptChoice?.(
-        `MAD WITH POWER — Gate Test\n\n${heroName} must pass an Agility 5+ or Cunning 5+ test to avoid the corrupt soldiers.\n\nChoose which stat to test:`,
-        [
-          { label: 'Agility 5+ test' },
-          { label: 'Cunning 5+ test' },
-        ]
-      );
-
-      const stat = statIdx === 1 ? 'Cunning' : 'Agility';
-      const result = await ctx.doSkillCheck(hid, {
-        stat, target: 5, returnDetails: true,
-        message: `MAD WITH POWER\n${info.lore}\n${heroName} tries to out-maneuver the corrupt soldiers.`,
-      });
-      const checkLine = formatCheckResult(result, stat, 5);
-      if (checkLine) log.push(checkLine);
-      const passed = result?.passed ?? result;
-
-      if (passed) {
-        const outcome = `${heroName} passes the ${stat} test and may continue the day as normal.`;
-        log.push(outcome);
-        await showResult(ctx, `MAD WITH POWER — ${heroName}`, [checkLine, '', outcome]);
-      } else {
-        // Failed: pay D6×$50 or leave
-        const costRoll = await ctxD6(ctx, 'Mad with Power — Roll D6 for cost (×$50)');
-        const cost = costRoll * 50;
-        const costLine = `Rolled [${costRoll}] × $50 = $${cost}.`;
-        log.push(costLine);
-
-        const payIdx = await ctx.promptChoice?.(
-          `MAD WITH POWER — ${heroName} Failed\n\n${checkLine}\n${costLine}\n\n${heroName} failed the gate test. Choose:`,
-          [
-            { label: `Pay $${cost} to stay in town` },
-            { label: 'Leave town immediately' },
-          ]
-        );
-
-        if (payIdx === 0) {
-          ctx.updateHero?.(hid, prev => ({ ...prev, gold: Math.max(0, (prev.gold || 0) - cost) }));
-          const outcome = `${heroName} pays $${cost} and may remain in town.`;
-          log.push(outcome);
-          await showResult(ctx, `MAD WITH POWER — ${heroName}`, [checkLine, costLine, '', outcome]);
-        } else {
-          const outcome = `${heroName} leaves town immediately.`;
-          log.push(outcome);
-          await showResult(ctx, `MAD WITH POWER — ${heroName}`, [checkLine, costLine, '', outcome]);
-        }
-      }
+      await gateTest(ctx, h, log);
     }
     return { log };
   }

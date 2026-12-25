@@ -49,5 +49,8 @@ function resolveClassKey(heroClass = '') {
 
 export default function getLevelingChart(heroClass) {
   const key = resolveClassKey(heroClass);
-  return baseMap[key] || [];
+  const chart = baseMap[key];
+  const levels = chart?.levelChart ?? chart;
+  // No printed chart yet: the player types the rewards.
+  return levels && !Array.isArray(levels) ? levels : {};
 }

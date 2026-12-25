@@ -1,5 +1,5 @@
 // src/utils/locationHandlers/smugglersDenHandler.js
-import { willpowerOf } from '../heroConditions.js';
+import { maxGritOf, willpowerOf } from '../heroConditions.js';
 import { loadTownState, saveTownState, patchDayMods } from '../../utils/townState';
 import { hasKeyword } from '../keywords';
 
@@ -336,7 +336,7 @@ export async function apply(roll, ctx) {
     const isWanted = hasWanted(hero);
 
     ctx.updateHero?.(id, h => {
-      const maxGrit = h.maxGrit ?? h.stats?.Grit ?? 2;
+      const maxGrit = maxGritOf(h);
       let grit = h.currentGrit ?? h.grit ?? 0;
 
       if (isWanted) {

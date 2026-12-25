@@ -462,6 +462,12 @@ function commit(state) {
  */
 export function rollTownEventCheck(state) {
   const trackWas = state.darknessTrack || 1;
+  // The Sound of Bugles: no Town Event roll at the end of this day.
+  if (state.stayMods?.skipNextTownEvent) {
+    state.stayMods = { ...state.stayMods, skipNextTownEvent: false };
+    commit(state);
+    return { roll: null, skipped: true, townEvent: false, newLevel: trackWas, trackWas };
+  }
   const roll = Math.floor(Math.random() * 6) + 1;
   const townEvent = roll <= trackWas;
 

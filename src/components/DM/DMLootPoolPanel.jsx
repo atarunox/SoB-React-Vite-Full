@@ -1,4 +1,5 @@
 // src/components/DM/DMLootPoolPanel.jsx
+import ConditionReminders from './ConditionReminders';
 import React, { useState } from "react";
 import { LOOT_DECKS } from "../../data/lootDecks";
 import { ARTIFACT_DECKS } from "../../data/artifactDecks"; // unchanged manual button
@@ -405,6 +406,7 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
     <fieldset disabled={pending} className="space-y-4 min-w-0">
       {pending && <p role="status">Saving loot…</p>}
       <h2 className="font-bold text-lg">Loot Pool</h2>
+      <ConditionReminders heroes={posse} when="loot" />
       {lootPool.length > 0 && <p className="mb-2 text-sm">
         {lootPool.filter(c => !c.claimedBy).length} unclaimed · {lootPool.filter(c => c.claimedBy).length} distributed
         {lootPool.every(c => c.claimedBy) && <button className="btn ml-2" onClick={() => setLootPool([])}>Finish distribution</button>}

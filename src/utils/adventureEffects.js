@@ -1,0 +1,86 @@
+// What changes on a hero when an Adventure starts and ends.
+import { normalizeConditionsObject } from './mergeConditions.js';
+import { calculateCurrentStats } from './calculateStats.js';
+import { activeConditions, applyConditionMax } from './heroConditions.js';
+
+const has = (hero, name) => activeConditions(hero).some((c) => c.fromChart && c.name === name);
+const skill = (hero, name) => (hero.upgradeTree || []).some((s) => s?.name === name);
+const signed = (n) => (n > 0 ? '+' : '') + n;
+const keep = (conditions, drop) => Object.fromEntries(Object.entries(normalizeConditionsObject(conditions))
+  .map(([k, list]) => [k, Array.isArray(list) ? list.filter((c) => !drop(c)) : list]));
+
+/** Printed "until..." text of a chart result, or ''. */
+const text = (c) => String(c?.effectText ?? c?.effect ?? c?.text ?? '');
+const untilNext = (c) => /until (the start of your next|next) (adventure|mission)/i.test(text(c));
+const untilEnd = (c) => c?.adventure === true || /until the end of the adventure/i.test(text(c));
+
+/** Add Max Health and Sanity changes to a patch that is saved without updateHero. */
+export function withPools(hero, patch) {
+  const next = applyConditionMax(hero, { ...hero, ...patch });
+  const out = { ...patch };
+  for (const k of ['maxHealth', 'currentHealth', 'maxSanity', 'currentSanity', 'sidebags'])
+    if (next[k] !== undefined && next[k] !== hero[k]) out[k] = next[k];
+  return out;
+}
+
+/** Returns { patch, log, remind }. `log` was applied. `remind` is for the player. */
+export function startAdventure(hero, { gritToMax = false } = {}, id = String(Date.now())) {
+  const log = [], remind = [];
+  const buffs = hero.adventureBuffs || {}, debuffs = hero.adventureDebuffs || {};
+  const effects = {};
+  const add = (stat, n) => { if (n) effects[stat] = (effects[stat] || 0) + Number(n); };
+  add('Spirit', buffs.Spirit); add('Lore', buffs.bonusLore);
+  add('Health', debuffs.alienVirusHealthPenalty); add('Grit', debuffs.alienVirusGritPenalty);
+  if (buffs.spiritArmor) effects['Spirit Armor'] = buffs.spiritArmor;
+
+  // Results that lasted "until your next Adventure" are over.
+  const conditions = keep(hero.conditions, untilNext);
+  conditions.temporary = conditions.temporary.map((c) => (c?.duration === 'nextAdventure' ? { ...c, adventure: true } : c));
+  if (Object.keys(effects).length || buffs.firstKONoInjuryMadness) {
+    const notes = [Object.entries(effects).map(([k, v]) => `${k} ${typeof v === 'number' ? signed(v) : v}`).join(', '),
+      buffs.firstKONoInjuryMadness && 'Your first KO causes no Injury or Madness.'].filter(Boolean).join('. ');
+    conditions.temporary.push({ id: 'adventure_' + id, type: 'Temporary', name: buffs.source || 'Town effects', temporary: true,
+      active: true, adventure: true, pools: true, effects, effectText: notes + ' (this Adventure)' });
+    log.push(notes);
+  }
+
+  const left = {};
+  if (debuffs.locationEventMod) left.locationEventMod = debuffs.locationEventMod;
+  let patch = withPools(hero, { conditions, adventureBuffs: {}, adventureDebuffs: left });
+  const next = { ...hero, ...patch };
+
+  const max = Math.max(0, Number(calculateCurrentStats(next).stats.Grit) || 0);
+  let grit = gritToMax || buffs.startWithMaxGrit ? max : 1;
+  if (buffs.startWithMaxGrit) log.push('Starts with Max Grit');
+  for (const name of ['Hushed Whispers', 'Renown']) if (skill(hero, name)) { grit++; log.push(name + ': +1 Grit'); }
+  if (debuffs.minusGrit) { grit -= Number(debuffs.minusGrit); log.push(`Dark Tidings: -${debuffs.minusGrit} Grit`); }
+  if (debuffs.noGrit) { grit = 0; log.push('Starts with no Grit'); }
+  patch.currentGrit = Math.max(0, Math.min(max, grit));
+
+  const maxHealth = Number(next.maxHealth ?? next.health ?? 10);
+  let health = Number(next.currentHealth ?? maxHealth);
+  if (hero.fortuneTellerPath === 'fortune') { health = Math.min(health, Math.ceil(maxHealth / 2)); log.push('Path of Fortune: starts at half Health'); }
+  if (has(hero, 'Flagellant') && Number(hero.currentCorruption)) { health = Math.max(0, health - Number(hero.currentCorruption)); log.push(`Flagellant: ${hero.currentCorruption} Wounds`); }
+  if (health !== Number(next.currentHealth ?? maxHealth)) patch.currentHealth = health;
+
+  for (const name of ['Addiction', 'Alcoholism']) {
+    const c = activeConditions(hero).find((x) => x.name === name);
+    if (c) remind.push(`${name}: ${c.effectText}`);
+  }
+  for (const s of hero.upgradeTree || []) if (/(at the start of|start|starts?) (every|each|all) Adventure/i.test(s?.description || '') && !/^(Hushed Whispers|Renown)$/.test(s.name))
+    remind.push(`${s.name}: ${s.description}`);
+  return { patch, log, remind };
+}
+
+/** Results and Town effects that end with the Adventure. */
+export function endAdventure(hero) {
+  const ended = Object.values(normalizeConditionsObject(hero.conditions)).flat().filter((c) => c && !c.removed && untilEnd(c));
+  const patch = {};
+  if (ended.length) Object.assign(patch, withPools(hero, { conditions: keep(hero.conditions, untilEnd) }));
+  if (hero.fortuneTellerPath) Object.assign(patch, { fortuneTellerPath: null, fortuneReviveToken: false });
+  return { patch, log: ended.map((c) => c.name) };
+}
+
+/** One patch per hero that has something ending, for battle.commit or updateHero. */
+export const endPatches = (posse) => posse.map((h) => ({ id: h.id || h.localId, ...endAdventure(h).patch }))
+  .filter((p) => Object.keys(p).length > 1);

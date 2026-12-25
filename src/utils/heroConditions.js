@@ -13,6 +13,9 @@ export const MUTATION_OWED = 'Mutation — Roll Needed';
 const TYPES = { injury: 'Injury', madness: 'Madness', mutation: 'Mutation' };
 const idOf = (hero) => hero?.id || hero?.localId;
 
+/** Max Grit with Upgrades, levels, gear and conditions. */
+export const maxGritOf = (hero) => Math.max(0, Number(calculateCurrentStats(hero || {}).stats.Grit) || 0);
+
 /** Willpower target as text. "7+" when the hero gets no save against Corruption. */
 export function willpowerOf(hero) {
   if (getConditionRules(hero).noWillpowerVsCorruption) return '7+';
@@ -114,13 +117,19 @@ export function applyConditionMax(before, after) {
   const out = { ...after };
   for (const pool of ['Health', 'Sanity']) {
     const change = now[pool] - was[pool];
-    if (!change) continue;
+    // A patch that sets the maximum itself has already counted this.
+    if (!change || after['max' + pool] !== before?.['max' + pool]) continue;
     // A hero that was never saved only has `health` and `sanity`, like sanitizeHero reads.
     const base = Number(after['max' + pool] ?? after[pool.toLowerCase()] ?? 10);
     const max = Math.max(1, base + change);
     const current = Number(after['current' + pool] ?? after[pool.toLowerCase()] ?? base);
     out['max' + pool] = max;
     out['current' + pool] = Math.min(max, current + (change > 0 && current > 0 ? change : 0));
+  }
+  const bag = now['Side Bag'] - was['Side Bag'];
+  if (bag && after.sidebags === before?.sidebags) {
+    const sidebags = after.sidebags && typeof after.sidebags === 'object' && !Array.isArray(after.sidebags) ? after.sidebags : { items: [] };
+    out.sidebags = { ...sidebags, capacity: Math.max(0, (Number.isFinite(sidebags.capacity) ? sidebags.capacity : 6) + bag) };
   }
   return out;
 }
@@ -148,8 +157,8 @@ export function visitBlock(hero, shopId, { posse = [], day = 1, churchOpen = tru
 }
 
 /** Item price for this hero after Tentacle Mustache, Mouth Grown Over and Busted Jaw. */
-export function heroPrice(hero, cost) {
-  const { itemPriceDelta: delta } = getConditionRules(hero || {});
+export function heroPrice(hero, cost, daily = 0) {
+  const delta = getConditionRules(hero || {}).itemPriceDelta + (Number(daily) || 0);
   if (!delta || cost == null || typeof cost === 'string') return cost;
   const gold = Number(typeof cost === 'object' ? cost.gold : cost) || 0;
   if (gold <= 0) return cost;

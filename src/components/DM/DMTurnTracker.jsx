@@ -1,3 +1,4 @@
+import ConditionReminders from './ConditionReminders';
 import EnemyAbilities from './EnemyAbilities';
 import { useCombatState } from '../../hooks/useCombatState';
 import { freshTurn } from '../../hooks/useBattlefield';
@@ -177,6 +178,7 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [] 
       )}
 
       <Reinforcements heroes={posse.length} />
+      {current?.type === 'hero' && <ConditionReminders heroes={[current.hero]} when="turn" />}
 
       {/* Turn order list */}
       <div className="space-y-1">

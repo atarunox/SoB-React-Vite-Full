@@ -17,6 +17,9 @@ import { shopDataById, BLASTED_WASTES_TOWN_IDS, FRONTIER_TOWN_IDS } from '../../
 import { useWorld } from '../../context/WorldContext';
 import { otherWorldArtifacts } from '../../data/items/otherWorldArtifacts.js';
 import { tabsByShop } from '../../data/townLocations/tabsByShop.js';
+import { useAdventure } from '../../context/AdventureContext';
+import { gateTest, gateTestStamp } from '../../utils/locationHandlers/frontierOutpostHandler';
+import { dailyRules } from '../../utils/dailyEvents';
 import { makeLocEventCtx } from '../../utils/locationEventContext';
 // 🔧 FIXED PATH: now points into FrontierTown/Church
 import { applyChurchRitual } from '../../data/townLocations/FrontierTown/Church/churchRituals.js';
@@ -618,6 +621,7 @@ function FrontierOutpostArtifactOfferPanel({ townStateApi, posseApi, uiApi }) {
 
 export default function TownTab({ heroId }) {
   const { posse, activeHeroId, updateHero, getLatestHero } = usePosse();
+  const adventure = useAdventure()?.state;
   const { world } = useWorld();
   const resolvedHeroId = heroId ?? activeHeroId;
 
@@ -788,6 +792,12 @@ const foWorldArtifactOffer =
   const ejected = isHeroEjected(state, resolvedHeroId);
   const canVisit = !hero.chosenLocation && !!hero.lodging && !ejected;
 
+  const daily = dailyRules(adventure?.townDaily);
+  const eventDice = (shopId) => ({
+    dice: daily.eventDice,
+    delta: getConditionRules(hero).locationEventDelta + (Number(hero.adventureDebuffs?.locationEventMod) || 0) + (daily.eventDelta || 0)
+      + (shopId === 'campSite' ? Number(state?.stayMods?.hazardRollMod) || 0 : 0),
+  });
   const handleOpenLocation = (shopId) => {
     setOpenLocationId(shopId);
     setOpenSubcatId(null);
@@ -797,7 +807,7 @@ const foWorldArtifactOffer =
         ? shop.shops[0]?.id || null
         : null;
     setOpenSubshopId(child);
-    ensureLocEventRolled(shopId, { delta: getConditionRules(hero).locationEventDelta });
+    ensureLocEventRolled(shopId, eventDice(shopId));
     setState(loadTownState());
     setServiceUi(null);
   };
@@ -809,7 +819,7 @@ const foWorldArtifactOffer =
     setServiceUi(null);
   };
 
-  const handleVisit = (shopId) => {
+  const handleVisit = async (shopId) => {
     if (hero.chosenLocation) return;
 
     // Destroyed locations cannot be visited
@@ -822,6 +832,13 @@ const foWorldArtifactOffer =
     if (blocked) {
       window.alert(blocked);
       return;
+    }
+
+    const town = loadTownState();
+    if (town.stayMods?.foDailyGateTest && hero.gateTestDay !== gateTestStamp(town)) {
+      await gateTest(makeLocEventCtx({ posseApi, uiApi, townStateApi }), hero);
+      setState(loadTownState());
+      if (isHeroEjected(loadTownState(), hero.id || hero.localId)) return;
     }
 
     // Smuggler's Den: Law heroes get a warning but can still visit (look only)
@@ -864,12 +881,14 @@ const foWorldArtifactOffer =
 
     const id = heroId;
     setVisitPurchases((v) => ({ ...v, [id]: v[id] || {} }));
-    updateHero({ id, chosenLocation: shopId, isDone: true });
+    // "-1 on Location Event rolls tomorrow" is used up by this visit.
+    const { locationEventMod, ...debuffs } = hero.adventureDebuffs || {};
+    updateHero({ id, chosenLocation: shopId, isDone: true, ...(locationEventMod ? { adventureDebuffs: debuffs } : {}) });
 
     // --- Show Location Event flavor/effect on Visit ---
     try {
       // Ensure the event is rolled
-      ensureLocEventRolled(shopId, { delta: getConditionRules(hero).locationEventDelta });
+      ensureLocEventRolled(shopId, eventDice(shopId));
       const ev = getLocEventState(shopId);
       if (typeof window === 'undefined' || !ev) return;
 
@@ -1109,6 +1128,7 @@ const foWorldArtifactOffer =
       const sidebags = nextSideBag(target, tokenName, 1);
       updateHero({ id, sidebags });
     },
+    getAllHeroes: () => posse.filter((h) => (h.rosterStatus ?? 'active') === 'active').map((h) => getLatestHero(h.id || h.localId) || h),
     getHeroesAtShop: (sid) => {
       if (!sid) return [resolvedHeroId].filter(Boolean);
       return posse
@@ -1744,6 +1764,10 @@ const foWorldArtifactOffer =
         });
       if (town.flags?.[limitKey] && !isDebugMode(town)) {
         showResult(['Already used this visit.']);
+        return;
+      }
+      if (town.shopMods?.indianTradingPost?.spiritCleansingDisabled) {
+        showResult(['The Shaman is possessed. No Spirit Cleansing or Vision Quests today.']);
         return;
       }
       const perform =
@@ -2728,7 +2752,7 @@ const foWorldArtifactOffer =
 
     const itemId = getItemId(item, idx);
     const costBase = getCost(item);
-    const costAdjusted = heroPrice(hero, applyShopPriceMods(costBase, state, openLocationId));
+    const costAdjusted = heroPrice(hero, applyShopPriceMods(costBase, state, openLocationId), daily.price);
     let costObj = normalizeCostObject(costAdjusted);
 
     // Smuggler's Den — Black Market pricing (for tagged Black Market goods)
@@ -3442,7 +3466,7 @@ const foWorldArtifactOffer =
                 !heroIsOutlaw;
 
               const costBase = getCost(item);
-              const costRaw = heroPrice(hero, applyShopPriceMods(costBase, state, openLocationId));
+              const costRaw = heroPrice(hero, applyShopPriceMods(costBase, state, openLocationId), daily.price);
               const costObj =
                 typeof costRaw ===
                   'number' ||

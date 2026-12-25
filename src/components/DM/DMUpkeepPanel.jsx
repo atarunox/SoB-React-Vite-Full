@@ -6,7 +6,7 @@
 // Nothing auto-resolves: the DM rolls, sees the breakdown, then chooses to apply.
 import React, { useState } from 'react';
 import { usePosse } from '../../context/PosseContext';
-import { willpowerOf } from '../../utils/heroConditions';
+import { maxGritOf, willpowerOf } from '../../utils/heroConditions';
 import { getConditionRules } from '../../utils/conditionRules';
 import { calculateCurrentStats } from '../../utils/calculateStats';
 import { useHouseRules } from '../../utils/houseRules';
@@ -51,7 +51,7 @@ export default function DMUpkeepPanel() {
   const houseRules = useHouseRules();
   const heroes = Array.isArray(posse) ? posse.filter(isActive) : [];
   const gritToMax = houseRules.startingGrit === 'max';
-  const startGritFor = (h) => (gritToMax ? Number(h.Grit ?? h.maxGrit ?? 2) || 1 : 1);
+  const startGritFor = (h) => (gritToMax ? maxGritOf(h) || 1 : 1);
 
   // --- Dark Stone end-of-adventure --------------------------------------
   const [dsResults, setDsResults] = useState({}); // id -> result

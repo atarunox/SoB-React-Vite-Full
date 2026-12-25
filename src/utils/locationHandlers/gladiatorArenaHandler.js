@@ -1,4 +1,5 @@
 // src/utils/locationHandlers/gladiatorArenaHandler.js
+import { maxGritOf } from '../heroConditions.js';
 import { loadTownState, saveTownState } from '../../utils/townState';
 import { d6 as _d6, d3 as _d3 } from '../../utils/diceHelpers';
 
@@ -240,11 +241,11 @@ export async function apply(roll, ctx) {
   // 9: Roaring Crowd — Recover a Grit
   if (roll === 9) {
     const hero = (ctx.getHeroById ?? ctx.getHero)?.(id) ?? null;
-    const maxGrit = Number(hero?.maxGrit ?? hero?.stats?.Grit ?? 2);
+    const maxGrit = maxGritOf(hero);
     const curGrit = Number(hero?.currentGrit ?? hero?.grit ?? 0);
     if (curGrit < maxGrit) {
       ctx.updateHero?.(id, (h) => {
-        const max = Number(h.maxGrit ?? h.stats?.Grit ?? 2);
+        const max = maxGritOf(h);
         const cur = Number(h.currentGrit ?? h.grit ?? 0);
         return { ...h, currentGrit: Math.min(max, cur + 1) };
       });

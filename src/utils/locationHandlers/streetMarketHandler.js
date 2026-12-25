@@ -1,4 +1,5 @@
 // src/utils/locationHandlers/streetMarketHandler.js
+import { maxGritOf } from '../heroConditions.js';
 import { loadTownState, saveTownState } from '../townState';
 import { WORLD_CARDS } from '../../data/worldCards';
 import { filterHexWorlds } from '../hexContent';
@@ -400,7 +401,7 @@ export async function apply(roll, ctx) {
         effectText: 'Street Gambling: after all re-rolls, you may adjust one die by \u00B11.',
         source: 'Lucky Streak (Street Market Event #11)',
       });
-      const maxGrit = h.maxGrit ?? h.stats?.Grit ?? 2;
+      const maxGrit = maxGritOf(h);
       const curGrit = h.currentGrit ?? h.grit ?? 0;
       return {
         ...h,

@@ -412,7 +412,7 @@ export function ensureEventRolled(shopKey, opts = {}) {
   const index = buildEventIndex(reg.data.events || []);
   // opts.delta: the visiting Hero's own bonus, such as Nose Fallen Off (minimum 2).
   const roll = Number.isFinite(opts.forcedRoll) ? opts.forcedRoll
-    : Math.max(2, Math.min(12, roll2d6() + (Number(opts.delta) || 0)));
+    : Math.max(2, Math.min(12, (opts.dice === 'D8+1' ? 2 + Math.floor(Math.random() * 8) : roll2d6()) + (Number(opts.delta) || 0)));
   const idx = matchByRoll(index, roll);
   const entry = index[idx] || {};
   const val = {

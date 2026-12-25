@@ -318,6 +318,9 @@ try {
   await local.getByText(/#1 · .* HP/).first().waitFor();
   assert.equal(await local.evaluate(() => JSON.parse(localStorage.getItem('sob_field_v1')).groups[0].figures[0].wounds),1);
   await (await import('./navigationWalkthrough.mjs')).navigation(local,click);
+  // Starting an Adventure set this Hero to 1 Grit. The next check spends two.
+  assert.equal(await local.evaluate(() => game.active.hero.currentGrit), 1);
+  await local.evaluate(() => game.active.updateHero({currentGrit:2}));
   await (await import('./heroDashboardWalkthrough.mjs')).heroDashboard(local,click);
   assert.equal(writes.length, totalWrites, 'Local mode must not contact the shared campaign');
   console.log('Local save, reload, removal and recovery passed');

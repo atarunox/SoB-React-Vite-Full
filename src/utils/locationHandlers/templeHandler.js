@@ -1,6 +1,6 @@
 // src/utils/locationHandlers/templeHandler.js
 
-import { willpowerOf } from '../heroConditions.js';
+import { maxGritOf, willpowerOf } from '../heroConditions.js';
 import { loadTownState, saveTownState } from '../../utils/townState';
 import { d6 as _d6, d3 as _d3 } from '../../utils/diceHelpers';
 import { templeIdols } from '../../data/townLocations/BlastedWastesTown/Temple/templeIdols.js';
@@ -369,7 +369,7 @@ async function applyIdolEvent10(idolRoll, ctx, id, log) {
           const maxSanity = Number(h.maxSanity ?? h.SanityMax ?? 0);
           const curSanity = Number(h.currentSanity ?? h.sanity ?? 0);
           const newSanity = Math.min(maxSanity, curSanity + healRoll);
-          const maxGrit = Number(h.maxGrit ?? h.stats?.Grit ?? 2);
+          const maxGrit = maxGritOf(h);
           const curGrit = Number(h.currentGrit ?? h.grit ?? 0);
           const newGrit = Math.min(maxGrit, curGrit + 1);
           return {
@@ -643,7 +643,7 @@ export async function apply(roll, ctx) {
     );
     if (choice === 0) {
       ctx.updateHero?.(id, (h) => {
-        const maxGrit = Number(h.maxGrit ?? h.stats?.Grit ?? 2);
+        const maxGrit = maxGritOf(h);
         return { ...h, currentGrit: maxGrit };
       });
       const outcome = 'You place your offering at the foot of the Idol. Discard 1 token. Grit recovered to Max!';
