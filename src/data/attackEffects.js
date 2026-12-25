@@ -1,0 +1,201 @@
+// What changes a Hero's attacks, besides the weapon's own stats.
+//
+// Each effect:
+//   on      'melee' | 'ranged' | 'gun' | 'bow' | a gun kind; omitted = every attack
+//   self    only attacks made with this item
+//   vs      target must have one of these keywords; size: Large or bigger ('XL' = Extra Large)
+//   when    (ctx) => boolean, checked automatically
+//   ask     the player decides: shown as a switch with this label
+//   dice / damage / damageDice / critOn / critDamage / range / targetDefense   the change
+//             (a number, or (ctx) => number)
+//   perHit  applies to a single Hit, not every Hit
+//   max     can be taken this many times; cost is paid each time
+//   limit   'turn' | 'fight' | 'adventure' reminder. The app does not track it.
+//   note    reminder text only
+// ctx: { hero, keywords, mutations, weapon, meleeItems, gear }
+
+const undead = (damage) => ({ vs: ['Undead'], damage });
+const firstHit = (source) => ({ ask: 'First Hit this Fight', damage: 1, perHit: true, limit: 'fight', source });
+const notActivated = (on) => ({ self: true, on, ask: 'Target has not Activated yet this turn', damage: 1 });
+const hellHits = { self: true, ask: 'Take Corruption Hits for +1 Damage each', damage: 1, perHit: true, max: 3, cost: { corruptionHits: 1 }, note: 'Up to 3 for each Hit.' };
+const hellShots = { self: true, ask: 'Take Corruption Hits for +1 Shot each', dice: 1, max: 3, cost: { corruptionHits: 1 } };
+const blackFang = { on: 'melee', ask: 'Use 1 Dark Stone: +3 Damage to one Hit', damage: 3, perHit: true, cost: { darkStone: 1 } };
+const BLADE = /blade|sword|knife|hatchet|sabre|saber|dagger|katana|axe\b/i;
+const hasBlade = (c) => c.meleeItems.some((i) => (i.tags || []).includes('Blade') || BLADE.test(i.name || ''));
+const hasShield = (c) => c.gear.some((i) => /shield/i.test(i.name || ''));
+
+export const ITEM_EFFECTS = {
+  // Guns
+  vampire_hunters_shotgun: [{ self: true, vs: ['Undead', 'Beast'], damage: (c) => (c.keywords.has('holy') ? 2 : 1) }],
+  relic_crossbow: [{ self: true, ...undead(2) }],
+  riders_rifle: [{ self: true, ask: 'Use 1 Grit: +D3 Shots', diceRoll: 'D3', cost: { grit: 1 } }],
+  preacher_hunting_rifle: [{ self: true, vs: ['Beast', 'Demon'], dice: 1 }],
+  trederran_trench_pistol: [{ self: true, vs: ['Mutant'], damage: 1 }],
+  mine_dead_man_s_iron: [{ self: true, ...undead(1) }],
+  mine_lost_army_hell_musket: [hellShots, { on: 'melee', dice: 2 }],
+  mine_lost_army_pistol: [hellShots, { on: 'melee', dice: 1 }],
+  mine_hell_pistol: [hellHits],
+  derelict_ship_artifact001: [{ self: true, ask: 'Target is within 2 spaces', damage: 1 }],
+  canyon_12th_cavalry_carbine: [{ self: true, ask: 'Moved 2 spaces this turn', dice: 1, max: 3 }],
+  canyon_captain_bohannas_pistol: [{ self: true, ask: 'Ignore Tough or Endurance for one Hit', ignoreTough: true, perHit: true, limit: 'turn' }],
+  canyon_ghost_warrior_bow: [notActivated('bow')],
+  canyon_12th_cavalry_pistol: [{ self: true, ask: 'Moved 2 spaces this turn: +1 Damage to a Hit', damage: 1, perHit: true, max: 6 }],
+  // Hand Weapons
+  forgesmiths_hammer: [{ on: 'melee', ask: 'Use the Peril Die for Damage', damageDie: 'Peril' }],
+  coal_shovel: [{ on: 'melee', note: 'If this kills an Enemy, Heal 1 Wound.' }],
+  bloodthirsty_blade: [{ on: 'melee', note: 'If this kills an Enemy, gain +1 Initiative until the end of the Fight.' }],
+  ancient_blade: [{ on: 'melee', critDamageDice: 'D6' }],
+  witch_hunters_blade: [{ on: 'melee', vs: ['Magik'], damage: 1 }],
+  surgeons_saw: [{ on: 'melee', sixDamage: 2 }],
+  mine_black_fang_hatchet: [blackFang],
+  canyon_black_fang_hatchet: [blackFang],
+  mine_hunter: [{ on: 'melee', vs: ['Undead', 'Beast', 'Vampire'], damage: (c) => (c.target.has('vampire') ? 3 : 1) }],
+  mine_jeweled_blade: [{ on: 'melee', ask: 'Ignore Tough and Endurance this turn', ignoreTough: true, limit: 'fight' }],
+  mine_hell_sword: [{ ...hellHits, self: false, on: 'melee' }],
+  mine_axe_of_savagery: [{ on: 'melee', note: 'If you Wound an Enemy, roll a D6. On 5+, it gains a Bleeding marker.' }],
+  mine_cross_of_kandor: [{ vs: ['Undead'], targetDefense: -1, note: 'Undead must be adjacent, or on your Map Tile if you are Holy.' }],
+  mine_cross_of_hidalgo: [{ on: 'melee', vs: ['Demon', 'Ghost'], ask: 'Use 1 Grit: +D6 Damage to one Hit', damageDice: 'D6', perHit: true, cost: { grit: 1 }, limit: 'turn' }],
+  derelict_ship_artifact007: [{ on: 'melee', ask: 'Use Grit: +2 Damage to one Hit', damage: 2, perHit: true, max: 9, cost: { grit: 1 } }],
+  canyon_indian_war_club: [{ on: 'melee', note: 'Gain $5 for every Wounding Hit.' }],
+  canyon_ghost_warrior_hatchet: [{ ...notActivated('melee'), self: false }],
+  // Worn items
+  mask_of_suffering: [{ on: 'melee', dice: 2, note: 'Take 1 Wound at the start of each Fight.' }],
+  sharpening_stone: [{ on: 'melee', when: hasBlade, damage: 1 }],
+  plated_gloves: [{ on: 'melee', damage: 1 }],
+  mine_dark_stone_gloves: [{ on: 'melee', damage: 1 }],
+  dark_stone_spikes: [{ damage: 1 }],
+  cowpuncher_belt: [{ on: 'melee', when: (c) => c.meleeItems.some((i) => i.twoHanded), damage: 1 }],
+  garland: [undead(1)],
+  blessed_cross: [undead(1)],
+  skull_ring: [undead(1)],
+  mark_of_the_dead: [undead(1)],
+  mark_of_the_hunter: [{ vs: ['Beast'], damage: 1 }],
+  battle_mask: [firstHit()],
+  dark_stone_dust: [firstHit()],
+  frontier_poncho: [{ ask: '+D6 Damage to one Hit', damageDice: 'D6', perHit: true, limit: 'fight' }],
+  hat_of_vengeance: [{ ask: 'Wounds taken since your last Hit', damage: 1, perHit: true, max: 20 }],
+  tarnished_spurs: [{ on: 'melee', ask: 'First to act this Fight', dice: 1, limit: 'turn' }],
+  iron_fist_gauntlet: [{ on: 'melee', note: 'Once per Fight, Re-roll one missed Combat die.' }],
+  collection_jar: [{ ask: 'Remove all markers (enter how many)', damage: 1, perHit: true, max: 20, limit: 'adventure' }],
+  dark_fragment: [{ ask: 'Discard it: +D6 Damage to one Hit', damageDice: 'D6', perHit: true, cost: { corruptionHits: 3 } }],
+  hx_black_fang_hatchet: [{ note: 'Discard to throw as a Free Attack: Range Strength +3, 1 shot, +3 Damage to the target and everyone adjacent to it. Uses Melee To Hit.' }],
+  mine_amulet_of_b_lorn: [{ ask: 'Use 1 Grit: +1 Damage on all Attacks this turn', damage: 1, cost: { grit: 1 } }],
+  mine_amulet_of_hein_ghal: [{ ask: '+D6 Damage to one Hit', damageDice: 'D6', perHit: true, limit: 'adventure' }],
+  mine_hell_bullets: [{ on: 'gun', ask: 'Hell Bullets are active: rolls of 1 are Critical Hits', critOnOnes: true, note: 'Each 1 rolled also gives you 1 Corruption Hit.' }],
+  canyon_dark_stone_arrowheads: [{ on: 'bow', ask: 'Arrowheads are active: +D3 Damage each', damageDice: 'D3' }],
+  canyon_soldiers_harmonica: [{ ask: 'Harmonica played this turn', damage: 1, limit: 'fight' }],
+};
+
+// Blacksmith upgrades are saved on the item by name.
+export const UPGRADE_EFFECTS = {
+  'Dark Stone Inlay': [{ self: true, note: 'Once per Attack with this weapon, Re-roll one To Hit roll.' }],
+  'Dark Stone Grip': [{ self: true, dice: 1 }],
+  'Dark Stone Barrel': [{ self: true, on: 'gun', range: 4 }],
+  'Void Assembly': [{ self: true, on: 'gun', ask: 'Add a Peril Die of Damage to one Hit', damageDice: 'Peril', perHit: true, limit: 'fight' }],
+};
+
+const perMutation = (c) => Math.min(3, c.mutations);
+
+// Level-up abilities, by the name in the class upgrade chart.
+export const SKILL_EFFECTS = {
+  // Bandido
+  Barrage: [{ on: 'gun', ask: 'Use 1 Grit: +1 Shot with each Gun', dice: 1, cost: { grit: 1 }, limit: 'turn' }],
+  "Swingin' Fists": [{ on: 'melee', note: 'Instead of a normal Melee Attack, use 1 Grit for a 3 Combat Attack on every adjacent model.' }],
+  Charge: [{ on: 'melee', ask: 'You Charged this Enemy', damage: 2 }],
+  Rage: [{ on: 'melee', ask: 'Use 3 Grit: +4 Combat for one Attack', dice: 4, cost: { grit: 3 }, limit: 'turn' }],
+  'Chew on This!': [{ on: 'melee', note: 'Once per Fight, on a Critical Hit, discard a Dynamite Token to add 2D6 Damage.' }],
+  Deadly: [{ on: 'melee', critOn: 5 }],
+  // Dark Stone Shaman
+  'Tribal Dance': [{ note: 'In Animal Form, Re-roll 1 To Hit roll per turn.' }],
+  // Drifter
+  'Bad Ass': [{ note: 'Once per turn, use 2 Grit to make an extra Attack.' }],
+  'Bitter Enemies': [{ ask: 'Target is your chosen Enemy type', damage: 2 }],
+  'Loose Cannon': [{ ask: 'Use 1 Grit: add your Sanity Damage to one Hit', damage: (c) => Math.max(0, Math.min(5, (c.hero.maxSanity ?? 10) - (c.hero.currentSanity ?? 10))), perHit: true, cost: { grit: 1 }, limit: 'turn' }],
+  'Weapon of Choice': [{ ask: 'Using your chosen weapon type', dice: 1 }],
+  // Frontier Doc
+  'Anatomical Expertise': [{ on: 'melee', damage: 1, note: 'Critical Hits with Melee weapons cause Bleeding.' }],
+  // Gambler
+  // Orphans have a different ability with this name.
+  'All In': [{ when: (c) => c.hero.heroClass !== 'Orphan', ask: 'Spend all Fortune Tokens: +1 die each', dice: 1, max: 12 }],
+  'High Stakes': [{ damage: 1, note: 'Each To Hit roll of 1 gives you 1 Wound.' }],
+  'Royal Flush': [{ note: 'Critical Hits do triple Damage instead of double.' }],
+  // Gunslinger
+  'Cool Hand': [{ on: 'gun', ask: 'You lowered your Initiative by 3', dice: 1 }],
+  'Catch Phrase': [{ ask: 'Say your Catch Phrase: +D6 Damage to one Hit', damageDice: 'D6', perHit: true, limit: 'adventure' }],
+  'Through Shot': [{ on: 'gun', note: 'If you kill an Enemy, do a free Hit to another in one of the 3 spaces behind it.' }],
+  'Call Your Shot': [{ on: 'gun', note: 'Choose a number first. Each die that rolls it does 1 extra Damage, ignoring Defense, even on a miss.' }],
+  Killer: [{ on: 'gun', note: 'You may use up to 2 Six-Shooter Shots on each Hit.' }],
+  'Legend of the West': [{ ask: 'Use 2 Grit: add your Hero Level to one Hit', damage: (c) => Number(c.hero.level) || 1, perHit: true, cost: { grit: 2 }, limit: 'fight' }],
+  // Indian Scout
+  'Ambush Hunter': [{ on: 'ranged', ask: 'Target has not Activated yet this turn', damage: 1 }],
+  'Tomahawk Mastery': [{ on: 'melee', ask: 'Moved at least 3 spaces this turn', damage: 1 }],
+  'Eagle Eye': [{ on: 'ranged', range: 2, note: 'To Hit rolls of 6 do double Damage.' }],
+  'Shadow Stalker': [{ damage: 1 }],
+  // Jargono Native
+  'Stealth Strike': [{ critDamage: 1 }],
+  'Jumping Attack': [{ on: 'melee', ask: 'Spend 2 unused Move: +1 Damage to one Hit', damage: 1, perHit: true, max: 6, limit: 'fight' }],
+  'Shield Bash': [{ on: 'melee', when: hasShield, dice: 1 }],
+  'Spinning Slash': [{ on: 'melee', when: (c) => c.meleeItems.some((i) => i.twoHanded), damage: 1 }],
+  'Deep Cuts': [{ note: 'You may double the target\'s Endurance value.' }],
+  'Fury of Jargono': [{ note: 'Once per Fight, use 2 Grit to make an extra Attack.' }],
+  'Quick Shot': [{ on: 'bow', dice: 1 }],
+  'Master of the Hunt': [
+    { on: 'melee', ask: 'An Extra Large or bigger Enemy is on the board', dice: 2 },
+    { on: 'bow', ask: 'An Extra Large or bigger Enemy is on the board', dice: 2 },
+  ],
+  // Orphan
+  'Toe-to-Toe': [{ size: 'Large', ask: 'You are adjacent to it', damage: 1, critDamage: 1 }],
+  'Lash Out': [{ ask: 'Use 1 Grit: +1 Damage to one Hit', damage: 1, perHit: true, cost: { grit: 1 } }],
+  'Sneak Attack': [{ ask: 'It is the only Enemy adjacent to you', damage: 2 }],
+  // Outlaw
+  'Guns Blazing': [{ on: 'pistol', note: 'With an Outlaw Pistol, each 6 can count as 2 Hits instead of a Critical Hit.' }],
+  Gunfighter: [{ on: 'pistol', note: 'Once per turn, Re-roll one To Hit roll for each Outlaw Pistol you are firing.' }],
+  '"Yee-Haww!"': [{ on: 'pistol', ask: 'Firing an Outlaw Pistol', damage: (c) => (c.targetDefense >= 4 ? 2 : 1) }],
+  'Wild at Heart': [{ on: 'ranged', note: 'You may Re-roll the same To Hit die more than once.' }],
+  // Prospector
+  Crazed: [{ when: (c) => (c.hero.currentSanity ?? 10) * 2 <= (c.hero.maxSanity ?? 10), damage: 1 }],
+  'Dark Stone Life': [{ damage: perMutation }],
+  // Saloon Girl
+  'Rapid Strike': [{ on: 'melee', note: 'Each kill with a Combat Hit gives +1 Combat for this Attack.' }],
+  'Fast as Lightning': [{ on: 'melee', note: 'Free Attack, once per Fight during your Move: 1 Hit each to up to 3 adjacent Enemies.' }],
+  // Trederran Veteran
+  'Dark Stone Shots': [{ on: 'gun', ask: 'Discard 1 Dark Stone: add the Gun’s Upgrade Slots to one Hit', damage: (c) => Number(c.weapon?.upgradeSlots) || 0, perHit: true, cost: { darkStone: 1 }, limit: 'turn' }],
+  Ruthless: [{ ask: 'Take 1 Corruption Hit: +D3 Damage to one Hit', damageDice: 'D3', perHit: true, cost: { corruptionHits: 1 }, limit: 'fight' }],
+  'Weapons Training': [{ on: 'gun', range: 2, dice: 1 }],
+  Frenzy: [{ on: 'melee', dice: perMutation, note: 'Once per Fight, use 1 Grit for an extra Melee Attack.' }],
+  'Death Machine': [{ on: 'ranged', note: 'Once per turn, use 2 Grit to make an extra Ranged Attack.' }],
+  // US Marshal
+  'No Nonsense': [{ on: 'shotgun', dice: 1 }],
+  Hunter: [{ ask: 'Target is your chosen Enemy type', damage: 1, note: 'Gain $10 for each one you kill.' }],
+  'Whirling Strike': [{ on: 'melee', note: 'Use 2 Grit to roll your full Combat against every adjacent Enemy.' }],
+  'That Does It!': [{ damage: perMutation }],
+  'One Man Army': [
+    { on: 'melee', ask: 'You are the only Hero on your Map Tile', dice: 1 },
+    { on: 'gun', ask: 'You are the only Hero on your Map Tile', dice: 1 },
+  ],
+  'End of the Line': [{ note: 'Once per turn, use 3 Grit to do one automatic Hit to every Enemy on your Map Tile, with the D8 for Damage.' }],
+  // Wandering Samurai
+  'Control Discipline': [{ on: 'melee', when: hasBlade, ask: 'Use the D8 for Combat Damage', damageDie: 8 }],
+  'Power Discipline': [{ on: 'melee', when: hasBlade, ask: 'Spend 5 Fury: +D6 Damage to one Hit', damageDice: 'D6', perHit: true, cost: { fury: 5 }, limit: 'turn' }],
+  'Flashing Steel': [{ on: 'melee', when: hasBlade, damage: 1 }],
+};
+
+// Starting class cards and Trederran factions. Kept apart because some share a
+// name with a skill.
+export const CLASS_CARD_EFFECTS = {
+  Daredevil: [{ size: 'Large', ask: 'You are adjacent to it', damage: 1 }],
+  'Trick Shooting': [{ on: 'gun', note: 'After a Hit, use 1 Grit to also Hit D3 other Enemies in a chain.' }],
+  Gunfighter: [{ on: 'pistol', note: 'Each To Hit roll of 6+ gives +1 Shot (max +3).' }],
+  'Field Research': [{ ask: 'You have fought this Enemy type before', damage: 1 }],
+  'High Roller': [{ sixDamage: 1 }],
+  'Pistol Fanning': [{ on: 'gun', ask: 'Use 1 Grit: double your Shots (needs a free hand)', doubleDice: true, cost: { grit: 1 }, limit: 'turn' }],
+  Quickdraw: [{ on: 'gun', note: 'When new Enemies are placed, make a free Attack (needs a free hand).' }],
+  Rage: [
+    { on: 'melee', ask: 'Use 1 Grit: +2 Combat and +1 Damage', dice: 2, damage: 1, cost: { grit: 1 }, limit: 'fight' },
+    { on: 'gun', ask: 'Use 1 Grit: +1 Shot', dice: 1, cost: { grit: 1 }, limit: 'fight' },
+  ],
+  'Republic of Tar-Kon': [{ damage: 1 }],
+  'Royal Foundry': [{ on: 'gun', ask: '+2 Shots with a Gun', dice: 2, limit: 'adventure' }],
+  'Liberation Army': [{ ask: 'Take D3+1 Wounds: +D6 Damage to one Hit, ignoring Defense and Armor', damageDice: 'D6', perHit: true, ignoresDefense: true, limit: 'fight', cost: { wounds: 'D3+1' } }],
+  'Veteran Reflexes': [{ note: 'Once per turn, Re-roll a To Hit or Defense roll.' }],
+};

@@ -174,7 +174,7 @@ export const HERO_CLASS_CARDS = {
         id: 'rage',
         name: 'Rage',
         description: 'Once per Fight, use 1 Grit to gain +2 Combat and +1 Damage on Combat Hits, or +1 Shot with a Gun.',
-        effects: { Combat: 2 },
+        effects: {},
       },
       {
         id: 'vengeance',
