@@ -22,7 +22,7 @@ import { makeLocEventCtx } from '../../utils/locationEventContext';
 import { applyChurchRitual } from '../../data/townLocations/FrontierTown/Church/churchRituals.js';
 
 import BlackMarketPanel from './BlackMarketPanel';
-import { hasKeyword, removeKeyword } from '../../utils/keywords';
+import { addKeyword, hasKeyword, removeKeyword } from '../../utils/keywords';
 
 // --- Service Executors ---
 import { performSaloonService } from '../../utils/locationHandlers/saloonServices.js';
@@ -91,7 +91,7 @@ import {
 import TownEventCard from './TownEventCard';
 import RareFindPanel from './RareFindPanel';
 import BlacksmithUpgradeReward from '../BlacksmithUpgradeReward';
-import { newItem } from '../../utils/items.js';
+import { cardIdOf, newItem } from '../../utils/items.js';
 import { FREE_ATTACK_UPGRADE } from '../../utils/locationHandlers/blacksmithHandler';
 
 // icons / helpers
@@ -103,6 +103,7 @@ import {
   isBanishCorruptionService,
   isResurrectionService,
   isTokenPurchase,
+  tokenGrant,
   willExceedCarryLikeGearTab,
   getCarryCapacityLikeGearTab,
   getTotalLoad,
@@ -824,7 +825,7 @@ const foWorldArtifactOffer =
 
     // Saloon: Conversion check — D6 roll, on 1-2 lose the blessing
     const heroId = hero.id || hero.localId;
-    if (shopId === 'saloon' && hero.gear?.['Blessing']?.id === 'ch_conversion') {
+    if (shopId === 'saloon' && cardIdOf(hero.gear?.['Blessing']) === 'ch_conversion') {
       const goAhead = window.confirm(
         'You have been Converted (Holy).\n\n' +
         'Visiting the Saloon means rolling a D6 — on a 1 or 2 you lose\n' +
@@ -1834,6 +1835,7 @@ const foWorldArtifactOffer =
           return options[idxPick];
         },
         notify: (msg) => console.log('[Doc]', msg),
+        alert: (msg) => window.alert(msg),
       };
 
       if (svc?.id === 'doc_surgery') {
@@ -2637,14 +2639,15 @@ const foWorldArtifactOffer =
       }
     }
 
-    // Doc's Office purchases
-    if (shopId === 'docsOffice') {
+    // Doc's Office purchases. Tokens go to the Side Bag like in any other shop.
+    if (shopId === 'docsOffice' && !isTokenPurchase(item)) {
       const io = {
         pay: (amount, label) => promptPay(hero, amount, label),
         roll: promptRoll,
         promptNumber: (label, opts) =>
           promptNumber(label, opts),
         notify: (msg) => console.log('[Doc]', msg),
+        alert: (msg) => window.alert(msg),
       };
 
       if (isInjection(item)) {
@@ -2667,7 +2670,7 @@ const foWorldArtifactOffer =
         io,
       });
       if (patch) updateHero(patch);
-        applyActions(actions);
+      applyActions(actions);
       if (log?.length) console.log(log.join('\n'));
       setState(loadTownState());
       return;
@@ -2803,10 +2806,7 @@ const foWorldArtifactOffer =
       }
 
       const grant =
-        item.grantsToken || {
-          type: item.name,
-          amount: 1,
-        };
+        tokenGrant(item);
       const amount = Number(grant.amount || 1);
       const type = String(
         grant.type || item.name || 'Token'
@@ -2833,6 +2833,21 @@ const foWorldArtifactOffer =
       });
 
       incVisitCount(itemId);
+      return;
+    }
+
+    // Conversion is a blessing on the Hero, not something to carry.
+    if (item.id === 'ch_conversion') {
+      if (hasKeyword(hero, 'Holy')) {
+        alert('Holy Heroes cannot be Converted.');
+        return;
+      }
+      updateHero({
+        id: hero.id || hero.localId,
+        gold: (hero.gold ?? 0) - (costObj.gold ?? 0),
+        gear: { ...(hero.gear || {}), Blessing: newItem({ ...item, name: 'Conversion', slot: 'Blessing', mods: { Spirit: 1 } }) },
+        keywords: addKeyword(hero, 'Holy'),
+      });
       return;
     }
 

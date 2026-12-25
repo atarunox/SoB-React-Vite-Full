@@ -76,6 +76,7 @@ export const ITEM_EFFECTS = {
   mq_rail_spike_driver: [{ on: 'melee', hitDie: 8, damageDie: 8 }, { on: 'melee', ask: 'Adjacent Enemies: +1 Combat each', dice: 1, max: 8 }],
   sm_butchers_blade: [{ on: 'melee', note: 'Each Combat Hit that wounds gives +1 Damage to your other Combat Hits this turn.' }],
   saloon_dark_stone_shiv: [{ note: 'Free Attack: discard to do D6 Wounds to an adjacent Enemy, ignoring Defense.' }],
+  scav_loodus_saw: [{ on: 'melee', size: 'Large', damage: 1 }, { on: 'melee', note: 'Your Combat Hits may do 1 more Wound than Endurance allows.' }],
   // Town ammo, arrows and worn items
   bs_dark_stone_bullets: [{ on: 'gun', damage: 1 }],
   ammo_demon_shot: [{ on: 'gun', vs: ['Demon'], damage: 1 }],

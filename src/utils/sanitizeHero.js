@@ -1,5 +1,6 @@
 // src/utils/sanitizeHero.js
 import getLevelingChart from '../data/getLevelingChart';
+import { cardIdOf } from './items.js';
 import churchBlessedAuras from '../data/townLocations/FrontierTown/Church/churchBlessedAuras.js';
 
 // small helpers
@@ -96,7 +97,7 @@ export function sanitizeHero(inputHero) {
     if (!item) return item;
     const auraList = Array.isArray(churchBlessedAuras) ? churchBlessedAuras : [];
     // Match by id first, then by name substring
-    const canonical = auraList.find(a => a.id === item.id) ||
+    const canonical = auraList.find(a => a.id === cardIdOf(item)) ||
       auraList.find(a => item.name && item.name.includes(a.name.replace(/\s*\(.*\)$/, '')));
     if (canonical) {
       item.mods = canonical.mods ? { ...canonical.mods } : {};

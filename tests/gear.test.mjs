@@ -166,3 +166,33 @@ test("an Outlaw Pistol only gets Critical Hits against adjacent targets", () => 
   const both = getAttackOptions({stats, gear:{'Main Hand':gun, 'Off Hand':{...gun, id:'outlaw_pistol::2'}}}).find(x => x.id === 'ranged:both');
   assert.equal(both.choices.length, 0, 'never when firing two guns');
 });
+
+test('shop items that only have tags still fit, and tokens never do', () => {
+  assert.ok(fitsSlot({name:'Loodus Saw', tags:['Gear','Hand Weapon']}, 'Main Hand'));
+  assert.ok(fitsSlot({name:'Filter Mask', tags:['Gear','Clothing','Face']}, 'Face'));
+  assert.ok(!fitsSlot({name:'Whiskey', tags:['Gear','Whiskey','Token']}, 'Extra 1'));
+});
+
+test("Doc's Office injections fill their slot, count, and are limited to one", async t => {
+  const server = await createServer({configFile:false, envFile:false, logLevel:'silent',
+    server:{middlewareMode:true, hmr:false, watch:null}, optimizeDeps:{noDiscovery:true}});
+  t.after(() => server.close());
+  const {performInjectionPurchase:buy} = await server.ssrLoadModule('/src/utils/locationHandlers/docsOfficeServices.js');
+  const {tokenGrant} = await server.ssrLoadModule('/src/components/TownTab/townTabHelpers.jsx');
+  const {shopDataById} = await server.ssrLoadModule('/src/data/shopDataByID.js');
+  assert.ok(shopDataById.docsOffice);
+  const file = fs.readdirSync('src/data/townLocations', {recursive:true}).find(f => /injections\.js$/i.test(f));
+  const {default:list} = await server.ssrLoadModule('/src/data/townLocations/' + file);
+  const item = list.find(i => i.id === 'inj_sycorrath');
+  const hero = {id:'a', gold:600, currentCorruption:1, stats:{Initiative:4}, move:0, gear:{}};
+  const {patch} = await buy({hero, item, io:{pay:() => true}});
+  assert.deepEqual([patch.gold, patch.currentCorruption, patch.gear.Injection.name], [350, 2, item.name]);
+  const after = calculateCurrentStats({...hero, ...patch}).stats;
+  assert.deepEqual([after.Initiative, after.Move], [5, 1]);
+  let asked = 0;
+  const second = await buy({hero:{...hero, ...patch}, item:list[0], io:{pay:() => { asked++; return true; }}});
+  assert.equal(second.patch, undefined);
+  assert.equal(asked, 0, 'no payment is asked for');
+  assert.deepEqual(tokenGrant({name:'Scavenger Rot Gut', effects:['Gain 1 Whiskey Token.']}), {type:'Whiskey', amount:1});
+  assert.equal(tokenGrant({name:'Pistol', effects:['Range 6']}), null);
+});

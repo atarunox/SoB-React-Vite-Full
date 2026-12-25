@@ -5,8 +5,18 @@ import { getConditionRules } from '../../utils/conditionRules';
 // ---------- Small utils ----------
 const isObj = (v) => v && typeof v === 'object';
 
-export const isTokenPurchase = (item) =>
-  item?.category === 'TokenPurchase' || !!item?.grantsToken;
+// What a token item puts in the Side Bag. Shops write this three ways; the
+// printed line ("Gain 1 Whiskey Token") names the token for Scavenger Rot Gut.
+export function tokenGrant(item) {
+  for (const line of [].concat(item?.effects || [], item?.effect || [])) {
+    const m = typeof line === 'string' && line.match(/^Gain (\d+) (.+?) Tokens?\b/i);
+    if (m) return { type: m[2], amount: Number(m[1]) };
+  }
+  if (item?.grantsToken) return item.grantsToken;
+  return item?.category === 'TokenPurchase' ? { type: item.name || 'Token', amount: 1 } : null;
+}
+
+export const isTokenPurchase = (item) => !!tokenGrant(item);
 
 export const isInjection = (it) => {
   if (!it) return false;
