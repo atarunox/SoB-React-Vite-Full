@@ -121,10 +121,11 @@ function FollowUpBlock({ followUp }) {
   );
 }
 
-export function EncounterCard({ card }) {
+export function EncounterCard({ card, hideOutcomes = false }) {
   const rich = isRichSchema(card) || card.effects || card.choices || card.followUp || card.rollTable;
   const targetType = classifyTarget(card);
 
+  const [revealed, setRevealed] = useState(false);
   return (
     <div className="border p-4 rounded bg-yellow-50 border-yellow-300 shadow">
       <div className="flex items-start justify-between gap-2">
@@ -146,7 +147,10 @@ export function EncounterCard({ card }) {
 
       {card.flavor && <p className="italic text-gray-600 mb-2 text-sm">{card.flavor}</p>}
 
-      {rich ? (
+      {hideOutcomes && !revealed ? <>
+        {card.test && <strong>{typeof card.test==='string'?card.test:card.test.stat+' '+card.test.target}</strong>}
+        <button className="btn w-full" onClick={()=>setRevealed(true)}>Reveal card details</button>
+      </> : rich ? (
         <div className="space-y-2">
           <TestBlock test={card.test} />
           {card.effects?.length > 0 && (

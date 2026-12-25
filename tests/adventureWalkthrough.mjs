@@ -11,9 +11,33 @@ export async function journey(a,b,click,raceCommits) {
   await click(a,'Draw encounter');
   await a.evaluate(() => { Math.random = window.random; });
   await b.getByText('Dark Stranger',{exact:true}).first().waitFor();
-  await b.evaluate(() => { window.random = Math.random; Math.random = () => .99; });
+  await click(b,'Map');
+  await b.getByRole('heading',{name:'Mission route'}).waitFor();
+  await click(b,'Resume encounter');
+  await b.getByLabel('Threat difficulty').selectOption('high');
+  await b.getByLabel('Explore dice mode').selectOption('manual');
+  await b.evaluate(() => { window.prompt = () => null; });
   await click(b,'Test Test Ranger · Cunning');
-  await b.evaluate(() => { Math.random = window.random; });
+  assert.equal(await b.evaluate(()=>game.adventure.state.mission.pending.rolls.length),0);
+  await b.evaluate(() => {
+    window.prompt = msg => {
+      const count = /Enter (\d+)D6/.exec(msg)?.[1];
+      return count ? Array(Number(count)).fill(6).join(' ') : null;
+    };
+  });
+  await click(b,'Test Test Ranger · Cunning');
+  await b.reload();
+  await b.getByText(/25 XP pending/).waitFor();
+  assert.equal(await b.getByLabel('Threat difficulty').inputValue(),'high');
+  assert.equal(await b.getByLabel('Explore dice mode').inputValue(),'manual');
+  await click(b,'Reveal card details');
+  await b.getByText('Additional effects',{exact:true}).click();
+  assert.equal(await b.getByRole('button',{name:/^Roll Cunning/}).count(),0);
+  assert.equal(await b.getByRole('button',{name:'25 XP',exact:true}).count(),0);
+  await b.getByLabel('Explore dice mode').selectOption('auto');
+  await click(b,'Encounters');
+  await click(b,'Resume encounter');
+  console.log('Shared route, manual roll cancellation, pending XP and Threat difficulty survived encounter resume.');
   await a.getByText(/25 XP pending/).waitFor();
   // The dialog handler declines manual termination with pending XP.
   await click(a,'End Adventure');

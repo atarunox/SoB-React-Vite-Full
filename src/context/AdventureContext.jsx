@@ -144,10 +144,12 @@ export function AdventureProvider({ children }) {
     }));
   }, [updateAdventure]);
 
-  const rollHBtD = useCallback((rolledBy = 'DM', diceOverride = null) => {
+  const rollHBtD = useCallback((rolledBy = 'DM', diceOverride = null, manualDice = null) => {
     const d6 = () => Math.floor(Math.random() * 6) + 1;
     let roll;
-    if (diceOverride === 'peril') {
+    if (manualDice) {
+      roll = manualDice[0] + manualDice[1];
+    } else if (diceOverride === 'peril') {
       const perilTable = [3, 3, 4, 4, 5, 6];
       roll = perilTable[Math.floor(Math.random() * 6)] + perilTable[Math.floor(Math.random() * 6)];
     } else {
@@ -189,6 +191,7 @@ export function AdventureProvider({ children }) {
       darkness: config.trackLength ?? DEFAULT_STATE.trackLength,
       modifiers: config.modifiers ?? DEFAULT_STATE.modifiers,
       active: true,
+      lanternBearerId: config.lanternBearerId ?? null,
       mission: newMission(config),
     };
     updateAdventure(next, true);

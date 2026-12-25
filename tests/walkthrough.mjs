@@ -27,6 +27,7 @@ const docs = { 'shared/world': { name: 'Targa Plateau' } };
 const writes = [], pages = [], errors = [];
 const server = await createServer({
   configFile: false, envFile: false, logLevel: 'error',
+  cacheDir: 'node_modules/.vite-walkthrough',
   server: { host: '127.0.0.1', port: 0, hmr: false, watch: null },
   resolve: { alias: { 'firebase/firestore': resolve('tests/memoryFirestore.js') } },
   plugins: [{
@@ -281,6 +282,14 @@ try {
   await click(local,'Adventure');
   await local.getByLabel('Mission objective').selectOption('clues');
   await click(local,'Start Adventure');
+  await local.getByLabel('Explore dice mode').selectOption('manual');
+  await local.evaluate(()=>{window.prompt=()=>null;});
+  await click(local,'Enter Hold Back the Darkness');
+  assert.equal(await local.evaluate(()=>game.adventure.state.turn),1);
+  await local.evaluate(()=>{window.prompt=()=> '4 5';});
+  await click(local,'Enter Hold Back the Darkness');
+  await local.waitForFunction(()=>game.adventure.state.lastRoll?.roll===9);
+  await local.getByLabel('Explore dice mode').selectOption('auto');
   await click(local,'Explore →');
   await click(local,'Clear passage');
   await click(local,'Add clue');
