@@ -1,3 +1,4 @@
+import EnemyAbilities from './EnemyAbilities';
 import { useCombatState } from '../../hooks/useCombatState';
 import { freshTurn } from '../../hooks/useBattlefield';
 import { survivors, activateEnemies, regeneration } from '../../utils/battle.mjs';
@@ -202,6 +203,7 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [] 
             <span className="text-xs text-gray-500">Init {current.initiative}</span>
           </div>
 
+          {current.type==='enemy' && <EnemyAbilities key={current.id} group={current.group} compact />}
           {!!hasEffects && <p className="text-sm">{alreadyResolved ? 'Start effects resolved.' : 'Resolve start effects before acting. Ending the turn also resolves pending effects.'}</p>}
           {/* Activation effects */}
           {effects.length > 0 && (

@@ -1,3 +1,4 @@
+import EnemyAbilities from './EnemyAbilities';
 import React, { useState } from "react";
 import EnemyHealth from './EnemyHealth';
 import { getAllStatsWithBreakdown } from "../../utils/enemyModifiers";
@@ -149,29 +150,8 @@ export default function EnemyGroupCard({
         </div>
       </div>
 
+      <EnemyAbilities group={group} />
       <EnemyHealth group={group} setCombatGroups={setCombatGroups} />
-      {/* ── Abilities ── */}
-      {Array.isArray(bs.abilities) && bs.abilities.length > 0 && (
-        <div className="bg-parchment-dark border-t border-leather px-3 py-2">
-          <div className="text-xs font-bold uppercase tracking-widest text-leather-dark mb-1"
-               style={{ fontVariant: 'small-caps', color: '#8B6914' }}>
-            Abilities:
-          </div>
-          <ul className="space-y-1">
-            {bs.abilities.map((a, i) => {
-              const [title, ...rest] = a.split(/\s[–-]\s/);
-              const desc = rest.join(' – ');
-              return (
-                <li key={i} className="text-xs leading-snug text-leather-dark">
-                  {desc ? (
-                    <><b>{title}</b> – {desc}</>
-                  ) : a}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
 
       {/* ── Active modifiers ── */}
       {group.modifiers.length > 0 && (
@@ -184,24 +164,6 @@ export default function EnemyGroupCard({
                 <button className="text-red-600 shrink-0 hover:underline" onClick={() => removeModifier(i)}>✕</button>
               </li>
             ))}
-          </ul>
-        </div>
-      )}
-
-      {/* ── Elite abilities (when rolled) ── */}
-      {Array.isArray(group.eliteAbilityList) && group.eliteAbilityList.length > 0 && (
-        <div className="bg-amber-50 border-t border-amber-300 px-3 py-2">
-          <div className="text-xs font-bold uppercase tracking-widest text-amber-800 mb-1">Elite Abilities</div>
-          <ul className="space-y-1">
-            {group.eliteAbilityList.map((a, i) => {
-              const [title, ...rest] = (a.text || '').split(/\s[–-]\s/);
-              const desc = rest.join(' – ');
-              return (
-                <li key={i} className="text-xs leading-snug text-amber-900">
-                  <b>{a.roll}. {title}</b>{desc && ` – ${desc}`}
-                </li>
-              );
-            })}
           </ul>
         </div>
       )}

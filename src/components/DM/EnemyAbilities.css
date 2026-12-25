@@ -1,0 +1,36 @@
+.enemy-abilities {
+  background:#fff4d9;
+  color:#321c11;
+  font: 500 .96rem/1.4 system-ui,sans-serif;
+  overflow-wrap:anywhere;
+}
+.enemy-abilities .ability-line {
+  padding:.52rem .65rem;
+  border-bottom:1px solid #d8bd8d;
+  border-left:4px solid #ad8146;
+}
+.enemy-abilities .ability-trigger {
+  background:#ffe2ca;
+  border-left-color:#922322;
+}
+.enemy-abilities strong {font-weight:800}
+.enemy-abilities .ability-tag,.enemy-abilities .ability-elite {
+  display:inline-block;
+  padding:.14rem .4rem;
+  margin:0 .38rem .12rem 0;
+  color:#fff;
+  background:#634326;
+  border-radius:4px;
+  font-size:.78rem;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.035em;
+}
+.enemy-abilities .ability-trigger .ability-tag {background:#8b1f20}
+.enemy-abilities .ability-elite {background:#603568}
+.enemy-abilities summary {
+  min-height:44px;
+  padding:.65rem;
+  font-weight:700;
+  cursor:pointer;
+}

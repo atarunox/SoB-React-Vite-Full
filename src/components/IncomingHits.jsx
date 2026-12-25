@@ -1,3 +1,4 @@
+import EnemyAbilities from './DM/EnemyAbilities';
 import React, {useState,useRef,useEffect} from 'react';
 import HeroSheet from './HeroSheet';
 import {AttackFields,DefenseFields} from './HeroActions';
@@ -250,6 +251,7 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
               {combatGroups.map((g,i) => <option key={g.id} value={g.id} disabled={!survivors(g).length}>{i+1}. {g.name} ({survivors(g).length} standing)</option>)}
             </select>
           </label>
+          {attack && group && <EnemyAbilities key={source} group={group} compact />}
           {outgoing && group && <label>Target<br />
             <select key={source} name="figure" className="border p-2" required>
               {targets.map(f => <option key={f.index} value={f.index}>#{f.index+1} · {f.hp ?? '?'} HP</option>)}

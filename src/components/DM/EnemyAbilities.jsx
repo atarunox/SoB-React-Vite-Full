@@ -1,0 +1,53 @@
+import React from 'react';
+import './EnemyAbilities.css';
+
+// These cues only organize printed text. They never apply damage or saves.
+function cue(title,text) {
+  if (/^(?:very )?nightmarish\b|^shrieking\b.*nightmarish/i.test(text) ||
+      /for (?:every|each) hit done|whenever .+ hits? a hero/i.test(text)) return 'On hit';
+  if (/to hit rolls? of|rolls? (?:a )?\d\+? to hit/i.test(text)) return 'To hit';
+  if (/hero wounded by|heroes? (?:takes?|suffers?) (?:one|1) or more wounds/i.test(text)) return 'On wound';
+  if (/^(?:unspeakable )?(?:terror|fear)\b/i.test(title) ||
+      /hero starting (?:their|its) activation/i.test(text)) return 'Hero start';
+  if (/^(?:endurance|tough|cover|armor)\b/i.test(title)) return 'Defense';
+  if (/^regeneration\b/i.test(title)) return 'Activation';
+  if (/\b(?:combat hits?|melee hits?|ranged hits?|ranged attack|attack against|instead of attacking|melee to hit|ranged to hit)\b/i.test(text)) return 'Attack';
+  return '';
+}
+
+function entries(group) {
+  const list=[];
+  function add(raw,elite) {
+    const text=(typeof raw==='string' ? raw : raw?.text)?.trim();
+    if (!text || list.some(row=>row.text===text)) return;
+    const [title,...rest]=text.split(/\s+[–—-]\s+/);
+    const tag=cue(title.replace(/^\*/,''),text.replace(/^\*/,''));
+    const urgent=['On hit','To hit','On wound','Attack'].includes(tag);
+    list.push({title,description:rest.join(' – '),text,tag,urgent,elite,roll:raw.roll});
+  }
+  const printed=group.modifiedStats?.abilities ?? group.baseStats?.abilities ?? [];
+  for (const ability of [].concat(printed)) add(ability,false);
+  // Only rolled elites are active. Never show the unused chart as reminders.
+  for (const ability of group.eliteAbilityList ?? []) add(ability,true);
+  return list;
+}
+
+export default function EnemyAbilities({group,compact=false}) {
+  const rows=entries(group);
+  if (!rows.length) return null;
+  const priority=rows.filter(row=>row.urgent || row.elite);
+  const other=rows.filter(row=>!row.urgent && !row.elite);
+  const render=({title,description,text,tag,urgent,elite,roll})=>
+    <div key={text} className={'ability-line'+(urgent?' ability-trigger':'')}>
+      {tag && <span className="ability-tag">{tag}</span>}
+      {elite && <span className="ability-elite">Elite {roll}</span>}
+      <strong>{title}</strong>{description && <> · {description}</>}
+    </div>;
+  return <section className="enemy-abilities" aria-label={group.name+' abilities'}>
+    {priority.map(render)}
+    {compact && other.length ? <details>
+      <summary>{priority.length?'Other abilities':'Enemy abilities'} ({other.length})</summary>
+      {other.map(render)}
+    </details> : other.map(render)}
+  </section>;
+}

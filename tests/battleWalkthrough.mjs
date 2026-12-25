@@ -71,9 +71,12 @@ export async function battle(page, observer, click) {
   await strike('marshal', 1);
   await next();
   await activation(/Tentacles.*×1.*Activation/);
+  const smash=page.locator('.ability-trigger:visible').filter({hasText:'Smash'});
+  await smash.first().waitFor();
   await button('Resolve start effects');
   await button('Enemies');
   await page.getByText(/#3 · 3\/4 HP/).waitFor();
+  await smash.first().waitFor();
   await button('Initiative');
   await button('← Prev');
   await next();
@@ -83,6 +86,7 @@ export async function battle(page, observer, click) {
   const form = page.getByRole('dialog').locator('form');
   await form.locator('select').first().selectOption({label:'Enemy attack'});
   await form.locator('select').nth(1).selectOption({index:1});
+  await form.locator('.ability-trigger').filter({hasText:'Smash'}).waitFor();
   assert.equal(await form.locator('[name=count]').inputValue(), '1');
   await form.locator('[name=dice]').fill('1');
   await fixed(.99, () => button('Roll attack & apply'));
