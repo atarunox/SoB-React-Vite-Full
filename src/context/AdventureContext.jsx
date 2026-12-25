@@ -1,4 +1,3 @@
-import { clearEventsForNewStay } from '../utils/locationEventsEngine';
 import { arriveFromAdventure } from '../utils/townState';
 import { newMission } from '../utils/mission.mjs';
 import { saveWithHistory, TRACK, validSave } from '../utils/saveHistory.mjs';
@@ -62,15 +61,22 @@ export function AdventureProvider({ children }) {
   useEffect(() => {
     const id = state.mission?.arrival;
     if (!id || state.active || (!isLocal && !hasRemote.current)) return;
-    try {
+    let cancelled = false;
+    async function applyArrival() {
       if (localStorage.getItem('sob_last_arrival') === id) return;
+      // Load first so saving the stay and clearing the previous rolls happen
+      // together. Ignore an obsolete arrival if the mission changed meanwhile.
+      const { clearEventsForNewStay } = await import('../utils/locationEventsEngine');
+      if (cancelled || current.current.active || current.current.mission?.arrival !== id) return;
       arriveFromAdventure(id);
       clearEventsForNewStay(id);
       localStorage.setItem('sob_last_arrival', id);
       setArrivalError('');
-    } catch {
-      setArrivalError('Town arrival could not be saved here. Check browser storage and reload.');
     }
+    applyArrival().catch(() => {
+      if (!cancelled) setArrivalError('Town arrival could not be completed here. Check the connection and browser storage, then reload.');
+    });
+    return () => { cancelled = true; };
   }, [state, isLocal]);
 
   // Firebase real-time listener
