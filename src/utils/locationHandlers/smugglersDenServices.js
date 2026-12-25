@@ -1,5 +1,5 @@
 // src/utils/locationHandlers/smugglersDenServices.js
-import { willpowerOf } from '../heroConditions.js';
+import { maxGritOf, removeCondition, willpowerOf } from '../heroConditions.js';
 import { loadTownState, saveTownState } from '../../utils/townState';
 import gearCards from '../../data/items/gearCards.js';
 import { filterHexGear } from '../hexContent';
@@ -53,7 +53,6 @@ function decHealthIgnoringDefense(prev, wounds) {
   const next = Math.max(0, cur - Math.max(0, wounds));
   return {
     currentHealth: next,
-    health: { ...(prev?.health || {}), current: next },
   };
 }
 function addPermanentCondition(prev, condObj) {
@@ -240,7 +239,6 @@ export async function performBackAlleyDoc({ hero, posseApi, ui }) {
       const perm = asArr(prev?.conditions?.permanent);
       return {
         ...prev,
-        health: { ...(prev.health || {}), max: newMax, current: newCur },
         maxHealth: newMax,
         currentHealth: newCur,
         conditions: {
@@ -251,7 +249,8 @@ export async function performBackAlleyDoc({ hero, posseApi, ui }) {
               id: `bad_surgery_perm_hp_${Date.now()}`,
               name: 'Back-Alley Scarring',
               type: 'Permanent',
-              effects: { maxHealth: -1 },
+              effects: {},
+              effectText: '-1 Max Health (already counted).',
               active: true,
               addedAt: Date.now(),
             },
@@ -264,27 +263,9 @@ export async function performBackAlleyDoc({ hero, posseApi, ui }) {
     if (!pick) return false;
     let removed = false;
     posseApi.updateHero(id, (prev) => {
-      const next = { ...prev, conditions: { ...(prev.conditions || {}) } };
-      if (pick.kind === 'injury') {
-        const list = Array.isArray(prev?.conditions?.injuries) ? prev.conditions.injuries.slice()
-                   : (Array.isArray(prev?.injuries) ? prev.injuries.slice() : []);
-        const idx = Number.isFinite(pick._idx)
-          ? pick._idx
-          : list.findIndex((c) => (c?.name || c?.title) === (pick.label || pick.name));
-        if (idx >= 0) { list.splice(idx, 1); removed = true; }
-        if (Array.isArray(prev?.conditions?.injuries)) next.conditions.injuries = list;
-        else next.injuries = list;
-      } else if (pick.kind === 'mutation') {
-        const list = Array.isArray(prev?.conditions?.mutations) ? prev.conditions.mutations.slice()
-                   : (Array.isArray(prev?.mutations) ? prev.mutations.slice() : []);
-        const idx = Number.isFinite(pick._idx)
-          ? pick._idx
-          : list.findIndex((c) => (c?.name || c?.title) === (pick.label || pick.name));
-        if (idx >= 0) { list.splice(idx, 1); removed = true; }
-        if (Array.isArray(prev?.conditions?.mutations)) next.conditions.mutations = list;
-        else next.mutations = list;
-      }
-      return next;
+      const patch = removeCondition(prev, pick.kind, pick);
+      removed = !!patch;
+      return patch || {};
     });
     return removed;
   };
@@ -292,7 +273,7 @@ export async function performBackAlleyDoc({ hero, posseApi, ui }) {
   if (r === 1) {
     log.push('<b>Dead!</b> Your Hero dies on the table during the attempt.');
     ui?.notify?.('Back-Alley Doc: Dead! Your Hero dies on the table during the attempt.');
-    const patch = { dead: true, currentHealth: 0, health: { ...(hero.health || {}), current: 0 } };
+    const patch = { dead: true, currentHealth: 0 };
     return { log, actions: [{ type: 'update', ...patch }], ui: { title: 'Back-Alley Doc', outcome: log } };
   }
   if (r === 2 || r === 3) {
@@ -329,8 +310,8 @@ export async function performBuyRoundOfShots({ hero, posseApi, ui }) {
 
   const wounds = rollD3();
 
-  const curGrit = Number(hero?.grit ?? hero?.currentGrit ?? 0);
-  const maxGrit = Number(hero?.maxGrit ?? 3);
+  const curGrit = Number(hero?.currentGrit ?? hero?.grit ?? 0);
+  const maxGrit = maxGritOf(hero);
   const nextGrit = Math.min(curGrit + 1, maxGrit);
 
   const curHP = Number(hero?.health?.current ?? hero?.currentHealth ?? hero?.health ?? 0);
@@ -481,7 +462,6 @@ export async function performBankHeist({ hero, posseApi, ui }) {
           return {
             ...prev,
             currentHealth: next,
-            health: { ...(prev?.health || {}), current: next }
           };
         });
         ui?.notify?.(`Bank Heist: Took ${wounds} Wound(s) after defense (${blocks} blocked).`);

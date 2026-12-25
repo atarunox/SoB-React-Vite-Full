@@ -1655,6 +1655,8 @@ const foWorldArtifactOffer =
               }`,
               kind: 'injury',
               _idx: i,
+              id: c?.id,
+              name: c?.name,
             })),
             ...mutations.map((c, i) => ({
               label: `Mutation: ${
@@ -1662,6 +1664,8 @@ const foWorldArtifactOffer =
               }`,
               kind: 'mutation',
               _idx: i,
+              id: c?.id,
+              name: c?.name,
             })),
           ];
 
@@ -1825,6 +1829,8 @@ const foWorldArtifactOffer =
               }`,
               kind: 'injury',
               _idx: i,
+              id: c?.id,
+              name: c?.name,
             })),
             ...mutations.map((c, i) => ({
               label: `Mutation: ${
@@ -1832,6 +1838,8 @@ const foWorldArtifactOffer =
               }`,
               kind: 'mutation',
               _idx: i,
+              id: c?.id,
+              name: c?.name,
             })),
           ];
 
@@ -2139,6 +2147,8 @@ const foWorldArtifactOffer =
               }`,
               kind: 'injury',
               _idx: i,
+              id: c?.id,
+              name: c?.name,
             })),
             ...mutations.map((c, i) => ({
               label: `Mutation: ${
@@ -2146,6 +2156,8 @@ const foWorldArtifactOffer =
               }`,
               kind: 'mutation',
               _idx: i,
+              id: c?.id,
+              name: c?.name,
             })),
           ];
 

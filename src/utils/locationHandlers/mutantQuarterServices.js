@@ -1,5 +1,5 @@
 // src/utils/locationHandlers/mutantQuarterServices.js
-import { willpowerOf } from '../heroConditions.js';
+import { removeCondition, willpowerOf } from '../heroConditions.js';
 import { d6, d3 } from '../../utils/diceHelpers';
 
 const safeNum = (v, def = 0) => (Number.isFinite(+v) ? +v : def);
@@ -48,44 +48,8 @@ function pushMaxChangeNote(prevNotes, { stat, delta, newMax, source }) {
 
 // Remove ONE Mutation from hero (nested and legacy shapes supported)
 function removeOneMutation(hero, pick) {
-  // try modern nested first
-  const patch = {};
-  let removed = false;
-
-  const nested = hero?.conditions?.mutation;
-  if (Array.isArray(nested)) {
-    const idx = Number.isFinite(pick?._idx) ? pick._idx : -1;
-    if (idx >= 0 && idx < nested.length) {
-      const next = nested.filter((_, i) => i !== idx);
-      patch.conditions = { ...(hero.conditions || {}), mutation: next };
-      removed = true;
-    } else if (pick?.name) {
-      const i2 = nested.findIndex((c) => String(c?.name?.trim()) === String(pick.name).trim());
-      if (i2 >= 0) {
-        const next = nested.filter((_, i) => i !== i2);
-        patch.conditions = { ...(hero.conditions || {}), mutation: next };
-        removed = true;
-      }
-    }
-  }
-
-  // legacy arrays
-  if (!removed && Array.isArray(hero?.mutations)) {
-    const idx = Number.isFinite(pick?._idx) ? pick._idx : -1;
-    if (idx >= 0 && idx < hero.mutations.length) {
-      patch.mutations = hero.mutations.filter((_, i) => i !== idx);
-      removed = true;
-    }
-  }
-  if (!removed && Array.isArray(hero?.mutation)) {
-    const idx = Number.isFinite(pick?._idx) ? pick._idx : -1;
-    if (idx >= 0 && idx < hero.mutation.length) {
-      patch.mutation = hero.mutation.filter((_, i) => i !== idx);
-      removed = true;
-    }
-  }
-
-  return { removed, patch };
+  const patch = removeCondition(hero, 'mutation', pick);
+  return { removed: !!patch, patch: patch || {} };
 }
 
 // Count total mutations on a list of heroes

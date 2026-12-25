@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import * as P from '../src/utils/progression.js';
 import * as A from '../src/utils/adventureEffects.js';
-import { applyConditionMax, heroPrice, maxGritOf } from '../src/utils/heroConditions.js';
+import { applyConditionMax, heroPrice, maxGritOf, removeCondition } from '../src/utils/heroConditions.js';
 import { calculateCurrentStats } from '../src/utils/calculateStats.js';
 import { applyAction, parseCard, rollTest } from '../src/utils/cardEffects.js';
 import { isUsed, onceAbilities, scopeStamp } from '../src/utils/onceLimits.js';
@@ -105,5 +105,14 @@ test('once-per uses are ready again when the turn, Fight or Adventure changes', 
 });
 test('ability names keep their hyphen', () => {
   assert.equal(onceAbilities({ abilities: ['Six-Shooter: Once per turn, do this.'] })[0].name, 'Six-Shooter');
+});
+test('surgery removes the picked condition and keeps both Health changes', () => {
+  const sick = save(make(), { conditions: { injury: [{ id: 'i', name: 'Broken Leg' }], mutation: [{ id: 'm', name: 'Rock Skin' }] } });
+  assert.equal(sick.maxHealth, 15);
+  const cured = save(sick, { ...removeCondition(sick, 'mutation', { id: 'm' }), maxHealth: sick.maxHealth + 2 }); // Great Success: +2
+  assert.equal(cured.maxHealth, 14);
+  assert.equal(cured.conditions.injury.length, 1);
+  assert.deepEqual(removeCondition({ injuries: [{ name: 'Broken Leg' }] }, 'injury', { name: 'Broken Leg' }), { injuries: [] });
+  assert.equal(removeCondition(sick, 'injury', { id: 'zzz' }), null);
 });
 test('daily prices', () => { assert.equal(heroPrice(make(), 50, -10), 40); assert.equal(heroPrice(make(), 50, 10), 60); });

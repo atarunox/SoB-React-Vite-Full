@@ -1,5 +1,5 @@
 // src/utils/locationHandlers/saloonServices.js
-import { willpowerOf } from '../heroConditions.js';
+import { maxGritOf, willpowerOf } from '../heroConditions.js';
 import gearCards from '../../data/items/gearCards.js';
 import { filterHexGear } from '../hexContent';
 import { d6, d3 } from '../../utils/diceHelpers';
@@ -152,11 +152,7 @@ export async function performSaloonService(serviceId, _params = {}, ctx = {}) {
       log.push(`Performance die: <b>${r}</b>`);
 
       if (r >= 4) {
-        const maxGrit = Number.isFinite(hero?.maxGrit)
-          ? hero.maxGrit
-          : Number.isFinite(hero?.grit)
-          ? hero.grit
-          : 1;
+        const maxGrit = maxGritOf(hero);
         const cur = Number(
           hero?.currentGrit ?? hero?.grit ?? 0
         );

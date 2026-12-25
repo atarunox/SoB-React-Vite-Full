@@ -25,6 +25,14 @@ const normStatThresholds = (statsObj = {}) => {
 export function sanitizeHero(inputHero) {
   if (!inputHero) return null;
   const hero = { ...inputHero };
+  // Some town services once saved { max, current } here, and it went out of date.
+  for (const [pool, Pool] of [['health', 'Health'], ['sanity', 'Sanity']]) {
+    const old = hero[pool];
+    if (!old || typeof old !== 'object') continue;
+    hero['max' + Pool] ??= old.max;
+    hero['current' + Pool] ??= old.current;
+    hero[pool] = hero['max' + Pool];
+  }
 
   // ---------------- Core stats with safe defaults ----------------
   const stats = normStatThresholds({

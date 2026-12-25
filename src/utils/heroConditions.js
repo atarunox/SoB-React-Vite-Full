@@ -99,6 +99,22 @@ export function inflictPatch(hero, type, entry, id = globalThis.crypto?.randomUU
   return patch;
 }
 
+/** Remove the picked Injury or Mutation ({ id, name }) wherever an older or newer save keeps it. */
+export function removeCondition(hero, kind, pick) {
+  const type = TYPES[String(kind).toLowerCase()];
+  if (!type) return null;
+  const same = (c) => c && !c.removed && !c.surgeryLocked && (pick?.id != null ? c.id === pick.id : !!pick?.name && c.name === pick.name);
+  const drop = (list) => { const at = list.findIndex(same); return at < 0 ? null : list.filter((_, i) => i !== at); };
+  const key = type.toLowerCase();
+  const nested = Array.isArray(hero?.conditions?.[key]) && drop(hero.conditions[key]);
+  if (nested) return { conditions: { ...hero.conditions, [key]: nested } };
+  for (const field of { injury: ['injuries', 'injury'], madness: ['madness'], mutation: ['mutations', 'mutation'] }[key]) {
+    const list = Array.isArray(hero?.[field]) && drop(hero[field]);
+    if (list) return { [field]: list };
+  }
+  return null;
+}
+
 /** Move worn items out of these slots. Returns a patch, empty when nothing is worn there. */
 export function takeOff(hero, slots) {
   const gear = { ...(hero.gear || {}) };
@@ -113,12 +129,16 @@ export function takeOff(hero, slots) {
 
 /** Called on every save: conditions that change Max Health or Sanity do it once, when they come and go. */
 export function applyConditionMax(before, after) {
+  // withPools has already counted these.
+  if (after.poolsDone) {
+    const { poolsDone, ...rest } = after;
+    return rest;
+  }
   const was = conditionMax(before), now = conditionMax(after);
   const out = { ...after };
   for (const pool of ['Health', 'Sanity']) {
     const change = now[pool] - was[pool];
-    // A patch that sets the maximum itself has already counted this.
-    if (!change || after['max' + pool] !== before?.['max' + pool]) continue;
+    if (!change) continue;
     // A hero that was never saved only has `health` and `sanity`, like sanitizeHero reads.
     const base = Number(after['max' + pool] ?? after[pool.toLowerCase()] ?? 10);
     const max = Math.max(1, base + change);

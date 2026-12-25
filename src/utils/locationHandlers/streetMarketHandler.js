@@ -337,7 +337,7 @@ export async function apply(roll, ctx) {
       await showResult(ctx, 'FORTUNE TELLER — Result', [outcome]);
       ctx.toast?.('Fortune Teller: Path of Glory chosen!');
     } else {
-      const maxHealth = hero?.health?.max ?? hero?.maxHealth ?? hero?.stats?.Health ?? 12;
+      const maxHealth = hero?.maxHealth ?? hero?.health?.max ?? hero?.stats?.Health ?? 12;
       const halfHealth = Math.ceil(maxHealth / 2);
 
       ctx.updateHero?.(id, h => {
@@ -363,15 +363,11 @@ export async function apply(roll, ctx) {
           source: 'Fortune Teller (Street Market)',
         });
 
-        const health = h.health ? { ...h.health } : { current: maxHealth, max: maxHealth };
-        health.current = halfHealth;
-
         return {
           ...h,
           fortuneTellerPath: 'fortune',
           fortuneReviveToken: true,
           conditions: { ...conds, temporary: tempList },
-          health,
           currentHealth: halfHealth,
         };
       });

@@ -282,7 +282,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
 
   function endWithoutTown() {
     if (!state.mission) {
-      for (const patch of endPatches(roster)) updateHero(patch);
+      for (const patch of endPatches(roster)) updateHero({ ...patch, poolsDone: true });
       return endAdventure();
     }
     const warning = state.mission.pending ? ' Discard the pending tile and any unawarded encounter XP?' : '';

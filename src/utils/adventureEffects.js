@@ -69,6 +69,8 @@ export function startAdventure(hero, { gritToMax = false } = {}, id = String(Dat
   }
   for (const s of hero.upgradeTree || []) if (/(at the start of|start|starts?) (every|each|all) Adventure/i.test(s?.description || '') && !/^(Hushed Whispers|Renown)$/.test(s.name))
     remind.push(`${s.name}: ${s.description}`);
+  // Max Health and Sanity are already in this patch, so updateHero must not add them again.
+  patch.poolsDone = true;
   return { patch, log, remind };
 }
 
