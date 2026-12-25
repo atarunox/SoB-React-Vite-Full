@@ -360,7 +360,7 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
           const name = i?.name || 'Token';
           const qty = Math.max(1, Number(i?.qty) || 1);
           const preset = PRESETS.find(p => p.name.toLowerCase() === String(name).toLowerCase());
-          const description = i?.description || preset?.description || '';
+          const description = preset?.description || i?.description || '';
           return { id, name, qty, description };
         })
       : [];
@@ -1058,8 +1058,8 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
               <div key={it.id} className="border rounded-xl p-2 flex flex-wrap items-start justify-between gap-2 bg-white">
                 <div className="pr-2">
                   <div className="font-medium">{it.name}</div>
-                  {(it.description || TOKEN_DESC_MAP.get((it.name || '').toLowerCase())) && (
-                    <div className="text-sm text-gray-700 mt-0.5">{it.description || TOKEN_DESC_MAP.get((it.name || '').toLowerCase())}</div>
+                  {(TOKEN_DESC_MAP.get((it.name || '').toLowerCase()) || it.description) && (
+                    <div className="text-sm text-gray-700 mt-0.5">{TOKEN_DESC_MAP.get((it.name || '').toLowerCase()) || it.description}</div>
                   )}
                   <div className="text-sm text-gray-600 mt-1">Qty: {it.qty ?? 1}</div>
                 </div>

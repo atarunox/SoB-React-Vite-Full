@@ -16,7 +16,7 @@ export async function battle(page, observer, click) {
     const stats={...h.stats,Combat:2};
     await game.active.updateHero({stats});
     await game.posse.addHero({ ...h, id: 'marshal', localId:'marshal', name:'Marshal', gold:0,
-      stats:{ ...stats, Initiative:5 }, currentHealth:10, markers:{ bleeding:1 } });
+      stats:{ ...stats, Initiative:5 }, currentHealth:10, markers:{ poison:1 } });
   });
   await page.waitForFunction(() => game.posse.posse.length === 2 && game.world.world === 'Mines');
   await page.evaluate(id => game.active.setActiveHeroId(id), ranger);
@@ -65,8 +65,8 @@ export async function battle(page, observer, click) {
   await page.getByRole('group',{name:'Switch view'}).getByRole('button',{name:'Hero'}).click();
   await button('DM');
   assert.equal(await pane.evaluate(el => el.scrollTop),offset);
-  await page.getByRole('button',{name:'Add bleeding #3'}).waitFor();
-  await button('Add bleeding #3');
+  await page.getByRole('button',{name:'Add poison #3'}).waitFor();
+  await button('Add poison #3');
   await button('Initiative');
   const activation = name => page.getByRole('heading').filter({hasText:name}).first().waitFor();
   const next = () => button('End Turn → Next');
@@ -101,14 +101,14 @@ export async function battle(page, observer, click) {
   await next();
   await activation(/Marshal.*Activation/);
   await observer.getByRole('heading').filter({hasText:/Marshal.*Activation/}).waitFor();
-  await button('Resolve start effects');
+  await fixed(0,()=>button('Resolve start effects'));
   await observer.waitForFunction(() => game.posse.posse.find(h => h.id === 'marshal')?.currentHealth === 9);
   await strike('marshal', 1);
   await next();
   await activation(/Tentacles.*×1.*Activation/);
   const smash=page.locator('.ability-trigger:visible').filter({hasText:'Smash'});
   await smash.first().waitFor();
-  await button('Resolve start effects');
+  await fixed(0,()=>button('Resolve start effects'));
   await button('Enemies');
   await page.getByText(/#3 · 3\/4 HP/).waitFor();
   await smash.first().waitFor();

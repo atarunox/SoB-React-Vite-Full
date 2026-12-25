@@ -203,12 +203,13 @@ test('every token a shop sells has its rules text', async () => {
   const sold = new Set();
   const shops = import.meta.dirname + '/../src/data/townLocations';
   for (const f of fs.readdirSync(shops, { recursive: true }).filter((f) => /\.jsx?$/.test(f))) {
-    for (const m of fs.readFileSync(`${shops}/${f}`, 'utf8').matchAll(/grantsToken: \{ type: '([^']+)'/g)) sold.add(m[1]);
+    for (const m of fs.readFileSync(`${shops}/${f}`, 'utf8').matchAll(/grantsToken: \{ type: '([^']+)'|"type": "([^"]+)",\s*"amount"|Gain (?:\d|D3|D6) ([A-Z][A-Za-z ]+?) (?:Side Bag )?Tokens?\b/g)) sold.add(m[1] || m[2] || m[3]);
   }
-  // No printed text on file yet for these three.
+  // Resources, not Side Bag Tokens.
+  const notBag = ['Scrap', 'Tech', 'Revive', 'Magik'];
   const missing = [...sold].filter((n) => !known.has(n.toLowerCase())).sort();
   assert.ok(sold.size > 5);
-  assert.deepEqual(missing.filter((n) => !['Herbs', 'Lantern Oil', 'Spice'].includes(n)), []);
+  assert.deepEqual(missing.filter((n) => !notBag.includes(n)), []);
 });
 
 test('recovered cards give their printed stats and attack bonuses', async () => {
