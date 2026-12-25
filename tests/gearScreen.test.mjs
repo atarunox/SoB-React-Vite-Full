@@ -75,4 +75,9 @@ test('loot handed out while a dialog is open is kept', async () => {
   h = await hero();
   assert.deepEqual([bag(h).includes('Loot Two'), bag(h).includes('Sight'), h.inventory.find((i) => i.id === 'rifle').upgrades[0].name], [true, false, 'Sight']);
 });
+test('a token bought before its rules text existed still shows it', async () => {
+  await update({ sidebags: { capacity: 5, items: [{ id: 'w', name: 'Whiskey', qty: 1, description: '' }] } });
+  await page.getByRole('button', { name: 'Sidebags', exact: true }).click();
+  await page.getByText('Discard to Heal D6 Sanity Damage from yourself or an adjacent Hero.').first().waitFor();
+});
 test('no page errors', () => assert.deepEqual(errors, []));

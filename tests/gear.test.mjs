@@ -196,3 +196,17 @@ test("Doc's Office injections fill their slot, count, and are limited to one", a
   assert.deepEqual(tokenGrant({name:'Scavenger Rot Gut', effects:['Gain 1 Whiskey Token.']}), {type:'Whiskey', amount:1});
   assert.equal(tokenGrant({name:'Pistol', effects:['Range 6']}), null);
 });
+
+test('every token a shop sells has its rules text', async () => {
+  const { flattenTokens } = await import('../src/data/SidebagLibrary.js');
+  const known = new Set(flattenTokens().filter((t) => t.description).map((t) => t.name.toLowerCase()));
+  const sold = new Set();
+  const shops = import.meta.dirname + '/../src/data/townLocations';
+  for (const f of fs.readdirSync(shops, { recursive: true }).filter((f) => /\.jsx?$/.test(f))) {
+    for (const m of fs.readFileSync(`${shops}/${f}`, 'utf8').matchAll(/grantsToken: \{ type: '([^']+)'/g)) sold.add(m[1]);
+  }
+  // No printed text on file yet for these three.
+  const missing = [...sold].filter((n) => !known.has(n.toLowerCase())).sort();
+  assert.ok(sold.size > 5);
+  assert.deepEqual(missing.filter((n) => !['Herbs', 'Lantern Oil', 'Spice'].includes(n)), []);
+});
