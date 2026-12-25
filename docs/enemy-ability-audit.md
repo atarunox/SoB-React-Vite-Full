@@ -15,19 +15,26 @@ Both read the printed text, so scanned cards and rolled Elite abilities work. A 
 `enemyMechanics` finds, on printed abilities (distinct wordings): 8 healing, 44 Horror,
 70 roll triggers, 16 on-hit effects, 16 deaths, 6 reinforcements, 10 D8 lines.
 
-## Still to connect
+## Connected (branch claude/enemy-abilities)
 
-| Where | Today | Use |
-|---|---|---|
-| `turnOrder.parseFearFromGroup` | first Fear or Terror only, from the base sheet, not Elites | `horror`, `horrorSanity` |
-| `battle.regeneration` | whole numbers only | `regeneration` |
-| `resolveFullEnemyAttack` | a few marker wordings | `rolls`, `onHit` |
-| Attack form default die | D6 | `toHitDie` |
-| When a figure is killed | nothing | show `onDeath` text |
-| End of turn | nothing | `reinforcements` |
+`groupMechanics(group)` merges the current sheet with rolled Elites. Elite upgrades such as
+"are now Fear (3)" replace the printed level.
 
-Pass Elite abilities in with the printed ones: `[...abilities, ...eliteAbilityList]`.
-Show the text whenever `alsoRead` is true.
+| Where | Uses |
+|---|---|
+| `turnOrder.js`, `DMTurnTracker.jsx` | `activationHorror(group)`: every Fear and Terror entry, each with its own In range box and Sanity Damage |
+| `battle.mjs` `activateEnemies` | `regeneration`: fixed, dice, per Hero, fewer or more by posse size |
+| `enemyAttack.js`, `resolveFullEnemyAttack` | `rolls`, `onHit`, `ignores`, resolved for each Hit |
+| `IncomingHits.jsx` | `toHitDie` default, dice damage such as 2D6 or Peril, `onDeath` text |
+| `EnemyHealth.jsx` | `onDeath` text once a figure is down |
+| `reinforcements.js`, `Reinforcements.jsx` | `reinforcements`, asked once when the next round starts |
+
+Known limits:
+
+- All healing happens at the start of the group's Activation, even when the card says end of turn.
+- Horror at other times (enemy Activation, start of the Fight) is card text only.
+- Healing from damage dealt is a reminder in the attack log. The DM applies it.
+- Void Venom, Potent Poison, Stunned and Corroded are counted, but have no effect in the app.
 
 ## Stays with the DM
 
@@ -38,4 +45,4 @@ Show the text whenever `alsoRead` is true.
 - Terrain and zones: Lava Men, Acidic Amoebas, Void Spawn, Egg Sacks webbing.
 - Elites that change another ability by name, such as "Quake Smash is now triggered on 5 or 6".
 
-The app has no marker for Void Venom, Potent Poison, Corroded, Stunned or Bitten yet.
+The app has no Bitten marker yet.

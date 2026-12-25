@@ -7,7 +7,9 @@ import { resolveWillpowerPerHitThenSpiritArmorPerWound } from '../../utils/comba
 import React, { useState, useMemo, useCallback } from 'react';
 import { resolveActivationMarkers, getAllMarkers } from '../../utils/statusMarkers';
 import { rollND } from '../../utils/diceHelpers';
-import {getHeroInitiative,parseFearFromGroup,buildTurnOrder} from '../../utils/turnOrder';
+import {getHeroInitiative,buildTurnOrder} from '../../utils/turnOrder';
+import {activationHorror} from '../../utils/enemyMechanics';
+import Reinforcements from './Reinforcements';
 import {createPortal} from 'react-dom';
 
 export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [] }) {
@@ -43,16 +45,11 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [] 
 
       for (const group of combatGroups) {
         if (!survivors(group).length || excluded[group.id]) continue;
-        const fear = parseFearFromGroup(group);
-        if (fear) {
-          effects.push({
-            type: 'fear',
-            label: `${group.name}: ${fear.label} — ${fear.hits} Horror Hit(s) if ${fear.range}`,
-            hits: fear.hits,
-            groupId: group.id,
-            enemyName: group.name,
-          });
-        }
+        activationHorror(group).forEach((h, i) => effects.push({
+          type: 'fear',
+          label: `${group.name}: ${h.name} — ${h.hits} Horror Hit(s)${h.sanity === 1 ? '' : `, ${h.sanity} Sanity each,`} if ${h.where}`,
+          hits: h.hits, sanity: h.sanity, id: group.id + ':' + i,
+        }));
       }
     }
 
@@ -60,11 +57,12 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [] 
   }, [combatGroups, excluded]);
 
   const effects = current ? getActivationEffects(current) : [];
-  const horrorHits = effects.reduce((total, effect) =>
-    total + (effect.type === 'fear' && inRange[activationKey + effect.groupId] ? effect.hits : 0), 0);
+  const horror = effects.filter(e => e.type === 'fear' && inRange[activationKey + e.id]);
+  // Arena Training activates a group twice in a round. It only heals once.
+  const heals = current?.id === current?.group?.id;
   const hasEffects = current?.type === 'enemy'
-    ? regeneration(current.group) || survivors(current.group).some(f => getAllMarkers(f).length)
-    : horrorHits || getAllMarkers(current?.hero).some(m => m.definition.applyAtActivation);
+    ? (heals && regeneration(current.group)) || survivors(current.group).some(f => getAllMarkers(f).length)
+    : horror.length || getAllMarkers(current?.hero).some(m => m.definition.applyAtActivation);
 
   async function finish(resolveOnly = false) {
     if (!current || busy) return;
@@ -77,7 +75,7 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [] 
       if (hasEffects && !alreadyResolved) {
         let log;
         if (current.type === 'enemy') {
-          const result = await activateEnemies(current.group, rollND);
+          const result = await activateEnemies(current.group, rollND, {heroes:posse.filter(h => (h.currentHealth ?? 1) > 0 && (h.currentSanity ?? 1) > 0).length, heals});
           groups = groups.map(g => g.id === current.group.id ? result.group : g);
           log = result.log;
         } else {
@@ -90,16 +88,18 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [] 
           const patch = { currentHealth };
           if (next.markers) patch.markers = next.markers;
           log = result.log;
-          if (horrorHits) {
+          // Hits that do the same Sanity Damage are saved together.
+          for (const sanity of new Set(horror.map(h => h.sanity))) {
             const stats = calculateCurrentStats(next).stats;
-            const horror = await resolveWillpowerPerHitThenSpiritArmorPerWound({
-              hero: { ...next }, heroId: current.id, hits: horrorHits, woundsPerHit: 1,
+            const hits = horror.reduce((n, h) => n + (h.sanity === sanity ? h.hits : 0), 0);
+            const result = await resolveWillpowerPerHitThenSpiritArmorPerWound({
+              hero: { ...next, ...patch }, heroId: current.id, hits, woundsPerHit: sanity,
               getStat: (_, key) => stats[key], ui: { roll: rollND,
                 promptChoice: message => window.confirm(message) ? 0 : 1 },
               updateHero: (_, change) => Object.assign(patch, change),
             });
-            patch.currentSanity = Math.max(0, (next.currentSanity ?? next.maxSanity ?? 10) - horror.wounds);
-            log.push(...horror.log);
+            patch.currentSanity = Math.max(0, (patch.currentSanity ?? next.currentSanity ?? next.maxSanity ?? 10) - result.wounds);
+            log.push(...result.log);
           }
           patches.push({id: current.id, ...patch});
           lost = result.lostActivation || currentHealth === 0;
@@ -159,6 +159,8 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [] 
         <ExcludeSettings posse={posse} combatGroups={combatGroups} excluded={excluded} toggleExclude={toggleExclude} />
       )}
 
+      <Reinforcements heroes={posse.length} />
+
       {/* Turn order list */}
       <div className="space-y-1">
         {turnOrder.map((entry, idx) => {
@@ -180,11 +182,11 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [] 
                   {isHero ? 'H' : 'E'}
                 </span>
                 <span>{entry.name}</span>
-                {entry.fear && (
-                  <span className="text-xs px-1.5 py-0.5 bg-purple-100 text-purple-700 rounded">
-                    {entry.fear.label}
+                {entry.fear?.map((h, i) => (
+                  <span key={i} className="text-xs px-1.5 py-0.5 bg-purple-100 text-purple-700 rounded">
+                    {h.name}
                   </span>
-                )}
+                ))}
               </div>
               <span className="text-xs text-gray-500 font-mono">Init {entry.initiative}</span>
             </div>
@@ -217,8 +219,8 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [] 
                 }`}>
                   {eff.type === 'fear' ? <label>
                     <input type="checkbox" className="mr-2" disabled={busy || alreadyResolved}
-                      checked={!!inRange[activationKey + eff.groupId]}
-                      onChange={e => setInRange({ ...inRange, [activationKey + eff.groupId]: e.target.checked })} />
+                      checked={!!inRange[activationKey + eff.id]}
+                      onChange={e => setInRange({ ...inRange, [activationKey + eff.id]: e.target.checked })} />
                     In range · {eff.label}
                   </label> : eff.label}
                 </div>

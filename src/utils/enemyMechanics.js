@@ -12,6 +12,7 @@
 //   toHitDie       { melee, ranged }                 6 or 8
 //   rolls          [{ on, attack, ...effects }]      To Hit rolls of `on` or more
 //   onHit          [{ attack, needsWound, oncePerTurn, ...effects }]
+//   ignores        [{ attack, ignores[] }]           every Hit, not just some rolls
 //   onDeath        [{ text }]
 //   reinforcements [{ name, dice, on, text }]        rolled at the end of each turn
 // Effects: ignores[], damage, damageDice, damageDie, double, hits, heroDefense,
@@ -93,8 +94,8 @@ function rollEffect(full, label) {
 function hitEffect(text, label) {
   if (/to[- ]hit rolls? of/i.test(text)) return null;
   if (/3 or more hits/i.test(text)) return null;
-  const attack = /ranged attack:/i.test(text) ? 'ranged' : /combat hits?|melee attacks?/i.test(text) ? 'melee' : 'any';
-  const needsWound = /(?:1|one) or more wounds from|hit that causes a wound|wounded by an? |takes damage from/i.test(text);
+  const attack = /ranged attack:|ranged hit/i.test(text) ? 'ranged' : /combat hits?|melee attacks?/i.test(text) ? 'melee' : 'any';
+  const needsWound = /(?:1|one) or more wounds from|hit that (?:causes a wound|does 1 or more wounds)|wounded by an? |takes damage from/i.test(text);
   // "...during the turn also gains": one marker however many Hits did it.
   const oncePerTurn = /during the turn/i.test(text);
   const horror = text.match(/for (?:every|each) hit done by .*?takes? (\d|D\d+|Peril Die) horror hits?/i)
@@ -136,14 +137,40 @@ function horrorEffect(text, label, brutal) {
   });
 }
 
+// Elite upgrades: "Hungry Dead are now Fear (2)", "increased to Unspeakable Terror (4)",
+// "Fear increases to (5)". The last level named is the new one.
+const LEVEL_RANGE = { fear: 'adjacent', terror: 'tile', 'unspeakable terror': 'tileOrNext', 'unspeakable horror': 'tileOrNext' };
+function horrorUpgrade(text) {
+  const raise = text.match(/\b(?:fear|terror) increases to \((\d)\)/i);
+  if (raise) return { hits: Number(raise[1]) };
+  const m = text.match(/(?:\bnow(?: has| have)?|\bgains?|\bhas|\bhave|increased to|replaced with:?|^[^–]{1,40}–) (unspeakable terror|unspeakable horror|terror|fear) \((\d)\)/i);
+  return m && { hits: Number(m[2]), range: LEVEL_RANGE[m[1].toLowerCase()] };
+}
+
 function regenerationOf(text) {
+  if (/^regeneration \(H\)/i.test(text)) return { amount: 'Heroes', at: 'turnStart', text };
   if (/won't stay dead|that model heals|for every|lava space|result|to[- ]hit|for each/i.test(text)) return null;
+  // Scanned cards may only say "Regeneration (2)".
+  const short = text.match(/^regeneration \(?(\d+|D\d+)\)?\s*$/i);
+  if (short) return { amount: value(short[1]), at: 'turnStart', text };
   const m = text.match(/(?:at the )?(start|end) of (each|every|its|their)( enemy)? (turn|phase|activation).*?heals (D\d+|\d) wounds?/i)
-    ?? text.match(/heals (D\d+|\d) wounds? at the (start|end) of (each|every|its|their)( enemy)? (turn|phase|activation)/i);
+    ?? text.match(/heals (D\d+|\d) wounds? at the (start|end) of (each|every|its|their)( enemy)? (turn|phase|activation)/i)
+    ?? text.match(/heals (D\d+|\d) wounds?(?: instead of D?\d)? at (start|end) of (each |every )?(enemy )(phase)/i);
   if (!m) return null;
   const [amount, edge, enemy] = /^(D|\d)/i.test(m[1]) ? [m[1], m[2], m[4]] : [m[5], m[1], m[3]];
   return clean({ amount: value(amount), at: (enemy ? 'enemyTurn' : 'turn') + (edge.toLowerCase() === 'end' ? 'End' : 'Start'),
     fewHeroes: value(text.match(/or (D3|\d) if only 1 or 2 heroes/i)?.[1]), manyHeroes: value(text.match(/or (D\d+|\d) wounds if 5 or 6 heroes/i)?.[1]), stoppedBySilver: /silver weapons ignore/i.test(text), text });
+}
+
+// "This Enemy's Combat Hits ignore Armor." Nothing about a roll, a death or an aura.
+function alwaysIgnores(text, label) {
+  if (/to[- ]hit rolls? of|on rolls of|critical hits ignore|is rolled to hit|chomp/i.test(text)) return null;
+  const m = text.match(/\b(combat hits?|melee hits?|ranged hits?|ranged attacks?|all hits|hits|attacks|burst cannons)\b(?:(?!wounds?)[^.]){0,45}?\bignore (defense and armor|defense|armor)\b/i)
+    ?? text.match(/(ranged attack):.*?\bignores (defense and armor|defense|armor)\b/i)
+    ?? text.match(/^[^–:]{0,40}– \+\d combat (and) ignores (armor)\b/i);
+  if (!m) return null;
+  const attack = /combat|melee/i.test(m[1]) ? 'melee' : /ranged|cannon/i.test(m[1]) ? 'ranged' : 'any';
+  return { attack, ignores: m[2].toLowerCase().split(' and '), text: label };
 }
 
 function reinforcement(text, label) {
@@ -154,11 +181,12 @@ function reinforcement(text, label) {
 }
 
 export function enemyMechanics(enemy = {}) {
-  const out = { regeneration: null, horror: [], horrorSanity: 1, toHitDie: { melee: 6, ranged: 6 }, rolls: [], onHit: [], onDeath: [], reinforcements: [] };
+  const out = { regeneration: null, horror: [], horrorSanity: 1, toHitDie: { melee: 6, ranged: 6 }, rolls: [], onHit: [], ignores: [], onDeath: [], reinforcements: [] };
   for (const raw of enemy.abilities || []) {
     const label = String(raw?.text ?? raw);
     if (/^\[Infamous .* Only\]/i.test(label) && !/infamous/i.test(enemy.name || '')) continue;
-    const text = forSide(label, !!enemy.brutal).replace(/’/g, "'");
+    const text = forSide(label, !!enemy.brutal).replace(/’/g, "'")
+      .replace(/(ignore defense on) rolls of/i, '$1 To Hit rolls of');
 
     const regen = regenerationOf(text);
     if (regen) out.regeneration = { ...regen, text: label };
@@ -166,6 +194,13 @@ export function enemyMechanics(enemy = {}) {
     // Elite: "Terror (2) is replaced with: Unspeakable Terror (2)".
     if (horror.length && /is rem?placed with/i.test(text)) out.horror = out.horror.filter((h) => h.when !== 'heroStart');
     out.horror.push(...horror);
+    const upgrade = !horror.length && horrorUpgrade(text);
+    if (upgrade) {
+      const old = out.horror.filter((h) => h.when === 'heroStart');
+      const same = old.find((h) => h.range === upgrade.range) ?? old[0];
+      if (same || upgrade.range) out.horror = [...out.horror.filter((h) => h.when !== 'heroStart' || (old.length > 1 && h !== same)),
+        { sanity: 1, when: 'heroStart', ...same, ...upgrade, text: label }];
+    }
     const sanity = text.match(/horror hits (?:now )?(?:do|cause) (\d) (?:sanity )?damage each/i);
     if (sanity) out.horrorSanity = Number(sanity[1]);
     if (/uses the D8 (?:for its )?to hit|rolls D8 for his attacks/i.test(text)) {
@@ -176,9 +211,42 @@ export function enemyMechanics(enemy = {}) {
     if (roll) out.rolls.push(roll);
     const hit = hitEffect(text, label);
     if (hit) out.onHit.push(hit);
-    if (/\bwhen (?:an? |this |a bog )?[\w' ]*(?:killed|destroyed)\b/i.test(text)) out.onDeath.push({ text: label });
+    // "Venom Strike Hits now do D3 Poison markers instead."
+    const stronger = text.match(/\bnow (?:do|causes?) (D3(?:\+1)?) (poison|potent poison) markers/i);
+    if (stronger) {
+      const type = /potent/i.test(stronger[2]) ? 'potentPoison' : 'poison';
+      for (const list of [out.rolls, out.onHit]) list.forEach((e, i) => {
+        if (e.marker?.type === type) list[i] = { ...e, marker: { ...e.marker, count: stronger[1] } };
+      });
+    }
+    // Healing from the damage it does. How much depends on the save, so the DM applies it.
+    if (/heals?\b.*wound/i.test(text) && /combat hits, it heals|wounding combat hit|(?:each|every) (?:ranged hit heals|successful hit heals|wound (?:caused|dealt))|wound he deals|life drain now heals/i.test(text))
+      out.onHit.push({ attack: /combat/i.test(text) ? 'melee' : /ranged/i.test(text) ? 'ranged' : 'any', alsoRead: true, text: label });
+    const always = alwaysIgnores(text, label);
+    if (always) out.ignores.push(always);
+    if (/\bwhen (?:an? |this |a bog )?[\w' ]*(?:killed|destroyed|dies)\b|\bon death\b/i.test(text)) out.onDeath.push({ text: label });
     const more = reinforcement(text, label);
     if (more) out.reinforcements.push(more);
   }
   return { ...out, ...enemy.mechanics };
+}
+
+/** Mechanics of a group in the fight: its current stats plus its Elite abilities. */
+export function groupMechanics(group) {
+  const stats = group?.modifiedStats ?? group?.baseStats ?? {};
+  return enemyMechanics({ ...stats, name: group?.name ?? stats.name,
+    abilities: [...[].concat(stats.abilities ?? group?.baseStats?.abilities ?? []), ...(group?.eliteAbilityList ?? [])] });
+}
+
+const REACH = { adjacent: ['Fear', 'adjacent'], tile: ['Terror', 'on the same Map Tile'],
+  tileOrNext: ['Unspeakable Terror', 'on the same or an adjacent Map Tile'], all: ['Horror', 'anywhere'] };
+
+/** Horror Hits a Hero takes for starting an Activation near this group. */
+export function activationHorror(group) {
+  const m = groupMechanics(group);
+  return m.horror.filter((h) => h.when === 'heroStart').map((h) => {
+    const [name, where] = REACH[h.range] ?? ['Horror', `within ${h.range} spaces`];
+    const sanity = h.sanity === 1 ? m.horrorSanity : h.sanity;
+    return { ...h, sanity, name: `${name} (${h.hits})`, where };
+  });
 }

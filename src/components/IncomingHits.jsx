@@ -1,4 +1,6 @@
 import {enemyDefense} from '../utils/enemyDefense';
+import {enemyMechanics} from '../utils/enemyMechanics';
+import {isDice} from '../utils/enemyAttack';
 import EnemyAbilities from './DM/EnemyAbilities';
 import React, {useState,useRef,useEffect} from 'react';
 import HeroSheet from './HeroSheet';
@@ -78,7 +80,9 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
   const enemy={...printed,abilities,name:group?.name};
   const stats={...printed,armor:printed.armor ?? enemyDefense(enemy).armor};
   const deathBlow = abilities.some(a => /^Death Blow.*D8/i.test(a));
-  const diceDamage = (profile.damage ?? stats.damage) === 'D8';
+  const damageSpec = profile.damage ?? stats.damage;
+  const diceDamage = isDice(damageSpec);
+  const mechanics = enemyMechanics(enemy);
   const attack = kind === 'Enemy attack';
   const healing = kind === 'Post-combat healing';
   const [log, setLog] = useState([]);
@@ -125,7 +129,7 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
       fields.set('hits',values.hits);
       fields.set('damage',values.damage);
     }
-    const damage = attack && diceDamage ? 'D8' : Number(fields.get('damage'));
+    const damage = attack && diceDamage ? damageSpec : Number(fields.get('damage'));
     const target = targets.find(f => f.index === Number(fields.get('figure')));
     if (source && (outgoing || attack) && (!targets.length || (outgoing && (!target?.hp || !fields.get('figure'))))) {
       setLog(['Choose a standing enemy with known HP or use Manual.']);
@@ -144,6 +148,7 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
         enemy: { ...enemy, defense: Number(fields.get('defense')), armor: fields.get('armor'), abilities },
         attack: { type: mode, combat: Number(fields.get('dice')), die: Number(fields.get('die')),
           toHit: fields.get('target'), damage, abilities,
+          name: group?.name, brutal: stats.brutal, mechanics: stats.mechanics,
           doubleOn: deathBlow ? (stats.brutal ? 6 : 8) : undefined },
         horror: { hits: Number(fields.get('horror')), damagePerHit: 1 },
         hero: { ...hero }, heroId: hero.id || hero.localId,
@@ -214,6 +219,7 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
         if (group) {
           const left=survivors(saved.groups.find(g=>g.id===group.id)).find(f=>f.index===target.index);
           result.log.push(group.name+' #'+(target.index+1)+' · '+(!left?'Defeated':left.hp+'/'+left.max+' HP'));
+          if (!left) for (const d of mechanics.onDeath) result.log.push('When killed: '+d.text);
         }
       } else if (hasCost) apply(patch);
       if (outgoing) setPicks({});
@@ -288,7 +294,7 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
           {reason && <p role="alert">{reason}</p>}
           <p className="w-full text-sm">{outgoing
             ? group ? 'Damage applies to the selected figure. Excess wounds do not carry over.' : 'Manual target. Record the final wounds on its card.'
-            : 'Check the card for special abilities and adjust the dice before rolling. Horror hits are the total for the group.'}</p>
+            : 'Special To Hit rolls, markers, Horror and Corruption from the abilities above are rolled for you. Change the dice for bonuses such as +1 Combat.'}</p>
           <div key={kind + source + mode + weaponId + targets.length} className="flex flex-wrap gap-3">
             {(outgoing ? [
               ['Dice', 'dice', option?.parts[0].dice, 8],
@@ -300,14 +306,14 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
               ['Dice each', 'dice', profile.shots ?? profile.combat ?? (mode === 'melee' ? stats.combat : stats.shots), 20],
               ['To hit', 'target', parseInt(profile.toHit, 10) || undefined, 8],
               ['Damage per hit', 'damage', profile.damage ?? stats.damage, 20],
-              ['Horror hits', 'horror', 0, 99],
+              ['Extra Horror hits', 'horror', 0, 99],
             ]).map(([label, name, value, max]) => name === 'damage' && diceDamage
-              ? <span key={name}>Damage per hit<br />D8 {deathBlow && ('· double on ' + (stats.brutal ? '6+' : '8'))}</span>
+              ? <span key={name}>Damage per hit<br />{damageSpec} {deathBlow && ('· double on ' + (stats.brutal ? '6+' : '8'))}</span>
               : <label key={name}>{label}<br />
               <input className="w-16 border p-2" name={name} type="number" required={name !== 'armor'} min={['horror', 'defense'].includes(name) ? 0 : 1} max={max}
                 defaultValue={Number.isFinite(Number(value)) ? value : ''} />
             </label>)}
-            {attack && <label>Attack die<br /><select className="border p-2" name="die" defaultValue={deathBlow ? '8' : '6'}><option value="6">D6</option><option value="8">D8</option></select></label>}
+            {attack && <label>Attack die<br /><select className="border p-2" name="die" defaultValue={mechanics.toHitDie[mode] ?? 6}><option value="6">D6</option><option value="8">D8</option></select></label>}
           </div>
         </>}
         {!attack && !outgoing && !healing && <>

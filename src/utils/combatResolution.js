@@ -5,6 +5,8 @@
 // plus post-combat healing.
 
 import {enemyDefense} from './enemyDefense.js';
+import {enemyMechanics} from './enemyMechanics.js';
+import {enemyHits, hitMarkers, isDice, rollSpec} from './enemyAttack.js';
 import { d6, d3, rollND } from './diceHelpers.js';
 
 /* ==================== Helpers ==================== */
@@ -77,8 +79,8 @@ export async function resolveEnemyHitGeneration({ ui, attack, count = 1 }) {
   const type = attack.type || 'melee';
   const dicePerEnemy = Math.max(0, Math.floor(attack.combat ?? attack.shots ?? 1));
   const toHit = parsePlusTarget(attack.toHit);
-  const damagePerHit = attack.damage === 'D8' ? 'D8' : Math.max(0, Math.floor(attack.damage ?? 1));
-  if (damagePerHit !== 'D8' && !Number.isFinite(damagePerHit)) throw new Error('Unknown damage value');
+  const damagePerHit = isDice(attack.damage) ? attack.damage : Math.max(0, Math.floor(attack.damage ?? 1));
+  if (!isDice(damagePerHit) && !Number.isFinite(damagePerHit)) throw new Error('Unknown damage value');
   const totalDice = dicePerEnemy * count;
   const sides = attack.die === 8 ? 8 : 6;
 
@@ -120,13 +122,17 @@ export async function resolveEnemyHitGeneration({ ui, attack, count = 1 }) {
  * @param {string}   [opts.heroId]     - Hero ID for Grit deduction
  */
 export async function resolveDefensePerHitThenArmorPerWound({
-  ui, hero, hits, woundsPerHit, getStat, updateHero, heroId, multipliers = [], graveShovels = false,
+  ui, hero, hits, woundsPerHit, getStat, updateHero, heroId, graveShovels = false,
+  // Hits that differ (see enemyAttack.js). Each gets `blocked` and `wounds` set.
+  list = Array.from({ length: Math.max(0, Math.floor(hits)) }, () => ({})),
 }) {
   const log = [];
-  let incomingHits = Math.max(0, Math.floor(hits));
+  const saveable = list.filter(h => !h.ignoresDefense);
+  for (const h of list) { h.blocked = false; h.wounds = 0; }
+  if (saveable.length < list.length) log.push(`${list.length - saveable.length} hit(s) ignore Defense.`);
 
   // DEFENSE (per Hit)
-  if (incomingHits > 0) {
+  if (saveable.length > 0) {
     const defTargetGuess =
       parsePlusTarget(getStat?.(hero, 'Defense')) ||
       parsePlusTarget(hero?.defense) ||
@@ -139,56 +145,73 @@ export async function resolveDefensePerHitThenArmorPerWound({
           message: 'Enter Defense target (e.g., 4 for 4+):',
           min: 2, max: 6, defaultValue: 4,
         })) || 4);
+    const targets = saveable.map(h => target + (h.defensePenalty || 0));
+    const count = saveable.length;
 
     // Roll Defense dice
-    let rolls = await ui.roll(incomingHits, 6,
-      `Defense — ${incomingHits}d6 vs ${target}+ (1 success ignores 1 hit)`);
+    let rolls = await ui.roll(count, 6,
+      `Defense — ${count}d6 vs ${target}+ (1 success ignores 1 hit)`);
     let arr = Array.isArray(rolls) ? rolls : [rolls];
-    let blocks = arr.filter(n => n >= target).length;
-    log.push(`Defense ${target}+: Rolled [${arr.join(', ')}] → ${blocks} block(s) of ${incomingHits} hit(s).`);
+    const blocked = () => arr.filter((n, i) => n >= targets[i]).length;
+    let blocks = blocked();
+    if (targets.some(t => t !== target)) log.push(`Defense needed for each hit: ${targets.map(t => t > 6 ? 'none' : t + '+').join(', ')}.`);
+    log.push(`Defense ${target}+: Rolled [${arr.join(', ')}] → ${blocks} block(s) of ${count} hit(s).`);
 
     // Grit reroll for failed Defense dice
-    const failedCount = arr.length - blocks;
-    if (failedCount > 0 && !graveShovels) {
-      const gritResult = await _offerGritRerollForSaves(arr, target, hero, ui, updateHero, heroId, 'Defense');
+    if (blocks < count && !graveShovels) {
+      const gritResult = await _offerGritRerollForSaves(arr, targets, hero, ui, updateHero, heroId, 'Defense');
       if (gritResult.rerolled) {
         arr = gritResult.rolls;
-        blocks = arr.filter(n => n >= target).length;
+        blocks = blocked();
         log.push(`Grit reroll: [${arr.join(', ')}] → ${blocks} block(s) total.`);
       }
     }
-
-    multipliers = arr.flatMap((r, i) => r < target ? [multipliers[i] ?? 1] : []);
-    incomingHits = Math.max(0, incomingHits - blocks);
-    await ui.toast?.(`Defense blocked ${blocks} hit(s). Hits getting through: ${incomingHits}.`);
+    saveable.forEach((h, i) => { h.blocked = arr[i] >= targets[i]; });
+    await ui.toast?.(`Defense blocked ${blocks} hit(s). Hits getting through: ${list.length - blocks}.`);
   }
 
   // Convert remaining hits into wounds
-  let pendingWounds = 0;
-  if (incomingHits) {
-    const rolled = woundsPerHit === 'D8' ? await ui.roll(incomingHits, 8, 'D8 damage') : null;
-    const damage = rolled == null ? Array(incomingHits).fill(Math.max(0, Math.floor(woundsPerHit))) : [rolled].flat();
-    pendingWounds = damage.reduce((total, n, i) => total + n * (multipliers[i] ?? 1), 0);
-    if (rolled != null) log.push('D8 damage [' + damage.join(', ') + '] after multipliers: ' + pendingWounds);
+  const through = list.filter(h => !h.blocked);
+  const oneDie = /^D(\d+)$/.exec(woundsPerHit);
+  const plain = through.filter(h => !h.damageDie);
+  const pooled = oneDie && plain.length ? [await ui.roll(plain.length, Number(oneDie[1]), woundsPerHit + ' damage')].flat() : null;
+  const shown = [];
+  for (const h of through) {
+    let damage = pooled && !h.damageDie ? pooled[plain.indexOf(h)]
+      : (await rollSpec(ui, h.damageDie ?? woundsPerHit, 'Damage')).total;
+    damage += h.bonus || 0;
+    for (const die of h.dice || []) damage += (await rollSpec(ui, die, 'Extra damage')).total;
+    h.wounds = damage * (h.multiplier ?? 1);
+    shown.push(h.wounds);
+  }
+  if (shown.length && (isDice(woundsPerHit) || through.some(h => h.multiplier > 1 || h.bonus || h.dice?.length || h.damageDie)))
+    log.push(`Damage for each hit: ${shown.join(', ')}.`);
+  // Extra Wounds printed as their own effect. Some also ignore Defense.
+  for (const h of list) for (const extra of h.extraWounds || []) {
+    if (h.blocked && !extra.ignores.includes('defense')) continue;
+    if (extra.ignores.includes('armor') || h.ignoresArmor) h.sure = (h.sure || 0) + extra.count;
+    else h.wounds += extra.count;
+    log.push(`+${extra.count} Wound, ignoring ${extra.ignores.join(' and ')}.`);
   }
 
   // ARMOR (per wound) — auto-detect
-  if (pendingWounds > 0 && !graveShovels) {
+  const armored = graveShovels ? [] : list.filter(h => !h.ignoresArmor && h.wounds > 0);
+  const facing = armored.reduce((n, h) => n + h.wounds, 0);
+  if (facing > 0) {
     const armorTargetGuess =
       parsePlusTarget(getStat?.(hero, 'Armor')) ||
       parsePlusTarget(hero?.armor) ||
       NaN;
 
     if (Number.isFinite(armorTargetGuess)) {
-      let rolls = await ui.roll(pendingWounds, 6,
-        `Armor — ${pendingWounds}d6 vs ${armorTargetGuess}+`);
+      let rolls = await ui.roll(facing, 6,
+        `Armor — ${facing}d6 vs ${armorTargetGuess}+`);
       let arr = Array.isArray(rolls) ? rolls : [rolls];
       let ignores = arr.filter(n => n >= armorTargetGuess).length;
-      log.push(`Armor ${armorTargetGuess}+: Rolled [${arr.join(', ')}] → ${ignores} save(s) of ${pendingWounds} wound(s).`);
+      log.push(`Armor ${armorTargetGuess}+: Rolled [${arr.join(', ')}] → ${ignores} save(s) of ${facing} wound(s).`);
 
       // Grit reroll for failed Armor dice
-      const failedCount = arr.length - ignores;
-      if (failedCount > 0) {
+      if (arr.length > ignores) {
         const gritResult = await _offerGritRerollForSaves(arr, armorTargetGuess, hero, ui, updateHero, heroId, 'Armor');
         if (gritResult.rerolled) {
           arr = gritResult.rolls;
@@ -196,11 +219,17 @@ export async function resolveDefensePerHitThenArmorPerWound({
           log.push(`Grit reroll: [${arr.join(', ')}] → ${ignores} save(s) total.`);
         }
       }
-
-      pendingWounds = Math.max(0, pendingWounds - ignores);
-      await ui.toast?.(`Armor ignored ${ignores} wound(s). Final Wounds: ${pendingWounds}.`);
+      // Dice are in hit order, so each hit keeps the wounds its own dice failed.
+      let at = 0;
+      for (const h of armored) {
+        const mine = arr.slice(at, at += h.wounds);
+        h.wounds = mine.filter(n => n < armorTargetGuess).length;
+      }
+      await ui.toast?.(`Armor ignored ${ignores} wound(s).`);
     }
   }
+  for (const h of list) { h.wounds += h.sure || 0; delete h.sure; }
+  let pendingWounds = list.reduce((n, h) => n + h.wounds, 0);
 
   // KO guard: cap wounds so hero doesn't go below 0
   const currentHP = Number(hero?.currentHealth ?? hero?.health ?? hero?.maxHealth ?? 10);
@@ -262,7 +291,11 @@ export async function resolveWillpowerPerHitThenSpiritArmorPerWound({
   }
 
   // Convert remaining hits into sanity wounds
-  let pendingWounds = incomingHits * Math.max(0, Math.floor(woundsPerHit || 1));
+  let pendingWounds = 0;
+  if (isDice(woundsPerHit)) {
+    for (let i = 0; i < incomingHits; i++) pendingWounds += (await rollSpec(ui, woundsPerHit, 'Sanity Damage')).total;
+    if (incomingHits) log.push(`${woundsPerHit} Sanity Damage for each hit: ${pendingWounds} in total.`);
+  } else pendingWounds = incomingHits * Math.max(0, Math.floor(woundsPerHit || 1));
 
   // SPIRIT ARMOR (per wound) — auto-detect
   if (pendingWounds > 0) {
@@ -314,7 +347,8 @@ export async function resolveWillpowerPerHitThenSpiritArmorPerWound({
  * @param {object} opts
  * @param {object}   opts.ui
  * @param {object}   opts.hero
- * @param {object}   opts.attack      - { combat|shots, toHit, damage, type: 'melee'|'ranged' }
+ * @param {object}   opts.attack      - { combat|shots, toHit, damage, type, die, doubleOn } plus the
+ *   enemy's { name, abilities, brutal, mechanics }, which add the printed effects
  * @param {number}   [opts.count=1]   - Number of enemies attacking
  * @param {function} opts.getStat
  * @param {function} [opts.updateHero]
@@ -332,45 +366,53 @@ export async function resolveFullEnemyAttack({
   const hitResult = await resolveEnemyHitGeneration({ ui, attack, count });
   log.push(...hitResult.log);
 
+  const mechanics = enemyMechanics(attack);
+  const landed = hitResult.rolls.filter(n => n >= parsePlusTarget(attack.toHit));
+  const effects = await enemyHits({ ui, landed, type: attack.type || 'melee', mechanics, doubleOn: attack.doubleOn });
+  log.push(...effects.log);
+
   let physicalWounds = 0;
-  if (hitResult.hits > 0) {
-    const landed = hitResult.rolls.filter(n => n >= parsePlusTarget(attack.toHit));
-    const multipliers = landed.map(n => n >= attack.doubleOn ? 2 : 1);
-    if (multipliers.includes(2)) log.push('Death Blow doubles damage on qualifying hits.');
-    const markers = { ...hero.markers };
-    let changed = false;
-    for (const ability of attack.abilities || []) {
-      const trigger = String(ability).match(/(every hit|(?:melee )?to hit rolls of 6) causes? (?:a )?(snare|bleeding|poison|web|fire) marker/i);
-      if (!trigger || (/melee/i.test(trigger[1]) && attack.type !== 'melee')) continue;
-      const count = /every/i.test(trigger[1]) ? landed.length : landed.filter(n => n === 6).length;
-      if (!count) continue;
-      const key = trigger[2].toLowerCase();
-      markers[key] = Number(markers[key] || 0) + count;
-      changed = true;
-      log.push('Added ' + count + ' ' + key + ' marker(s) on hit.');
-    }
-    if (changed) updateHero?.(heroId, { markers });
+  const horrorHits = [...effects.horror];
+  if (effects.hits.length > 0) {
     const graveShovels = attack.type !== 'ranged' &&
-      attack.abilities?.some(a => /^Grave Shovels\b/i.test(a));
+      attack.abilities?.some(a => /^Grave Shovels\b/i.test(a?.text ?? a));
     if (graveShovels) log.push('Grave Shovels ignores Armor and prevents Defense rerolls.');
     const defResult = await resolveDefensePerHitThenArmorPerWound({
-      ui, hero, hits: hitResult.hits, woundsPerHit: hitResult.damage,
-      getStat, updateHero, heroId, multipliers, graveShovels,
+      ui, hero, list: effects.hits, woundsPerHit: hitResult.damage,
+      getStat, updateHero, heroId, graveShovels,
     });
     physicalWounds = defResult.wounds;
     log.push(...defResult.log);
+    const gained = await hitMarkers({ ui, hits: effects.hits, hero, getStat });
+    if (gained) {
+      log.push(...gained.log);
+      updateHero?.(heroId, { markers: gained.markers });
+    }
+    for (const h of effects.hits) if (h.wounds && h.horrorOnWound)
+      horrorHits.push({ hits: (await rollSpec(ui, h.horrorOnWound, 'Horror Hits')).total });
   }
 
-  // Horror attack (if enemy has one)
+  // Horror Hits. Some do more Sanity Damage, so each amount is saved separately.
   let sanityWounds = 0;
-  if (horror && horror.hits > 0) {
-    log.push(`--- Horror Attack: ${horror.hits} Horror Hit(s) ---`);
+  const bySanity = new Map();
+  const addHorror = (hits, sanity) => hits > 0 && bySanity.set(sanity, (bySanity.get(sanity) || 0) + hits);
+  if (horror) addHorror(horror.hits, mechanics.horrorSanity > 1 ? mechanics.horrorSanity : horror.damagePerHit || 1);
+  for (const h of horrorHits) addHorror(h.hits, h.asDamage ? hitResult.damage : mechanics.horrorSanity);
+  for (const [sanity, hits] of bySanity) {
+    log.push(`--- Horror Attack: ${hits} Horror Hit(s), ${sanity} Sanity Damage each ---`);
     const horrorResult = await resolveWillpowerPerHitThenSpiritArmorPerWound({
-      ui, hero, hits: horror.hits, woundsPerHit: horror.damagePerHit || 1,
-      getStat, updateHero, heroId,
+      ui, hero: Object.assign(hero, { currentSanity: Number(hero.currentSanity ?? hero.maxSanity ?? 0) - sanityWounds }),
+      hits, woundsPerHit: sanity, getStat, updateHero, heroId,
     });
-    sanityWounds = horrorResult.wounds;
+    hero.currentSanity += sanityWounds;
+    sanityWounds += horrorResult.wounds;
     log.push(...horrorResult.log);
+  }
+
+  const corruption = effects.corruption.reduce((a, b) => a + Number(b), 0);
+  if (corruption) {
+    const result = await resolveCorruptionHits({ ui, hero, hits: corruption, getStat, updateHero, heroId });
+    log.push(...result.log);
   }
 
   log.push(`Final: ${physicalWounds} wound(s), ${sanityWounds} sanity wound(s).`);
@@ -735,10 +777,11 @@ async function _offerGritRerollForSaves(rolls, target, hero, ui, updateHero, her
   const curGrit = Number(hero.currentGrit ?? hero.grit ?? 0);
   if (curGrit <= 0) return { rolls, rerolled: false };
 
-  const failed = rolls.filter(r => r < target);
+  const need = i => Array.isArray(target) ? target[i] : target;
+  const failed = rolls.filter((r, i) => r < need(i));
   if (failed.length === 0) return { rolls, rerolled: false };
 
-  const successes = rolls.filter(r => r >= target).length;
+  const successes = rolls.length - failed.length;
   const spendIdx = await ui.promptChoice(
     `${saveType}: Rolled [${rolls.join(', ')}] → ${successes} success(es), ${failed.length} failure(s).\n` +
     `Current Grit: ${curGrit}\n\nSpend 1 Grit to reroll ALL ${failed.length} failed dice?`,
@@ -752,7 +795,7 @@ async function _offerGritRerollForSaves(rolls, target, hero, ui, updateHero, her
     ? await ui.reroll(failed.length, 6, saveType + ' Grit reroll')
     : rollDice(failed.length);
   let next = 0;
-  const newRolls = rolls.map(r => r >= target ? r : replacements[next++]);
+  const newRolls = rolls.map((r, i) => r >= need(i) ? r : replacements[next++]);
 
   // Deduct grit
   const newGrit = Math.max(0, curGrit - 1);
