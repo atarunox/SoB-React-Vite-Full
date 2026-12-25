@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { printedThreats } from '../src/data/enemies/printedThreats.js';
-import { THREAT_DECKS } from '../src/data/enemies/threatDecks.js';
 import { officialEnemies } from '../src/data/enemyCards/officialEnemies.js';
 import { drawThreat, quantity, threatPool } from '../src/utils/threatDraw.js';
 import { buildThreatGroups } from '../src/utils/threatGroups.js';
@@ -28,14 +27,13 @@ test('quantities roll each die separately and reject unreadable scans', () => {
 });
 
 test('use one deck per draw, including Low and Medium extras', () => {
-  for (const tier of ['high','epic']) assert.deepEqual(threatPool('Mines',tier).cards,
+  for (const tier of ['low','medium','high','epic']) assert.deepEqual(threatPool('Mines',tier).cards,
     printedThreats.filter(c=>c.world === 'Mines' && c.level === tier));
-  for (const tier of ['low','medium']) assert.equal(threatPool('Mines',tier).cards,THREAT_DECKS.Mines[tier]);
-  assert.deepEqual(spawn(/^D3 Slashers and 1 Low/).map(g=>g.count),[1,3]);
+  assert.deepEqual(spawn(/^D3 Slashers and 1 Low/).map(g=>g.count),[1,1,3]);
   const med = spawn(/^2 Med Threat/);
   assert.equal(new Set(med[0].threatCard.enemies.map(e=>e.source)).size,2);
   const elite = spawn(/^2 Elite Threat/);
-  assert.equal(elite.length,2);
+  assert.equal(elite.length,3); // Night Terror and Void Spiders, then a Harvester
   assert.ok(elite.every(g=>g.eliteAbilityList.length === 1));
 });
 
@@ -63,8 +61,8 @@ test('targeted health and attacks use the correct sheet side without mutating th
   assert.equal(attackProfile(jeb.baseStats,'ranged').shots,4);
 });
 
-test('all 154 scans resolve atomically or skip, for each band and side', () => {
-  assert.equal(printedThreats.length,154);
+test('all 252 scans resolve atomically or skip, for each band and side', () => {
+  assert.equal(printedThreats.length,252);
   const before = JSON.stringify(officialEnemies);
   for (const card of printedThreats) for (const size of [1,3,5]) for (const brutal of [true,false]) {
     for (const group of spawn(card,size,brutal)) {
@@ -93,7 +91,18 @@ test('an incomplete draw rerolls the whole card and unavailable extras never lea
   const good = printedThreats.find(c=>c.name === '2 Ancient Horrors');
   const pool = {world:'Mines',cards:[missing,good]};
   assert.equal(drawThreat('Mines','high',sheets,1,false,first,pool).name,good.name);
-  const partial = {...good,extras:[{heroes:'all',quantity:'1',name:'Low Threat Card'}]};
-  const limited = {Mines:officialEnemies.filter(e=>e.name === 'Ancient Horror')};
+  const giant = printedThreats.find(c=>c.name === '1 Magma Giant' && c.world === 'Mines');
+  const partial = {...giant,extras:[{heroes:'all',quantity:'1',name:'Low Threat Card'}]};
+  const limited = {Mines:officialEnemies.filter(e=>e.name === 'Magma Giant')};
   assert.deepEqual(buildThreatGroups(partial,'Mines',limited,[{}]),[]);
+});
+
+test('most Low and Medium Mine cards can be drawn, and the skipped ones only lack an enemy sheet', () => {
+  for (const [level,total] of [['low',39],['medium',59]]) {
+    const cards = threatPool('Mines',level).cards;
+    assert.equal(cards.length,total);
+    const skipped = cards.filter(c => !spawn(c).length);
+    for (const c of skipped) assert.ok(!c.enemies.length || c.enemies.some(e => e.sheet === null), c.name);
+    assert.ok(skipped.length <= 5, skipped.map(c=>c.name).join());
+  }
 });

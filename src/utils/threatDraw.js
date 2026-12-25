@@ -60,8 +60,7 @@ export function threatPool(world, level) {
   if (level === 'epic' && epic.length) return {world:region, cards:epic};
   if (scaled.length) return {world:region, cards:scaled};
   if (region === 'Hexcrawl') return {world:region, cards:THREAT_DECKS.Hexcrawl[level] || []};
-  const cards = ['low','medium'].includes(level) ? THREAT_DECKS.Mines[level]
-    : printedThreats.filter(c => c.world === 'Mines' && c.level === level);
+  const cards = printedThreats.filter(c => c.world === 'Mines' && c.level === level);
   return {world:'Mines', cards};
 }
 

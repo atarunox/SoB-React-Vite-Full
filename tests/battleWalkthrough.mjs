@@ -22,7 +22,13 @@ export async function battle(page, observer, click) {
   await page.evaluate(id => game.active.setActiveHeroId(id), ranger);
   await button('DM');
   await button('Adventure');
+  // The checks below need three Tentacles, so put that fight on top of the Low deck.
+  await page.evaluate(async () => {
+    const {printedThreats} = await import('/src/data/enemies/printedThreats.js');
+    printedThreats.unshift({name:'3x Tentacles',world:'Mines',level:'low',enemies:[{heroes:'all',name:'Tentacles',quantity:'3',sheet:'Tentacles'}]});
+  });
   await fixed(0, () => button('Spawn enemies · Mines'));
+  await page.evaluate(async () => (await import('/src/data/enemies/printedThreats.js')).printedThreats.shift());
   await page.getByRole('button',{name:'Resume fight'}).waitFor();
   await button('Initiative');
   await page.getByRole('heading').filter({hasText:/Activation/}).first().waitFor();

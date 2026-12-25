@@ -425,7 +425,7 @@ export const mineArtifacts = [
     slot: "Hand Weapon",
     value: 550,
     weight: 1,
-    upgradeSlots: 1,
+    upgradeSlots: 3,
     effects: [
       "Range 8; Shots 2.",
       "If equipped as Off-hand, +1 Shot, +1 Damage, and ignores Armor."
@@ -454,6 +454,8 @@ export const mineArtifacts = [
     value: 1250,
     weight: 1,
     upgradeSlots: 1,
+    twoHanded: true,
+    darkStone: 2,
     effects: [
       "Range 6; Shots 4.",
       "Uses the Peril Die for Damage.",
@@ -880,6 +882,25 @@ export const mineArtifacts = [
     upgradeSlots: 0,
     effects: ["Draw an Artifact from the Canyon Deck."],
     tags: ["Artifact", "Otherworld"]
-  }
+  },
+  // Read off the physical card, May 2026
+  {
+    "id": "moon_stone",
+    "name": "Moon Stone",
+    "type": "Artifact",
+    "slot": "None",
+    "value": 450,
+    "weight": 1,
+    "upgradeSlots": 0,
+    "effects": [
+      "Once per Adventure, you may cancel a Darkness card.",
+      "Until used each Adventure, you take 1 less Damage from all Beast Enemy Attacks."
+    ],
+    "tags": [
+      "Artifact",
+      "Tribal",
+      "Moon"
+    ]
+  },
 ];
 export default mineArtifacts;

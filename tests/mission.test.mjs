@@ -38,3 +38,12 @@ test('table ranges include both endpoints and skip unlisted results', () => {
   assert.equal(tableResult(mine('void_lair'),3).name,'Hatching');
   assert.equal(tableResult(mine('gateway_to_another_world'),6).effect,'No listed effect');
 });
+
+test('every Mine Encounter has a name, an id of its own and something to do', () => {
+  assert.equal(new Set(mineEncounters.map(c=>c.id)).size,mineEncounters.length);
+  for (const c of mineEncounters) {
+    assert.ok(c.test || c.effects?.length || c.choices?.length || c.rollTable || c.followUp, c.name);
+    for (const x of c.choices || []) assert.ok(x.label && (x.effects?.length || x.test || x.effect), c.name);
+  }
+  assert.equal(mineEncounters.length,92);
+});
