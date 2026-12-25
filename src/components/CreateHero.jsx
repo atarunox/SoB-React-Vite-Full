@@ -1,5 +1,6 @@
 // src/components/CreateHero.jsx
 import React, { useState } from 'react';
+import {sanitizeHero} from '../utils/sanitizeHero';
 import { HEROES } from '../data/heroes';
 import { HERO_CLASS_CARDS } from '../data/heroClassCards';
 import { usePosse } from '../context/PosseContext';
@@ -8,7 +9,7 @@ function normalizeClassKey(heroClass) {
   return (heroClass || '')
     .replace(/\s+/g, '')
     .replace(/[^a-zA-Z0-9]/g, '')
-    .toLowerCase();
+    .toLowerCase().replace(/^bandida$/, 'bandido');
 }
 
 export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
@@ -44,7 +45,7 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
     }
 
     const timestamp = Date.now();
-    let stats = { ...(heroData.stats || {}) };
+    const stats = { Combat:heroData.combat ?? 1, ...(heroData.stats || {}) };
 
     // Apply Class Card Effects
     if (selectedClassCardObj?.effects) {
@@ -74,7 +75,10 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
     };
 
     try {
-      // this updates local state immediately and writes to Firestore (shared/posse.heroes via arrayUnion)
+      if (selectedClassCardObj?.startingItems?.length) {
+        const {gear,inventory,_startingGearApplied}=sanitizeHero(hero);
+        Object.assign(hero,{gear,inventory,_startingGearApplied});
+      }
       await addHero(hero);
 
       // optional callbacks for parent components

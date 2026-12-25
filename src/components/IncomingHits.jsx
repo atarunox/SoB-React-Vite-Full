@@ -1,7 +1,10 @@
 import React, {useState,useRef,useEffect} from 'react';
 import HeroSheet from './HeroSheet';
-import {AttackFields,DefenseFields,sampleAttackOptions} from './HeroActions';
-import { rollND } from '../utils/diceHelpers';
+import {AttackFields,DefenseFields} from './HeroActions';
+import {getAttackOptions,applyChoices} from '../utils/attackOptions';
+import {equippedAttack,scopesFor,currentUses,unavailable,costText} from '../utils/equippedAttack';
+import {useAdventure} from '../context/AdventureContext';
+import { rollND,rollPeril } from '../utils/diceHelpers';
 import { useCombatState } from '../hooks/useCombatState';
 import { getConditionRules } from '../utils/conditionRules';
 import { survivors, changeFigure, attackProfile } from '../utils/battle.mjs';
@@ -23,30 +26,39 @@ const resolvers = {
   'Post-combat healing': resolvePostCombatHealing,
 };
 
-function manualRoll(count, sides = 6, label = 'Roll') {
+function manualRoll(count, sides = 6, label = 'Roll', min=1) {
   if (!count) return [];
   let warning = '';
   for (;;) {
-    const input = window.prompt(warning + label + '\nEnter ' + count + 'D' + sides + ' results separated by spaces or commas.');
+    const input = window.prompt(warning + label + '\nEnter ' + (min===3?'a Peril die (3–6)':count+'D'+sides) + ' results separated by spaces or commas.');
     if (input === null) throw new DOMException('Cancelled','AbortError');
     const dice = input.trim().split(/[,\s]+/).map(Number);
-    if (dice.length === count && dice.every(n => Number.isInteger(n) && n >= 1 && n <= sides)) return dice;
-    warning = 'Enter exactly ' + count + ' values from 1 to ' + sides + '.\n';
+    if (dice.length === count && dice.every(n => Number.isInteger(n) && n >= min && n <= sides)) return dice;
+    warning = 'Enter exactly ' + count + ' values from '+min+' to ' + sides + '.\n';
   }
 }
 
-export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[], setHeldHits, attackOptions }) {
+export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[], setHeldHits, prepareResources=patch=>patch }) {
   const [sheet,setSheet] = useState('');
-  const [weapon,setWeapon] = useState(null);
+  const [weaponId,setWeapon] = useState(null);
+  const [picks,setPicks]=useState({});
+  const adventure=useAdventure()?.state;
   const [figure,setFigure] = useState('');
   const [values,setValues] = useState({hits:1,damage:1,source:''});
   const [selected,setSelected] = useState(null);
   const resultRef=useRef(null);
   const manual = diceMode==='manual';
-  const { combatGroups = [], setCombatGroups, battle } = useCombatState() || {};
+  const { combatGroups = [], battle } = useCombatState() || {};
   const [source, setSource] = useState('');
   const [mode, setMode] = useState('melee');
   const group = combatGroups.find(g => String(g.id) === source);
+  const equipped=sheet==='Attack';
+  const options=equipped ? getAttackOptions(hero,group) : [];
+  const option=options.find(o=>o.id===weaponId);
+  const scopes=scopesFor(battle?.field,adventure);
+  const uses=currentUses(hero,scopes);
+  const weapon=option && applyChoices(option,picks);
+  const reason=weapon && unavailable(weapon,hero,uses,picks);
   const targets = survivors(group);
   const stats = group?.modifiedStats || group?.baseStats || {};
   const profile = attackProfile(stats, mode);
@@ -85,6 +97,7 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
     setMode('melee');
     setFigure('');
     setWeapon(null);
+    setPicks({});
     selectHit(action==='Defend' ? heldHits[0] : null);
     if (action==='Attack') setKind('Hero attack');
     if (action==='Healing') setKind('Post-combat healing');
@@ -92,7 +105,7 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
 
   async function resolve(event) {
     event.preventDefault();
-    if (busy) return;
+    if (blocked) return;
     const fields = new FormData(event.currentTarget);
     if (healing && combatGroups.length) return;
     if (sheet==='Defend') {
@@ -110,7 +123,9 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
     try {
       // The resolver tracks Grit between saves. Work on a copy so undo
       // restores both Grit and damage in a single step.
-      const result = await resolvers[kind]({
+      const resolver=equipped ? equippedAttack : resolvers[kind];
+      const result = await resolver({
+        option,picks,scopes,
         count: Number(fields.get('count')),
         weapon: { type: mode, toHit: fields.get('target') },
         dicePool: Number(fields.get('dice')),
@@ -125,6 +140,15 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
         getStat: (_, key) => stat(key),
         updateHero: (_, change) => Object.assign(patch, change),
         ui: {
+          peril: () => manual ? manualRoll(1,6,'Damage',3)[0] : rollPeril(),
+          chooseHit: (source,choices)=>{
+            const list=choices.map((label,i)=>(i+1)+'. '+label).join('\n');
+            for (;;) {
+              const answer=window.prompt(source+' · Choose one hit\n'+list,'1');
+              if (answer===null) throw new DOMException('Cancelled','AbortError');
+              if (choices[Number(answer)-1]) return Number(answer)-1;
+            }
+          },
           roll: manual ? manualRoll : rollND,
           reroll: manual ? manualRoll : undefined,
           promptChoice: (message, choices) => {
@@ -147,19 +171,23 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
         const max = kind === 'Physical' ? hero.maxHealth : hero.maxSanity;
         patch[key] = Math.max(0, (hero[key] ?? max ?? 10) - result.wounds);
       }
-      if (outgoing && group && target) {
-        const saved = await setCombatGroups(groups => {
-          const live = groups.find(g => g.id === group.id);
-          if (!survivors(live).some(f => f.index === target.index)) throw Error('Target no longer available.');
-          return groups.map(g => g.id === group.id
-            ? changeFigure(g, target.index, result.totalWounds, undefined, hero.id || hero.localId) : g);
-        }, true);
+      const hasCost=Object.keys(patch).length>0;
+      if (outgoing && (group || (equipped && hasCost && battle?.mode!=='local'))) {
+        const id=hero.id || hero.localId;
+        const saved=await battle.commit(field=>{
+          if (!group) return field;
+          const live=field.groups.find(g=>g.id===group.id);
+          if (field.rewards || !survivors(live).some(f=>f.index===target.index)) throw Error('Target no longer available.');
+          return {...field,groups:field.groups.map(g=>g.id===group.id
+            ? changeFigure(g,target.index,result.totalWounds,undefined,id) : g)};
+        },hasCost ? [{id,...prepareResources(patch)}] : [],!hasCost);
         if (!saved) return setLog(['Attack not saved. Check the battlefield before retrying.']);
-        const left = survivors(saved.groups.find(g => g.id === group.id)).find(f => f.index === target.index);
-        result.log.push(group.name + ' #' + (target.index+1) + ' · ' +
-          (!left ? 'Defeated' : left.hp + '/' + left.max + ' HP'));
-      }
-      if (Object.keys(patch).length) apply(patch);
+        if (group) {
+          const left=survivors(saved.groups.find(g=>g.id===group.id)).find(f=>f.index===target.index);
+          result.log.push(group.name+' #'+(target.index+1)+' · '+(!left?'Defeated':left.hp+'/'+left.max+' HP'));
+        }
+      } else if (hasCost) apply(patch);
+      if (equipped) setPicks({});
       if (sheet==='Defend' && selected) remove(selected);
       setLog(result.log);
     } catch (error) {
@@ -171,7 +199,7 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
   const submit = manual ? 'Enter dice & apply' : healing ? 'Roll D3 & heal' : outgoing ?
     'Roll hero attack' : attack ? 'Roll attack & apply' : 'Roll saves & apply';
   const blocked = busy || (healing && !!combatGroups.length) ||
-    (sheet==='Attack' && (!weapon || (source && !targets.some(f=>String(f.index)===figure && f.hp))));
+    (sheet==='Attack' && (reason || !weapon || (source && !targets.some(f=>String(f.index)===figure && f.hp))));
   return <>
     <div className="hero-actions">
       <button onClick={()=>openAction('Attack')}>Attack</button>
@@ -183,14 +211,23 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
     </div>
     {sheet && <HeroSheet title={sheet} close={()=>setSheet('')} busy={busy}
       footer={<>
+        {weapon && costText(weapon.cost) && <p>Cost · {costText(weapon.cost)}</p>}
         <span>Dice · {manual?'Manual':'Auto'}</span>
         <button form="hero-action" type="submit" className="btn btn-primary" disabled={!!blocked}>{submit}</button>
       </>}>
-      <form id="hero-action" onSubmit={resolve}>
-        {sheet==='Attack' && <AttackFields options={attackOptions ?? sampleAttackOptions(stat)}
-          sample={!attackOptions} weapon={weapon} choose={option=>{
-            setWeapon(option);setMode(option.type);setLog([]);
-          }} groups={combatGroups} source={source} setSource={id=>{setSource(id);setLog([]);}}
+      <form id="hero-action" onSubmit={resolve} inert={busy ? "" : undefined}>
+        {sheet==='Attack' && <AttackFields options={options} weapon={weapon} picks={picks} uses={uses} reason={reason}
+          resetScopes={combatGroups.length ? [] : adventure?.active ? ['turn','fight'] : ['turn','fight','adventure']}
+          reset={limits=>{
+            if (window.confirm('Refresh tabletop uses for '+limits.join(' and ')+'?')) {
+              apply({attackUses:uses.filter(u=>!limits.includes(u.limit))});
+              setPicks({});
+            }
+          }}
+          pick={(id,n)=>{setPicks({...picks,[id]:n});setLog([]);}}
+          choose={option=>{
+            setWeapon(option.id);setPicks({});setMode(option.type);setLog([]);
+          }} groups={combatGroups} source={source} setSource={id=>{setSource(id);setPicks({});setLog([]);}}
           figure={figure} setFigure={index=>{setFigure(index);setLog([]);}} stats={stats}/>}
         {sheet==='Defend' && <DefenseFields kind={kind} setKind={type=>{setKind(type);setLog([]);}}
           {...{values,setValues,hold,selected,remove,stat}} groups={combatGroups} queue={heldHits} select={selectHit}/>}

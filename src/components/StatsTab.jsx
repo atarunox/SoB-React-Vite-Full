@@ -236,7 +236,7 @@ const resolveThresholdFromAnySource = (statKey, merged = {}, brk = {}) => {
   );
 };
 
-export default function StatsTab({diceMode,undoSlot,heldHits,setHeldHits,attackOptions}) {
+export default function StatsTab({diceMode,undoSlot,heldHits,setHeldHits}) {
   const { hero: activeHero, updateHero } = useHero();
   const { statsScale } = useUIScale();
 
@@ -437,6 +437,9 @@ export default function StatsTab({diceMode,undoSlot,heldHits,setHeldHits,attackO
 
   /* --------------------------- draggable tiles --------------------------- */
   const getStatValue = (label) => {
+    if (label==='Special' && hasClass(activeHero,'Wandering Samurai')) {
+      return activeHero.currentFury ?? activeHero.fury ?? activeHero.special ?? activeHero.stats?.Fury ?? activeHero.stats?.Special ?? 0;
+    }
     const keyForLookup =
       label === 'Melee'
         ? 'Melee To-Hit'
@@ -571,14 +574,16 @@ export default function StatsTab({diceMode,undoSlot,heldHits,setHeldHits,attackO
     toNum(getProp(mergedStats, 'Max Corruption') ?? activeHero.maxCorruption ?? 5, 5);
   const curCor = toNum(activeHero.currentCorruption ?? 0, 0);
 
-  function applyResources(patch) {
+  function prepareResources(patch) {
     if (patch.currentCorruption >= maxCor) {
       const result = handleCorruptionOverflow({ ...activeHero, ...patch }, maxCor);
       patch.currentCorruption = result.currentCorruption;
       patch.mutations = result.mutations;
     }
-    updateHeroFunc(patch);
+    return patch;
   }
+
+  const applyResources = patch => updateHeroFunc(prepareResources(patch));
 
   const curDS = toNum(activeHero.darkStone ?? 0, 0);
   const curGold = toNum(activeHero.gold ?? 0, 0);
@@ -749,7 +754,7 @@ export default function StatsTab({diceMode,undoSlot,heldHits,setHeldHits,attackO
           ['Health',curHealth,maxHealth], ['Sanity',curSanity,maxSanity],
           ['Grit',curGrit,maxGrit], ['Corruption',curCor,maxCor],
         ]} change={(name,value)=>applyResources({['current'+name]:value})} />
-        <IncomingHits heldHits={heldHits} setHeldHits={setHeldHits} attackOptions={attackOptions} diceMode={diceMode} hero={{...activeHero, currentGrit:curGrit}} stat={getStatValue}
+        <IncomingHits heldHits={heldHits} setHeldHits={setHeldHits} prepareResources={prepareResources} diceMode={diceMode} hero={{...activeHero, currentGrit:curGrit}} stat={getStatValue}
           apply={applyResources} />
 
         <HeroNumbers layout={layout} read={label=>label==='Move' ? movement(getStatValue(label)) : displayVal(getStatValue(label))}

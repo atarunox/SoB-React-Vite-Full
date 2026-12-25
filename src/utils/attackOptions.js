@@ -193,7 +193,7 @@ export function getAttackOptions(hero, target = null) {
         const change = {
           dice: value(e.dice), damage: value(e.damage), critDamage: value(e.critDamage), sixDamage: value(e.sixDamage), range: value(e.range),
           damageDice: e.damageDice || null, critDamageDice: e.critDamageDice || null, diceRoll: e.diceRoll || null,
-          damageDie: e.damageDie || null, critOn: e.critOn || null, ignoreTough: !!e.ignoreTough, ignoresDefense: !!e.ignoresDefense, critOnOnes: !!e.critOnOnes, doubleDice: !!e.doubleDice,
+          damageDie: e.damageDie || null, critOn: e.critOn || null, ignoreTough: !!e.ignoreTough, ignoresDefense: !!e.ignoresDefense, ignoresArmor: !!e.ignoresArmor, critOnOnes: !!e.critOnOnes, doubleDice: !!e.doubleDice,
         };
         const does = change.dice || change.damage || change.critDamage || change.sixDamage || (change.range && type === 'ranged')
           || change.damageDice || change.critDamageDice || change.diceRoll || change.damageDie || change.critOn || change.ignoreTough || change.critOnOnes || change.doubleDice;
@@ -235,7 +235,7 @@ export function getAttackOptions(hero, target = null) {
 
 function change1(part, c, source, times = 1) {
   const say = (change) => part.why.push({ label: source, change });
-  if (c.dice) { part.dice += c.dice * times; say(`${signed(c.dice * times)} ${part.range == null ? 'Combat' : 'shots'}`); }
+  if (c.dice) { part.dice += c.dice * times; say(`${signed(c.dice * times)} ${part.range == null ? 'Combat' : Math.abs(c.dice * times)===1 ? 'shot' : 'shots'}`); }
   if (c.damage) { part.damage += c.damage * times; say(`${signed(c.damage * times)} Damage`); }
   if (c.critDamage) { part.critDamage += c.critDamage; say(`${signed(c.critDamage)} Damage on Critical Hits`); }
   if (c.sixDamage) { part.sixDamage += c.sixDamage; say(`${signed(c.sixDamage)} Damage on 6s to hit`); }
@@ -260,7 +260,7 @@ export function applyChoices(option, picks = {}) {
     for (const [k, v] of Object.entries(choice.cost)) next.cost[k] = typeof v === 'number' ? (next.cost[k] || 0) + v * times : v;
     if (choice.perHit) {
       next.oneHit.push({ source: choice.source, damage: choice.change.damage * times,
-        damageDice: choice.change.damageDice ? Array(times).fill(choice.change.damageDice) : [], ignoresTough: choice.change.ignoreTough, ignoresDefense: choice.change.ignoresDefense, parts: choice.parts });
+        damageDice: choice.change.damageDice ? Array(times).fill(choice.change.damageDice) : [], ignoresTough: choice.change.ignoreTough, ignoresDefense: choice.change.ignoresDefense, ignoresArmor: choice.change.ignoresArmor, parts: choice.parts });
       continue;
     }
     for (const i of choice.parts) {

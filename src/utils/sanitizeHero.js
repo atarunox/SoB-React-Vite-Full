@@ -27,6 +27,7 @@ export function sanitizeHero(inputHero) {
 
   // ---------------- Core stats with safe defaults ----------------
   const stats = normStatThresholds({
+    Combat: hero.stats?.Combat ?? hero.stats?.combat ?? hero.Combat ?? hero.combat ?? 1,
     Agility:    hero.stats?.Agility    ?? 2,
     Cunning:    hero.stats?.Cunning    ?? 2,
     Spirit:     hero.stats?.Spirit     ?? 2,
@@ -127,25 +128,22 @@ export function sanitizeHero(inputHero) {
   }
 
   // ---------------- Starting items (one-time auto-equip) ----------------
-  // We *always* add starting items to inventory if missing.
-  // We *only* auto-equip the first time sanitize runs (_startingGearApplied flag).
-  const alreadyApplied = !!hero._startingGearApplied;
-  let startingApplied = alreadyApplied;
-
-  if (hero.classCard?.startingItems?.length) {
-    for (const itemName of hero.classCard.startingItems) {
-      const card = gearCards.find((g) => g.name === itemName);
-      if (!card) continue;
-
-      // ensure the item exists in inventory without duplicating
-      if (!inventory.some((i) => i.name === card.name)) {
-        inventory.push({ ...card });
-      }
-
-      // auto-equip only once (initial sanitize)
-      if (!alreadyApplied && card.slot && isEmptySlot(gear[card.slot])) {
-        gear[card.slot] = { ...card, slot: card.slot };
-        startingApplied = true;
+  // Grant once, so sold or discarded starting equipment stays gone.
+  const startingItems = (hero.selectedClassCard ?? hero.classCard)?.startingItems ?? [];
+  const startingApplied = !!hero._startingGearApplied || startingItems.length > 0;
+  if (!hero._startingGearApplied) {
+    for (const name of startingItems) {
+      const card = gearCards.find(g => g.name === name) ?? {
+        id: 'starter-' + name.toLowerCase().replace(/[^a-z0-9]+/g,'-'), name,
+      };
+      if (Object.values(gear).some(item => item.name === name)) continue;
+      const owned = inventory.find(item => item.name === name);
+      if (!owned) inventory.push({ ...card });
+      const hand = ['Gun','Hand Weapon'].includes(card.slot);
+      const slot = hand ? 'Main Hand' : card.slot;
+      if (slot && isEmptySlot(gear[slot]) && (!card.twoHanded || isEmptySlot(gear['Off Hand']))) {
+        gear[slot] = { ...(owned ?? card), slot };
+        if (card.twoHanded) gear['Off Hand'] = { ...gear[slot], slot:'Off Hand' };
       }
     }
   }
@@ -158,15 +156,19 @@ export function sanitizeHero(inputHero) {
   const levelTrack = hero.levelTrack ?? {};
 
   // ---------------- Corruption overflow placeholder mutations ----------------
-  let maxCorruption = hero.maxCorruption ?? 5;
+  // Keep the saved cap unmodified. calculateCurrentStats also applies equipped bonuses.
+  const baseCap = Number(hero.maxCorruption ?? hero.stats?.['Max Corruption'] ?? 5);
+  const savedCap = Number.isFinite(baseCap) ? Math.max(1,baseCap) : 5;
+  let maxCorruption = savedCap;
   // If any equipped item supplies Max Corruption in a mods/effects-like object, try to add it
   for (const it of Object.values(gear)) {
     const mods = (it && typeof it === 'object' && it.mods && typeof it.mods === 'object') ? it.mods : null;
-    const effs = (!mods && it && typeof it.effects === 'object') ? it.effects : null;
+    const effs = (it && typeof it.effects === 'object') ? it.effects : null;
     const add = (mods?.['Max Corruption'] ?? effs?.['Max Corruption']);
     if (typeof add === 'number' && Number.isFinite(add)) maxCorruption += add;
   }
 
+  maxCorruption = Math.max(1,maxCorruption);
   let currentCorruption = hero.currentCorruption ?? 0;
   const newMutations = [];
   if (currentCorruption >= maxCorruption) {
@@ -210,7 +212,7 @@ export function sanitizeHero(inputHero) {
     maxSanity: hero.maxSanity ?? hero.sanity ?? 10,
     currentSanity: hero.currentSanity ?? hero.sanity ?? 10,
 
-    maxCorruption,
+    maxCorruption: savedCap,
     currentCorruption,
     corruption: currentCorruption,
 

@@ -13,8 +13,10 @@ export async function battle(page, observer, click) {
   await page.evaluate(async () => {
     game.world.setWorld('Mines');
     const h = game.active.hero;
+    const stats={...h.stats,Combat:2};
+    await game.active.updateHero({stats});
     await game.posse.addHero({ ...h, id: 'marshal', localId:'marshal', name:'Marshal', gold:0,
-      stats:{ ...h.stats, Initiative:5 }, currentHealth:10, markers:{ bleeding:1 } });
+      stats:{ ...stats, Initiative:5 }, currentHealth:10, markers:{ bleeding:1 } });
   });
   await page.waitForFunction(() => game.posse.posse.length === 2 && game.world.world === 'Mines');
   await page.evaluate(id => game.active.setActiveHeroId(id), ranger);
@@ -44,16 +46,15 @@ export async function battle(page, observer, click) {
   await button('Initiative');
   const activation = name => page.getByRole('heading').filter({hasText:name}).first().waitFor();
   const next = () => button('End Turn → Next');
-  async function strike(id, figure, dice) {
+  async function strike(id, figure) {
     await page.evaluate(id => game.active.setActiveHeroId(id), id);
     await page.waitForFunction(id => game.active.hero?.id === id, id);
     await button('Stats');
     await button('Attack');
     const attack = page.getByRole('dialog',{name:'Attack'});
-    await attack.getByRole('button',{name:/Knife/}).click();
+    await attack.locator('.weapon-list button').first().click();
     await attack.getByLabel('Enemy group').selectOption({index:1});
     await attack.getByRole('button',{name:new RegExp('^#'+(figure+1)+' ')}).click();
-    await attack.locator('[name=dice]').fill(String(dice));
     await fixed(.99, () => button('Roll hero attack'));
     await attack.getByText(/Total wounds dealt/).waitFor();
     await button('Close');
@@ -61,13 +62,13 @@ export async function battle(page, observer, click) {
     await button('Initiative');
   }
   await activation(/Test Ranger.*Activation/);
-  await strike(ranger, 0, 2);
+  await strike(ranger, 0);
   await next();
   await activation(/Marshal.*Activation/);
   await observer.getByRole('heading').filter({hasText:/Marshal.*Activation/}).waitFor();
   await button('Resolve start effects');
   await observer.waitForFunction(() => game.posse.posse.find(h => h.id === 'marshal')?.currentHealth === 9);
-  await strike('marshal', 1, 2);
+  await strike('marshal', 1);
   await next();
   await activation(/Tentacles.*×1.*Activation/);
   await button('Resolve start effects');
@@ -91,7 +92,7 @@ export async function battle(page, observer, click) {
   await button('Initiative');
   await next();
   await page.getByText('Round 2', {exact:true}).waitFor();
-  await strike(ranger, 2, 2);
+  await strike(ranger, 2);
   await button('Enemies');
   await page.getByText('Group defeated').waitFor();
   await Promise.all([button('Fight results'),click(observer,'Fight results')]);

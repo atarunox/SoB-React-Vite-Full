@@ -9,6 +9,7 @@ import { d6, d3, rollND, sum, clamp } from './diceHelpers.js';
 /* ==================== Helpers ==================== */
 
 const MAX_ATTACK_DICE = 8;
+export { MAX_ATTACK_DICE, getCover, getDamageReduction, getEndurance, isTough };
 
 /** Parse a "4+" threshold string to numeric value. */
 export function parsePlusTarget(v) {

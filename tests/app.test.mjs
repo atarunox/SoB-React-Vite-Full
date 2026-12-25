@@ -23,6 +23,32 @@ test('isolated app checks', async t => {
     }],
   });
   t.after(() => server.close());
+  const {sanitizeHero}=await server.ssrLoadModule('/src/utils/sanitizeHero.js');
+  const {calculateCurrentStats}=await server.ssrLoadModule('/src/utils/calculateStats.js');
+  await t.test('equipped corruption bonus stays separate from the base cap',()=>{
+    let hero={maxCorruption:5,currentCorruption:5,gear:{Head:{id:'cap',name:'Cap',mods:{'Max Corruption':1}}}};
+    for (let i=0;i<5;i++) {
+      hero=sanitizeHero(hero);
+      assert.equal(hero.maxCorruption,5);
+      assert.equal(calculateCurrentStats(hero).stats['Max Corruption'],6);
+      assert.equal(hero.currentCorruption,5);
+    }
+    const unequipped=sanitizeHero({...hero,gear:{}});
+    assert.equal(unequipped.mutations.length,1);
+    assert.equal(unequipped.currentCorruption,0);
+  });
+  await t.test('grant class equipment once and preserve Combat and existing hands',()=>{
+    for (const key of ['selectedClassCard','classCard']) {
+      const hero=sanitizeHero({stats:{Combat:4},[key]:{startingItems:['Pistol','Ancestral Shield']}});
+      assert.equal(hero.gear['Main Hand'].id,'pistol');
+      assert.equal(hero.stats.Combat,4);
+      assert.deepEqual(sanitizeHero(hero).inventory.map(i=>i.name),['Pistol','Ancestral Shield']);
+      assert.equal(sanitizeHero({...hero,inventory:[],gear:{}}).inventory.length,0);
+    }
+    const armed=sanitizeHero({gear:{'Main Hand':{id:'custom',name:'Custom'}},selectedClassCard:{startingItems:['Pistol']}});
+    assert.equal(armed.gear['Main Hand'].id,'custom');
+    assert.equal(armed.inventory[0].name,'Pistol');
+  });
   for (const [file, label] of [['IncomingHits','Manual entry'], ['RecoveryPanel','Save history'], ['DM/WorldDrawer','Draw World']]) {
     await t.test(file + ' renders', async () => {
       const { default: Panel } = await server.ssrLoadModule('/src/components/' + file + '.jsx');

@@ -196,6 +196,6 @@ export const CLASS_CARD_EFFECTS = {
   ],
   'Republic of Tar-Kon': [{ damage: 1 }],
   'Royal Foundry': [{ on: 'gun', ask: '+2 Shots with a Gun', dice: 2, limit: 'adventure' }],
-  'Liberation Army': [{ ask: 'Take D3+1 Wounds: +D6 Damage to one Hit, ignoring Defense and Armor', damageDice: 'D6', perHit: true, ignoresDefense: true, limit: 'fight', cost: { wounds: 'D3+1' } }],
+  'Liberation Army': [{ ask: 'Take D3+1 Wounds: +D6 Damage to one Hit, ignoring Defense and Armor', damageDice: 'D6', perHit: true, ignoresDefense: true, ignoresArmor: true, limit: 'fight', cost: { wounds: 'D3+1' } }],
   'Veteran Reflexes': [{ note: 'Once per turn, Re-roll a To Hit or Defense roll.' }],
 };

@@ -42,7 +42,9 @@
 .action-sheet input[type=hidden] {display:none}
 .action-sheet label br {display:none}
 .action-sheet form p,.action-sheet .sheet-body>p {font-size:.9rem;color:#56412c}
-.action-sheet .sample-hint,.save-preview {background:#f7e6bd;padding:9px;border-radius:8px}
+.attack-breakdown {display:grid;width:100%;text-align:left;gap:4px}
+.action-sheet form,.action-sheet form>* {min-width:0;overflow-wrap:anywhere}
+.action-sheet .attack-warning,.save-preview {background:#f7e6bd;padding:9px;border-radius:8px}
 .weapon-list,.target-list,.roll-values,.damage-types,.dashboard-tools {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .damage-types {grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr))}
 .weapon-list button {text-align:left;display:grid;gap:4px}

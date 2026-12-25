@@ -1,29 +1,50 @@
 import React from 'react';
 import {survivors} from '../utils/battle.mjs';
 
-// Replace this fixture with the structured weapon provider when available.
-// Stats and inventory text are never parsed to infer weapon properties.
-export function sampleAttackOptions(stat) {
-  return [
-    {id:'knife',name:'Knife',type:'melee',dicePool:Number(stat('Combat')) || 1,toHit:stat('Melee')},
-    {id:'revolver',name:'Revolver',type:'ranged',dicePool:2,toHit:stat('Ranged')},
-  ];
+import {limited} from '../utils/equippedAttack';
+
+const die = value => value==='Peril' ? 'Peril' : 'D'+value;
+function Part({part:p}) {
+  const [open,setOpen]=React.useState(false);
+  const modifiers=[
+    ...p.damageDice, p.damage && (p.damage>0?'+' : '')+p.damage,
+    p.critDamage && (p.critDamage>0?'+':'')+p.critDamage+' on crits',
+    ...p.critDamageDice.map(d=>d+' on crits'), p.sixDamage && '+'+p.sixDamage+' on 6+',
+    p.ignoresDefense && 'Ignores Defense',p.ignoresArmor && 'Ignores Armor',
+    p.ignoresTough && 'Ignores Tough and Endurance',
+  ].filter(Boolean);
+  return <div>
+    <button type="button" className="attack-breakdown" aria-expanded={open} onClick={()=>setOpen(!open)}>
+      <strong>{p.name} · {open?'Hide details':'Why?'}</strong>
+      <span>{p.dice}{die(p.hitDie)} · Hit {p.toHit}+ · {p.canCrit?'Crit '+p.critOn+'+'+(p.critOnOnes?' or 1':''):'No crits'}
+        {p.range != null && ' · Range '+p.range}</span>
+      <span>Damage {die(p.damageDie)} {modifiers.join(' · ')}</span>
+    </button>
+    {open && (p.why.length ? p.why.map((w,i)=><p key={i}>{w.label} · {w.change}</p>) : <p>Base hero and weapon values.</p>)}
+  </div>;
 }
 
-export function AttackFields({options,weapon,choose,groups,source,setSource,figure,setFigure,stats,sample}) {
+export function AttackFields({options,weapon,choose,groups,source,setSource,figure,setFigure,stats,
+  picks,pick,uses,reason,resetScopes,reset}) {
   const group=groups.find(g=>String(g.id)===source);
   const figures=survivors(group);
   return <>
     <h3>1. Choose a weapon</h3>
-    {sample && <p className="sample-hint">Sample weapons only. Check the dice and hit target against your card.</p>}
     <div className="weapon-list">
-      {options.map(option=><button type="button" key={option.id} aria-pressed={weapon?.id===option.id}
-        onClick={()=>choose(option)}>
-        <strong>{option.name}</strong>
-        <span>{option.type==='melee'?'Melee':'Ranged'} · {option.dicePool}D6 · {option.toHit}</span>
+      {options.map(o=><button type="button" key={o.id} aria-pressed={weapon?.id===o.id}
+        disabled={!!o.blocked || !!limited(o,uses)} onClick={()=>choose(o)}>
+        <strong>{o.label}</strong>
+        <span>{o.type==='melee'?'Melee':'Ranged'} · {o.parts.map(p=>p.dice+die(p.hitDie)+' '+p.toHit+'+').join(' / ')}</span>
+        {o.limit && <span>{limited(o,uses)?'Used':'Once'} this {o.limit}</span>}
+        {o.blocked && <span>{o.blocked}</span>}
       </button>)}
     </div>
-    {!weapon && <p>Choose a weapon or use Manual entry.</p>}
+    {resetScopes.map((scope,i)=>{
+      const limits=resetScopes.slice(0,i+1);
+      return uses.some(u=>u.limit===scope) && <button key={scope} type="button"
+        onClick={()=>reset(limits)}>New tabletop {scope}</button>;
+    })}
+    {!weapon && <p>Equip weapons in Gear or use Manual entry for other attacks.</p>}
     {weapon && <>
       <h3>2. Choose a target</h3>
       <label>Enemy group
@@ -41,12 +62,27 @@ export function AttackFields({options,weapon,choose,groups,source,setSource,figu
       </div>}
       <p>{source ? 'Select a standing figure. Wounds will be applied to it.' : 'Record wounds on the tabletop.'}</p>
       <h3>3. Check the roll</h3>
+      {weapon.choices.map(c=>{
+        const used=limited(c,uses);
+        const label=c.source+' · '+c.label+(c.limit?' · '+(used?'Used':'Once')+' per '+c.limit:'');
+        return c.max>1 ? <label key={c.id}>{label}
+          <select disabled={!!used} value={picks[c.id] || 0} onChange={e=>pick(c.id,Number(e.target.value))}>
+            {Array.from({length:c.max+1},(_,i)=><option key={i}>{i}</option>)}
+          </select></label> :
+          <button key={c.id} type="button" disabled={!!used} aria-pressed={!!picks[c.id]}
+            onClick={()=>pick(c.id,picks[c.id]?0:1)}>{label}</button>;
+      })}
+      {weapon.parts.map((part,i)=><Part key={weapon.id+i} part={part}/>)}
+      {weapon.rollShots.map((r,i)=><p key={i}>Roll {r.die} extra shots for {weapon.parts[r.part].name}.</p>)}
+      {weapon.oneHit.map((b,i)=><p key={i}>{b.source} · Assign to one eligible hit after rolling.</p>)}
+      {weapon.notes.map((note,i)=><p key={i}>{note}</p>)}
+      {weapon.warnings.map((warning,i)=><p className="attack-warning" key={i}>{warning}</p>)}
+      {!!weapon.targetDefense && <p>Defense modifier {weapon.targetDefense} applied on roll.</p>}
       <div className="roll-values">
-        <label>Dice<input key={'dice'+weapon.id} name="dice" type="number" min="1" max="8" required defaultValue={weapon.dicePool}/></label>
-        <label>To hit<input key={'hit'+weapon.id} name="target" type="number" min="1" max="6" required defaultValue={parseInt(weapon.toHit,10)||''}/></label>
         <label>Defense<input key={'def'+source} name="defense" type="number" min="0" max="20" required defaultValue={stats.defense ?? ''}/></label>
         <label>Armor (optional)<input key={'armor'+source} name="armor" type="number" min="1" max="6" defaultValue={parseInt(stats.armor,10)||''}/></label>
       </div>
+      {reason && <p role="alert">{reason}</p>}
     </>}
   </>;
 }

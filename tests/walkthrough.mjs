@@ -129,8 +129,8 @@ try {
   await click(a,'Create your first hero');
   await a.getByPlaceholder('Enter hero name').fill('Test Ranger');
   const selects = a.locator('select');
-  await selects.nth(1).selectOption({index: 1});
-  for (let i = 2; i < await selects.count(); i++) await selects.nth(i).selectOption({index: 1});
+  await selects.nth(1).selectOption({label:'Bandida'});
+  await selects.nth(2).selectOption({label:'Twin Guns'});
   await click(a, 'Create Hero');
   // Capture both fields together. Sync may temporarily clear the selection.
   const created = await (await a.waitForFunction(() => {
@@ -140,6 +140,8 @@ try {
   console.log('Created hero', created.heroClass);
   const b = await client(1100);
   await b.waitForFunction(() => window.game.active.hero?.name === 'Test Ranger');
+  assert.equal(await b.evaluate(()=>game.posse.posse[0].gear['Main Hand'].id),'pistol');
+  assert.equal(await b.evaluate(()=>game.posse.posse[0].inventory.filter(i=>i.id==='pistol').length),1);
   await a.evaluate(id => game.posse.updateHero(id, {gold: 321}), created.id);
   await b.waitForFunction(() => game.posse.posse[0]?.gold === 321);
   await b.waitForFunction(() => game.active.hero?.gold === 321);
@@ -211,13 +213,23 @@ try {
   await click(a, 'Roll D3 & heal');
   await b.waitForFunction(hp => game.active.hero.currentHealth > hp - 2, hp);
   await click(a,'Close');
+  await a.evaluate(()=>game.active.updateHero({currentGrit:1,upgradeTree:[{name:'Barrage'}]}));
+  await b.waitForFunction(()=>game.active.hero.currentGrit===1);
   await click(a,'Attack');
-  await panel.getByRole('button',{name:/Knife/}).click();
+  await panel.locator('.weapon-list').getByRole('button',{name:/Pistol/}).click();
+  await panel.getByRole('button',{name:/Barrage/}).click();
+  await panel.getByRole('button',{name:/Why\?/}).click();
+  await panel.getByText('Barrage · +1 shot').waitFor();
   await panel.locator('[name=defense]').fill('3');
   await click(a, 'Roll hero attack');
   await panel.getByText(/Total wounds dealt/).waitFor();
   await click(a,'Close');
-  console.log('Enemy attack, undo, redo and healing synced');
+  await b.waitForFunction(()=>game.active.hero.currentGrit===0 && game.active.hero.attackUses?.some(u=>u.limit==='turn'));
+  await click(a,'Attack');
+  await panel.locator('.weapon-list').getByRole('button',{name:/Pistol/}).click();
+  assert.ok(await panel.getByRole('button',{name:/Barrage/}).isDisabled());
+  await click(a,'Close');
+  console.log('Equipped pistol, bonus shots, Grit charge and turn limit synced. Enemy attack, undo, redo and healing synced');
   await (await import('./battleWalkthrough.mjs')).battle(a, b, click);
   await click(b, 'Return to town');
   await a.waitForFunction(() => !game.adventure.state.active);
