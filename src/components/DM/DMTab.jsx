@@ -379,19 +379,6 @@ export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot
     setEliteAbilities(elite);
   }, [posse, world, combat]);
 
-  // Start Next Day: clear per-day hero flags; townState rollover is handled in TownPhase
-  const startNextDay = () => {
-    const roster = posse.map(h => h.id || h.localId).filter(Boolean);
-    roster.forEach(id => {
-      updateHero({
-        id,
-        lodging: '',
-        chosenLocation: '',
-        isDone: false,
-      });
-    });
-  };
-
   const modifiers = getActiveModifiers(combat);
   const modifierList = Array.isArray(modifiers) ? modifiers : modifiers?.list || [];
 
@@ -407,8 +394,7 @@ export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot
         <summary>Posse {posseCount} · Lvl {highestHeroLevel} · Battlefield {combat.battle.mode}</summary>
         {drifterInPosse && <p>Drifter present</p>}
         <WorldDrawer value={world} onChange={setWorld} compact />
-        <button className="btn my-2" onClick={startNextDay}
-          title="Clear lodging/choice so Town resets for everyone">Start Next Day</button>
+
         <h2>Active Modifiers</h2>
         {!modifierList.length && <p>None</p>}
         {modifierList.map((m,i)=>

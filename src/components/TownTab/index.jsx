@@ -3,7 +3,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   loadTownState,
   isHeroEjected,
-  resetTownState,
   saveTownState,
   eventFlags,
   isLocationDestroyed,
@@ -773,25 +772,20 @@ const foWorldArtifactOffer =
     showServiceUi(ui);
   };
 
-  // ---------- new-day rollover ----------
+  // Opening Town must preserve the current stay, even across calendar days.
   useEffect(() => {
-    const today = new Date().toDateString();
-    const s = loadTownState();
-    if (s.dayStamp !== today) {
-      resetTownState(
-        today,
-        posse.map((h) => h.id || h.localId).filter(Boolean)
-      );
-      posse.forEach((h) => {
-        const id = h.id || h.localId;
-        if (!id) return;
-        updateHero({ id, lodging: null, chosenLocation: null, isDone: false });
-      });
-      setVisitPurchases({});
-    }
+    saveTownState(loadTownState());
     setState(loadTownState());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [posse.length]);
+  }, []);
+
+  useEffect(() => {
+    setOpenLocationId(null);
+    setOpenSubcatId(null);
+    setOpenSubshopId(null);
+    setServiceUi(null);
+    setVisitPurchases({});
+    bmDiceRef.current = {};
+  }, [state.startedAt, state.day, state.arrivalId]);
 
   // listen for broadcast changes
   useEffect(() => {

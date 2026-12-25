@@ -25,7 +25,9 @@ const TOWN_LOCATIONS = [
 ];
 
 // Each hero's location event result will be tracked separately
-export default function TownVisitPanel({ posse = [] }) {
+const visitId = hero => hero.id || hero.localId || hero.name;
+
+export default function TownVisitPanel({ posse = [], onEndDay }) {
   const [locations, setLocations] = useState({});
   const [doneForDay, setDoneForDay] = useState({});
   const [deck, setDeck] = useState(shuffle([...townDailyEvents]));
@@ -36,15 +38,15 @@ export default function TownVisitPanel({ posse = [] }) {
   const [discard, setDiscard] = useState([]);
 
   // Update selected location for a hero, auto-mark done
-  const handleLocationChange = (heroName, location) => {
-    setLocations(prev => ({ ...prev, [heroName]: location }));
+  const handleLocationChange = (heroId, location) => {
+    setLocations(prev => ({ ...prev, [heroId]: location }));
 
     // Auto-mark as done
-    setDoneForDay(prev => ({ ...prev, [heroName]: true }));
+    setDoneForDay(prev => ({ ...prev, [heroId]: true }));
   };
 
-  const toggleDone = heroName => {
-    setDoneForDay(prev => ({ ...prev, [heroName]: !prev[heroName] }));
+  const toggleDone = heroId => {
+    setDoneForDay(prev => ({ ...prev, [heroId]: !prev[heroId] }));
   };
 
   const drawEvent = () => {
@@ -64,27 +66,18 @@ export default function TownVisitPanel({ posse = [] }) {
     setCurrentEvent(null);
   };
 
-  const allDone = posse.length > 0 && posse.every(h => doneForDay[h.name]);
-
-  const startNextDay = () => {
-    setLocations({});
-    setDoneForDay({});
-    setCurrentEvent(null);
-    setDiscard([]);
-    setDeck(shuffle([...townDailyEvents]));
-  };
-
+  const allDone = posse.length > 0 && posse.every(h => doneForDay[visitId(h)]);
   return (
-    <div className="p-4 bg-white rounded shadow-md space-y-4">
-      <h2 className="text-xl font-bold">Town Visit: Assign Locations</h2>
+    <div className="town-visits space-y-2">
+      <h2 className="text-xl font-bold">Hero visits</h2>
       {posse.map(hero => (
-        <div key={hero.name} className="p-2 border rounded bg-gray-50 flex items-center gap-2 flex-wrap">
+        <div key={visitId(hero)} className="p-2 border rounded bg-gray-50 flex items-center gap-2 flex-wrap">
           <span className="font-semibold">{hero.name}</span>
-          <select
-            value={locations[hero.name] || ''}
-            onChange={e => handleLocationChange(hero.name, e.target.value)}
+          <select aria-label={'Location for '+hero.name}
+            value={locations[visitId(hero)] || ''}
+            onChange={e => handleLocationChange(visitId(hero), e.target.value)}
             className="border p-1 rounded ml-2"
-            disabled={doneForDay[hero.name]}
+            disabled={doneForDay[visitId(hero)]}
           >
             <option value="">-- Choose Location --</option>
             {TOWN_LOCATIONS.map(loc => (
@@ -92,19 +85,19 @@ export default function TownVisitPanel({ posse = [] }) {
             ))}
           </select>
           <button
-            className={`btn btn-sm ml-2 ${doneForDay[hero.name] ? 'btn-success' : 'btn-outline'}`}
-            onClick={() => toggleDone(hero.name)}
+            className={`btn btn-sm ml-2 ${doneForDay[visitId(hero)] ? 'btn-success' : 'btn-outline'}`}
+            onClick={() => toggleDone(visitId(hero))}
           >
-            {doneForDay[hero.name] ? 'Done for Day' : 'Mark Done'}
+            {doneForDay[visitId(hero)] ? 'Done for Day' : 'Mark Done'}
           </button>
         </div>
       ))}
 
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         <button onClick={drawEvent} className="btn btn-success">Draw Town Daily Event</button>
         <button onClick={reshuffle} className="btn btn-warning">Reshuffle</button>
         {allDone && (
-          <button onClick={startNextDay} className="btn btn-primary ml-2">Start Next Day</button>
+          <button onClick={onEndDay} className="btn btn-primary">Choose lodging</button>
         )}
       </div>
 
@@ -114,7 +107,7 @@ export default function TownVisitPanel({ posse = [] }) {
           <p>{currentEvent.effect}</p>
           {Object.keys(dailyRules(currentEvent)).length > 0 && <p className="text-sm font-semibold">Town dice and prices use this until the next card.</p>}
           <CardActions key={currentEvent.name} card={currentEvent} />
-          <button className="btn mt-2 min-h-[44px]" onClick={() => setCurrentEvent(null)}>Day over</button>
+          <button className="btn mt-2 min-h-[44px]" onClick={() => setCurrentEvent(null)}>Clear daily event</button>
         </div>
       )}
 

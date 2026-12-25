@@ -1,3 +1,4 @@
+import { clearEventsForNewStay } from '../utils/locationEventsEngine';
 import { arriveFromAdventure } from '../utils/townState';
 import { newMission } from '../utils/mission.mjs';
 import { saveWithHistory, TRACK, validSave } from '../utils/saveHistory.mjs';
@@ -64,6 +65,7 @@ export function AdventureProvider({ children }) {
     try {
       if (localStorage.getItem('sob_last_arrival') === id) return;
       arriveFromAdventure(id);
+      clearEventsForNewStay(id);
       localStorage.setItem('sob_last_arrival', id);
       setArrivalError('');
     } catch {

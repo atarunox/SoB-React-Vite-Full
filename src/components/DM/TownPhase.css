@@ -1,0 +1,12 @@
+.dm-town {color:var(--ink);overflow-wrap:anywhere}
+.dm-town :is(button,select) {max-width:100%;min-height:44px;white-space:normal;height:auto}
+.dm-town .town-visits>div.border {background:#fffaf0;border:1px solid var(--rule)}
+.dm-town .town-visits select {margin:0;flex:1 1 10em;background:white;color:var(--ink)}
+.dm-town .town-visits button {margin-left:0}
+.dm-town .town-visits h2 {font-size:1.15em}
+.dm-town .town-visits .btn-success {background:#28533a;color:white}
+.dm-town .lodging-choice>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.dm-town .lodging-choice label {min-height:44px;padding:6px;border:1px solid var(--rule);border-radius:7px;background:#fffaf0}
+.dm-town .lodging-choice label:has(:checked) {background:#f4e0b5;border-color:#783319}
+.dm-town .lodging-choice input {accent-color:#781d19}
+.dm-town .text-gray-400,.dm-town .text-gray-500 {color:#534332}

@@ -29,6 +29,11 @@ export async function journey(a,b,click,raceCommits) {
         heroFlags:{marshal:{dsPokerChip:true,enemyTraining:{keyword:'Void'}}},globalRules:{rerollFlexPlusMinus1:false}}));
     });
   }
+  for (const page of [a,b]) await page.evaluate(async()=>{
+    const events=await import('/src/utils/locationEventsEngine.js');
+    events.setEventRoll('church',7);
+    if (!events.getEventState('church')) throw Error('Could not seed prior location event');
+  });
   await click(b,'Return to town');
   await click(b,'Town');
   await b.getByRole('heading',{name:'Town Phase',exact:true}).first().waitFor();
@@ -36,12 +41,33 @@ export async function journey(a,b,click,raceCommits) {
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('sob_town_state_v3')).arrivalId === game.adventure.state.mission.id);
     const town = await page.evaluate(() => JSON.parse(localStorage.getItem('sob_town_state_v3')));
     assert.equal(town.day,1);
+    assert.equal(await page.evaluate(async()=>(await import('/src/utils/locationEventsEngine.js')).getEventState('church')),null);
     assert.deepEqual(town.visitByDay,{});
     assert.equal(town.globalRules.rerollFlexPlusMinus1,false);
     assert.equal(town.heroFlags.marshal.dsPokerChip,true);
     assert.equal(town.heroFlags?.marshal?.enemyTraining,undefined);
     assert.equal(await page.evaluate(() => game.posse.posse.every(h => h.lodging === null && !h.isDone)),true);
   }
+  assert.deepEqual(await b.evaluate(async()=>{
+    const events=await import('/src/utils/locationEventsEngine.js');
+    events.forceEventRoll('church',7);
+    return [events.clearEventsForNewStay(game.adventure.state.mission.id),events.getEventState('church')?.roll];
+  }),[false,7]);
+  await click(b,'Draw Town Daily Event');
+  await a.waitForFunction(()=>game.adventure.state.townDaily?.name);
+  await b.getByLabel('Location for Marshal',{exact:true}).selectOption({index:1});
+  await b.getByLabel('Location for Test Ranger',{exact:true}).selectOption({index:1});
+  await click(b,'Choose lodging');
+  await b.getByRole('button',{name:'Cancel',exact:true}).last().click();
+  assert.equal(await b.evaluate(()=>JSON.parse(localStorage.getItem('sob_town_state_v3')).day),1);
+  await click(b,'End Day 1');
+  await click(b,'Confirm & Start Day 2');
+  await b.getByRole('button',{name:'End Day 2',exact:true}).waitFor();
+  await a.waitForFunction(()=>game.adventure.state.townDaily===null);
+  assert.equal(await b.evaluate(async()=>(await import('/src/utils/locationEventsEngine.js')).getEventState('church')),null);
+  assert.equal(await b.getByLabel('Location for Marshal',{exact:true}).inputValue(),'');
+  assert.equal(await b.evaluate(()=>JSON.parse(localStorage.getItem('sob_town_state_v3')).lodgingByDay[2].marshal),'Hotel');
+  console.log('End Day advanced once, recorded lodging, reset visits and cleared the shared daily event.');
   await a.evaluate(() => {
     const key = 'sob_town_state_v3';
     localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key)), day:2}));
@@ -49,5 +75,12 @@ export async function journey(a,b,click,raceCommits) {
   await a.reload();
   await a.waitForFunction(() => window.game?.adventure.state.mission?.arrival && game.active.hero?.xp === 130);
   assert.equal(await a.evaluate(() => JSON.parse(localStorage.getItem('sob_town_state_v3')).day),2);
+  await a.getByRole('group',{name:'Switch view'}).getByRole('button',{name:'Hero'}).click();
+  await click(a,'Play');
+  await a.getByRole('button',{name:'Stay at Hotel'}).first().waitFor();
+  const reopened=await a.evaluate(()=>JSON.parse(localStorage.getItem('sob_town_state_v3')));
+  assert.equal(reopened.day,2);
+  assert.equal(reopened.heroFlags.marshal.dsPokerChip,true);
+  assert.equal(reopened.arrivalId,await a.evaluate(()=>game.adventure.state.mission.id));
   console.log('Shared map, encounter and single XP payout verified. Fresh town stay survived reload.');
 }

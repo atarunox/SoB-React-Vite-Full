@@ -2,10 +2,10 @@ import CardActions from './CardActions';
 import React, { useState } from 'react';
 import { travelHazardChart } from '../../data/charts/travelHazardChart';
 import { townTraitsChart } from '../../data/charts/townTraitsChart';
-import TownVisitPanel from './TownVisitPanel';
+import './TownPhase.css';
 import TownStayManager from './TownStayManager';
 
-export default function TownPhaseTab({ posse = [], updateHero, world = 'Frontier Town' }) {
+export default function TownPhaseTab({ posse = [], updateHero }) {
   const [hazardRolled, setHazardRolled] = useState(null);
   const [traitRolled, setTraitRolled] = useState(null);
 
@@ -19,7 +19,7 @@ export default function TownPhaseTab({ posse = [], updateHero, world = 'Frontier
   };
 
   return (
-    <div className="p-4 bg-white rounded shadow space-y-4">
+    <div className="dm-town space-y-3">
       <h2 className="text-xl font-bold">Town Phase</h2>
 
       {/* Travel Hazard / Town Trait rolls */}
@@ -43,9 +43,6 @@ export default function TownPhaseTab({ posse = [], updateHero, world = 'Frontier
 
       {/* Town Stay Manager (day counter, darkness, debug mode) */}
       <TownStayManager posse={posse} updateHero={updateHero} />
-
-      {/* Hero visit assignment */}
-      <TownVisitPanel posse={posse} world={world} />
     </div>
   );
 }

@@ -7,6 +7,8 @@
 // - End Town Stay / Leave Town
 // - Debug mode for testing locations
 
+import TownVisitPanel from './TownVisitPanel';
+import { useAdventure } from '../../context/AdventureContext';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   loadTownState,
@@ -52,6 +54,8 @@ const LOCATION_IDS = [
 ];
 
 export default function TownStayManager({ posse = [], updateHero }) {
+  const {updateAdventure} = useAdventure();
+  const clearDaily = () => updateAdventure({townDaily:null});
   const [ts, setTs] = useState(loadTownState);
   const [lastDarknessRoll, setLastDarknessRoll] = useState(null);
   const [showLodging, setShowLodging] = useState(false);
@@ -84,9 +88,16 @@ export default function TownStayManager({ posse = [], updateHero }) {
     const choices = {};
     posse.forEach(h => {
       const id = h.id || h.localId;
-      if (id) choices[id] = 'Hotel';
+      if (id && !cur.ejectedHeroes?.[id]) choices[id] = 'Hotel';
     });
     setLodgingChoices(choices);
+  };
+
+  const clearVisits = () => {
+    for (const hero of posse) {
+      const id = hero.id || hero.localId;
+      if (id) updateHero?.({ id, lodging:null, chosenLocation:null, isDone:false });
+    }
   };
 
   const confirmEndDay = () => {
@@ -98,23 +109,13 @@ export default function TownStayManager({ posse = [], updateHero }) {
     });
 
     // Start new day (increments counter, clears per-day state)
-    state = startNewDay(state);
+    startNewDay(state);
+    clearDaily();
     // Every Location rolls a new event for the new day.
     resetAllLocationEvents();
     resetAllEngineEvents();
 
-    // Clear hero per-day flags
-    posse.forEach(h => {
-      const id = h.id || h.localId;
-      if (id && updateHero) {
-        updateHero({
-          id,
-          lodging: '',
-          chosenLocation: '',
-          isDone: false,
-        });
-      }
-    });
+    clearVisits();
 
     setShowLodging(false);
     setLodgingChoices({});
@@ -147,12 +148,15 @@ export default function TownStayManager({ posse = [], updateHero }) {
   const handleEndTownStay = () => {
     const state = loadTownState();
     endTownStay(state);
+    clearDaily();
     setShowEndConfirm(false);
     refresh();
   };
 
   const handleStartNewStay = () => {
     startNewTownStay();
+    clearVisits();
+    clearDaily();
     resetAllEngineEvents();
     setShowNewStayConfirm(false);
     setLastDarknessRoll(null);
@@ -297,6 +301,8 @@ export default function TownStayManager({ posse = [], updateHero }) {
           )}
         </div>
       )}
+
+      {active && <TownVisitPanel key={JSON.stringify([ts.arrivalId,ts.startedAt,ts.day])} onEndDay={handleEndDay} posse={posse} />}
 
       {/* ====== TOWN EVENT TRACK ====== */}
       <div className="p-3 rounded border bg-white/80">
@@ -561,7 +567,7 @@ export default function TownStayManager({ posse = [], updateHero }) {
       {/* ====== LODGING MODAL ====== */}
       {showLodging && (
         <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-50">
-          <div className="bg-white rounded-lg p-5 w-full max-w-md shadow-xl">
+          <div className="bg-white rounded-lg p-5 w-full max-w-md shadow-xl max-h-[80dvh] overflow-y-auto">
             <h3 className="font-bold text-lg mb-3">
               End of Day {ts.day || 1} — Choose Lodging
             </h3>
@@ -575,8 +581,8 @@ export default function TownStayManager({ posse = [], updateHero }) {
                 const ejected = ts.ejectedHeroes?.[hid];
                 if (ejected) return null;
                 return (
-                  <div key={hid} className="flex items-center justify-between">
-                    <span className="font-medium">{h.name}</span>
+                  <div key={hid} role="group" aria-label={h.name+' lodging'} className="lodging-choice">
+                    <strong>{h.name}</strong>
                     <div className="flex gap-2">
                       <label className="flex items-center gap-1 cursor-pointer">
                         <input

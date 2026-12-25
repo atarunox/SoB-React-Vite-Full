@@ -115,7 +115,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer }
   function arrive() {
     const result = failed ? 'Darkness prevailed' : ready ? 'Completed' : 'Withdrew';
     if (!window.confirm(result + '. Start a fresh town stay on day 1? This clears previous visits, lodging and town events. Wounds and conditions stay.')) return;
-    save({arrival:m.id,result},{active:false},posse.map(h => ({id:idOf(h),lodging:null,chosenLocation:null,isDone:false,...endAdventure(h).patch})));
+    save({arrival:m.id,result},{active:false,townDaily:null},posse.map(h => ({id:idOf(h),lodging:null,chosenLocation:null,isDone:false,...endAdventure(h).patch})));
   }
 
   return <fieldset disabled={busy} className="min-w-0 rounded-lg border border-amber-700/40 bg-amber-50 text-stone-900 p-3 space-y-3">

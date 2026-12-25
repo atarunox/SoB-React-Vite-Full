@@ -537,3 +537,12 @@ export function resetAllEvents() {
   store.clear();
   broadcastTownStateChanged();
 }
+
+let clearedFor = null;
+// A repeated arrival must preserve any rolls already made during the new stay.
+export function clearEventsForNewStay(stayId) {
+  if (!stayId || stayId === clearedFor) return false;
+  clearedFor = stayId;
+  resetAllEvents();
+  return true;
+}
