@@ -27,7 +27,15 @@ export const THREAT_DECKS = {
           { name: "Tentacles", count: 2 }
         ]
       },
-      { name: "4x Acidic Tentacles", enemies: [{ name: "Acidic Tentacles", count: 4 }] }
+      { name: "4x Acidic Tentacles", enemies: [{ name: "Acidic Tentacles", count: 4 }] },
+      // From the printed deck (fixed quantities, enemies with stats on file)
+      { name: "6x Coffin Breakers", enemies: [{ name: "Coffin Breakers", count: 6 }] },
+      { name: "3x Void Hounds", enemies: [{ name: "Void Hounds", count: 3 }] },
+      { name: "12x Lost Army", enemies: [{ name: "The Lost Army", count: 12 }] },
+      { name: "6x Tentacles + 6x Hellbats", enemies: [{ name: "Tentacles", count: 6 }, { name: "HellBats", count: 6 }] },
+      { name: "3x Hell Vermin", enemies: [{ name: "Hell Vermin", count: 3 }] },
+      { name: "2x Hell Cannons", enemies: [{ name: "Hell Cannon", count: 2 }] },
+      { name: "3x Sand Crabs", enemies: [{ name: "Sand Crabs", count: 3 }] }
     ],
     epic: [
       { name: "Captain Burns + Silver Back Pa + 2x Void Hounds", enemies: [
@@ -41,7 +49,9 @@ export const THREAT_DECKS = {
           { name: "Lava Men", count: 4 },
           { name: "Void Swarm", count: 1 }
         ]
-      }
+      },
+      // From the printed deck (fixed quantities, enemies with stats on file)
+      { name: "Thunder of Cannons (3x Hell Cannons)", enemies: [{ name: "Hell Cannon", count: 3 }] }
     ]
   }
   // Add additional worlds below as needed!

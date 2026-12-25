@@ -11,9 +11,7 @@ import { otherWorldArtifacts } from '../../data/items/otherWorldArtifacts';
 import { DARKNESS_CARDS } from '../../data/darknessCards';
 import { GROWING_DREAD_CARDS } from '../../data/growingDreadCards';
 import { LOOT_DECKS } from '../../data/lootDecks';
-import { mineEncounters } from '../../data/encounters/mineEncounters';
-import { blastedWastesEncounters } from '../../data/encounters/wastesEncounters';
-import { canyonEncounters } from '../../data/encounters/canyonEncounters';
+import { ENCOUNTER_DECKS } from '../../data/encounters';
 import { mineCards } from '../../data/maps/mineCards';
 import { blastedWastesCards } from '../../data/maps/blastedWastesCards';
 import { ruinousNightmares } from '../../data/ruinousNightmares';
@@ -159,7 +157,7 @@ export default function DMCardLibrary() {
       { id: 'darkness', label: 'Darkness', cards: [...DARKNESS_CARDS, ...sDark], detail: textOf },
       { id: 'growingDread', label: 'Growing Dread', cards: [...GROWING_DREAD_CARDS, ...sDread], detail: textOf },
       { id: 'encounter', label: 'Encounters',
-        cards: [...flatten(mineEncounters, 'Mines'), ...flatten(blastedWastesEncounters, 'Blasted Wastes'), ...flatten(canyonEncounters, 'Canyons'), ...sEnc],
+        cards: [...Object.entries(ENCOUNTER_DECKS).flatMap(([w, a]) => flatten(a, w)), ...sEnc],
         detail: (c) => [c.__world, textOf(c)].filter(Boolean).join(' · ') },
       { id: 'map', label: 'Maps',
         cards: [...flatten(mineCards, 'Mines'), ...flatten(blastedWastesCards, 'Blasted Wastes'), ...sMap],

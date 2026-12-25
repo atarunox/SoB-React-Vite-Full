@@ -8,9 +8,7 @@ import { otherWorldArtifacts } from '../data/items/otherWorldArtifacts';
 import { DARKNESS_CARDS } from '../data/darknessCards';
 import { GROWING_DREAD_CARDS } from '../data/growingDreadCards';
 import { LOOT_DECKS } from '../data/lootDecks';
-import { mineEncounters } from '../data/encounters/mineEncounters';
-import { blastedWastesEncounters } from '../data/encounters/wastesEncounters';
-import { canyonEncounters } from '../data/encounters/canyonEncounters';
+import { ENCOUNTER_DECKS } from '../data/encounters';
 import { mineCards } from '../data/maps/mineCards';
 import { blastedWastesCards } from '../data/maps/blastedWastesCards';
 
@@ -27,7 +25,7 @@ function builtInCards(type) {
     case 'artifact': return [...flat(mineArtifacts), ...flat(otherWorldArtifacts)];
     case 'darkness': return DARKNESS_CARDS;
     case 'growingDread': return GROWING_DREAD_CARDS;
-    case 'encounter': return [...flat(mineEncounters), ...flat(blastedWastesEncounters), ...flat(canyonEncounters)];
+    case 'encounter': return fromMap(ENCOUNTER_DECKS);
     case 'map': return [...flat(mineCards), ...flat(blastedWastesCards)];
     case 'depthEvent': return [];
     default: return [];

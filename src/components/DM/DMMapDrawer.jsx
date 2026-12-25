@@ -3,8 +3,7 @@ import DrawerOverlay from './DrawerOverlay';
 import DrawnMapTilesRow from './DrawnMapTilesRow';
 import { mineCards } from '../../data/maps/mineCards';
 import { blastedWastesCards } from '../../data/maps/blastedWastesCards';
-import { blastedWastesEncounters } from '../../data/encounters/wastesEncounters';
-import { canyonEncounters } from '../../data/encounters/canyonEncounters';
+import { ENCOUNTER_DECKS } from '../../data/encounters';
 import { useScannedCards } from '../../hooks/useScannedCards';
 
 function shuffle(arr) {
@@ -21,11 +20,6 @@ const WORLD_TO_MAP_CARDS = {
   'Blasted Wastes': blastedWastesCards,
 };
 
-const WORLD_TO_ENCOUNTERS = {
-  'Blasted Wastes': blastedWastesEncounters,
-  'Canyons': canyonEncounters,
-};
-
 function computeRemainingDeck(allCards, drawn) {
   const drawnNames = new Set((drawn || []).map(t => t.name));
   return allCards.filter(c => !drawnNames.has(c.name));
@@ -36,7 +30,7 @@ export default function DMMapDrawer({ world = 'Mines' }) {
   const [drawn, setDrawn] = useState([]);
   const [enlarged, setEnlarged] = useState(null); // {tile, encounter}
 
-  const encounters = WORLD_TO_ENCOUNTERS[world] || [];
+  const encounters = ENCOUNTER_DECKS[world] || [];
   const scanned = useScannedCards('map', world);
   const LS_KEY = `sob_mapDrawerState_${world}`;
 

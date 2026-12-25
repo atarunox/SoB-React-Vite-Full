@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { mineEncounters } from '../../data/encounters/mineEncounters';
-import { blastedWastesEncounters } from '../../data/encounters/wastesEncounters';
-import { canyonEncounters } from '../../data/encounters/canyonEncounters';
+import { ENCOUNTER_DECKS } from '../../data/encounters';
 import { useScannedCards } from '../../hooks/useScannedCards';
 import { useCombatState } from '../../hooks/useCombatState';
 
@@ -13,12 +11,6 @@ function shuffle(array) {
   }
   return a;
 }
-
-const WORLD_TO_ENCOUNTER_CARDS = {
-  Mines: mineEncounters,
-  "Blasted Wastes": blastedWastesEncounters,
-  "Canyons": canyonEncounters,
-};
 
 function classifyTarget(enc = {}) {
   const explicit = String(enc.target || '').trim();
@@ -190,7 +182,7 @@ export default function DMEncounterDrawer({ world = 'Mines' }) {
   const [inPlay, setInPlay] = useState([]);
 
   useEffect(() => {
-    const cards = [...(WORLD_TO_ENCOUNTER_CARDS[world] || mineEncounters), ...scanned];
+    const cards = [...(ENCOUNTER_DECKS[world] || ENCOUNTER_DECKS.Mines), ...scanned];
     setDeck(shuffle([...cards]));
     setCurrent(null);
     setDiscard([]);
@@ -231,7 +223,7 @@ export default function DMEncounterDrawer({ world = 'Mines' }) {
   };
 
   const reset = () => {
-    const cards = [...(WORLD_TO_ENCOUNTER_CARDS[world] || mineEncounters), ...scanned];
+    const cards = [...(ENCOUNTER_DECKS[world] || ENCOUNTER_DECKS.Mines), ...scanned];
     setDeck(shuffle([...cards]));
     setCurrent(null);
     setDiscard([]);

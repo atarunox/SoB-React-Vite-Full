@@ -5,9 +5,7 @@ import { useScannedCards } from '../../hooks/useScannedCards';
 import { useEnemyCards } from '../../hooks/useEnemyCards';
 import { mineCards } from '../../data/maps/mineCards';
 import { blastedWastesCards } from '../../data/maps/blastedWastesCards';
-import { mineEncounters } from '../../data/encounters/mineEncounters';
-import { blastedWastesEncounters } from '../../data/encounters/wastesEncounters';
-import { canyonEncounters } from '../../data/encounters/canyonEncounters';
+import { ENCOUNTER_DECKS } from '../../data/encounters';
 import { THREAT_DECKS } from '../../data/enemies/threatDecks';
 import { buildThreatGroups } from '../../utils/threatGroups';
 import { calculateCurrentStats } from '../../utils/calculateStats';
@@ -16,7 +14,7 @@ import { drawCard, journeyChange, objectives, progress, rollCheck, skillTest, ta
 import { EncounterCard } from './DMEncounterDrawer';
 
 const idOf = h => h.id || h.localId;
-const decks = { Mines:mineEncounters, 'Blasted Wastes':blastedWastesEncounters, Canyons:canyonEncounters };
+const decks = ENCOUNTER_DECKS;
 const maps = { Mines:mineCards, 'Blasted Wastes':blastedWastesCards };
 const button = 'btn btn-sm btn-outline min-h-[44px]';
 const primary = 'btn btn-sm btn-primary min-h-[44px]';
@@ -44,7 +42,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer }
   const p = m.pending;
   const region = p?.world || world || 'Mines';
   const tiles = [...(maps[region] || mineCards), ...useScannedCards('map',region)];
-  const encounters = [...(decks[region] || mineEncounters), ...useScannedCards('encounter',region)];
+  const encounters = [...(decks[region] || decks.Mines), ...useScannedCards('encounter',region)];
   const enemies = useEnemyCards();
   const [override, setOverride] = useState('');
   const levels = ['low','medium','high','epic'];

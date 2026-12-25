@@ -1,6 +1,8 @@
 // src/data/items/otherWorldArtifacts.js
 // Export as a flat array; each item includes a `world` so services can group/pick randomly.
 
+import { canyonArtifacts } from './canyonArtifacts.js';
+
 export const otherWorldArtifacts = [
   // JARGONO (Swamps of Jargono)
   {
@@ -342,6 +344,7 @@ export const otherWorldArtifacts = [
   },
 
   // THE CANYONS
+  ...canyonArtifacts,
   {
     id: 'canyons_artifact001',
     name: 'Echo Stone',
