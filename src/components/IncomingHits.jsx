@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { rollND } from '../utils/diceHelpers';
 import { useCombatState } from '../hooks/useCombatState';
 import { getConditionRules } from '../utils/conditionRules';
@@ -21,7 +21,21 @@ const resolvers = {
   'Post-combat healing': resolvePostCombatHealing,
 };
 
-export default function IncomingHits({ hero, stat, apply }) {
+function manualRoll(count, sides = 6, label = 'Roll') {
+  if (!count) return [];
+  let warning = '';
+  for (;;) {
+    const input = window.prompt(warning + label + '\nEnter ' + count + 'D' + sides + ' results separated by spaces or commas.');
+    if (input === null) throw new DOMException('Cancelled','AbortError');
+    const dice = input.trim().split(/[,\s]+/).map(Number);
+    if (dice.length === count && dice.every(n => Number.isInteger(n) && n >= 1 && n <= sides)) return dice;
+    warning = 'Enter exactly ' + count + ' values from 1 to ' + sides + '.\n';
+  }
+}
+
+export default function IncomingHits({ hero, stat, apply, diceMode }) {
+  const panel = useRef(null);
+  const manual = diceMode==='manual';
   const { combatGroups = [], setCombatGroups, battle } = useCombatState() || {};
   const [source, setSource] = useState('');
   const [mode, setMode] = useState('melee');
@@ -38,6 +52,14 @@ export default function IncomingHits({ hero, stat, apply }) {
   const healing = kind === 'Post-combat healing';
   const [log, setLog] = useState([]);
   const [busy, setBusy] = useState(false);
+
+  function openAction(action) {
+    setKind(action);
+    setLog([]);
+    panel.current.open = true;
+    panel.current.querySelector('select')?.focus({preventScroll:true});
+    requestAnimationFrame(()=>panel.current?.scrollIntoView({block:'nearest'}));
+  }
 
   async function resolve(event) {
     event.preventDefault();
@@ -69,7 +91,8 @@ export default function IncomingHits({ hero, stat, apply }) {
         getStat: (_, key) => stat(key),
         updateHero: (_, change) => Object.assign(patch, change),
         ui: {
-          roll: rollND,
+          roll: manual ? manualRoll : rollND,
+          reroll: manual ? manualRoll : undefined,
           promptChoice: (message, choices) => {
             if (!healing) return window.confirm(message) ? 0 : 1;
             if (choices.length === 1) return 0;
@@ -105,12 +128,17 @@ export default function IncomingHits({ hero, stat, apply }) {
       if (Object.keys(patch).length) apply(patch);
       setLog(result.log);
     } catch (error) {
-      setLog([error.name === 'AbortError' ? 'Healing cancelled.' : 'Could not resolve hits. Check your hero stats.']);
+      setLog([error.name === 'AbortError' ? 'Roll cancelled. No changes applied.' : 'Could not resolve hits. Check your hero stats.']);
     } finally { setBusy(false); }
   }
 
   return (
-    <details className="my-3 rounded-lg border border-amber-900 bg-amber-50 p-3 text-stone-900">
+    <>
+    <div className="hero-actions">
+      <button disabled={busy} onClick={()=>openAction('Hero attack')}>Attack</button>
+      <button disabled={busy} onClick={()=>openAction('Physical')}>Defend</button>
+    </div>
+    <details ref={panel} className="hero-rolls">
       <summary className="cursor-pointer font-bold">Incoming hits, attacks &amp; healing</summary>
       <form className="my-2 flex flex-wrap items-end gap-3" onSubmit={resolve}>
         <label>Type<br /><select className="border p-2" value={kind} onChange={e => { setKind(e.target.value); setLog([]); }}>
@@ -159,10 +187,11 @@ export default function IncomingHits({ hero, stat, apply }) {
           <label>Hits<br /><input className="w-16 border p-2" type="number" name="hits" required min="1" max="99" defaultValue="1" /></label>
           <label>Damage per hit<br /><input className="w-16 border p-2" type="number" name="damage" required min="1" max="99" defaultValue="1" /></label>
         </>}
-        <button disabled={busy} className="btn">{healing ? 'Roll D3 & heal' : outgoing ? 'Roll hero attack' : attack ? 'Roll attack & apply' : 'Roll saves & apply'}</button>
+        <button disabled={busy} className="btn">{manual ? 'Enter dice & apply' : healing ? 'Roll D3 & heal' : outgoing ? 'Roll hero attack' : attack ? 'Roll attack & apply' : 'Roll saves & apply'}</button>
       </form>
       {!!battle?.field.groups.length && <p className="text-sm">Use DM → Fight results for post-combat healing.</p>}
       <div role="status" className="text-sm break-words">{log.map((line, i) => <p key={i}>{line}</p>)}</div>
     </details>
+    </>
   );
 }

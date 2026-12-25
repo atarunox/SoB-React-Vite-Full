@@ -1,0 +1,101 @@
+.hero-heading,.hero-dashboard,.hero-bars,.hero-bar,.hero-actions,.hero-sheet,.hero-numbers {
+  display:grid;
+  gap:6px;
+  min-width:0;
+}
+.hero-heading {
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  margin-bottom:6px;
+  font-family:var(--display);
+}
+.hero-heading h1 { font-size:1.28rem; line-height:1.08; overflow-wrap:anywhere }
+.hero-heading small { display:inline-block; font-size:.91rem; color:#60402a }
+.hero-heading select {
+  min-height:44px;
+  border:1px solid var(--rule);
+  border-radius:7px;
+  padding:0 6px;
+  font-size:.9rem;
+  font-weight:bold;
+  background:#fffaee;
+}
+.hero-dashboard {font-family:var(--display);gap:6px}
+.hero-dashboard button,.hero-dashboard input,.hero-dashboard select {min-height:44px;min-width:44px}
+.hero-bars {gap:4px}
+.hero-bar {
+  grid-template-columns:24px minmax(0,1fr) 44px 44px;
+  align-items:center;
+  --color:#991e25;
+}
+.hero-bar[data-stat=Sanity] {--color:#155686}
+.hero-bar[data-stat=Grit] {--color:#985700}
+.hero-bar[data-stat=Corruption] {--color:#623786}
+.hero-bar svg {width:23px;fill:var(--color)}
+.resource-reading {
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:2px 5px;
+  font-size:1.06rem;
+  font-weight:bold;
+  line-height:1.2;
+}
+.resource-reading strong {font:700 .96rem system-ui; font-variant-numeric:tabular-nums}
+.resource-track {height:9px;border-radius:6px;background:#d5c6af;overflow:hidden;margin-top:4px}
+.resource-track div {height:100%;background:var(--color);border-radius:inherit}
+.hero-bar button,.hero-actions button {
+  border:1.5px solid #674832;
+  border-radius:8px;
+  background:#fffaf0;
+  color:var(--ink);
+  font:bold 1.45rem/1 system-ui;
+}
+.hero-bar button:disabled {color:#756c5f;border-color:#bda783;background:#eee2c9}
+.hero-actions {grid-template-columns:1fr 1fr;gap:8px}
+.hero-actions button {font:700 1.12rem var(--display);background:var(--wine);color:white;border-color:#701215}
+.hero-actions button:active,.hero-bar button:active:not(:disabled) {background:var(--espresso);color:white}
+.hero-sheet {gap:4px}
+.hero-sheet h2 {margin-bottom:4px;font-size:1.1rem;line-height:1.1}
+.hero-numbers {grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.hero-numbers > div,.hero-special {
+  background:linear-gradient(#fffaf0,#f6e9cd);
+  border:1px solid #b09270;
+  border-radius:7px;
+  text-align:center;
+  padding:1px 2px;
+  font-weight:bold;
+  display:grid;
+  align-content:center;
+  min-height:44px;
+  overflow-wrap:anywhere;
+}
+.hero-numbers span {font-size:max(.78rem,calc(.88rem * var(--tile-scale)));line-height:1.12}
+.hero-numbers strong {font-size:max(1.05rem,calc(1.38rem * var(--tile-scale)));line-height:1.08}
+.hero-special {display:flex;align-items:center;justify-content:center;gap:8px}
+.hero-keywords,.hero-rolls {
+  padding:0 10px;
+  border:1px solid var(--rule);
+  border-radius:8px;
+  background:#fffaf0;
+}
+.hero-keywords > button {font:700 .98rem var(--display)}
+.hero-keywords:has(button[aria-expanded=true]) {padding-bottom:10px}
+.hero-rolls {order:2}
+.hero-rolls[open] {order:0;padding-bottom:10px}
+.hero-rolls form,.hero-rolls p,.hero-rolls [role=status] {font-family:system-ui,sans-serif}
+.hero-rolls label {max-width:100%}
+.hero-rolls input,.hero-rolls select {max-width:100%;background:white;color:var(--ink);border-radius:5px}
+@media (min-width:700px) {
+  .hero-dashboard {gap:12px}
+  .hero-bars {grid-template-columns:1fr 1fr;gap:10px 24px}
+  .hero-numbers {gap:8px}
+  .hero-numbers > div {min-height:62px}
+  .hero-sheet section[aria-label=Skills] .hero-numbers {grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media (max-width:355px) {
+  .hero-heading select {font-size:.8rem}
+  .hero-bar {grid-template-columns:minmax(0,1fr) 44px 44px}
+  .hero-bar svg {display:none}
+}

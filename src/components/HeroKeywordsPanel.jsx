@@ -10,7 +10,7 @@ const COMMON = [
   'Scout', 'Showman', 'Strange', 'Traveler', 'Tribal', 'Youth',
 ];
 
-const chip = 'px-2 py-1 rounded-full border border-[#8b6b46]/60 bg-[#2a2218] text-amber-100 text-sm';
+const chip = 'px-2 py-1 rounded-full border border-[#8b6b46]/60 bg-[#f5e6c9] text-stone-900 text-sm';
 
 export default function HeroKeywordsPanel({ hero, onChange }) {
   const [open, setOpen] = useState(false);
@@ -30,11 +30,11 @@ export default function HeroKeywordsPanel({ hero, onChange }) {
   };
 
   return (
-    <div className="rounded-xl border border-[#8b6b46] bg-[#1e1a14] text-amber-100 p-3 mb-3 shadow-lg">
+    <div className="hero-keywords">
       <button
         type="button"
         aria-expanded={open}
-        className="w-full min-h-[44px] flex items-center justify-between text-sm font-semibold text-amber-200"
+        className="w-full min-h-[44px] flex items-center justify-between text-sm font-semibold text-stone-900"
         onClick={() => setOpen((v) => !v)}
       >
         <span>Keywords &amp; Traits{keywords.length > 0 && ` (${keywords.length})`}</span>
@@ -44,7 +44,7 @@ export default function HeroKeywordsPanel({ hero, onChange }) {
       {open && (
         <div className="mt-2 space-y-3">
           <div className="flex flex-wrap gap-2">
-            {keywords.length === 0 && <span className="text-sm text-amber-100/80">No keywords yet.</span>}
+            {keywords.length === 0 && <span className="text-sm text-stone-700">No keywords yet.</span>}
             {keywords.map((kw) =>
               editing ? (
                 <button
@@ -63,7 +63,7 @@ export default function HeroKeywordsPanel({ hero, onChange }) {
           </div>
 
           {missingClass && (
-            <p className="text-sm text-amber-100/80">
+            <p className="text-sm text-stone-700">
               This class&apos;s printed keywords aren&apos;t in the app yet. Add them from the Hero sheet.
             </p>
           )}
@@ -93,7 +93,7 @@ export default function HeroKeywordsPanel({ hero, onChange }) {
 
           <button
             type="button"
-            className="min-h-[44px] px-4 rounded border border-[#8b6b46] text-amber-200 text-sm font-semibold"
+            className="min-h-[44px] px-4 rounded border border-[#8b6b46] text-stone-900 text-sm font-semibold"
             onClick={() => setEditing((v) => !v)}
           >
             {editing ? 'Done' : 'Edit keywords'}
@@ -101,8 +101,8 @@ export default function HeroKeywordsPanel({ hero, onChange }) {
 
           {guide && (
             <div className="text-sm">
-              <div className="font-semibold text-emerald-300">Spirit Guide: {guide[0]}</div>
-              <div className="text-amber-100/80">{guide[1]}</div>
+              <div className="font-semibold text-emerald-900">Spirit Guide: {guide[0]}</div>
+              <div className="text-stone-700">{guide[1]}</div>
             </div>
           )}
         </div>

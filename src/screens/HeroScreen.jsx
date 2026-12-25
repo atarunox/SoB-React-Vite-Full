@@ -38,6 +38,7 @@ export default function HeroScreen({startDM=false}) {
   const {battle:{field}} = useCombatState();
   const {world} = useWorld();
   const {scale,fullWidth} = useUIScale();
+  const [diceMode,setDiceMode] = useState(()=>read('sob_rollMode','auto'));
   const [dragLocked,setDragLocked] = useState(false);
   const [undoSlot,setUndoSlot] = useState(null);
   const [mode,changeMode] = useState(()=>startDM ? 'DM' : read('sob:deviceMode','Both'));
@@ -57,6 +58,7 @@ export default function HeroScreen({startDM=false}) {
   const current = dm ? phase : heroPage ? 'Hero' : playPage ? 'Play' : selectedTab;
   const playNotice = playPage && (selectedTab==='Adventure') !== state.active;
   function selectTab(tab) {
+    if (tab==='Stats') setDiceMode(read('sob_rollMode','auto'));
     setTabs(prev=>({...prev,[tabKey]:tab}));
     remember(tabKey,tab);
   }
@@ -127,13 +129,23 @@ export default function HeroScreen({startDM=false}) {
     <div className="tracker-body">
       <main className="tracker-pane" ref={playerPane} aria-hidden={dm} inert={dm?'':undefined}>
         {activeHero && playerVisited && <div style={{zoom:scale}}>
-          <h1 className="hero-name">{activeHero.name || 'Unnamed hero'}</h1>
+          {selectedTab==='Stats' ? <div className="hero-heading">
+            <h1>{activeHero.name || 'Unnamed hero'} <small>· {(activeHero.heroClass || 'Hero')
+              .replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^USMarshal$/,'US Marshal')}</small></h1>
+            <select aria-label="Hero dice mode" value={diceMode} onChange={event=>{
+              setDiceMode(event.target.value);
+              remember('sob_rollMode',event.target.value);
+            }}>
+              <option value="auto">Dice: Auto</option>
+              <option value="manual">Dice: Manual</option>
+            </select>
+          </div> : <h1 className="hero-name">{activeHero.name || 'Unnamed hero'}</h1>}
           {heroPage && <nav className="subnav" aria-label="Hero sections">{heroTabs.map(t=>
             <button key={t} aria-current={selectedTab===t?'page':undefined} onClick={()=>selectTab(t)}>{t}</button>)}</nav>}
           <React.Suspense fallback={<p role="status">Loading…</p>}>
           {selectedTab==='Adventure' && (state.active ? <AdventureTrackView /> : <p>Adventure ended. Tap Play to open town.</p>)}
         {selectedTab === 'Stats' && (
-          <StatsTab key={resolvedHeroId}
+          <StatsTab key={resolvedHeroId} diceMode={diceMode}
             undoSlot={!dm ? undoSlot : null}
             heroId={resolvedHeroId}
             dragLocked={dragLocked}

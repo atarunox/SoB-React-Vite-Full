@@ -33,6 +33,16 @@ export async function navigation(page, click) {
     await page.waitForFunction(size=>document.documentElement.dataset.fontSize===size,size==='Large'?'lg':'md');
     await swap('Hero');
     await measure();
+    const dashboard = page.locator('.hero-dashboard');
+    assert.equal(await dashboard.locator('.hero-numbers > div').count(),15);
+    assert.equal(await dashboard.locator('.hero-bar').count(),4);
+    const badControls = await page.locator('.hero-heading select, .hero-dashboard button:visible').evaluateAll(nodes =>
+      nodes.filter(node=>{
+        const r = node.getBoundingClientRect();
+        return r.height<44 || r.width<44 || r.left<0 || r.right>innerWidth+0.1 || node.scrollWidth>node.clientWidth+1;
+      }).map(node=>node.outerHTML));
+    assert.deepEqual(badControls,[]);
+    assert.equal(await visiblePane.evaluate(el=>el.scrollWidth),390);
     await swap('DM');
     for (const phase of ['Explore','Rewards','Town','Tools','Combat']) {
       await click(page,phase);

@@ -957,7 +957,11 @@ async function _offerGritRerollForSaves(rolls, target, hero, ui, updateHero, her
   if (spendIdx !== 0) return { rolls, rerolled: false };
 
   // Reroll only the failed dice
-  const newRolls = rolls.map(r => r >= target ? r : d6());
+  const replacements = ui.reroll
+    ? await ui.reroll(failed.length, 6, saveType + ' Grit reroll')
+    : rollDice(failed.length);
+  let next = 0;
+  const newRolls = rolls.map(r => r >= target ? r : replacements[next++]);
 
   // Deduct grit
   const newGrit = Math.max(0, curGrit - 1);

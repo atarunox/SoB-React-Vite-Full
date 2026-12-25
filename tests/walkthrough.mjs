@@ -186,7 +186,7 @@ try {
   }
   console.log('Adventure started, depth and darkness synced, equipped boots retained');
   const hp = await a.evaluate(() => game.active.hero.currentHealth);
-  await a.getByText(/Incoming hits,/).click();
+  await click(a,'Defend');
   const panel = a.locator('details').filter({hasText: 'Incoming hits,'}).last();
   await panel.locator('select').first().selectOption({label: 'Enemy attack'});
   await panel.locator('[name=dice]').fill('2');
@@ -208,7 +208,8 @@ try {
   await panel.locator('select').first().selectOption({label:'Post-combat healing'});
   await click(a, 'Roll D3 & heal');
   await b.waitForFunction(hp => game.active.hero.currentHealth > hp - 2, hp);
-  await panel.locator('select').first().selectOption({label:'Hero attack'});
+  await click(a,'Attack');
+  assert.equal(await panel.locator('select').first().inputValue(),'Hero attack');
   await panel.locator('[name=defense]').fill('3');
   await click(a, 'Roll hero attack');
   await panel.getByText(/Total wounds dealt/).waitFor();
@@ -290,6 +291,7 @@ try {
   await local.getByText(/#1 · .* HP/).first().waitFor();
   assert.equal(await local.evaluate(() => JSON.parse(localStorage.getItem('sob_field_v1')).groups[0].figures[0].wounds),1);
   await (await import('./navigationWalkthrough.mjs')).navigation(local,click);
+  await (await import('./heroDashboardWalkthrough.mjs')).heroDashboard(local,click);
   assert.equal(writes.length, totalWrites, 'Local mode must not contact the shared campaign');
   console.log('Local save, reload, removal and recovery passed');
   assert.deepEqual(errors, []);

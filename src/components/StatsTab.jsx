@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom';
 // src/components/StatsTab.jsx
 import React, { useRef, useState, useEffect, useMemo } from 'react';
 import formatStatLabel from '../utils/formatStatLabel';
+import { ResourceBars, HeroNumbers } from './HeroDashboard';
 import IncomingHits from './IncomingHits';
 import { useHero } from '../context/HeroContext';
 import HeroKeywordsPanel from './HeroKeywordsPanel';
@@ -296,6 +297,7 @@ function buildDefaultPositions(cols, colW, rowH) {
 /* -------------------------------- component -------------------------------- */
 
 export default function StatsTab({
+  diceMode,
   undoSlot,
   heroId, // kept for compat
   dragLocked,
@@ -444,7 +446,9 @@ export default function StatsTab({
     const snapshot = {};
     for (const key of Object.keys(changes)) {
       if (key === 'id' || key === 'updatedAt') continue;
-      snapshot[key] = activeHero[key];
+      if (key === 'mutations') snapshot[key] = activeHero.mutations ?? [];
+      else if (key === 'currentGrit') snapshot[key] = curGrit;
+      else snapshot[key] = activeHero[key];
     }
     setUndoStack((prev) => [...prev.slice(-(MAX_UNDO - 1)), snapshot]);
     setRedoStack([]); // clear redo on new action
@@ -710,6 +714,17 @@ export default function StatsTab({
     toNum(getProp(mergedStats, 'Max Corruption') ?? activeHero.maxCorruption ?? 5, 5);
   const curCor = toNum(activeHero.currentCorruption ?? 0, 0);
 
+  // Keep the original grid for saved arrangements and layout editing.
+  const custom = layoutEditMode || Object.keys(localPositions).length > 0;
+  function applyResources(patch) {
+    if (patch.currentCorruption >= maxCor) {
+      const result = handleCorruptionOverflow({ ...activeHero, ...patch }, maxCor);
+      patch.currentCorruption = result.currentCorruption;
+      patch.mutations = result.mutations;
+    }
+    updateHeroFunc(patch);
+  }
+
   const curDS = toNum(activeHero.darkStone ?? 0, 0);
   const curGold = toNum(activeHero.gold ?? 0, 0);
   const curScrap = toNum(activeHero.scrap ?? 0, 0);
@@ -720,16 +735,8 @@ export default function StatsTab({
     <div onPointerMove={handlePointerMove}>
       {undoSlot && createPortal(
         <button onClick={handleUndo} disabled={!undoStack.length} title="Undo last stat change">↶ Undo</button>, undoSlot)}
-      {(layoutEditMode || undoStack.length > 0 || redoStack.length > 0) && (
+      {(layoutEditMode || redoStack.length > 0) && (
         <div className="flex justify-end mb-2 gap-2 flex-wrap">
-          <button
-            className="btn btn-sm"
-            onClick={handleUndo}
-            disabled={undoStack.length === 0}
-            title="Undo stat edit"
-          >
-            Undo{undoStack.length > 0 ? ` (${undoStack.length})` : ''}
-          </button>
           <button
             className="btn btn-sm"
             onClick={handleRedo}
@@ -913,207 +920,62 @@ export default function StatsTab({
         </div>
       )}
 
-      <HeroKeywordsPanel
-        key={activeHero?.id}
-        hero={activeHero}
-        onChange={(keywords) => applyHeroUpdate({ keywords, _classKeywordsFilled: true })}
-      />
+      <div className="hero-dashboard">
+        <ResourceBars resources={[
+          ['Health',curHealth,maxHealth], ['Sanity',curSanity,maxSanity],
+          ['Grit',curGrit,maxGrit], ['Corruption',curCor,maxCor],
+        ]} change={(name,value)=>applyResources({['current'+name]:value})} />
+        <IncomingHits diceMode={diceMode} hero={{...activeHero, currentGrit:curGrit}} stat={getStatValue}
+          apply={applyResources} />
 
-      {/* Draggable stat tiles */}
-      <div
-        className={'hero-grid relative border-2 border-[#5C3A21] rounded-xl shadow-inner ' + (layoutEditMode && !dragLocked ? 'editing touch-none' : '')}
-        ref={dragAreaRef}
-        style={{
-          minHeight: `${(gridLayout.rowH * Math.ceil(statOrder.length / gridLayout.cols) + TILE_GAP * 2) * statsScale}px`,
-        }}
-      >
-        {statOrder.map((label) => {
-          const value = getStatValue(label);
-          const pos = localPositions[label] || defaultPositions[label] || { x: 0, y: 0 };
-          const displayLabel =
-            label === 'Special' ? DISPLAY_LABELS.Special(activeHero) : formatStatLabel(label);
-          const tint = tileTint(label);
+        {!custom && <HeroNumbers read={label=>displayVal(getStatValue(label))}
+          scale={statsScale} special={DISPLAY_LABELS.Special(activeHero)} />}
+        <div hidden={!custom}>
+          {/* Draggable stat tiles */}
+          <div
+            className={'hero-grid relative border-2 border-[#5C3A21] rounded-xl shadow-inner ' + (layoutEditMode && !dragLocked ? 'editing touch-none' : '')}
+            ref={dragAreaRef}
+            style={{
+              minHeight: `${(gridLayout.rowH * Math.ceil(statOrder.length / gridLayout.cols) + TILE_GAP * 2) * statsScale}px`,
+            }}
+          >
+            {statOrder.map((label) => {
+              const value = getStatValue(label);
+              const pos = localPositions[label] || defaultPositions[label] || { x: 0, y: 0 };
+              const displayLabel =
+                label === 'Special' ? DISPLAY_LABELS.Special(activeHero) : formatStatLabel(label);
+              const tint = tileTint(label);
 
-          return (
-            <div
-              key={label}
-              className={`absolute rounded-xl bg-gradient-to-b ${tint.grad} p-1 border ${tint.border} text-center cursor-grab flex flex-col justify-center items-center transition-transform duration-200 ease-in-out shadow-sm`}
-              style={{
-                left: pos.x * statsScale,
-                top: pos.y * statsScale,
-                width: `${gridLayout.tileW * statsScale}px`,
-                height: `${gridLayout.tileH * statsScale}px`,
-                touchAction: layoutEditMode && !dragLocked ? 'none' : 'pan-y pinch-zoom',
-              }}
-              onPointerDown={(e) => handlePointerDown(e, label)}
-            >
-              <div className="font-bold text-[#3b2f1d] tracking-tight drop-shadow-sm leading-snug" style={{ fontSize: `${Math.max(fontSize === "lg" ? 14 : 12, gridLayout.tileW * 0.12) * statsScale}px` }}>
-                {displayLabel}
-              </div>
-              <div className="font-black text-[#1f1f1f] leading-tight drop-shadow" style={{ fontSize: `${Math.max(fontSize === "lg" ? 19 : 14, gridLayout.tileW * 0.22) * statsScale}px` }}>
-                {displayVal(value)}
-              </div>
-            </div>
-          );
-        })}
+              return (
+                <div
+                  key={label}
+                  className={`absolute rounded-xl bg-gradient-to-b ${tint.grad} p-1 border ${tint.border} text-center cursor-grab flex flex-col justify-center items-center transition-transform duration-200 ease-in-out shadow-sm`}
+                  style={{
+                    left: pos.x * statsScale,
+                    top: pos.y * statsScale,
+                    width: `${gridLayout.tileW * statsScale}px`,
+                    height: `${gridLayout.tileH * statsScale}px`,
+                    touchAction: layoutEditMode && !dragLocked ? 'none' : 'pan-y pinch-zoom',
+                  }}
+                  onPointerDown={(e) => handlePointerDown(e, label)}
+                >
+                  <div className="font-bold text-[#3b2f1d] tracking-tight drop-shadow-sm leading-snug" style={{ fontSize: `${Math.max(fontSize === "lg" ? 14 : 12, gridLayout.tileW * 0.12) * statsScale}px` }}>
+                    {displayLabel}
+                  </div>
+                  <div className="font-black text-[#1f1f1f] leading-tight drop-shadow" style={{ fontSize: `${Math.max(fontSize === "lg" ? 19 : 14, gridLayout.tileW * 0.22) * statsScale}px` }}>
+                    {displayVal(value)}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <HeroKeywordsPanel
+          hero={activeHero}
+          onChange={(keywords) => applyHeroUpdate({ keywords, _classKeywordsFilled: true })}
+        />
       </div>
-
-      {/* Resource Trackers */}
-      <div className="mt-6 w-full flex flex-col gap-3">
-        {/* Health & Sanity */}
-        <div className="grid grid-cols-2 gap-3">
-          {/* Health */}
-          <div className="flex-1 p-2 sm:p-3 rounded-xl border border-[#8b6b46] bg-[#f5ebd8] shadow-md text-center">
-            <div className="font-bold text-[#3b2f1d] text-sm sm:text-base md:text-lg">Health</div>
-            <div className="text-lg sm:text-xl md:text-2xl font-black my-1 sm:my-2 text-[#1f1f1f]">
-              {toNum(activeHero.currentHealth ?? 0)} / {toNum(maxHealth)}
-            </div>
-            <div className="flex justify-center gap-2">
-              <button
-                className="btn btn-sm px-2 sm:px-3"
-                onClick={() =>
-                  updateHeroFunc({
-                    currentHealth: Math.max(0, toNum(activeHero.currentHealth ?? 0) - 1),
-                  })
-                }
-                disabled={toNum(activeHero.currentHealth ?? 0) <= 0}
-              >
-                -
-              </button>
-              <button
-                className="btn btn-sm px-2 sm:px-3"
-                onClick={() => {
-                  const cur = toNum(activeHero.currentHealth ?? 0);
-                  updateHeroFunc({ currentHealth: Math.min(maxHealth, cur + 1) });
-                }}
-                disabled={toNum(activeHero.currentHealth ?? 0) >= toNum(maxHealth)}
-              >
-                +
-              </button>
-            </div>
-          </div>
-
-          {/* Sanity */}
-          <div className="flex-1 p-2 sm:p-3 rounded-xl border border-[#8b6b46] bg-[#f5ebd8] shadow-md text-center">
-            <div className="font-bold text-[#3b2f1d] text-sm sm:text-base md:text-lg">Sanity</div>
-            <div className="text-lg sm:text-xl md:text-2xl font-black my-1 sm:my-2 text-[#1f1f1f]">
-              {toNum(activeHero.currentSanity ?? 0)} / {toNum(maxSanity)}
-            </div>
-            <div className="flex justify-center gap-2">
-              <button
-                className="btn btn-sm px-2 sm:px-3"
-                onClick={() =>
-                  updateHeroFunc({
-                    currentSanity: Math.max(0, toNum(activeHero.currentSanity ?? 0) - 1),
-                  })
-                }
-                disabled={toNum(activeHero.currentSanity ?? 0) <= 0}
-              >
-                -
-              </button>
-              <button
-                className="btn btn-sm px-2 sm:px-3"
-                onClick={() => {
-                  const cur = toNum(activeHero.currentSanity ?? 0);
-                  updateHeroFunc({ currentSanity: Math.min(maxSanity, cur + 1) });
-                }}
-                disabled={toNum(activeHero.currentSanity ?? 0) >= toNum(maxSanity)}
-              >
-                +
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Grit & Corruption */}
-        <div className="grid grid-cols-2 gap-3">
-          {/* Grit */}
-          <div className="flex-1 p-2 sm:p-3 rounded-xl border border-[#8b6b46] bg-[#f5ebd8] shadow-md text-center">
-            <div className="font-bold text-[#3b2f1d] text-sm sm:text-base md:text-lg">Grit</div>
-            <div className="text-lg sm:text-xl md:text-2xl font-black my-1 sm:my-2 text-[#1f1f1f]">
-              {curGrit} / {toNum(maxGrit)}
-            </div>
-            <div className="flex justify-center gap-2">
-              <button
-                className="btn btn-sm px-2 sm:px-3"
-                onClick={() =>
-                  updateHeroFunc({
-                    currentGrit: Math.max(0, toNum(activeHero.currentGrit ?? 0) - 1),
-                  })
-                }
-                disabled={toNum(activeHero.currentGrit ?? 0) <= 0}
-              >
-                -
-              </button>
-              <button
-                className="btn btn-sm px-2 sm:px-3"
-                onClick={() => {
-                  const cur = toNum(activeHero.currentGrit ?? 0);
-                  updateHeroFunc({ currentGrit: Math.min(maxGrit, cur + 1) });
-                }}
-                disabled={toNum(activeHero.currentGrit ?? 0) >= toNum(maxGrit)}
-              >
-                +
-              </button>
-            </div>
-          </div>
-
-          {/* Corruption */}
-          <div className="flex-1 p-2 sm:p-3 rounded-xl border border-[#8b6b46] bg-[#f5ebd8] shadow-md text-center">
-            <div className="font-bold text-[#3b2f1d] text-sm sm:text-base md:text-lg">Corruption</div>
-            <div className="text-lg sm:text-xl md:text-2xl font-black my-1 sm:my-2 text-[#1f1f1f]">
-              {toNum(activeHero.currentCorruption ?? 0)} / {toNum(maxCor)}
-            </div>
-            <div className="flex justify-center gap-2">
-              <button
-                className="btn btn-sm px-2 sm:px-3"
-                onClick={() => {
-                  const newHero = handleCorruptionOverflow(
-                    {
-                      ...activeHero,
-                      currentCorruption: Math.max(
-                        0,
-                        toNum(activeHero.currentCorruption ?? 0) - 1
-                      ),
-                    },
-                    toNum(maxCor)
-                  );
-                  updateHeroFunc(newHero);
-                }}
-                disabled={toNum(activeHero.currentCorruption ?? 0) <= 0}
-              >
-                -
-              </button>
-              <button
-                className="btn btn-sm px-2 sm:px-3"
-                onClick={() => {
-                  const newHero = handleCorruptionOverflow(
-                    {
-                      ...activeHero,
-                      currentCorruption: toNum(activeHero.currentCorruption ?? 0) + 1,
-                    },
-                    toNum(maxCor)
-                  );
-                  updateHeroFunc(newHero);
-                }}
-                disabled={toNum(activeHero.currentCorruption ?? 0) >= toNum(maxCor)}
-              >
-                +
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <IncomingHits key={activeHero.id || activeHero.localId} hero={activeHero} stat={getStatValue}
-          apply={patch => {
-            if (patch.currentCorruption >= maxCor) {
-              const result = handleCorruptionOverflow({ ...activeHero, ...patch }, maxCor);
-              patch.currentCorruption = result.currentCorruption;
-              patch.mutations = result.mutations;
-            }
-            updateHeroFunc(patch);
-          }} />
-
+      <div className="mt-4 w-full flex flex-col gap-3">
         {/* Dark Stone & Gold */}
         <div className="grid grid-cols-2 gap-3">
           {/* Dark Stone */}
