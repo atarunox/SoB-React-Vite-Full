@@ -1,0 +1,148 @@
+import './BattleBoard.css';
+import React,{useLayoutEffect,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
+import {useCombatState} from '../../hooks/useCombatState';
+import {figures,survivors,changeFigure,victory} from '../../utils/battle.mjs';
+import {calculateCurrentStats} from '../../utils/calculateStats';
+import {sanitizeHero} from '../../utils/sanitizeHero';
+import HeroSheet from '../HeroSheet';
+import IncomingHits from '../IncomingHits';
+import EnemyStrike from './EnemyStrike';
+import EnemyAbilities from './EnemyAbilities';
+import './BattleBoard.css';
+
+const idOf=h=>h?.id || h?.localId;
+const statsFor=g=>g.modifiedStats || g.baseStats;
+const resources=['Health','Sanity','Grit','Corruption'];
+export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevTurn,finish,busy,alreadyResolved,
+  effectPanel,hasEffects,needsCheck,posse,diceMode,changeDice,openDrawer,nextRound}) {
+  const {battle:{field,commit}}=useCombatState();
+  const groups=field.groups;
+  const [choice,choose]=useState({});
+  const [sheet,show]=useState('');
+  const [undo,setUndo]=useState(null);
+  const [checked,check]=useState('');
+  const turnRef=useRef(null);
+  const turnKey=round+'-'+current?.id;
+  useLayoutEffect(()=>{
+    const item=turnRef.current;
+    if (item) item.parentElement.scrollLeft=item.offsetLeft-(item.parentElement.clientWidth-item.offsetWidth)/2;
+    show('');
+    choose(prev=>({...prev,hero:null}));
+    check('');
+  },[turnKey]);
+  const isEnemy=current?.type==='enemy';
+  const actor=isEnemy ? current.group : null;
+  const hero=posse.find(h=>idOf(h)===choice.hero) || current?.hero || posse[0];
+  const attacker=current?.hero || hero;
+  const h=hero && sanitizeHero(hero);
+  const values=h && calculateCurrentStats(h).stats;
+  const acting=attacker && sanitizeHero(attacker);
+  const attackStats=acting && calculateCurrentStats(acting).stats;
+  const selected=groups.find(g=>g.id===choice.group && survivors(g).some(f=>f.index===choice.figure)) || groups.find(g=>survivors(g).length);
+  const target=survivors(selected).find(f=>f.index===choice.figure && selected?.id===choice.group) || survivors(selected)[0];
+  const remaining=groups.reduce((n,g)=>n+survivors(g).length,0);
+  const won=victory(groups);
+  const pending=field.attacks?.[current?.id];
+  const start=!!current && !alreadyResolved && (hasEffects || (needsCheck && checked!==turnKey));
+  const undoReady=undo && undo.rev===field.rev;
+  async function changeHP(group,index,n) {
+    const next=await commit(f=>({...f,groups:f.groups.map(g=>g.id!==group.id?g:changeFigure(g,index,n,undefined,n>0?idOf(attacker):null))}));
+    if (next) setUndo({rev:next.rev,groups});
+  }
+  async function adjust(name,n) {
+    const key='current'+name;
+    const before=h[key] ?? values['Current'+name] ?? 0;
+    const maximum=name==='Corruption'?values['Max Corruption']:values[name];
+    const value=Math.min(maximum ?? Infinity,Math.max(0,before+n));
+    const patch={id:idOf(hero),[key]:value};
+    const revert={id:patch.id,[key]:before};
+    if (name==='Corruption' && value>=maximum) {
+      patch.currentCorruption=0;
+      patch.mutations=[...(hero.mutations || []),{name:'Mutation — Roll Needed'}];
+      revert.mutations=hero.mutations || [];
+    }
+    const next=await commit(f=>f,[patch]);
+    if (next) setUndo({rev:next.rev,patch:revert});
+  }
+  async function undoLast() {
+    if (!undoReady) return prevTurn();
+    if (await commit(f=>undo.groups?{...f,groups:undo.groups}:f,undo.patch?[undo.patch]:[])) setUndo(null);
+  }
+  function stripValue(name) {return h['current'+name] ?? values['Current'+name] ?? 0;}
+  const enemyStats=actor && statsFor(actor);
+  const dice=<select aria-label="Battle dice mode" value={diceMode} onChange={e=>changeDice(e.target.value)}>
+    <option value="auto">Auto</option><option value="manual">Manual</option></select>;
+  return <section className="battle-board" aria-label="Battle">
+    {undoSlot && createPortal(<button title={undoReady?'Undo last adjustment':'Undo turn advance only'}
+      onClick={undoLast} disabled={busy || (!undoReady && !done.length && round===1)}>↶ Undo</button>,undoSlot)}
+    <div className="battle-status"><strong>R{round}</strong><b>{won?'Fight won':current?.name || 'Waiting'}</b>
+      <span>{remaining} left</span>{dice}</div>
+    {!!turnOrder.length && <div className="battle-turns" aria-label="Turn order">
+      {turnOrder.map(t=><span key={t.id} ref={current===t?turnRef:null} aria-current={t===current?'step':undefined}
+        className={done.includes(t.id)?'acted':''}>{t.initiative} · {t.name}</span>)}
+    </div>}
+    {hero && <div className="battle-strip">
+      <select aria-label="Hero strip" value={idOf(hero)} onChange={e=>choose({...choice,hero:e.target.value})}>
+        {posse.map(p=><option key={idOf(p)} value={idOf(p)}>{p.name}</option>)}
+      </select>
+      {resources.map(name=><button key={name} aria-label={name+' '+stripValue(name)} onClick={()=>show(name)}>
+        <small>{name==='Corruption'?'Corr.':name}</small><b>{stripValue(name)}</b>
+      </button>)}
+    </div>}
+    <div className="battle-list">
+      {start && !won && <aside className="battle-start">
+        <strong>Start of turn</strong>{effectPanel}
+        <button className="btn" disabled={busy} onClick={()=>hasEffects?finish(true):check(turnKey)}>
+          {hasEffects?'Resolve start effects':'Confirm out of range'}
+        </button>
+      </aside>}
+      {alreadyResolved && <details><summary>Start effects resolved</summary>{effectPanel}</details>}
+      {actor && <article className="acting-enemy">
+        <strong>{actor.name} · Initiative {current.initiative}</strong>
+        <p>Hit {enemyStats.melee?.toHit ?? enemyStats.ranged?.toHit ?? '—'} · Combat {enemyStats.combat} · Damage {enemyStats.melee?.damage ?? enemyStats.damage} · Def {enemyStats.defense}</p>
+        <EnemyAbilities group={actor} compact/>
+      </article>}
+      {!groups.length && <button className="btn" onClick={()=>openDrawer('enemies')}>Add enemies</button>}
+      {[...groups].sort((a,b)=>Number(b===actor)-Number(a===actor)).map(g=>{
+        const fallen=figures(g).filter(f=>!f.alive);
+        return <article key={g.id}>
+          <div className="battle-heading"><strong>{g.name} ×{survivors(g).length}</strong><span>Def {statsFor(g).defense ?? '?'}</span></div>
+          <div className="battle-figures">{survivors(g).map(f=><button key={f.index}
+            aria-pressed={g===selected && target?.index===f.index}
+            onClick={()=>choose({...choice,group:g.id,figure:f.index})}>
+            <small>#{f.index+1}</small><b>{f.hp ?? '?'}/{f.max ?? '?'}</b>
+          </button>)}</div>
+          {!!fallen.length && <details><summary>Defeated ({fallen.length})</summary>
+            {fallen.map(f=><button key={f.index} disabled={!!field.rewards} onClick={()=>changeHP(g,f.index,-1)}>Revive #{f.index+1}</button>)}
+          </details>}
+          {actor!==g && <details><summary>Abilities{g.eliteAbilityList?.length?' · '+g.eliteAbilityList.length+' elite':''}</summary>
+            <EnemyAbilities group={g}/></details>}
+        </article>;
+      })}
+    </div>
+    {isEnemy && hero ? <div className="battle-target"><b>{hero.name}</b><span>Defense {values.Defense} · Will {values.Willpower}</span></div> : selected && <div className="battle-target"><b>{selected.name} #{target.index+1}</b><span>Defense {statsFor(selected).defense ?? '?'}</span></div>}
+    <div className="battle-actions">
+      {won ? <button className="btn btn-primary" onClick={()=>openDrawer('results')}>Fight results</button> :
+        current && remaining>0 ? <>
+          {isEnemy ? <button className="btn btn-primary" disabled={!hero || busy || !!start} onClick={()=>show('strike')}>Attack a hero</button> :
+            <><IncomingHits key={idOf(acting)} hero={{...acting,currentGrit:attackStats.CurrentGrit}} diceMode={diceMode}
+              attackOnly disabled={busy || !!start} stat={key=>attackStats[key]} apply={()=>{}}
+              prepareResources={patch=>{
+                if (patch.currentCorruption>=attackStats['Max Corruption']) {
+                  const updated=sanitizeHero({...acting,...patch});
+                  patch.currentCorruption=updated.currentCorruption;patch.mutations=updated.mutations;
+                }
+                return patch;
+              }}/>
+            <button className="btn" disabled={!!start || !target?.hp || !!pending} onClick={()=>changeHP(selected,target.index,1)}>Wound</button></>}
+          <button className="btn" disabled={busy || !!start || !!pending} onClick={()=>finish()}>End turn</button>
+        </> : remaining>0 ? <button className="btn" onClick={nextRound}>Next round</button>:null}
+    </div>
+    {resources.includes(sheet) && hero && <HeroSheet title={hero.name+' · '+sheet} close={()=>show('')}>
+      <div className="battle-adjust"><button onClick={()=>adjust(sheet,-1)}>−</button>
+        <strong>{stripValue(sheet)}</strong><button onClick={()=>adjust(sheet,1)}>+</button></div>
+    </HeroSheet>}
+    {sheet==='strike' && actor && <EnemyStrike {...{hero,posse,diceMode,commit}} group={actor} close={()=>show('')}/>}
+  </section>;
+}

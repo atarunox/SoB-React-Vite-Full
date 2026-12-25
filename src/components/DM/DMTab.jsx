@@ -236,6 +236,7 @@ function OptionsPanel({
 const TABS = [
   { id: 'players',      label: 'Players',          component: PlayersWithConditions },
   { id: 'adventure',    label: 'Adventure',        component: DMAdventureTracker },
+  { id: 'battle', label:'Battle', component:DMTurnTracker },
   { id: 'initiative',   label: 'Initiative',       component: DMTurnTracker },
   { id: 'results',      label: 'Fight results',    component: FightResults },
   { id: 'enemies',      label: 'Enemies',          component: DMEnemyPanel },
@@ -283,7 +284,7 @@ function calculateEliteAbilities(posse, modifiers = {}) {
 }
 
 // ------------------------- Main Component ----------------------------------
-export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot }) {
+export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot, diceMode, changeDice }) {
   const houseRules = useHouseRules();
   // Hexcrawl tab only shows when the house rule is enabled.
   const visibleTabs = houseRules.hexEnabled ? TABS : TABS.filter(t => t.id !== 'hexcrawl');
@@ -402,7 +403,7 @@ export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot
           <button key={tab.id} aria-current={currentDrawer===tab.id?'page':undefined}
             onClick={()=>setCurrentDrawer(tab.id)}>{tab.label}</button>)}
       </nav>
-      <details className="dm-tools">
+      <div hidden={currentDrawer==='battle'}><details className="dm-tools">
         <summary>Posse {posseCount} · Lvl {highestHeroLevel} · Battlefield {combat.battle.mode}</summary>
         {drifterInPosse && <p>Drifter present</p>}
         <WorldDrawer value={world} onChange={setWorld} compact />
@@ -413,7 +414,7 @@ export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot
         {modifierList.map((m,i)=>
           <p key={i}>{m.name} {m.summary}</p>)}
       </details>
-      <DMHandPanel globalModifiers={modifierList} />
+      <DMHandPanel globalModifiers={modifierList} /></div>
 
       {/* Panels (keep mounted) */}
       <div className="dm-panel">
@@ -436,9 +437,10 @@ export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot
             >
               <StableDrawer
                 component={Comp}
+                board={tab.id==='battle'} diceMode={diceMode} changeDice={changeDice}
                 undoSlot={currentDrawer===tab.id ? undoSlot : null}
                 // Posse / heroes
-                posse={['initiative', 'loot', 'results', 'adventure'].includes(tab.id) ? activePosse : posse}
+                posse={['battle', 'initiative', 'loot', 'results', 'adventure'].includes(tab.id) ? activePosse : posse}
                 openDrawer={setCurrentDrawer}
                 updateHero={updateHero}
                 // World

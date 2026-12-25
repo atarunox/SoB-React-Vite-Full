@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+
+export async function boardRound(page,click) {
+  // The isolated offline browser has two throwaway heroes and Both mode enabled.
+  await page.evaluate(async()=>{
+    const {officialEnemies}=await import('/src/data/enemyCards/officialEnemies.js');
+    const {normalizeEnemyData}=await import('/src/utils/enemyUtils.js');
+    const groups=['Stranglers','Void Spiders'].map((name,i)=>({
+      id:'crowd'+i,name,count:i?12:6,modifiers:[],eliteAbilityList:[],
+      baseStats:normalizeEnemyData(officialEnemies.find(s=>s.name===name),false,2),
+    }));
+    const heroes=game.posse.posse.map((h,i)=>({...h,name:i?'Rose':'Jack',stats:{...h.stats,Combat:2,Initiative:9-i},
+      currentHealth:10,currentSanity:10,currentGrit:0,gear:{},markers:{}}));
+    localStorage.setItem('posse',JSON.stringify(heroes));
+    localStorage.setItem('sob_field_v1',JSON.stringify({rev:1,fightId:'crowd',groups,turn:{round:1,done:[],resolved:{},excluded:{}},loot:[],healed:{}}));
+    localStorage.setItem('sob:side','DM');
+    localStorage.setItem('dm_current_drawer','battle');
+  });
+  await page.reload();
+  const board=page.locator('.battle-board');
+  const press=name=>click(page,name);
+  await board.getByText('18 left').waitFor();
+  assert.equal(await board.locator('.battle-figures button').count(),18);
+  for (const size of ['Normal','Large']) {
+    await page.getByRole('button',{name:'Device settings'}).click();
+    await press(size);await press('Done');
+    const metrics=await board.evaluate(el=>{
+      const list=el.querySelector('.battle-list');
+      const bar=el.querySelector('.battle-actions');
+      const bottom=bar.getBoundingClientRect().bottom;
+      list.scrollTop=list.scrollHeight;
+      return {fits:el.scrollWidth<=el.clientWidth && bottom<=document.querySelector('.tracker-footer').getBoundingClientRect().top+1,
+        pinned:bottom===bar.getBoundingClientRect().bottom,
+        small:[...el.querySelectorAll('button,select,summary')].filter(b=>b.offsetWidth && (b.offsetWidth<44 || b.offsetHeight<44)).map(b=>b.innerText)};
+    });
+    assert.deepEqual(metrics,{fits:true,pinned:true,small:[]});
+  }
+  await board.locator('.battle-figures button').nth(9).click();
+  const target=await board.locator('.battle-target').innerText();
+  const swap=name=>page.getByRole('group',{name:'Switch view'}).getByRole('button',{name}).click();
+  await swap('Hero');await swap('DM');
+  assert.equal(await board.locator('.battle-target').innerText(),target);
+  await press('Wound');
+  await page.getByTitle('Undo last adjustment').click();
+  await board.getByLabel('Hero strip').selectOption({label:'Rose'});
+  await board.getByRole('button',{name:/Health /}).click();
+  await page.getByRole('dialog').getByRole('button',{name:'−'}).click();
+  await press('Close');
+  await board.getByRole('button',{name:'Health 9'}).waitFor();
+  await page.getByTitle('Undo last adjustment').click();
+  await board.getByLabel('Battle dice mode').selectOption('manual');
+  await page.evaluate(()=>{
+    window.answers=['6 6','3','1'];
+    window.prompt=()=>window.answers.shift() ?? null;
+  });
+  await press('Attack');await press('Enter To Hit');
+  const dialog=page.getByRole('dialog');
+  await dialog.getByText(/2 unassigned/).waitFor();
+  await dialog.getByRole('button',{name:/^#1 ·/}).first().click();
+  await press('Apply hit');
+  await dialog.getByText(/1 unassigned/).waitFor();
+  await press('Close');
+  assert.equal(await board.getByRole('button',{name:'End turn'}).isDisabled(),true);
+  await page.reload();
+  await press('Assign hits');
+  await dialog.getByRole('button',{name:/^#2 ·/}).first().click();
+  await page.evaluate(()=>{window.prompt=()=>'1';});
+  await press('Apply hit');
+  await dialog.getByText(/Total wounds dealt/).waitFor();
+  await press('Close');
+  await board.getByText('17 left').waitFor();
+  await board.getByText('Defeated (1)').click();
+  await press('Revive #1');
+  await board.getByText('18 left').waitFor();
+  await press('End turn');
+  await board.locator('.battle-status b').getByText('Rose').waitFor();
+  await press('End turn');
+  await press('Attack a hero');
+  await dialog.getByLabel('Rose').selectOption('1');
+  await page.evaluate(()=>{window.prompt=()=> '1 1';});
+  await press('Roll against 2 heroes');
+  await dialog.getByRole('status').waitFor();
+  assert.equal(await dialog.getByText(/Enemy rolled/).count(),2);
+  await press('Close');
+  await press('End turn');
+  await board.locator('.battle-status b').getByText(/Stranglers/).waitFor();
+  await press('End turn');
+  await board.getByText('R2',{exact:true}).waitFor();
+  console.log('Both mode · 18 figures · manual split hits across reload, revival, strip, separate enemy rolls and full round verified');
+}

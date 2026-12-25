@@ -134,7 +134,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer }
         c === e ? {...c,activeCard:null} : c)})}>Discard effect</button>
     </details>)}
     {error && <p role="alert">{error}</p>}
-    {fighting ? <button className={primary} onClick={() => openDrawer(victory(field.groups) ? 'results' : 'initiative')}>
+    {fighting ? <button className={primary} onClick={() => openDrawer(victory(field.groups) ? 'results' : 'battle')}>
       {victory(field.groups) ? 'Review fight' : 'Resume fight'}
     </button> : loot ? <button className={button} onClick={() => openDrawer('loot')}>Distribute remaining loot</button> :
       p ? <>

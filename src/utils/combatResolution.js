@@ -363,6 +363,7 @@ export async function resolveFullEnemyAttack({
 
   // Horror attack (if enemy has one)
   let sanityWounds = 0;
+  if (horror?.perHit) horror={...horror,hits:hitResult.hits*horror.perHit};
   if (horror && horror.hits > 0) {
     log.push(`--- Horror Attack: ${horror.hits} Horror Hit(s) ---`);
     const horrorResult = await resolveWillpowerPerHitThenSpiritArmorPerWound({

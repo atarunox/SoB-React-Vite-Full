@@ -41,7 +41,8 @@ export default function EnemyAbilities({group,compact=false}) {
     <div key={text} className={'ability-line'+(urgent?' ability-trigger':'')}>
       {tag && <span className="ability-tag">{tag}</span>}
       {elite && <span className="ability-elite">Elite {roll}</span>}
-      <strong>{title}</strong>{description && <> · {description}</>}
+      {compact && description.length>165 ? <details><summary>{title} · Read effect</summary>{description}</details>
+        : <><strong>{title}</strong>{description && <> · {description}</>}</>}
     </div>;
   return <section className="enemy-abilities" aria-label={group.name+' abilities'}>
     {priority.map(render)}

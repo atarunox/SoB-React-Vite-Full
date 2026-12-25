@@ -49,7 +49,8 @@ export async function heroDashboard(page,click) {
   await click(page,'Close');
   await page.getByTitle('Undo last stat change').click();
   assert.deepEqual(await read(),initial);
-  await click(page,'Attack');
+  await click(page,'Manual entry');
+  await roll.locator('select').first().selectOption({label:'Hero attack'});
   await roll.locator('[name=defense]').fill('3');
   await page.evaluate(()=>{window.diceInputs=['1','1','6','1','1','5'];});
   await click(page,'Enter dice & apply');

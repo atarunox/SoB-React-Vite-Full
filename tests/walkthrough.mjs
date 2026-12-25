@@ -36,7 +36,7 @@ const server = await createServer({
     },
     transform(code, id) {
       if (id.endsWith('/src/App.jsx')) return code.replace('function AppShell() {',
-        "import { useAdventure } from './context/AdventureContext'; import { useWorld } from './context/WorldContext'; function AppShell() { window.game = { posse: usePosse(), active: useHero(), adventure: useAdventure(), world: useWorld() };");
+        "import { useCombatState } from './hooks/useCombatState'; import { useAdventure } from './context/AdventureContext'; import { useWorld } from './context/WorldContext'; function AppShell() { window.game = { combat:useCombatState(), posse: usePosse(), active: useHero(), adventure: useAdventure(), world: useWorld() };");
     },
   }],
 });
@@ -319,6 +319,7 @@ try {
   assert.equal(await local.evaluate(() => JSON.parse(localStorage.getItem('sob_field_v1')).groups[0].figures[0].wounds),1);
   await (await import('./navigationWalkthrough.mjs')).navigation(local,click);
   await (await import('./heroDashboardWalkthrough.mjs')).heroDashboard(local,click);
+  await (await import('./boardWalkthrough.mjs')).boardRound(local,click);
   assert.equal(writes.length, totalWrites, 'Local mode must not contact the shared campaign');
   console.log('Local save, reload, removal and recovery passed');
   assert.deepEqual(errors, []);

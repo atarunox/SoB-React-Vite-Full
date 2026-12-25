@@ -100,6 +100,7 @@ export default function HeroScreen({startDM=false}) {
     if (actor) {
       if (actor.type==='hero' && dm && mode==='Both' && actor.id===resolvedHeroId)
         return [actor.name+' · View hero',()=>{selectTab('Stats');switchSide(false);}];
+      if (dm && drawer==='battle') return null;
       if (actor.type==='enemy' && (dm || mode==='Both') && (!dm || drawer!=='enemies'))
         return [actor.name+' · View enemies',()=>{setDrawer('enemies');switchSide(true);}];
       if (dm && drawer!=='initiative') return [actor.name+' · View turn',()=>setDrawer('initiative')];
@@ -182,10 +183,10 @@ export default function HeroScreen({startDM=false}) {
           </React.Suspense>
         </div>}
       </main>
-      {visited && <main className="tracker-pane" ref={dmPane} aria-hidden={!dm} inert={!dm?'':undefined}>
+      {visited && <main className={'tracker-pane'+(drawer==='battle'?' battle-pane':'')} ref={dmPane} aria-hidden={!dm} inert={!dm?'':undefined}>
         <React.Suspense fallback={<p role="status">Loading…</p>}>
           <div style={{zoom:scale}}>
-            <DMTab currentDrawer={drawer} setCurrentDrawer={setDrawer} phase={phase} undoSlot={dm ? undoSlot : null} />
+            <DMTab diceMode={diceMode} changeDice={v=>{setDiceMode(v);remember('sob_rollMode',v);}} currentDrawer={drawer} setCurrentDrawer={setDrawer} phase={phase} undoSlot={dm ? undoSlot : null} />
           </div>
         </React.Suspense>
       </main>}

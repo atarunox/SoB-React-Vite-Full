@@ -25,10 +25,29 @@ function Part({part:p}) {
 }
 
 export function AttackFields({options,weapon,choose,groups,source,setSource,figure,setFigure,stats,
-  picks,pick,uses,reason,resetScopes,reset}) {
-  const group=groups.find(g=>String(g.id)===source);
-  const figures=survivors(group);
+  picks,pick,uses,reason,resetScopes,reset,bonusGroups,staged,queue,hit,selectHit,discard}) {
+  const pending=!!queue;
   return <>
+    {pending ? <>
+      <h3>{queue.label} · {queue.hits.length} unassigned</h3>
+      <div className="target-list">{queue.hits.map(h=><button key={h.id} type="button"
+        aria-pressed={hit.id===h.id} onClick={()=>selectHit(h.id)}>
+        Hit {h.id+1} · {h.r}{h.critical?' ★':''}<br/>{queue.profiles[0]?.option.parts[h.index].name}
+      </button>)}</div>
+      <p>{queue.type==='melee'?'Choose an adjacent enemy.':'Resolve adjacent enemies first. Check range and line of sight on the board.'}</p>
+      {groups.map((g,i)=>{
+        const part=queue.profiles.find(p=>p.groupId===g.id)?.option.parts[hit.index];
+        if (!part || !survivors(g).length) return null;
+        const data=g.modifiedStats || g.baseStats;
+        return <div key={g.id}>
+          <strong>{i+1}. {g.name} · Defense {data.defense ?? '?'}{part.range?' · Range '+part.range:''}</strong>
+          <div className="target-list">{survivors(g).map(f=><button type="button" key={f.index}
+            disabled={!f.hp} aria-pressed={source===String(g.id) && figure===String(f.index)}
+            onClick={()=>{setSource(String(g.id));setFigure(String(f.index));}}>#{f.index+1} · {f.hp ?? '?'} HP</button>)}</div>
+        </div>;
+      })}
+      <button type="button" onClick={discard}>Discard remaining hits</button>
+    </> : <>
     <h3>1. {options.some(o=>!o.basic)?'Equipped weapons':'Basic attack'}</h3>
     <div className="weapon-list">
       {options.map(o=><button type="button" key={o.id} className={o.basic && options.length>1?'basic-attack':''} aria-pressed={weapon?.id===o.id}
@@ -48,23 +67,28 @@ export function AttackFields({options,weapon,choose,groups,source,setSource,figu
     })}
     {options.every(o=>o.basic) && <p>Equip a weapon in Gear to add its attacks.</p>}
     {!weapon && <p>Choose an attack from the cards above.</p>}
+    </>}
     {weapon && <>
-      <h3>2. Choose a target</h3>
-      <label>Enemy group
-        <select value={source} onChange={e=>{setSource(e.target.value);setFigure('');}}>
-          <option value="">Tabletop target</option>
-          {groups.map((g,i)=><option value={g.id} key={g.id} disabled={!survivors(g).length}>
-            {i+1}. {g.name} ({survivors(g).length} standing)
+      {!pending && <>
+      <h3>2. Roll to hit</h3>
+      {staged ? <p>Roll once, then assign each hit to a figure.</p> : <p>Tabletop attack · Record wounds on the enemy card.</p>}
+      {!!bonusGroups.length && <label>Conditional attack dice
+        <select value={source} onChange={e=>setSource(e.target.value)}>
+          <option value="">Standard roll</option>
+          {bonusGroups.map(g=><option value={g.id} key={g.id} disabled={!survivors(g).length}>
+            Against {g.name}
           </option>)}
         </select>
-      </label>
-      {group && <div className="target-list" role="group" aria-label="Target figure">
-        {figures.map(f=><button key={f.index} type="button" aria-pressed={figure===String(f.index)}
-          disabled={!f.hp} onClick={()=>setFigure(String(f.index))}>#{f.index+1} · {f.hp ?? '?'} HP</button>)}
-        <input type="hidden" name="figure" value={figure}/>
-      </div>}
-      <p>{source ? 'Select a standing figure. Wounds will be applied to it.' : 'Record wounds on the tabletop.'}</p>
-      <h3>3. Check the roll</h3>
+      </label>}
+      </>}
+      {pending && <input type="hidden" name="figure" value={figure}/>}
+      {pending && queue.type==='ranged' && <label>Position
+        <select name="position" defaultValue="" required key={source+figure+hit.id}>
+          <option value="" disabled>Check the board</option>
+          <option value="near">Target is adjacent</option>
+          <option value="clear">No adjacent enemies · in range and visible</option>
+        </select>
+      </label>}
       {weapon.choices.map(c=>{
         const used=limited(c,uses);
         const label=c.source+' · '+c.label+(c.limit?' · '+(used?'Used':'Once')+' per '+c.limit:'');
@@ -75,16 +99,16 @@ export function AttackFields({options,weapon,choose,groups,source,setSource,figu
           <button key={c.id} type="button" disabled={!!used} aria-pressed={!!picks[c.id]}
             onClick={()=>pick(c.id,picks[c.id]?0:1)}>{label}</button>;
       })}
-      {weapon.parts.map((part,i)=><Part key={weapon.id+i} part={part}/>)}
+      {weapon.parts.map((part,i)=>pending && i!==hit.index ? null : <Part key={weapon.id+i} part={part}/>)}
       {weapon.rollShots.map((r,i)=><p key={i}>Roll {r.die} extra shots for {weapon.parts[r.part].name}.</p>)}
-      {weapon.oneHit.map((b,i)=><p key={i}>{b.source} · Assign to one eligible hit after rolling.</p>)}
+      {weapon.oneHit.map((b,i)=><p key={i}>{b.source} · Applied to this hit.</p>)}
       {weapon.notes.map((note,i)=><p key={i}>{note}</p>)}
       {weapon.warnings.map((warning,i)=><p className="attack-warning" key={i}>{warning}</p>)}
       {!!weapon.targetDefense && <p>Defense modifier {weapon.targetDefense} applied on roll.</p>}
-      <div className="roll-values">
+      {!staged && <div className="roll-values">
         <label>Defense<input key={'def'+source} name="defense" type="number" min="0" max="20" required defaultValue={stats.defense ?? ''}/></label>
         <label>Armor (optional)<input key={'armor'+source} name="armor" type="number" min="1" max="6" defaultValue={parseInt(stats.armor,10)||''}/></label>
-      </div>
+      </div>}
       {reason && <p role="alert">{reason}</p>}
     </>}
   </>;

@@ -3,7 +3,7 @@ import {useUIScale} from '../context/UIScaleContext';
 
 export const phases = {
   Explore:['adventure','map','encounters','darkness','growingDread','depthEvents','hexcrawl'],
-  Combat:['initiative','enemies'],
+  Combat:['battle','initiative','enemies'],
   Rewards:['results','loot','trade'],
   Town:['townPhase','upkeep'],
   Tools:['players','itemGen','charts','scan','library','options'],

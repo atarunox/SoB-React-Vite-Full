@@ -1,3 +1,4 @@
+import {queueAttack,saveRoll,applyHit} from '../utils/hitQueue';
 import {enemyDefense} from '../utils/enemyDefense';
 import EnemyAbilities from './DM/EnemyAbilities';
 import React, {useState,useRef,useEffect} from 'react';
@@ -26,7 +27,7 @@ const resolvers = {
   'Post-combat healing': resolvePostCombatHealing,
 };
 
-function manualRoll(count, sides = 6, label = 'Roll', min=1) {
+export function manualRoll(count, sides = 6, label = 'Roll', min=1) {
   if (!count) return [];
   let warning = '';
   for (;;) {
@@ -38,7 +39,7 @@ function manualRoll(count, sides = 6, label = 'Roll', min=1) {
   }
 }
 
-export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[], setHeldHits, prepareResources=patch=>patch }) {
+export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[], setHeldHits, prepareResources=patch=>patch,attackOnly=false,disabled=false }) {
   const [sheet,setSheet] = useState('');
   const [weaponId,setWeapon] = useState(null);
   const [picks,setPicks]=useState({});
@@ -54,6 +55,12 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
   const outgoing = kind === 'Hero attack';
   const [enemyMode, setEnemyMode] = useState('melee');
   const group = combatGroups.find(g => String(g.id) === source);
+  const actorId=hero?.id || hero?.localId;
+  const pending=battle?.field?.attacks?.[actorId];
+  const queue=sheet==='Attack' && pending;
+  const [hitId,setHitId]=useState(null);
+  const hit=queue && (queue.hits.find(h=>h.id===hitId) || queue.hits[0]);
+  const staged=sheet==='Attack' && !queue && combatGroups.some(g=>survivors(g).length);
   const manualAttack=sheet==='Manual entry' && outgoing;
   // Basic Combat is always legal, but a held weapon is the first choice.
   const options=sheet && outgoing ? getAttackOptions(hero,group)
@@ -65,7 +72,23 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
       return {...o,handLabel:both ? 'Both hands' : part.hand};
     })
     .sort((a,b)=>Number(!!a.basic)-Number(!!b.basic)) : [];
-  const option=options.find(o=>o.id===weaponId) ?? (manualAttack ? options[0] : undefined);
+  // A second device can consume the selected hit while this sheet is open.
+  const queueKey=queue && queue.hits.map(h=>h.id).join(',');
+  useEffect(()=>{
+    if (sheet==='Attack') {
+      setSource('');setFigure('');setPicks({});setHitId(null);
+    }
+  },[queueKey,sheet]);
+  const rolled=queue && queue.profiles.find(p=>p.groupId===group?.id)?.option;
+  const baseOption=options.find(o=>o.id===weaponId) ?? (manualAttack ? options[0] : undefined);
+  const option=queue ? rolled && {...rolled,choices:rolled.choices.filter(c=>c.parts.includes(hit.index) && !queue.spent.includes(c.id))}
+    : staged && baseOption ? {...baseOption,choices:baseOption.choices.filter(c=>!c.perHit)} : baseOption;
+  const bonusGroups=staged && option ? combatGroups.filter(g=>{
+    const standard=getAttackOptions(hero,null).find(o=>o.id===option.id);
+    const targeted=getAttackOptions(hero,g).find(o=>o.id===option.id);
+    return targeted?.parts.some((p,i)=>p.dice!==standard?.parts[i]?.dice ||
+      p.toHit!==standard?.parts[i]?.toHit);
+  }) : [];
   const mode=outgoing ? option?.type : enemyMode;
   const scopes=scopesFor(battle?.field,adventure);
   const uses=currentUses(hero,scopes);
@@ -85,8 +108,9 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
   const [busy, setBusy] = useState(false);
 
   useEffect(()=>{
-    if (log.length) resultRef.current?.scrollIntoView({block:'nearest'});
-  },[log]);
+    if (queue) resultRef.current?.closest('.sheet-body')?.scrollTo(0,0);
+    else if (log.length) resultRef.current?.scrollIntoView({block:'nearest'});
+  },[log,queue]);
 
   function selectHit(hit) {
     setSelected(hit?.id ?? null);
@@ -105,6 +129,7 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
   }
   function openAction(action) {
     setSheet(action);
+    setHitId(null);
     setSource('');
     setEnemyMode('melee');
     setFigure('');
@@ -127,7 +152,7 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
     }
     const damage = attack && diceDamage ? 'D8' : Number(fields.get('damage'));
     const target = targets.find(f => f.index === Number(fields.get('figure')));
-    if (source && (outgoing || attack) && (!targets.length || (outgoing && (!target?.hp || !fields.get('figure'))))) {
+    if (!staged && source && (outgoing || attack) && (!targets.length || (outgoing && (!target?.hp || !fields.get('figure'))))) {
       setLog(['Choose a standing enemy with known HP or use Manual.']);
       return;
     }
@@ -139,9 +164,9 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
       const resolvedOption=manualAttack ? {...option,parts:[{...option.parts[0],
         dice:Number(fields.get('dice')),toHit:Number(fields.get('target'))}]} : option;
       const result = await resolvers[kind]({
-        option:resolvedOption,picks,scopes,
+        option:resolvedOption,picks,scopes,rollOnly:staged,assignedHit:hit || undefined,
         count: Number(fields.get('count')),
-        enemy: { ...enemy, defense: Number(fields.get('defense')), armor: fields.get('armor'), abilities },
+        enemy: { ...enemy, adjacent:queue ? fields.get('position')!=='clear' : undefined, defense: Number(fields.get('defense')), armor: fields.get('armor'), abilities },
         attack: { type: mode, combat: Number(fields.get('dice')), die: Number(fields.get('die')),
           toHit: fields.get('target'), damage, abilities,
           doubleOn: deathBlow ? (stats.brutal ? 6 : 8) : undefined },
@@ -201,7 +226,16 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
         patch[key] = Math.max(0, (hero[key] ?? max ?? 10) - result.wounds);
       }
       const hasCost=Object.keys(patch).length>0;
-      if (outgoing && (group || (hasCost && battle?.mode!=='local'))) {
+      if (staged || queue) {
+        const patches=hasCost ? [{id:actorId,...prepareResources(patch)}] : [];
+        const rolledAttack=staged && queueAttack(hero,combatGroups,option,picks,result);
+        if (queue) result.log.push(group.name+' #'+(target.index+1)+' · Hit '+(hit.id+1));
+        const saved=await battle.commit(field=>staged ? saveRoll(field,actorId,rolledAttack)
+          : applyHit(field,actorId,hit.id,group.id,target.index,result,result.spent || []),patches);
+        if (!saved) return setLog(['Attack not saved. Review the current battlefield.']);
+        setSource('');setFigure('');setHitId(null);
+        if (!saved.attacks?.[actorId]) setWeapon(null);
+      } else if (outgoing && (group || (hasCost && battle?.mode!=='local'))) {
         const id=hero.id || hero.localId;
         const saved=await battle.commit(field=>{
           if (!group) return field;
@@ -225,19 +259,22 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
   }
 
 
-  const submit = manual ? 'Enter dice & apply' : healing ? 'Roll D3 & heal' : outgoing ?
+  const submit = queue ? 'Apply hit' : staged ? (manual?'Enter To Hit':'Roll to hit') : manual ? 'Enter dice & apply' : healing ? 'Roll D3 & heal' : outgoing ?
     'Roll hero attack' : attack ? 'Roll attack & apply' : 'Roll saves & apply';
   const blocked = busy || (healing && !!combatGroups.length) ||
-    (outgoing && (reason || !weapon || (!manualAttack && source && !targets.some(f=>String(f.index)===figure && f.hp))));
+    (outgoing && (reason || !weapon || (manualAttack && pending) ||
+      (queue && !targets.some(f=>String(f.index)===figure && f.hp))));
   return <>
+    {attackOnly ? <button className="btn btn-primary" disabled={disabled} onClick={()=>openAction('Attack')}>{pending?'Assign hits':'Attack'}</button> : <>
     <div className="hero-actions">
-      <button onClick={()=>openAction('Attack')}>Attack</button>
+      <button onClick={()=>openAction('Attack')}>{pending?'Assign hits ('+pending.hits.length+')':'Attack'}</button>
       <button onClick={()=>openAction('Defend')}>Defend{heldHits.length ? ' ('+heldHits.length+')' : ''}</button>
     </div>
     <div className="dashboard-tools more-actions">
       <button className="btn" onClick={()=>openAction('Healing')}>Healing</button>
       <button className="btn" onClick={()=>openAction('Manual entry')}>Manual entry</button>
     </div>
+    </>}
     {sheet && <HeroSheet title={sheet} close={()=>setSheet('')} busy={busy}
       footer={<>
         {weapon && costText(weapon.cost) && <p>Cost · {costText(weapon.cost)}</p>}
@@ -245,7 +282,15 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
         <button form="hero-action" type="submit" className="btn btn-primary" disabled={!!blocked}>{submit}</button>
       </>}>
       <form id="hero-action" onSubmit={resolve} inert={busy ? "" : undefined}>
-        {sheet==='Attack' && <AttackFields options={options} weapon={weapon} picks={picks} uses={uses} reason={reason}
+        {manualAttack && pending && <p>Finish assigning hits in Attack first.</p>}
+        {queue && <div role="status" className="save-preview">{(log.length?log:queue.log).map((line,i)=><p key={i}>{line}</p>)}</div>}
+        {sheet==='Attack' && <AttackFields bonusGroups={bonusGroups} staged={staged} queue={queue} hit={hit}
+          selectHit={id=>{setHitId(id);setPicks({});setSource('');setFigure('');}}
+          discard={async()=>{
+            if (!window.confirm('Discard all remaining hits? Spent resources stay spent.')) return;
+            const saved=await battle.commit(f=>({...f,attacks:{...f.attacks,[actorId]:null}}));
+            if (saved) setSheet('');
+          }} options={options} weapon={weapon} picks={picks} uses={uses} reason={reason}
           resetScopes={combatGroups.length ? [] : adventure?.active ? ['turn','fight'] : ['turn','fight','adventure']}
           reset={limits=>{
             if (window.confirm('Refresh tabletop uses for '+limits.join(' and ')+'?')) {
@@ -317,7 +362,7 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
         </div>}
       </form>
       {healing && !!combatGroups.length && <p>Finish the fight first. Use DM → Rewards for post-combat healing.</p>}
-      <div ref={resultRef} role="status" className="action-result">{log.map((line,i)=><p key={i}>{line}</p>)}</div>
+      <div ref={resultRef} role="status" className="action-result">{!queue && log.map((line,i)=><p key={i}>{line}</p>)}</div>
     </HeroSheet>}
   </>;
 }

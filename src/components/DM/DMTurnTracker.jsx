@@ -1,3 +1,5 @@
+import BattleBoard from './BattleBoard';
+import {manualRoll} from '../IncomingHits';
 import EnemyAbilities from './EnemyAbilities';
 import { useCombatState } from '../../hooks/useCombatState';
 import { freshTurn } from '../../hooks/useBattlefield';
@@ -10,7 +12,7 @@ import { rollND } from '../../utils/diceHelpers';
 import {getHeroInitiative,parseFearFromGroup,buildTurnOrder} from '../../utils/turnOrder';
 import {createPortal} from 'react-dom';
 
-export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [] }) {
+export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [], board, diceMode, changeDice, openDrawer }) {
   const { battle: {field, commit} } = useCombatState();
   const {round, done, resolved, excluded} = field.turn;
   const [busy, setBusy] = useState(false);
@@ -66,8 +68,10 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [] 
     ? regeneration(current.group) || survivors(current.group).some(f => getAllMarkers(f).length)
     : horrorHits || getAllMarkers(current?.hero).some(m => m.definition.applyAtActivation);
 
+  const roll=diceMode==='manual' ? manualRoll : rollND;
+  const unassigned=current?.type==='hero' && field.attacks?.[current.id];
   async function finish(resolveOnly = false) {
-    if (!current || busy) return;
+    if (!current || busy || (unassigned && !resolveOnly)) return;
     setBusy(true);
     let lost = false;
     let groups = combatGroups;
@@ -77,13 +81,13 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [] 
       if (hasEffects && !alreadyResolved) {
         let log;
         if (current.type === 'enemy') {
-          const result = await activateEnemies(current.group, rollND);
+          const result = await activateEnemies(current.group, roll);
           groups = groups.map(g => g.id === current.group.id ? result.group : g);
           log = result.log;
         } else {
           let next = current.hero;
           const result = await resolveActivationMarkers({
-            ui: { roll: rollND }, hero: next, heroId: current.id,
+            ui: { roll, reroll:roll }, hero: next, heroId: current.id,
             updateHero: (_, change) => { next = change(next); },
           });
           const currentHealth = Math.max(0, Number(next.currentHealth ?? next.maxHealth ?? 10) - result.wounds);
@@ -94,7 +98,7 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [] 
             const stats = calculateCurrentStats(next).stats;
             const horror = await resolveWillpowerPerHitThenSpiritArmorPerWound({
               hero: { ...next }, heroId: current.id, hits: horrorHits, woundsPerHit: 1,
-              getStat: (_, key) => stats[key], ui: { roll: rollND,
+              getStat: (_, key) => stats[key], ui: { roll, reroll:roll,
                 promptChoice: message => window.confirm(message) ? 0 : 1 },
               updateHero: (_, change) => Object.assign(patch, change),
             });
@@ -114,6 +118,8 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [] 
         turn.done = [];
       }
       await commit(f => ({...f, groups, turn}), patches);
+    } catch (error) {
+      setActivationLog([error.name==='AbortError'?'Roll cancelled. No changes applied.':error.message]);
     } finally { setBusy(false); }
   }
 
@@ -127,6 +133,40 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [] 
     setInRange({});
     setActivationLog(null);
   }
+  const effectPanel=<>
+          {/* Activation effects */}
+          {effects.length > 0 && (
+            <div className="space-y-1">
+              <p className="text-xs font-bold text-gray-600 uppercase">Start of Activation:</p>
+              {effects.map((eff, i) => (
+                <div key={i} className={`text-sm px-2 py-1 rounded ${
+                  eff.type === 'fear' ? 'bg-purple-100 text-purple-800 border border-purple-200' :
+                  eff.type === 'markers' ? 'bg-yellow-100 text-yellow-800 border border-yellow-200' :
+                  'bg-gray-100'
+                }`}>
+                  {eff.type === 'fear' ? <label>
+                    <input type="checkbox" className="mr-2" disabled={busy || alreadyResolved}
+                      checked={!!inRange[activationKey + eff.groupId]}
+                      onChange={e => setInRange({ ...inRange, [activationKey + eff.groupId]: e.target.checked })} />
+                    In range · {eff.label}
+                  </label> : eff.label}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Activation log */}
+          {activationLog && (
+            <div className="text-xs bg-white/80 rounded p-2 border border-gray-200 max-h-32 overflow-y-auto">
+              {activationLog.map((line, i) => <p key={i}>{line}</p>)}
+            </div>
+          )}
+
+
+  </>;
+  if (board) return <BattleBoard {...{current,turnOrder,undoSlot,round,done,prevTurn,finish,busy,alreadyResolved,
+    effectPanel,hasEffects,posse,diceMode,changeDice,openDrawer}} key={field.fightId}
+    needsCheck={effects.some(e=>e.type==='fear')} nextRound={()=>changeTurn({round:round+1,done:[]})}/>;
   if (turnOrder.length === 0) {
     return (
       <div className="p-4 bg-white rounded shadow">
@@ -205,34 +245,7 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [] 
 
           {current.type==='enemy' && <EnemyAbilities key={current.id} group={current.group} compact />}
           {!!hasEffects && <p className="text-sm">{alreadyResolved ? 'Start effects resolved.' : 'Resolve start effects before acting. Ending the turn also resolves pending effects.'}</p>}
-          {/* Activation effects */}
-          {effects.length > 0 && (
-            <div className="space-y-1">
-              <p className="text-xs font-bold text-gray-600 uppercase">Start of Activation:</p>
-              {effects.map((eff, i) => (
-                <div key={i} className={`text-sm px-2 py-1 rounded ${
-                  eff.type === 'fear' ? 'bg-purple-100 text-purple-800 border border-purple-200' :
-                  eff.type === 'markers' ? 'bg-yellow-100 text-yellow-800 border border-yellow-200' :
-                  'bg-gray-100'
-                }`}>
-                  {eff.type === 'fear' ? <label>
-                    <input type="checkbox" className="mr-2" disabled={busy || alreadyResolved}
-                      checked={!!inRange[activationKey + eff.groupId]}
-                      onChange={e => setInRange({ ...inRange, [activationKey + eff.groupId]: e.target.checked })} />
-                    In range · {eff.label}
-                  </label> : eff.label}
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Activation log */}
-          {activationLog && (
-            <div className="text-xs bg-white/80 rounded p-2 border border-gray-200 max-h-32 overflow-y-auto">
-              {activationLog.map((line, i) => <p key={i}>{line}</p>)}
-            </div>
-          )}
-
+          {effectPanel}
           <div className="flex flex-wrap gap-2 pt-1">
             {undoSlot && createPortal(<button disabled={busy || (!done.length && round===1)}
               title="Undo turn advance only" onClick={prevTurn}>↶ Undo</button>,undoSlot)}
@@ -249,7 +262,7 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [] 
             )}
             <button
               className={`btn btn-sm min-h-[44px] ${current.type === 'hero' ? 'btn-primary' : 'btn-error'}`}
-              disabled={busy} onClick={() => finish()}
+              disabled={busy || !!unassigned} onClick={() => finish()}
             >
               End Turn → Next
             </button>
