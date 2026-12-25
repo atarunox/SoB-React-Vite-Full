@@ -17,6 +17,8 @@ import { shopDataById, BLASTED_WASTES_TOWN_IDS, FRONTIER_TOWN_IDS } from '../../
 import { useWorld } from '../../context/WorldContext';
 import { otherWorldArtifacts } from '../../data/items/otherWorldArtifacts.js';
 import { tabsByShop } from '../../data/townLocations/tabsByShop.js';
+import { forIdol } from '../../data/townLocations/BlastedWastesTown/Temple/templeItems.js';
+import { templeIdols } from '../../data/townLocations/BlastedWastesTown/Temple/templeIdols.js';
 import { useAdventure } from '../../context/AdventureContext';
 import { gateTest, gateTestStamp } from '../../utils/locationHandlers/frontierOutpostHandler';
 import { dailyRules } from '../../utils/dailyEvents';
@@ -2988,7 +2990,7 @@ const foWorldArtifactOffer =
   const activeCat =
     categories.find((c) => c.id === openSubcatId) ||
     categories[0];
-  const entries = activeCat?.entries || [];
+  const entries = openLocationId === 'temple' ? forIdol(activeCat?.entries || [], state?.templeIdol) : activeCat?.entries || [];
 
   const debugMode = isDebugMode(state);
 
@@ -3408,6 +3410,10 @@ const foWorldArtifactOffer =
               );
             })}
           </div>
+
+          {openLocationId === 'temple' && templeIdols[state?.templeIdol] && (
+            <p className="mt-3 text-sm"><strong>Idol: {templeIdols[state.templeIdol].name}.</strong> Only this Idol's Blessing, items and services are here during this Town Stay.</p>
+          )}
 
           {/* Entries grid */}
           <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-2">

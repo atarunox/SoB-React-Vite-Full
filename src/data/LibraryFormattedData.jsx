@@ -52,8 +52,8 @@ export const LIBRARY_ENTRIES = [
       { item: "Shaken", description: "-1 Grit & Ability Tokens per marker. Remove one if you move 6+ in a turn.", source: "—" },
       { item: "Stunned", description: "-1 Defense. Roll 4+ to remove 1 at start of Activation.", source: "—" },
       { item: "Unwanted Attention", description: "On a Location roll of 7, you may be attacked. Removed after Town Stay.", source: "—" },
-      { item: "Void Venom", description: "-1 To Hit. Remove at end of Activation.", source: "—" },
-      { item: "Webbed", description: "-1 Move per token and +1 Damage from Hits. Strength 5+ to remove.", source: "—" }
+      { item: "Void Venom", description: "You are -1 on all To Hit rolls during your next Activation. Natural rolls of 6+ are still Critical Hits. Remove all at the end of that Activation, at the end of the Adventure, or if KO'd.", source: "—" },
+      { item: "Webbed", description: "For each marker: -1 Move (minimum 0) and +1 Damage from every Enemy Hit. At the start of your Activation, make a Strength 5+ test: each 5+ removes 1. An adjacent friend may give up an Attack to test as well.", source: "—" }
     ]
   },
   {

@@ -257,3 +257,50 @@ test('buying takes the price from the stored hero, or nothing at all', () => {
   assert.equal(Limits.purchasePatch({ gold: 49, inventory: [] }, { gold: 50 }, gain), null);
   assert.deepEqual(Limits.purchasePatch({ inventory: [] }, {}, gain), { inventory: ['x'] });
 });
+
+test('the Temple sells only what its Idol offers', async () => {
+  const { tabsByShop } = await vite.ssrLoadModule('/src/data/townLocations/tabsByShop.js');
+  const { forIdol } = await vite.ssrLoadModule('/src/data/townLocations/BlastedWastesTown/Temple/templeItems.js');
+  const all = tabsByShop.temple[0].entries, list = (n) => forIdol(all, n).map((e) => e.name);
+  assert.deepEqual(list(undefined).slice(0, 1), ['See which Idol they worship']);
+  assert.ok(list(2).includes('Chiton Blade') && list(2).includes('Blessing of the Kraken') && !list(2).includes('Skull Mask') && !list(2).includes('See which Idol they worship'));
+  for (let n = 1; n <= 6; n++) assert.ok(list(n).length >= 5 && list(n).includes('Banishment of Madness'), 'Idol ' + n);
+});
+test('Temple Blessings, the Oath and the Idol services', async () => {
+  let t = table(make(), [2]);
+  await W.performWastesService('temple_reveal_idol', t.ctx);
+  assert.equal(Town.loadTownState().templeIdol, 2);
+  await W.performWastesService('temple_blessing_kraken', t.ctx);
+  assert.equal(t.hero.gold, 700);
+  let h = { ...t.hero, ...A.startAdventure(t.hero).patch };
+  assert.ok(names(h, 'temporary').includes('Blessing of the Kraken'));
+  h = { ...h, ...A.endAdventure(h).patch };
+  assert.ok(!names(h, 'temporary').includes('Blessing of the Kraken'));
+  t = table(make());
+  await W.performWastesService('temple_blessing_warp', t.ctx);
+  assert.equal(t.hero.maxHealth, 14, '+2 Health for the one Mutation');
+  t.posseApi.updateHero('a', A.startAdventure(t.hero).patch);
+  assert.equal(t.hero.maxHealth, 14);
+  t.posseApi.updateHero('a', { ...A.endAdventure(t.hero).patch, poolsDone: true });
+  assert.equal(t.hero.maxHealth, 12, 'gone after the Adventure');
+  assert.equal((await W.performWastesService('temple_blessing_kraken', table(make({ gold: 10 })).ctx)).used, false);
+  assert.equal((await W.performWastesService('temple_oath_of_warden', table(make()).ctx)).used, false);
+  t = table(make({ currentCorruption: 0, conditions: {} }));
+  await W.performWastesService('temple_oath_of_warden', t.ctx);
+  assert.ok(names(t.hero, 'permanent').includes('Oath of the Warden'));
+  t = table(make({ currentCorruption: 0 }), [1, 2, 1, 6], { numbers: [1] });
+  await W.performWastesService('temple_controlled_mutation', t.ctx);
+  assert.equal(t.hero.currentCorruption, 2, '1 ignores Willpower, 1 of 2 saves fails');
+});
+test('Warp Coolant lasts for two Adventures', async () => {
+  const t = table(make({ currentCorruption: 0 }), [1]);
+  await W.performWastesService('temple_warp_coolant_injection', t.ctx);
+  assert.deepEqual([t.hero.gold, t.hero.currentCorruption, C.maxGritOf(t.hero)], [750, 1, 4]);
+  assert.equal((await W.performWastesService('temple_warp_coolant_injection', t.ctx)).used, false);
+  let h = t.hero;
+  for (const grit of [4, 2]) {
+    h = { ...h, ...A.startAdventure(h).patch };
+    h = { ...h, ...A.endAdventure(h).patch };
+    assert.equal(C.maxGritOf(h), grit);
+  }
+});

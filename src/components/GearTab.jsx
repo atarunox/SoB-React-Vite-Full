@@ -2,11 +2,12 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { usePosse } from '../context/PosseContext';
 import { flattenTokens } from '../data/SidebagLibrary';
+import { personalItems } from '../data/items/personalItems';
 import { calculateCurrentStats } from '../utils/calculateStats';
 import { getConditionRules } from '../utils/conditionRules';
 import { ASSETS } from './TownTab/townTabHelpers';
 import churchBlessedAuras from '../data/townLocations/FrontierTown/Church/churchBlessedAuras.js';
-import { cardIdOf, darkStoneCarried, equipItem, fitsSlot, itemDarkStone, separateCopies } from '../utils/items.js';
+import { cardIdOf, darkStoneCarried, equipItem, fitsSlot, itemDarkStone, separateCopies, newItem } from '../utils/items.js';
 import { weaponProfile } from '../utils/attackOptions.js';
 import { attachUpgrade, canAttach, isUpgrade } from '../utils/upgradeSlots.js';
 import { grantStartingGear, missingStartingGear, startingGearFor } from '../data/items/startingGear.js';
@@ -886,7 +887,7 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
             <h3 className="font-bold text-lg">Inventory</h3>
             <input
               type="text"
-              className="input input-sm flex-1"
+              className="input input-sm min-w-0 flex-1"
               placeholder="Filter by name or type (e.g., 'pistol', 'Gun')"
               value={inventoryQuery}
               onChange={(e) => setInventoryQuery(e.target.value)}
@@ -895,6 +896,22 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
               <button className="btn btn-sm btn-ghost" onClick={() => setInventoryQuery('')}>Clear</button>
             )}
           </div>
+
+          <label className="block text-sm">
+            <span className="font-semibold">Personal Item</span> (every new Hero draws 1 at random)
+            <select
+              className="mt-1 block min-h-[44px] w-full rounded border bg-white px-2 text-base"
+              value=""
+              onChange={(e) => {
+                const pick = e.target.value === 'random' ? personalItems[Math.floor(Math.random() * personalItems.length)] : personalItems.find((p) => p.id === e.target.value);
+                if (pick) change((h) => ({ inventory: [...(h.inventory || []), newItem(pick)] }));
+              }}
+            >
+              <option value="">Add a Personal Item...</option>
+              <option value="random">Draw one at random</option>
+              {personalItems.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </label>
 
           {invFiltered.length === 0 && <div className="text-gray-500 italic">No items.</div>}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

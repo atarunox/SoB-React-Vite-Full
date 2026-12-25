@@ -12,7 +12,7 @@ const keep = (conditions, drop) => Object.fromEntries(Object.entries(normalizeCo
 /** Printed "until..." text of a chart result, or ''. */
 const text = (c) => String(c?.effectText ?? c?.effect ?? c?.text ?? '');
 const untilNext = (c) => c?.duration === 'townStay' || /until (the start of your next|next) (adventure|mission)/i.test(text(c));
-const untilEnd = (c) => c?.adventure === true || /until the end of the adventure/i.test(text(c));
+const untilEnd = (c) => c?.adventure === true || c?.adventuresLeft === 1 || /until the end of the adventure/i.test(text(c));
 
 /** Add Max Health and Sanity changes to a patch that is saved without updateHero. */
 export function withPools(hero, patch) {
@@ -85,6 +85,9 @@ export function endAdventure(hero, random = Math.random) {
   const ended = Object.values(normalizeConditionsObject(hero.conditions)).flat().filter((c) => c && !c.removed && untilEnd(c));
   const patch = {};
   if (ended.length) Object.assign(patch, withPools(hero, { conditions: keep(hero.conditions, untilEnd) }));
+  // "For the next 2 Adventures": one fewer left.
+  const left = normalizeConditionsObject(patch.conditions ?? hero.conditions);
+  if (left.temporary.some((c) => c?.adventuresLeft > 1)) patch.conditions = { ...left, temporary: left.temporary.map((c) => (c?.adventuresLeft > 1 ? { ...c, adventuresLeft: c.adventuresLeft - 1 } : c)) };
   if (hero.fortuneTellerPath) Object.assign(patch, { fortuneTellerPath: null, fortuneReviveToken: false });
   const log = ended.map((c) => c.name);
   // Deputized: roll a D6 at the end of each Adventure. On 1 to 3 the badge is gone.

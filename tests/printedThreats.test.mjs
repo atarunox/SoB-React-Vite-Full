@@ -45,7 +45,12 @@ test('band, sheet variant, free Elite and unavailable rows', () => {
   assert.equal(spawn(/^Dune Stingers$/,4,false,()=>.99)[0].count,3);
   assert.equal(spawn(/^Dune Stingers$/,6)[0].eliteAbilityList.length,1);
   assert.equal(spawn(/^Desert Stranglers$/,6).length,0);
-  assert.equal(spawn(/^6 Infamous Bandits/).length,0);
+  const [gang] = spawn(/^6 Infamous Bandits/);
+  assert.deepEqual([gang.name,gang.count,gang.baseStats.name],['Infamous Bandits',6,'Infamous Bandits']);
+  assert.match(gang.threatNotes[0],/Infamous Bandit Gangs card/);
+  const bone = spawn(/^2 Bone Scorpions/)[0], plain = spawn(/^2 Dark Stone Scorpions/)[0];
+  assert.equal(bone.baseStats.combat, plain.baseStats.combat + 2);
+  assert.deepEqual(spawn(/^D3\+1 Scafford Gang and 1 Scafford L/).map(g=>g.name),['Scafford Gang','Scafford Lieutenant']);
   assert.deepEqual(buildThreatGroups({enemies:[{name:'Tentacles',count:1},{name:'Missing',count:1}]},'Mines',sheets,[]),[]);
 });
 
@@ -87,7 +92,7 @@ test('direct printed spawns keep variant abilities and band-specific activations
 });
 
 test('an incomplete draw rerolls the whole card and unavailable extras never leave a partial fight', () => {
-  const missing = printedThreats.find(c=>c.name === '6 Infamous Bandits');
+  const missing = printedThreats.find(c=>c.level === 'epic' && c.enemies.some(e=>e.name === 'Burrower') && c.enemies.length === 1);
   const good = printedThreats.find(c=>c.name === '2 Ancient Horrors');
   const pool = {world:'Mines',cards:[missing,good]};
   assert.equal(drawThreat('Mines','high',sheets,1,false,first,pool).name,good.name);
@@ -97,12 +102,21 @@ test('an incomplete draw rerolls the whole card and unavailable extras never lea
   assert.deepEqual(buildThreatGroups(partial,'Mines',limited,[{}]),[]);
 });
 
-test('most Low and Medium Mine cards can be drawn, and the skipped ones only lack an enemy sheet', () => {
+test('every Low and Medium Mine card can be drawn', () => {
   for (const [level,total] of [['low',39],['medium',59]]) {
     const cards = threatPool('Mines',level).cards;
     assert.equal(cards.length,total);
-    const skipped = cards.filter(c => !spawn(c).length);
-    for (const c of skipped) assert.ok(!c.enemies.length || c.enemies.some(e => e.sheet === null), c.name);
-    assert.ok(skipped.length <= 5, skipped.map(c=>c.name).join());
+    assert.deepEqual(cards.filter(c => c.enemies.length && !spawn(c).length).map(c=>c.name),[]);
   }
+});
+
+test('each Enemy finds its own trait deck', async () => {
+  const { traitDeckFor } = await import('../src/data/enemies/enemyTraits.js');
+  assert.equal(traitDeckFor('Hungry Dead').trait.cards.length,5);
+  assert.equal(traitDeckFor('Lost Army').trait, traitDeckFor('The Lost Army').trait);
+  assert.equal(traitDeckFor('Serpentmen Warriors').pack.label,'Tribal Pack');
+  assert.ok(traitDeckFor('Serpentmen Shaman').trait.cards.some(c=>c.name === 'Hex Bag'));
+  assert.deepEqual([traitDeckFor('Infamous Bandits').always,traitDeckFor('Bandits').always],[true,false]);
+  assert.ok(traitDeckFor('Infamous Undead Outlaws').pack.cards.some(c=>c.name === 'The Rooker Gang'));
+  assert.deepEqual(traitDeckFor('Magma Giant'),{trait:null,pack:null,always:false});
 });

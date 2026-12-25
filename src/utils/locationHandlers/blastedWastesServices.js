@@ -9,6 +9,7 @@ import { applyAction } from '../cardEffects.js';
 import { ailments, killPatch, maxGritOf, owePatch, removeCondition, skillOf, skillTest } from '../heroConditions.js';
 import { appendPermanent, appendTemporary, normalizeConditionsObject } from '../mergeConditions.js';
 import { newItem } from '../items.js';
+import { performTempleService } from './templeServices.js';
 
 const stop = (...log) => ({ used: false, log });
 const num = (v) => Number(v) || 0;
@@ -350,6 +351,10 @@ export async function performWastesService(id, ctx) {
   const short = (cost) => stop(`This costs $${cost}. You have $${gold}.`);
   const flags = ctx.flags || {};
   const log = [];
+  if (String(id).startsWith('temple_')) {
+    const res = await performTempleService(id, ctx, { hero, roll, gain, effect });
+    if (res) return res;
+  }
   switch (id) {
     case 'dm_sell_dark_stone': {
       const have = num(hero().darkStone);

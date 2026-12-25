@@ -80,7 +80,7 @@ export function drawThreat(world, level, sheets, heroes, brutal, random = Math.r
         const sheet = sheetName(line, card.rules);
         const count = quantity(line.quantity ?? line.count, random);
         if (!count || !sheetStats(sheets, pool.world, sheet, brutal, size)) return null;
-        return {name:line.sheet === null ? line.name : sheet, sheet, count, elite,
+        return {name:line.sheet === null || line.keepName ? line.name : sheet, sheet, count, elite,
           world:pool.world, rules:card.rules || '', source:card.name};
       });
       if (enemies.some(e => !e)) continue;
