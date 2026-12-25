@@ -1,3 +1,4 @@
+import './Rewards.css';
 // src/components/DM/DMLootPoolPanel.jsx
 import ConditionReminders from './ConditionReminders';
 import React, { useState } from "react";
@@ -403,21 +404,25 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
   }
 
   return (
-    <fieldset disabled={pending} className="space-y-4 min-w-0">
+    <fieldset disabled={pending} className="dm-rewards min-w-0">
       {pending && <p role="status">Saving loot…</p>}
-      <h2 className="font-bold text-lg">Loot Pool</h2>
+      <header className="reward-line">
+        <h2>Loot Pool</h2>
+        <span>{posse.length} {posse.length===1?'hero':'heroes'} · {world}</span>
+      </header>
       <ConditionReminders heroes={posse} when="loot" />
-      {lootPool.length > 0 && <p className="mb-2 text-sm">
+      {lootPool.length > 0 && <p className="reward-line">
         {lootPool.filter(c => !c.claimedBy).length} unclaimed · {lootPool.filter(c => c.claimedBy).length} distributed
         {lootPool.every(c => c.claimedBy) && <button className="btn ml-2" onClick={() => setLootPool([])}>Finish distribution</button>}
       </p>}
 
-      <button className="btn btn-primary mb-2" onClick={drawLoot}>
+      <div className="reward-draw">
+      <button className="btn btn-primary" disabled={!posse.length} onClick={drawLoot}>
         Draw Loot for Each Hero
       </button>
 
       <button
-        className="btn btn-secondary mb-2 ml-2"
+        className="btn btn-secondary"
         onClick={() => {
           const artifact = drawArtifactFromDeck(world);
           if (artifact) {
@@ -447,10 +452,11 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
         Add Artifact to Pool
       </button>
 
+      </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {lootPool.map((card, idx) => (
-          <div key={idx} className="border rounded p-2 bg-base-100">
-            <div className="font-semibold">{card.name}</div>
+          <div key={idx} className="reward-hero">
+            <div className="reward-line"><strong>{card.name}</strong><small>For {card.drawnFor}</small></div>
 
             {card._isExpanded && card._sourceLootName && (
               <div className="text-xs mt-1 opacity-70">
@@ -466,7 +472,7 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
               </div>
             )}
 
-            <div className="mt-1 flex flex-wrap gap-1">
+            <div className="reward-claims">
               {card.claimedBy ? (
                 <>
                   <span className="badge badge-success">
@@ -583,9 +589,7 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
               )}
             </div>
 
-            <div className="text-xs mt-1 text-gray-400">
-              Drawn for: {card.drawnFor}
-            </div>
+
           </div>
         ))}
       </div>
@@ -595,7 +599,7 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
         <h3 className="font-bold text-md mb-2">Loot History</h3>
         <ul className="text-xs max-h-40 overflow-y-auto border rounded p-2 bg-gray-50">
           {lootHistory.length === 0 && (
-            <li className="italic text-gray-400">No actions yet.</li>
+            <li className="italic text-stone-700">No actions yet.</li>
           )}
           {lootHistory.map((entry, i) => (
             <li key={i}>
@@ -630,7 +634,7 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
                   </span>
                 </>
               )}
-              <span className="ml-2 text-gray-400">
+              <span className="ml-2 text-stone-700">
                 {new Date(entry.time).toLocaleTimeString()}
               </span>
             </li>

@@ -145,7 +145,10 @@ export async function battle(page, observer, click) {
     const dismiss = p.getByRole('button',{name:'Dismiss',exact:true});
     if (await dismiss.count()) await dismiss.first().click();
   }
-  await fixed(.99, () => button('Roll healing for Marshal'));
+  await page.getByLabel('Recovery dice mode').selectOption('manual');
+  await button('Healing for Marshal D3 3');
+  await observer.getByText('D3 rolled 3',{exact:false}).first().waitFor();
+  await page.getByLabel('Recovery dice mode').selectOption('auto');
   await button('Heal +3 HP · +0 Sanity');
   await observer.waitForFunction(() => game.posse.posse.find(h => h.id === 'marshal').currentHealth === 9);
   console.log('Kill XP awarded once across simultaneous requests. Shared healing verified.');

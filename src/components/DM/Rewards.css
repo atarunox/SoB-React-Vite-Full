@@ -1,0 +1,55 @@
+.dm-rewards {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:10px;
+  color:var(--ink);
+  overflow-wrap:anywhere;
+}
+.dm-rewards header {padding:0 2px}
+.dm-rewards h2 {font-size:1.35em;font-weight:750}
+.dm-rewards :is(button,summary,select,input) {
+  min-height:44px;
+  min-width:44px;
+  max-width:100%;
+  white-space:normal;
+  height:auto;
+  font-size:1em;
+}
+.dm-rewards :is(input,select) {
+  background:#fffaf0;
+  color:var(--ink);
+  border:1px solid var(--rule);
+  border-radius:7px;
+  padding:6px;
+}
+.reward-line,.reward-credit>div {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.reward-tally,.reward-draw,.reward-claims {display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.reward-draw,.reward-claims {grid-template-columns:repeat(2,minmax(0,1fr))}
+.reward-claims>*:only-child,.reward-claims>div {grid-column:1/-1}
+.reward-claims .btn {padding:6px;margin:0;line-height:1.2}
+.reward-claims .badge {white-space:normal;height:auto}
+.reward-tally>* {
+  display:grid;
+  align-content:center;
+  text-align:center;
+  padding:7px 2px;
+  background:#f2deb6;
+  border-radius:7px;
+  line-height:1.25;
+}
+.reward-tally button {color:#fff9e8;background:#783319}
+.reward-hero,.reward-credit {
+  border:1px solid var(--rule);
+  background:#fffaf0;
+  padding:10px;
+  border-radius:9px;
+  display:grid;
+  gap:5px;
+  grid-template-columns:minmax(0,1fr);
+}
+.reward-hero strong {font-size:1.1em}
+.reward-hero>p,.reward-credit p,.reward-line small {color:#593b28;font-size:.92em}
+.reward-credit {display:block;padding:0 10px}
+.reward-credit summary {cursor:pointer;padding:11px 0;font-weight:650}
+.reward-credit>div {border-top:1px solid var(--rule);padding:6px 0}
+.reward-credit p {margin-bottom:8px}
