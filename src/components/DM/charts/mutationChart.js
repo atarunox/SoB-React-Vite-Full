@@ -67,7 +67,7 @@ export const mutationChart = [
     flavor: "It twitches when you speak.",
     effect: "All Item prices in Town cost you $10 less than normal (minimum $10).",
     effects: {},
-    rules: {}
+    rules: { itemPriceDelta: -10 }
   },
 
   // 21–26
@@ -78,7 +78,7 @@ export const mutationChart = [
     effect:
       "Immune to Voices in the Dark, but Enemies also Hit you on 'To Hit' rolls of 1.",
     effects: {},
-    rules: {}
+    rules: { enemiesHitOnOne: true }
   },
   {
     roll: 22,
@@ -207,7 +207,7 @@ export const mutationChart = [
     flavor: "Speaking becomes… difficult.",
     effect: "All Item prices in Town cost you +$10.",
     effects: {},
-    rules: {}
+    rules: { itemPriceDelta: +10 }
   },
   {
     roll: 45,
@@ -296,7 +296,7 @@ export const mutationChart = [
     flavor: "Breathing is… complicated.",
     effect: "All of your Town Location Event chart rolls are -1 to the roll (minimum of 2).",
     effects: {},
-    rules: {}
+    rules: { locationEventDelta: -1 }
   },
   {
     roll: 63,

@@ -26,6 +26,8 @@
 //
 // NOTE: Numeric effects are applied in calculateStats; this file is for rules/flags.
 
+import { activeConditions } from './conditionList.js';
+
 const LOWER = (s = '') => String(s).toLowerCase().trim();
 
 // Helper: add unique strings to a Set
@@ -47,13 +49,23 @@ export function getConditionRules(hero = {}) {
     noGuns: false,                 // block all non-artifact Guns
     noGunsUnlessArtifact: false,   // block non-artifact Guns (artifact guns allowed)
     dsAllergy: false,              // take hits per DS carried at start of activation
+    skillTestsDelta: 0,            // each Skill Test result
+    skillDiceDelta: 0,             // dice in a Skill Test
+    itemPriceDelta: 0,             // Town item prices
+    locationEventDelta: 0,         // Location Event rolls (minimum 2)
+    firstRoundInitiativeDelta: 0,  // first round of a Fight
+    lowRolls: new Set(),           // charts rolled with D3x10+D3
+    noWillpowerVsCorruption: false,
+    startEachHitExtraWound: false,     // +1 Wound from each source
+    extraSanityDamageOnSource: false,  // +1 Sanity Damage from each source
+    dsCorruptionOn123IsTwoHits: false,
+    enemiesHitOnOne: false,
+    townCannotVisitChurch: false, townMustVisitChurchFirst: false,
+    townCantShareLocationSameDay: false, townLoseFirstDay: false,
     gritCap: undefined,            // optional cap on Max Grit (min across active conditions)
   };
 
-  // Merge conditions from common locations
-  const list = []
-    .concat(Array.isArray(hero.conditions) ? hero.conditions : [])
-    .concat(Array.isArray(hero?.status?.conditions) ? hero.status.conditions : []);
+  const list = activeConditions(hero);
 
   for (const c of list) {
     if (!c || c.active === false) continue;
@@ -93,6 +105,12 @@ export function getConditionRules(hero = {}) {
     out.noGunsUnlessArtifact = out.noGunsUnlessArtifact || !!rules.noGunsUnlessArtifact;
     out.dsAllergy            = out.dsAllergy            || !!rules.dsAllergy;
 
+    for (const [k, v] of Object.entries(out)) {
+      if (typeof v === 'boolean' && k in rules) out[k] = v || !!rules[k];
+      if (/^(skillTests|skillDice|itemPrice|locationEvent|firstRoundInitiative)Delta$/.test(k)) out[k] += Number(rules[k]) || 0;
+    }
+    if (rules.lowRolls) out.lowRolls.add(rules.lowRolls);
+
     // If a condition says "extraHandPerTurn", treat it as +1 available hand
     if (rules.extraHandPerTurn === true && !Number.isFinite(rules.handsAvailableDelta)) {
       out.handsAvailableDelta += 1;
@@ -100,6 +118,7 @@ export function getConditionRules(hero = {}) {
 
     // ----------------------------------------------------------------------
     // Legacy name-based fallbacks (for older entries without .rules)
+    if (c.fromChart) continue;
     const name = String(c?.name || '').trim();
     const n = LOWER(name);
 
@@ -128,6 +147,11 @@ export function getConditionRules(hero = {}) {
     if (n === 'dark stone allergy')       out.dsAllergy = true;
   }
 
+  // Charts name the clothing. Gear uses the body slot.
+  if (out.forbidSlots.has('Hat')) out.forbidSlots.add('Head');
+  if (out.forbidSlots.has('Head')) out.forbidSlots.add('Hat');
+  if (out.forbidSlots.has('Boots')) out.forbidSlots.add('Feet');
+  if (out.forbidSlots.has('Gloves')) out.forbidSlots.add('Hands');
   return out;
 }
 

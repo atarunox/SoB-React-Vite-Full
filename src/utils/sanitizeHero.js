@@ -1,6 +1,7 @@
 // src/utils/sanitizeHero.js
 import getLevelingChart from '../data/getLevelingChart';
 import { cardIdOf } from './items.js';
+import { getConditionRules } from './conditionRules.js';
 import churchBlessedAuras from '../data/townLocations/FrontierTown/Church/churchBlessedAuras.js';
 
 // small helpers
@@ -148,7 +149,7 @@ export function sanitizeHero(inputHero) {
     if (typeof add === 'number' && Number.isFinite(add)) maxCorruption += add;
   }
 
-  maxCorruption = Math.max(1,maxCorruption);
+  maxCorruption = Math.max(1,maxCorruption + getConditionRules(hero).corruptionCapacityDelta);
   let currentCorruption = hero.currentCorruption ?? 0;
   const newMutations = [];
   if (currentCorruption >= maxCorruption) {

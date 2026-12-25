@@ -92,6 +92,8 @@ import TownEventCard from './TownEventCard';
 import RareFindPanel from './RareFindPanel';
 import BlacksmithUpgradeReward from '../BlacksmithUpgradeReward';
 import { cardIdOf, newItem } from '../../utils/items.js';
+import { heroPrice, visitBlock } from '../../utils/heroConditions';
+import { getConditionRules } from '../../utils/conditionRules';
 import { FREE_ATTACK_UPGRADE } from '../../utils/locationHandlers/blacksmithHandler';
 
 // icons / helpers
@@ -615,7 +617,7 @@ function FrontierOutpostArtifactOfferPanel({ townStateApi, posseApi, uiApi }) {
 
 
 export default function TownTab({ heroId }) {
-  const { posse, activeHeroId, updateHero } = usePosse();
+  const { posse, activeHeroId, updateHero, getLatestHero } = usePosse();
   const { world } = useWorld();
   const resolvedHeroId = heroId ?? activeHeroId;
 
@@ -795,7 +797,7 @@ const foWorldArtifactOffer =
         ? shop.shops[0]?.id || null
         : null;
     setOpenSubshopId(child);
-    ensureLocEventRolled(shopId);
+    ensureLocEventRolled(shopId, { delta: getConditionRules(hero).locationEventDelta });
     setState(loadTownState());
     setServiceUi(null);
   };
@@ -813,6 +815,12 @@ const foWorldArtifactOffer =
     // Destroyed locations cannot be visited
     if (isLocationDestroyed(shopId)) {
       window.alert('This location has been destroyed and cannot be visited this town stay.');
+      return;
+    }
+
+    const blocked = visitBlock(hero, shopId, { posse, day: state?.day, churchOpen: !isLocationDestroyed('church') });
+    if (blocked) {
+      window.alert(blocked);
       return;
     }
 
@@ -861,7 +869,7 @@ const foWorldArtifactOffer =
     // --- Show Location Event flavor/effect on Visit ---
     try {
       // Ensure the event is rolled
-      ensureLocEventRolled(shopId);
+      ensureLocEventRolled(shopId, { delta: getConditionRules(hero).locationEventDelta });
       const ev = getLocEventState(shopId);
       if (typeof window === 'undefined' || !ev) return;
 
@@ -1085,11 +1093,11 @@ const foWorldArtifactOffer =
   // Posse & UI APIs for handlers
   const posseApi = {
     getActiveHeroId: () => resolvedHeroId,
-    getHero: (id) =>
-      posse.find((h) => (h.id || h.localId) === id) || null,
+    // Events change a hero several times in a row. Always read the latest one,
+    // or the second change undoes the first.
+    getHero: (id) => getLatestHero(id),
     updateHero: (id, patchOrFn) => {
-      const target =
-        posse.find((h) => (h.id || h.localId) === id) || {};
+      const target = getLatestHero(id) || {};
       const patch =
         typeof patchOrFn === 'function'
           ? patchOrFn(target)
@@ -1097,8 +1105,7 @@ const foWorldArtifactOffer =
       updateHero({ id, ...patch });
     },
     addToken: (id, tokenName) => {
-      const target =
-        posse.find((h) => (h.id || h.localId) === id) || {};
+      const target = getLatestHero(id) || {};
       const sidebags = nextSideBag(target, tokenName, 1);
       updateHero({ id, sidebags });
     },
@@ -2721,7 +2728,7 @@ const foWorldArtifactOffer =
 
     const itemId = getItemId(item, idx);
     const costBase = getCost(item);
-    const costAdjusted = applyShopPriceMods(costBase, state, openLocationId);
+    const costAdjusted = heroPrice(hero, applyShopPriceMods(costBase, state, openLocationId));
     let costObj = normalizeCostObject(costAdjusted);
 
     // Smuggler's Den — Black Market pricing (for tagged Black Market goods)
@@ -3435,7 +3442,7 @@ const foWorldArtifactOffer =
                 !heroIsOutlaw;
 
               const costBase = getCost(item);
-              const costRaw = applyShopPriceMods(costBase, state, openLocationId);
+              const costRaw = heroPrice(hero, applyShopPriceMods(costBase, state, openLocationId));
               const costObj =
                 typeof costRaw ===
                   'number' ||

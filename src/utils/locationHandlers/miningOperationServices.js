@@ -1,6 +1,7 @@
 // src/utils/locationHandlers/miningOperationServices.js
 // Work Down in the Tunnels — you may do 1 of the following per Location Visit.
 
+import { willpowerOf } from '../heroConditions.js';
 import { d6, d3 } from '../../utils/diceHelpers';
 import { loadTownState, saveTownState } from '../townState.js';
 import { drawWorldCardAndArtifact } from './worldCardDraw.js';
@@ -70,7 +71,7 @@ export async function performMiningOperationService(serviceId, _params = {}, ctx
 
       // Take D3 Corruption Hits — Willpower save per Hit
       const corruptRoll = await roll1d3(ui, 'Work the Refinery — D3 Corruption Hits');
-      const wpStr = String(hero?.willpower ?? hero?.stats?.Willpower ?? '5+');
+      const wpStr = willpowerOf(hero);
       const wpTarget = Number(String(wpStr).match(/\d+/)?.[0]) || 5;
       const saveRolls = await rollND(ui, corruptRoll, 6, `Willpower ${wpTarget}+ saves vs ${corruptRoll} Corruption Hits`);
       const arr = Array.isArray(saveRolls) ? saveRolls : [saveRolls];

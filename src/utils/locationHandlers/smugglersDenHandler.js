@@ -1,4 +1,5 @@
 // src/utils/locationHandlers/smugglersDenHandler.js
+import { willpowerOf } from '../heroConditions.js';
 import { loadTownState, saveTownState, patchDayMods } from '../../utils/townState';
 import { hasKeyword } from '../keywords';
 
@@ -455,7 +456,7 @@ export async function apply(roll, ctx) {
     let unblockedCorruption = 0;
     if (corruptionHits > 0) {
       const h = (ctx.getHeroById ?? ctx.getHero)?.(id) ?? null;
-      const wpStr = String(h?.willpower ?? h?.stats?.Willpower ?? '5+');
+      const wpStr = willpowerOf(h);
       const wpTarget = Number(String(wpStr).match(/\d+/)?.[0]) || 5;
       const saveRolls = await ctx.roll?.(corruptionHits, 6, `Willpower ${wpTarget}+ saves vs ${corruptionHits} Corruption Hits`) || [];
       const arr = Array.isArray(saveRolls) ? saveRolls : [saveRolls];

@@ -1,4 +1,5 @@
 // src/utils/locationHandlers/mutantQuarterServices.js
+import { willpowerOf } from '../heroConditions.js';
 import { d6, d3 } from '../../utils/diceHelpers';
 
 const safeNum = (v, def = 0) => (Number.isFinite(+v) ? +v : def);
@@ -15,14 +16,7 @@ function readSpiritDice(hero) {
   const s = safeNum(hero?.Spirit ?? hero?.spirit ?? hero?.stats?.Spirit, NaN);
   return Number.isFinite(s) && s > 0 ? s : null;
 }
-function readWillpowerTN(hero) {
-  // prefer "5+" style or numeric TN stored somewhere on hero
-  const wp = String(hero?.willpower ?? hero?.stats?.willpower ?? '').trim();
-  const m = wp.match(/(\d)\s*\+/);
-  if (m) return safeNum(m[1], 5);
-  const asNum = safeNum(hero?.willpowerTN ?? hero?.stats?.willpowerTN, NaN);
-  return Number.isFinite(asNum) ? asNum : 5; // default 5+
-}
+const readWillpowerTN = (hero) => Number(willpowerOf(hero).match(/\d+/)?.[0]) || 5;
 
 // Common UI roll that respects your TownTab promptRoll
 async function roll1d6(ui, label) {

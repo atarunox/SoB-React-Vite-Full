@@ -1,5 +1,6 @@
 // src/utils/locationHandlers/templeHandler.js
 
+import { willpowerOf } from '../heroConditions.js';
 import { loadTownState, saveTownState } from '../../utils/townState';
 import { d6 as _d6, d3 as _d3 } from '../../utils/diceHelpers';
 import { templeIdols } from '../../data/townLocations/BlastedWastesTown/Temple/templeIdols.js';
@@ -155,7 +156,7 @@ async function applyIdolEvent4(idolRoll, ctx, id, log) {
         for (const hid of allHeroes) {
           const h = (ctx.getHeroById ?? ctx.getHero)?.(hid) ?? null;
           const heroName = h?.name || 'Hero';
-          const wpStr = String(h?.willpower ?? h?.stats?.Willpower ?? '5+');
+          const wpStr = willpowerOf(h);
           const wpTarget = Number(String(wpStr).match(/\d+/)?.[0]) || 5;
           const saveRolls = await ctx.roll?.(corruptionHits, 6, `${heroName} — Willpower ${wpTarget}+ saves vs ${corruptionHits} Corruption Hits`) || [];
           const arr = Array.isArray(saveRolls) ? saveRolls : [saveRolls];
@@ -255,7 +256,7 @@ async function applyIdolEvent4(idolRoll, ctx, id, log) {
 
         // Willpower saves per Corruption Hit
         const h = (ctx.getHeroById ?? ctx.getHero)?.(id) ?? null;
-        const wpStr = String(h?.willpower ?? h?.stats?.Willpower ?? '5+');
+        const wpStr = willpowerOf(h);
         const wpTarget = Number(String(wpStr).match(/\d+/)?.[0]) || 5;
         const saveRolls = await ctx.roll?.(corruptRoll, 6, `Willpower ${wpTarget}+ saves vs ${corruptRoll} Corruption Hits`) || [];
         const arr = Array.isArray(saveRolls) ? saveRolls : [saveRolls];
@@ -456,15 +457,12 @@ async function applyIdolEvent10(idolRoll, ctx, id, log) {
 
     // Idol 5: Parade of Skulls — all Heroes fully heal Sanity + remove 1 Corruption
     case 5: {
-      ctx.updateHero?.(id, (h) => {
-        const maxSanity = Number(h.maxSanity ?? h.SanityMax ?? 0);
-        const corruption = Math.max(0, (h.corruption ?? 0) - 1);
-        return {
-          ...h,
-          currentSanity: maxSanity,
-          corruption,
-        };
-      });
+      // "Every Hero at the Temple."
+      for (const hid of new Set([id, ...(ctx.getHeroesAtShop?.('temple') || [])])) ctx.updateHero?.(hid, (h) => ({
+        ...h,
+        currentSanity: Number(h.maxSanity ?? h.SanityMax ?? 0),
+        currentCorruption: Math.max(0, (h.currentCorruption ?? 0) - 1),
+      }));
       const outcome = 'A festival of death and life! Every Hero at the Temple may fully heal their Sanity and remove 1 Corruption Point.';
       log.push(outcome);
       await showResult(ctx, 'PARADE OF SKULLS — Result', [outcome]);

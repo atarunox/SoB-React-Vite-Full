@@ -108,7 +108,7 @@ export const madnessChart = [
     name: "Delusions",
     flavor: "The Yellow Sign is everywhere…",
     effect: "From now on, roll on this Madness Chart using D3x10 + D3. This Madness is -1 to recover via Exorcism in Town.",
-    rules: { madnessRollMode: "D3x10+D3", exorcismHarderMinus1: true }
+    rules: { lowRolls: "Madness", exorcismHarderMinus1: true }
   },
   {
     roll: 33,
@@ -267,7 +267,7 @@ export const madnessChart = [
     name: "Apathy",
     flavor: "You’ve stopped caring about mostly everything.",
     effect: "You are at +1 Max Grit.",
-    effects: { "Max Grit": +1 }
+    effects: { Grit: +1 }
   }
 ];
 

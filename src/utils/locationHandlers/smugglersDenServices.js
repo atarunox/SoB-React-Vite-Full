@@ -1,4 +1,5 @@
 // src/utils/locationHandlers/smugglersDenServices.js
+import { willpowerOf } from '../heroConditions.js';
 import { loadTownState, saveTownState } from '../../utils/townState';
 import gearCards from '../../data/items/gearCards.js';
 import { filterHexGear } from '../hexContent';
@@ -541,7 +542,7 @@ export async function performRustleCattle({ hero, posseApi, ui }) {
   if (!id) return { log: ['No active hero.'] };
 
   // Take 1 Corruption Hit (with Willpower save)
-  const wpStr = String(hero?.willpower ?? hero?.stats?.Willpower ?? '5+');
+  const wpStr = willpowerOf(hero);
   const wpTarget = Number(String(wpStr).match(/\d+/)?.[0]) || 5;
   const saveRolls = (await ui?.roll?.(1, 6, `Willpower ${wpTarget}+ save vs 1 Corruption Hit`)) || rollND(1, 6);
   const wpArr = Array.isArray(saveRolls) ? saveRolls : [saveRolls];

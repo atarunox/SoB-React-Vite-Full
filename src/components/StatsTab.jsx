@@ -887,7 +887,7 @@ export default function StatsTab({diceMode,undoSlot,heldHits,setHeldHits}) {
           <strong>Warning:</strong> This hero gained one or more <em>Mutations</em> from
           Corruption overflow.
           <br />
-          Please roll once on the <strong>Mutation Chart</strong> for each.
+          Roll once for each under <strong>Conditions</strong>, or let the DM roll in Charts.
         </div>
       )}
     </div>

@@ -19,6 +19,7 @@
 // Returns { log: string[], used: boolean }. `used` is false when the service was
 // cancelled or unavailable, so the caller does not consume its once-per limit.
 
+import { willpowerOf } from '../heroConditions.js';
 import { rollPeril } from '../diceHelpers.js';
 
 const notUsed = (...log) => ({ log, used: false });
@@ -46,7 +47,7 @@ const addKeyword = (ctx, id, kw) =>
 // Corruption HITS always allow Willpower saves. (Corruption POINTS that ignore
 // Willpower go straight through addCorruption.)
 async function corruptionHits(ctx, hero, hits) {
-  const wp = String(hero?.willpower ?? hero?.stats?.Willpower ?? '5+');
+  const wp = willpowerOf(hero);
   const target = Number(wp.match(/\d+/)?.[0]) || 5;
   const rolls = await rollN(ctx, hits, 6, `Willpower ${target}+ saves vs ${hits} Corruption Hits`);
   const blocked = rolls.filter((n) => n >= target).length;

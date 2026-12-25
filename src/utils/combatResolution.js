@@ -6,6 +6,7 @@
 
 import {enemyDefense} from './enemyDefense.js';
 import {enemyMechanics} from './enemyMechanics.js';
+import {getConditionRules} from './conditionRules.js';
 import {enemyHits, hitMarkers, isDice, rollSpec} from './enemyAttack.js';
 import { d6, d3, rollND } from './diceHelpers.js';
 
@@ -367,7 +368,9 @@ export async function resolveFullEnemyAttack({
   log.push(...hitResult.log);
 
   const mechanics = enemyMechanics(attack);
-  const landed = hitResult.rolls.filter(n => n >= parsePlusTarget(attack.toHit));
+  const condition = getConditionRules(hero);
+  const landed = hitResult.rolls.filter(n => n >= parsePlusTarget(attack.toHit) || (n === 1 && condition.enemiesHitOnOne));
+  if (condition.enemiesHitOnOne && hitResult.rolls.includes(1)) log.push('Glowing Skin: rolls of 1 also hit.');
   const effects = await enemyHits({ ui, landed, type: attack.type || 'melee', mechanics, doubleOn: attack.doubleOn });
   log.push(...effects.log);
 
@@ -408,6 +411,10 @@ export async function resolveFullEnemyAttack({
     sanityWounds += horrorResult.wounds;
     log.push(...horrorResult.log);
   }
+
+  // Each enemy group's attack is one source.
+  if (physicalWounds > 0 && condition.startEachHitExtraWound) { physicalWounds++; log.push('Melty Skin: +1 Wound.'); }
+  if (sanityWounds > 0 && condition.extraSanityDamageOnSource) { sanityWounds++; log.push('Tail with a Face: +1 Sanity Damage.'); }
 
   const corruption = effects.corruption.reduce((a, b) => a + Number(b), 0);
   if (corruption) {
@@ -537,6 +544,13 @@ export async function resolveCorruptionHits({
     parsePlusTarget(getStat?.(hero, 'Willpower')) ||
     parsePlusTarget(hero?.willpower) ||
     NaN;
+
+  if (getConditionRules(hero).noWillpowerVsCorruption) {
+    const taken = incomingHits * Math.max(1, Math.floor(corruptionPerHit));
+    log.push(`Sociopathy: no Willpower saves. Corruption: ${taken} point(s).`);
+    if (typeof updateHero === 'function' && heroId) updateHero(heroId, { currentCorruption: Number(hero?.currentCorruption ?? 0) + taken });
+    return { corruption: taken, log };
+  }
 
   const target = Number.isFinite(wpTargetGuess)
     ? wpTargetGuess

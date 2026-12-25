@@ -2,6 +2,7 @@
 
 import { getLocationEvents } from '../data/townLocations/index.js';
 import { calculateCurrentStats } from './calculateStats';
+import { owePatch, skillTest } from './heroConditions.js';
 import { offerGritReroll } from './diceHelpers.js';
 
 /**
@@ -58,7 +59,8 @@ export function makeLocEventCtx({ posseApi = {}, uiApi = {}, townStateApi = null
         statVal = Number(hero?.stats?.[stat] ?? 0) || 1;
       }
     }
-    const dice = Math.max(1, statVal);
+    const skill = skillTest(hero);
+    const dice = skill.dice(Math.max(1, statVal));
     const mechLabel = `${stat} ${target}+ test (${dice}d6)`;
     const label = message ? `${message}\n\n${mechLabel}` : mechLabel;
     const rolls = await roll(dice, 6, label);
@@ -73,7 +75,7 @@ export function makeLocEventCtx({ posseApi = {}, uiApi = {}, townStateApi = null
     });
     arr = gritResult.rolls;
 
-    const successes = arr.filter((r) => r >= target).length;
+    const successes = arr.filter((r) => skill.result(r) >= target).length;
     const passed = successes > 0;
     if (returnDetails) return { passed, rolls: arr, successes, gritRerolled: gritResult.rerolled };
     return passed;
@@ -93,7 +95,8 @@ export function makeLocEventCtx({ posseApi = {}, uiApi = {}, townStateApi = null
       } catch {
         statVal = Number(hero?.stats?.[key] ?? 0) || 1;
       }
-      const dice = Math.max(1, statVal);
+      const skill = skillTest(hero);
+      const dice = skill.dice(Math.max(1, statVal));
       const d = await roll(dice, 6, label || `${key} ${target}+ test`);
       let arr = Array.isArray(d) ? d : [d];
 
@@ -107,7 +110,7 @@ export function makeLocEventCtx({ posseApi = {}, uiApi = {}, townStateApi = null
       });
       arr = gritResult.rolls;
 
-      return arr.some((r) => r >= target);
+      return arr.some((r) => skill.result(r) >= target);
     }
     const d = await roll(1, 6, label || `${key} test`);
     return (Array.isArray(d) ? d[0] : d) >= target;
@@ -174,7 +177,11 @@ export function makeLocEventCtx({ posseApi = {}, uiApi = {}, townStateApi = null
     }
     const hero = getHeroById(heroId);
     const name = hero?.name || 'Hero';
-    toast(`${name}: Roll on the ${chartType} chart.`);
+    const owed = hero && owePatch(hero, chartType);
+    if (owed) {
+      updateHero(heroId, owed);
+      await promptChoice(`${name} must roll on the ${owed.chartRolls.at(-1).type} Chart.\n\nThe roll is waiting under Conditions on the Hero's page.`, [{ label: 'Continue' }]);
+    } else toast(`${name}: Roll on the ${chartType} chart.`);
   };
 
   // addToken: some handlers call without ?.

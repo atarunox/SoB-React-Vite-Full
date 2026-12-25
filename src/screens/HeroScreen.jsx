@@ -90,7 +90,7 @@ export default function HeroScreen({startDM=false}) {
   const {groups,turn} = field;
   const won = victory(groups);
   const active = posse.filter(h=>(h.rosterStatus || 'active')==='active');
-  const actor = groups.length && !won ? buildTurnOrder(active,groups,turn.excluded || {})
+  const actor = groups.length && !won ? buildTurnOrder(active,groups,turn.excluded || {},turn.round)
     .find(entry=>!turn.done.includes(entry.id)) : null;
   function suggest() {
     if (!dm && playNotice) return [state.active?'View adventure':'View town',()=>navigate('Play')];

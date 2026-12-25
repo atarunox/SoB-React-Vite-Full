@@ -3,13 +3,14 @@ import { useCombatState } from '../../hooks/useCombatState';
 import { freshTurn } from '../../hooks/useBattlefield';
 import { survivors, activateEnemies, regeneration } from '../../utils/battle.mjs';
 import { calculateCurrentStats } from '../../utils/calculateStats';
-import { resolveWillpowerPerHitThenSpiritArmorPerWound } from '../../utils/combatResolution';
+import { resolveWillpowerPerHitThenSpiritArmorPerWound, resolveDefensePerHitThenArmorPerWound } from '../../utils/combatResolution';
 import React, { useState, useMemo, useCallback } from 'react';
 import { resolveActivationMarkers, getAllMarkers } from '../../utils/statusMarkers';
 import { rollND } from '../../utils/diceHelpers';
 import {getHeroInitiative,buildTurnOrder} from '../../utils/turnOrder';
 import {activationHorror} from '../../utils/enemyMechanics';
 import Reinforcements from './Reinforcements';
+import { allergyHits } from '../../utils/heroConditions';
 import {createPortal} from 'react-dom';
 
 export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [] }) {
@@ -21,7 +22,7 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [] 
   const [activationLog, setActivationLog] = useState(null);
   const changeTurn = patch => commit(f => ({...f, turn:{...f.turn, ...patch}}));
   const turnOrder = useMemo(
-    () => buildTurnOrder(posse, combatGroups, excluded),
+    () => buildTurnOrder(posse, combatGroups, excluded, round),
     [posse, combatGroups, excluded]
   );
 
@@ -43,6 +44,9 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [] 
         });
       }
 
+      const stones = allergyHits(entry.hero);
+      if (stones) effects.push({ type: 'markers', label: `Dark Stone Allergy: ${stones} Hit${stones === 1 ? '' : 's'}` });
+
       for (const group of combatGroups) {
         if (!survivors(group).length || excluded[group.id]) continue;
         activationHorror(group).forEach((h, i) => effects.push({
@@ -62,7 +66,7 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [] 
   const heals = current?.id === current?.group?.id;
   const hasEffects = current?.type === 'enemy'
     ? (heals && regeneration(current.group)) || survivors(current.group).some(f => getAllMarkers(f).length)
-    : horror.length || getAllMarkers(current?.hero).some(m => m.definition.applyAtActivation);
+    : horror.length || allergyHits(current?.hero) || getAllMarkers(current?.hero).some(m => m.definition.applyAtActivation);
 
   async function finish(resolveOnly = false) {
     if (!current || busy) return;
@@ -84,10 +88,23 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [] 
             ui: { roll: rollND }, hero: next, heroId: current.id,
             updateHero: (_, change) => { next = change(next); },
           });
-          const currentHealth = Math.max(0, Number(next.currentHealth ?? next.maxHealth ?? 10) - result.wounds);
+          let currentHealth = Math.max(0, Number(next.currentHealth ?? next.maxHealth ?? 10) - result.wounds);
           const patch = { currentHealth };
           if (next.markers) patch.markers = next.markers;
           log = result.log;
+          const stones = allergyHits(next);
+          if (stones && currentHealth > 0) {
+            const stats = calculateCurrentStats(next).stats;
+            const hurt = await resolveDefensePerHitThenArmorPerWound({
+              hero: { ...next, ...patch }, heroId: current.id, hits: stones, woundsPerHit: 1,
+              getStat: (_, key) => stats[key], ui: { roll: rollND,
+                promptChoice: message => window.confirm(message) ? 0 : 1 },
+              updateHero: (_, change) => Object.assign(patch, change),
+            });
+            currentHealth = Math.max(0, currentHealth - hurt.wounds);
+            patch.currentHealth = currentHealth;
+            log.push('Dark Stone Allergy', ...hurt.log);
+          }
           // Hits that do the same Sanity Damage are saved together.
           for (const sanity of new Set(horror.map(h => h.sanity))) {
             const stats = calculateCurrentStats(next).stats;
@@ -108,7 +125,7 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [] 
         setActivationLog([current.name, ...log]);
       } else setActivationLog(null);
       if (!resolveOnly || lost) turn.done = [...done, current.id];
-      const remaining = buildTurnOrder(posse.map(h => ({...h, ...patches.find(p => p.id === (h.id || h.localId))})), groups, excluded);
+      const remaining = buildTurnOrder(posse.map(h => ({...h, ...patches.find(p => p.id === (h.id || h.localId))})), groups, excluded, round);
       if (!remaining.some(e => !turn.done.includes(e.id))) {
         turn.round++;
         turn.done = [];

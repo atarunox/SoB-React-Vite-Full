@@ -1,12 +1,15 @@
-import { calculateCurrentStats } from './calculateStats';
+import { calculateCurrentStats } from './calculateStats.js';
+import { getConditionRules } from './conditionRules.js';
 import { survivors } from './battle.mjs';
 import { activationHorror } from './enemyMechanics.js';
 
-export function getHeroInitiative(hero) {
-  return Number(calculateCurrentStats(hero).stats?.Initiative ?? hero?.stats?.Initiative ?? hero?.initiative ?? 4);
+export function getHeroInitiative(hero, round) {
+  const slow = round === 1 ? getConditionRules(hero).firstRoundInitiativeDelta : 0;
+  const initiative = Number(calculateCurrentStats(hero).stats?.Initiative ?? hero?.stats?.Initiative ?? hero?.initiative ?? 4);
+  return slow ? Math.max(1, initiative + slow) : initiative;
 }
 
-export function buildTurnOrder(posse, combatGroups, excluded) {
+export function buildTurnOrder(posse, combatGroups, excluded, round) {
   const entries = [];
 
   for (const hero of posse) {
@@ -16,7 +19,7 @@ export function buildTurnOrder(posse, combatGroups, excluded) {
       type: 'hero',
       id,
       name: hero.name || 'Unknown Hero',
-      initiative: getHeroInitiative(hero),
+      initiative: getHeroInitiative(hero, round),
       hero,
     });
   }

@@ -1,4 +1,5 @@
 // src/utils/locationHandlers/saloonServices.js
+import { willpowerOf } from '../heroConditions.js';
 import gearCards from '../../data/items/gearCards.js';
 import { filterHexGear } from '../hexContent';
 import { d6, d3 } from '../../utils/diceHelpers';
@@ -209,7 +210,7 @@ export async function performSaloonService(serviceId, _params = {}, ctx = {}) {
     case 'saloon_troupe_pickpocket': {
       // Take D3 Corruption Hits first (cost of attempting) — with Willpower saves
       const corruptionHits = d3();
-      const wpStr = String(hero?.willpower ?? hero?.stats?.Willpower ?? '5+');
+      const wpStr = willpowerOf(hero);
       const wpTarget = Number(String(wpStr).match(/\d+/)?.[0]) || 5;
       const wpRolls = await rollND(ui, corruptionHits, 6, `Willpower ${wpTarget}+ saves vs ${corruptionHits} Corruption Hits`);
       const wpBlocked = wpRolls.filter(r => r >= wpTarget).length;
