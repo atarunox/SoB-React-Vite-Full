@@ -1568,6 +1568,21 @@ export const gearCards = [
   },
   ...hexcrawlGear,
   // Read off the physical Gear cards, May 2026
+  // The Hexcrawl expansion has a different card with the same name (hx_bugle).
+  {
+    "id": "bugle",
+    "name": "Bugle",
+    "slot": "Misc",
+    "effects": [
+      "Once per Adventure, you may blow the Bugle to cancel a Growing Dread card on a D6 roll of 3+, or to prevent the Darkness from moving on the Depth Track."
+    ],
+    "value": 300,
+    "twoHanded": false,
+    "darkStone": false,
+    "upgradeSlots": 0,
+    "restrictions": [],
+    "tags": ["Music", "Military"]
+  },
   {
     "id": "holy_water",
     "name": "Holy Water",
