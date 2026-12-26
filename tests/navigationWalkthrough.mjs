@@ -1,5 +1,87 @@
 import assert from 'node:assert/strict';
 
+async function checkGear(page, pane, player, size) {
+  page.setDefaultTimeout(6500);
+  const original = await page.evaluate(async()=>{
+    const {gear={},inventory=[],sidebags,oncePerAdventure=[]} = game.active.hero;
+    await game.active.updateHero({
+      gear:{},
+      inventory:[
+        {id:'trial-rifle',name:'Trial Rifle',slot:'Gun',twoHanded:true},
+        ...['A','B'].map(id=>({id:'trial-'+id,name:'Test Pistol',slot:'Gun'}))
+      ],
+      sidebags:{capacity:6,items:[{id:'trial',name:'Whiskey',qty:1}]},
+      oncePerAdventure:[{id:'trial',name:'Trial buff',source:'War Stories',usesRemaining:2}]
+    });
+    return {gear,inventory,sidebags:sidebags ?? null,oncePerAdventure};
+  });
+  await player.getByRole('button',{name:'Gear',exact:true}).click();
+  const gear = pane.locator('.gear-page');
+  const press = name=>gear.getByRole('button',{name,exact:true}).click();
+  const measure = async()=>{
+    assert.equal(await pane.evaluate(n=>n.scrollWidth),390);
+    const bad=await gear.locator('button:visible, summary:visible, select:visible, input:not([type=checkbox]):visible, label:has(input[type=checkbox]):visible').evaluateAll(nodes=>
+      nodes.filter(n=>{
+        const r=n.getBoundingClientRect();
+        return r.width<44 || r.height<44 || r.left<0 || r.right>390.1;
+      }).map(n=>n.outerHTML.slice(0,120)));
+    assert.deepEqual(bad,[]);
+  };
+  await gear.getByLabel('Equip Main Hand').selectOption('trial-rifle');
+  await gear.getByText('Both hands',{exact:true}).waitFor();
+  assert.equal(await gear.locator('summary').filter({hasText:'Trial Rifle'}).count(),1);
+  await gear.getByText(/Other slots ·/).click();
+  await gear.getByText('Extra 2',{exact:true}).waitFor();
+  await measure();
+  await press('Inventory');
+  await gear.getByLabel('Search inventory').fill('Pistol');
+  assert.equal(await gear.getByRole('button',{name:'Equip',exact:true}).count(),2);
+  await gear.getByRole('button',{name:'Equip',exact:true}).first().click();
+  const sheet=gear.getByRole('dialog');
+  await sheet.getByText('Returns Trial Rifle to Inventory').first().waitFor();
+  await measure();
+  await sheet.getByRole('button',{name:/Main Hand/}).click();
+  await press('Clear');
+  await gear.getByText('Trial Rifle',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>game.active.hero.inventory.filter(i=>i.id==='trial-rifle').length),1);
+  await page.evaluate(()=>{
+    window.gearMocks={confirm:window.confirm,update:game.posse.updateHero};
+    window.confirm=()=>true;
+    game.posse.updateHero=async()=>false;
+  });
+  try {
+    await gear.getByRole('button',{name:'Drop to Pool'}).first().click();
+    await gear.getByText(/Drop failed/).waitFor();
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('sob:treasurePool')||'[]').some(i=>i.id.startsWith('trial-'))),false);
+  } finally {
+    await page.evaluate(()=>{
+      game.posse.updateHero=window.gearMocks.update;
+      window.confirm=window.gearMocks.confirm;
+      delete window.gearMocks;
+    });
+  }
+  await press('Sidebags');
+  const capacity=gear.getByLabel('Sidebag capacity');
+  await capacity.fill('');
+  assert.equal(await page.evaluate(()=>game.active.hero.sidebags.capacity),6);
+  await capacity.fill('8');
+  await capacity.press('Enter');
+  await gear.getByRole('button',{name:'Add one Whiskey'}).evaluate(b=>{b.click();b.click();b.click();});
+  await gear.getByText('Qty: 4',{exact:true}).waitFor({timeout:4000});
+  await measure();
+  await press('Buffs');
+  await gear.getByRole('checkbox').check();
+  assert.equal(await page.evaluate(()=>game.active.hero.oncePerAdventure[0].usesRemaining),2);
+  await press('+ Add Buff');
+  await gear.getByLabel('Name',{exact:true}).fill('Canceled');
+  await measure();
+  await press('Cancel');
+  assert.equal(await gear.getByText('Canceled').count(),0);
+  await page.evaluate(patch=>game.active.updateHero(patch),original);
+  page.setDefaultTimeout(30000);
+  console.log(size+' Gear · slots, swap, failed drop, sidebags and buffs verified');
+}
+
 // Use the offline client, after the printed-threat walkthrough.
 export async function navigation(page, click) {
   await page.setViewportSize({width:390,height:844});
@@ -94,6 +176,7 @@ export async function navigation(page, click) {
       await page.waitForFunction(()=>game.posse.posse.flatMap(h=>h.inventory || []).filter(i=>i.id==='test-rope').length===1);
     }
     await checkRoster();
+    await checkGear(page,visiblePane,player,size);
     await press('Hero',player);
     const dashboard = page.locator('.hero-dashboard');
     assert.equal(await dashboard.locator('.hero-numbers > div').count(),15);

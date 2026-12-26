@@ -5,7 +5,8 @@ import { flattenTokens } from '../data/SidebagLibrary';
 import { personalItems } from '../data/items/personalItems';
 import { calculateCurrentStats } from '../utils/calculateStats';
 import { getConditionRules } from '../utils/conditionRules';
-import { ASSETS } from './TownTab/townTabHelpers';
+import './GearTab.css';
+import { RichText } from '../utils/richText';
 import churchBlessedAuras from '../data/townLocations/FrontierTown/Church/churchBlessedAuras.js';
 import { cardIdOf, darkStoneCarried, equipItem, fitsSlot, itemDarkStone, separateCopies, newItem } from '../utils/items.js';
 import { weaponProfile } from '../utils/attackOptions.js';
@@ -20,16 +21,49 @@ const baseGearSlots = [
   'Book', 'Injection', 'Blessing', 'Blessed Aura', 'Ammo', 'Transport', 'Badge', 'Glyph', 'Arrow', 'Extra 1', 'Extra 2',
 ];
 
-const PAGE1_SLOTS = [
-  'Main Hand', 'Off Hand',
-  'Head', 'Torso', 'Coat',
-  'Ring', 'Belt', 'Necklace',
-  'Gloves', 'Hands', 'Pants', 'Feet',
-  'Shoulders', 'Face'
-];
+function GearSheet({title, close, children}) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const node = ref.current;
+    node.showModal();
+    return () => node.close();
+  }, []);
+  return <dialog ref={ref} className="gear-sheet" aria-label={title} onCancel={close}>
+    <h3>{title}</h3>
+    {children}
+    <button type="button" onClick={close}>Cancel</button>
+  </dialog>;
+}
 
-const CELLS_PAGE1 = 14; // 7 x 2
-const CELLS_PAGE2 = 12; // 6 x 2
+function GearDetails({item, slot}) {
+  const aura = slot === 'Blessed Aura';
+  const text = (aura && churchBlessedAuras.find(a=>a.id===cardIdOf(item))?.effect) || item.description || item.effect;
+  const lines = [...new Set([text, ...(!aura && Array.isArray(item.effects) ? item.effects : [])].filter(v=>typeof v==='string' && v.trim()))];
+  const mods = Object.entries(aura ? {} : item.mods || {}).filter(([,v]) =>
+    (typeof v==='number' && v!==0) || (typeof v==='string' && /^\d+\+$/.test(v.trim())));
+  const gold = extractGold(item), weight = getItemWeight(item), stone = extractDarkStone(item);
+  const traits = [gold>0 && '$'+gold, weight>0 && 'Weight '+weight,
+    stone>0 ? 'Dark Stone '+stone : hasDarkStoneIcon(item) && 'Dark Stone icon',
+    typeof item.cost==='string' && item.cost].filter(Boolean);
+  return <>
+    {lines.map(line=><p key={line}><RichText text={line}/></p>)}
+    {!!mods.length && <strong>{mods.map(([k,v])=>statLabel(k)+' '+(typeof v==='number' && v>0?'+':'')+v).join(' · ')}</strong>}
+    {!!item.upgrades?.length && <p>Upgrades · {item.upgrades.map(u=>u.name).join(', ')}</p>}
+    {!!traits.length && <small>{traits.join(' · ')}</small>}
+  </>;
+}
+
+const statLabel = k => k.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, s=>s.toUpperCase());
+
+function WeaponLine({item}) {
+  const profile = weaponProfile(item);
+  if (!profile) return null;
+  const stats = [profile.type==='melee'?'Melee':'Ranged',
+    profile.unknown ? 'Check card' : null,
+    profile.range && 'Range '+profile.range, profile.shots && 'Shots '+profile.shots,
+    profile.damage>0 && 'Damage +'+profile.damage].filter(Boolean);
+  return <small className="gear-weapon">{stats.join(' · ')}</small>;
+}
 
 function ensureItemId(item) {
   if (!item) return item;
@@ -268,7 +302,10 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
   // Local UI state
   const [extraSlots, setExtraSlots] = useState([]);
   const [activeTab, setActiveTab] = useState('Equipped'); // Equipped | Inventory | Sidebags | Buffs
-  const [equipPage, setEquipPage] = useState(1);
+  const dropping = useRef(false);
+  const [dropStatus,setDropStatus] = useState('');
+  const [capacityDraft,setCapacityDraft] = useState(null);
+  const [sheet,setSheet] = useState(null);
   const [showStatMods, setShowStatMods] = useState(false);
 
   // Inventory filter
@@ -302,7 +339,9 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
 
   useEffect(() => {
     setExtraSlots(Array.isArray(viewHero?.extraGearSlots) ? viewHero.extraGearSlots : []);
-    setEquipPage(1);
+    setCapacityDraft(null);
+    setDropStatus('');
+    setSheet(null);
   }, [viewHero?.id, viewHero?.localId]);
 
   // Save only what changed, worked out from the newest hero. Sending the whole hero
@@ -333,10 +372,7 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
     .filter(i => i?.name !== 'Empty Slot')
     .map(ensureItemId);
 
-  const inventoryUnique = useMemo(() => uniqueById(inventoryRaw), [
-    (viewHero?.inventory || []).length,
-    (viewHero?.inventory || []).map(i => `${i?.id || ''}:${i?.name || ''}`).join('|'),
-  ]);
+  const inventoryUnique = uniqueById(inventoryRaw);
 
   // Filtered inventory
   const invFiltered = useMemo(() => {
@@ -350,18 +386,18 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
   }, [inventoryQuery, inventoryUnique]);
 
   const gear = viewHero.gear || {};
-  const sidebags = (function ensureSidebags(hero) {
+  function ensureSidebags(hero) {
     const sb = hero?.sidebags;
     const base = (sb && typeof sb === 'object') ? sb : { capacity: 6, items: [] };
     const capacity = Number.isFinite(base.capacity) ? base.capacity : 6;
     const items = Array.isArray(base.items)
-      ? base.items.map(i => {
-          const id = i?.id || uid();
+      ? base.items.map((i,index) => {
+          const id = i?.id || 'legacy-token-'+index;
           const name = i?.name || 'Token';
           const qty = Math.max(1, Number(i?.qty) || 1);
           const preset = PRESETS.find(p => p.name.toLowerCase() === String(name).toLowerCase());
           const description = preset?.description || i?.description || '';
-          return { id, name, qty, description };
+          return { ...i, id, name, qty, description };
         })
       : [];
 
@@ -373,13 +409,14 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
           const qty = Math.max(0, Number(count) || 0);
           if (qty <= 0 || !tokenName) continue;
           const preset = PRESETS.find(p => p.name.toLowerCase() === tokenName.toLowerCase());
-          items.push({ id: uid(), name: tokenName, qty, description: preset?.description || '' });
+          items.push({ id: "legacy-"+tokenName, name: tokenName, qty, description: preset?.description || '' });
         }
       }
     }
 
     return { capacity, items };
-  })(viewHero);
+  }
+  const sidebags = ensureSidebags(viewHero);
 
   const sbUsed = sidebags.items.reduce((a, i) => a + (i.qty ?? 1), 0);
   const sbFree = Math.max(0, sidebags.capacity - sbUsed);
@@ -403,23 +440,6 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
     const extras = [...(extraSlots || [])];
     return [...baseGearSlots, ...extras.filter(s => !baseGearSlots.includes(s))];
   }, [extraSlots]);
-
-  const page1 = useMemo(() => PAGE1_SLOTS.filter(s => allSlots.includes(s)), [allSlots]);
-  const page2 = useMemo(() => {
-    const s1 = new Set(page1);
-    return allSlots.filter(s => !s1.has(s));
-  }, [allSlots, page1]);
-
-  const rawSlots = (equipPage === 1 ? page1 : page2);
-
-  // Show every slot. Cutting the list off hid Badge, Extra 1 and Extra 2.
-  const cellsForThisPage = Math.max(rawSlots.length, equipPage === 1 ? CELLS_PAGE1 : CELLS_PAGE2);
-  const overflowCount = Math.max(0, rawSlots.length - cellsForThisPage);
-  const visibleSlots = rawSlots.slice(0, cellsForThisPage);
-  const paddedSlots = [
-    ...visibleSlots,
-    ...Array.from({ length: Math.max(0, cellsForThisPage - visibleSlots.length) }, () => null)
-  ];
 
   const _gearSig = useMemo(
     () => Object.keys(gear).map(s => `${s}:${gear[s]?.id ?? ''}`).join('|'),
@@ -465,54 +485,49 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
   }, [equipGear, _gearSig, _invSig, rulesSig]);
 
   // Buffs (once-per-adventure) ---------------------------------------------
-  const buffs = Array.isArray(viewHero.oncePerAdventure)
-    ? viewHero.oncePerAdventure.map(b => ({ id: b.id || uid(), name: b.name || 'Buff', used: !!b.used, notes: b.notes || '' }))
-    : [];
-
-  const persistBuffs = (next) => {
-    change({ oncePerAdventure: next });
+  const buffsFor = h => (Array.isArray(h.oncePerAdventure) ? h.oncePerAdventure : [])
+    .map((b,i)=>({...b, id:b.id || 'legacy-buff-'+i, name:b.name || 'Buff', used:!!b.used, notes:b.notes || ''}));
+  const buffs = buffsFor(viewHero);
+  const editBuffs = fn => change(h=>({oncePerAdventure:fn(buffsFor(h))}));
+  const addBuff = (name,notes) => editBuffs(list=>[...list,{id:uid(),name,used:false,notes}]);
+  const toggleBuff = id => editBuffs(list=>list.map(b=>b.id===id ? {...b,used:!b.used} : b));
+  const removeBuff = id => {
+    if (confirm('Remove this buff?')) editBuffs(list=>list.filter(b=>b.id!==id));
   };
-
-  const addBuff = () => {
-    const name = prompt('Buff name (e.g., “Prophetic Blessing”, “Once per Fight” item):');
-    if (!name) return;
-    const notes = prompt('Optional note (effect, rolls, etc.):') || '';
-    const next = [...buffs, { id: uid(), name, used: false, notes }];
-    persistBuffs(next);
-  };
-
-  const toggleBuff = (id) => {
-    const next = buffs.map(b => b.id === id ? { ...b, used: !b.used } : b);
-    persistBuffs(next);
-  };
-
-  const removeBuff = (id) => {
-    if (!confirm('Remove this buff?')) return;
-    persistBuffs(buffs.filter(b => b.id !== id));
-  };
-
   const resetBuffs = () => {
-    if (!confirm('Reset all buffs to unused?')) return;
-    persistBuffs(buffs.map(b => ({ ...b, used: false })));
+    if (confirm('Reset all buffs to unused?')) editBuffs(list=>list.map(b=>({...b,used:false})));
   };
 
-  // Actions (inventory / gear)
-  const dropItem = (id) => {
-    if (!window.confirm('Drop this item to the Treasure Pool?')) return;
-    const item = (newest().inventory || []).find(i => String(i.id) === String(id));
+  const dropItem = async id => {
+    if (dropping.current || !window.confirm('Drop this item to the Treasure Pool on this device?')) return;
+    const item = (newest().inventory || []).find(i=>String(i.id)===String(id));
     if (!item) return;
-    // Put it in the pool first. If that fails the Hero still has it.
+    const key = 'sob:treasurePool';
+    const readPool = () => JSON.parse(localStorage.getItem(key) || '[]');
+    const entry = {...item, _droppedBy:viewHero.name || viewHero.heroName || viewHero.heroClass || 'Hero', _droppedAt:Date.now()};
+    dropping.current = true;
+    setDropStatus('Saving '+item.name+'…');
     try {
-      const LS_KEY = 'sob:treasurePool';
-      const heroName = viewHero.name || viewHero.heroName || viewHero.heroClass || 'Hero';
-      const pool = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
-      pool.push({ ...item, _droppedBy: heroName, _droppedAt: Date.now() });
-      localStorage.setItem(LS_KEY, JSON.stringify(pool));
+      localStorage.setItem(key, JSON.stringify([...readPool(),entry]));
+      const ok = await changeStored(h=>({inventory:(h.inventory || []).filter(i=>String(i?.id)!==String(id))}));
+      if (!ok) throw Error('Hero update failed');
+      setDropStatus(item.name+' moved to Posse → Treasure.');
     } catch {
-      alert(`Could not save ${item.name} to the Treasure Pool. You still have it.`);
-      return;
+      // Other cards may have reached the pool during the save.
+      try {
+        const pool = readPool();
+        const index = pool.findIndex(i=>i.id===entry.id && i._droppedAt===entry._droppedAt);
+        if (index>=0) {
+          pool.splice(index,1);
+          localStorage.setItem(key, JSON.stringify(pool));
+        }
+        setDropStatus('Drop failed. Check Inventory before trying again.');
+      } catch {
+        setDropStatus('Could not verify the drop. Check Inventory and Treasure.');
+      }
+    } finally {
+      dropping.current = false;
     }
-    changeStored(h => ({ inventory: (h.inventory || []).filter(i => String(i?.id) !== String(id)) }));
   };
 
   const isItemAllowedForSlot = (slot, it) => {
@@ -525,7 +540,7 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
     return true;
   };
 
-  const optionsForSlot = (slot) =>
+  const compatible = (slot) =>
     inventoryUnique.filter(i => {
       if (isUpgrade(i) || !fitsSlot(i, slot) || !isItemAllowedForSlot(slot, i)) return false;
 
@@ -535,56 +550,52 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
       return !!next && handsInUse(next.gear) <= totalHandsAvailable(viewHero, condRules);
     });
 
+  // Build the slot options once per render, even for a long inventory.
+  const bySlot = new Map();
+  const byItem = new Map();
+  if (activeTab==='Equipped' || activeTab==='Inventory') {
+    for (const slot of allSlots) {
+      const options = compatible(slot);
+      bySlot.set(slot,options);
+      for (const item of options) {
+        if (!byItem.has(item.id)) byItem.set(item.id,[]);
+        byItem.get(item.id).push(slot);
+      }
+    }
+  }
+  const optionsForSlot = slot => bySlot.get(slot) || [];
   const aggregated = aggregateGearMods(gear);
 
-  const persistSidebags = (nextSB) => {
-    // Null the old fields so they do not come back.
-    change({ sidebags: nextSB, sideBag: null, sideBagTokens: null });
-  };
-
-  const addPresetToSidebags = (preset, qty = 1) => {
+  const editBag = fn => change(h=>{
+    const bag = ensureSidebags(h);
+    const next = fn(bag);
+    return next && {sidebags:next, sideBag:null, sideBagTokens:null};
+  });
+  const addPresetToSidebags = preset => {
     if (!preset) return;
-    const q = Math.max(1, Number(qty) || 1);
-    const sbUsedNow = sidebags.items.reduce((a, i) => a + (i.qty ?? 1), 0);
-    const sbFreeNow = Math.max(0, sidebags.capacity - sbUsedNow);
-    if (q > sbFreeNow) { alert('Not enough space in sidebags.'); return; }
-    const items = [...sidebags.items];
-    const idx = items.findIndex(i => (i.name || '').toLowerCase() === preset.name.toLowerCase());
-    if (idx >= 0) {
-      items[idx] = {
-        ...items[idx],
-        qty: (items[idx].qty ?? 1) + q,
-        description: items[idx].description || preset.description || ''
-      };
-    } else {
-      items.push({ id: uid(), name: preset.name, qty: q, description: preset.description || '' });
-    }
-    persistSidebags({ ...sidebags, items });
+    editBag(bag=>{
+      if (bag.items.reduce((n,i)=>n+i.qty,0)>=bag.capacity) return null;
+      const items = [...bag.items];
+      const index = items.findIndex(i=>i.name.toLowerCase()===preset.name.toLowerCase());
+      if (index<0) items.push({id:uid(),name:preset.name,qty:1,description:preset.description || ''});
+      else items[index] = {...items[index],qty:items[index].qty+1};
+      return {...bag,items};
+    });
     setPresetQuery('');
   };
-
-  const changeSidebagQty = (id, delta) => {
-    const items = sidebags.items
-      .map(i => i.id === id ? { ...i, qty: Math.max(0, (i.qty ?? 1) + delta) } : i)
-      .filter(i => (i.qty ?? 1) > 0);
-    persistSidebags({ ...sidebags, items });
+  const changeSidebagQty = (id,delta) => editBag(bag=>{
+    if (delta>0 && bag.items.reduce((n,i)=>n+i.qty,0)>=bag.capacity) return null;
+    const items = bag.items.map(i=>i.id===id ? {...i,qty:i.qty+delta} : i).filter(i=>i.qty>0);
+    return {...bag,items};
+  });
+  const removeSidebagToken = id => editBag(bag=>({...bag,items:bag.items.filter(i=>i.id!==id)}));
+  const saveCapacity = event => {
+    const input = event.currentTarget;
+    if (input.value!=='' && input.validity.valid) editBag(bag=>({...bag,capacity:Number(input.value)}));
+    setCapacityDraft(null);
   };
 
-  const removeSidebagToken = (id) => {
-    const items = sidebags.items.filter(i => i.id !== id);
-    persistSidebags({ ...sidebags, items });
-  };
-
-  const setSidebagCapacity = (cap) => {
-    const capacity = Math.max(0, Number(cap) || 0);
-    persistSidebags({ ...sidebags, capacity });
-  };
-
-  const addSlot = () => {
-    const name = prompt('New slot name:');
-    if (!name) return;
-    const currentSlots = [...baseGearSlots, ...(extraSlots || [])];
-    if (currentSlots.includes(name)) return alert('Slot already exists.');
+  const addSlot = name => {
     const next = [...(extraSlots || []), name];
     setExtraSlots(next);
     change({ extraGearSlots: next });
@@ -597,85 +608,71 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
     gear['Main Hand']?.id === eq?.id &&
     gear['Off Hand']?.id === eq?.id;
 
-  const statLabel = (k) => k.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase());
+  const capacity = carryCapacity(viewHero, condRules);
+  const {eqW, invW, total} = totalWeight(viewHero);
+  const available = totalHandsAvailable(viewHero, condRules);
+  const used = handsInUse(gear);
+  const occupied = slot => gear[slot] && gear[slot].name !== 'Empty Slot';
+  const hands = ['Main Hand', 'Off Hand'];
+  const worn = allSlots.filter(slot=>!hands.includes(slot) && occupied(slot));
+  const empty = allSlots.filter(slot=>!hands.includes(slot) && !occupied(slot));
+  const fitting = empty.filter(slot=>optionsForSlot(slot).length);
+  const remaining = empty.filter(slot=>!fitting.includes(slot));
+  const selection = inventoryUnique.find(it=>it.id===sheet?.itemId);
+  const close = () => setSheet(null);
+
+  function renderSlot(slot) {
+    const item = occupied(slot) ? gear[slot] : null;
+    const options = optionsForSlot(slot);
+    const forbidden = condRules.forbidSlots.has(slot);
+    const both = item && isTwoHandMirrored(slot,item);
+    return <article key={slot} className="gear-slot" aria-label={both?"Both hands":slot}>
+      <div className="gear-line">
+        <b>{both ? "Both hands" : slot}</b>
+        {both && <small>Two-handed</small>}
+        {forbidden && <small className="gear-alert">Blocked by condition</small>}
+      </div>
+      {item && <details>
+        <summary>{item.name.replace(/\s*\(Spirit \d\+\+?\)$/, '')}</summary>
+        <GearDetails item={item} slot={slot}/>
+      </details>}
+      {item && hands.includes(slot) && <WeaponLine item={item}/>}
+      <div className={both?"gear-controls gear-both":"gear-controls"}>
+        {(both ? hands : [slot]).map(target=>{
+          const choices = target===slot ? options : optionsForSlot(target);
+          return <select key={target} aria-label={'Equip '+target} value="" disabled={condRules.forbidSlots.has(target) || !choices.length}
+          onChange={e=>{if(e.target.value) equipGear(target,e.target.value);}}>
+          <option value="" disabled>{both ? 'Swap · '+target : choices.length ? (item?'Swap item':'Choose item') : item?'No swaps':'Empty'}</option>
+          {choices.map(it=><option key={it.id} value={it.id}>
+            {it.name}{it.twoHanded?' · Two-handed':''}{slot==='Blessed Aura' && it.description?' · '+it.description:''}
+          </option>)}
+        </select>;
+        })}
+        {!item && extraSlots.includes(slot) && !baseGearSlots.includes(slot) && <button onClick={()=>{
+          if (confirm('Remove empty slot '+slot+'?')) {
+            const next = extraSlots.filter(s=>s!==slot);
+            setExtraSlots(next);
+            change({extraGearSlots:next});
+          }
+        }}>Remove slot</button>}
+        {item && <button onClick={()=>equipGear(slot,'')}>Unequip</button>}
+      </div>
+    </article>;
+  }
 
   return (
-    <div className="p-4 space-y-4">
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2 items-center">
-        {['Equipped', 'Inventory', 'Sidebags', 'Buffs'].map(t => (
-          <button
-            key={t}
-            onClick={() => setActiveTab(t)}
-            className={`min-h-[44px] px-3 py-1 rounded font-semibold ${activeTab === t ? 'btn-brown' : 'bg-gray-200 text-gray-900'}`}
-          >
-            {t}
-          </button>
-        ))}
-        <div className="ml-auto">
-          <button onClick={addSlot} className="btn btn-sm">+ Add Slot</button>
-        </div>
+    <div className="gear-page">
+      <nav aria-label="Gear sections">
+        {['Equipped','Inventory','Sidebags','Buffs'].map(t=>
+          <button key={t} aria-current={activeTab===t?'page':undefined} onClick={()=>setActiveTab(t)}>{t}</button>)}
+      </nav>
+      <div className="gear-load">
+        <div className={total>capacity?'gear-alert':''}>Carry Weight <b>{total} / {capacity}</b></div>
+        <div>Hands <b>{used} / {available}</b></div>
+        <small>Equipped {eqW} · Inventory {invW}</small>
+        <small>Dark Stone carried: <b>{darkStoneCarried(viewHero)}</b></small>
+        {total>capacity && <strong className="gear-alert">Over capacity by {total-capacity}</strong>}
       </div>
-
-      {/* Carrying Weight / Dark Stone tracker */}
-      {(() => {
-        const cap = carryCapacity(viewHero, condRules);
-        const { eqW, invW, total } = totalWeight(viewHero);
-        const dsTotal = darkStoneCarried(viewHero);
-        const over = total > cap;
-
-        return (
-          <div
-            className={`rounded-xl border p-3 bg-white/80 flex flex-wrap items-center gap-4 ${
-              over ? 'border-red-600' : 'border-gray-300'
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              <img
-                src={ASSETS.weight}
-                alt="Weight"
-                className="inline-block w-5 h-5 rounded border border-gray-300 bg-white"
-              />
-              <span className="font-bold text-sm">Carry Weight</span>
-              <span
-                className={`ml-1 px-2 py-1 rounded text-sm ${
-                  over ? 'btn-danger' : 'bg-gray-200 text-gray-900'
-                }`}
-              >
-                {total} / {cap}
-              </span>
-            </div>
-
-            <div className="text-sm text-gray-700">
-              (Equipped {eqW} · Inventory {invW})
-            </div>
-
-            <div className="flex items-center gap-2 text-sm text-gray-700">
-              <img
-                src={ASSETS.ds}
-                alt="Dark Stone"
-                className="inline-block w-5 h-5 rounded border border-gray-300 bg-white"
-              />
-              <span>
-                Dark Stone carried: <b>{dsTotal}</b> (no weight)
-              </span>
-            </div>
-          </div>
-        );
-      })()}
-
-      {/* Live hands availability */}
-      {(() => {
-        const avail = totalHandsAvailable(viewHero, condRules);
-        const used  = handsInUse(gear);
-        const free  = Math.max(0, avail - used);
-        return (
-          <div className="text-sm text-gray-600 -mt-2">
-            Hands: <b>{used}</b> used / <b>{avail}</b> available (free {free})
-          </div>
-        );
-      })()}
-
       {/* Equipped stat mods summary */}
       {(() => {
         const entries = Object.entries(aggregated).filter(([, v]) => v !== 0);
@@ -732,163 +729,26 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
         );
       })()}
 
-      {/* Equipped (paged) */}
-      {activeTab === 'Equipped' && (
-        <section className="rounded-2xl border bg-white/80 p-3 space-y-4">
-          {/* Pager */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="font-bold text-lg flex items-center gap-2">
-              {equipPage === 1 ? 'Weapons, Clothes & Accessories' : 'Other Slots'}
-              {totalWeight(viewHero).total > carryCapacity(viewHero, condRules) && (
-                <span className="badge badge-error">Over capacity</span>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              <button className={`btn btn-sm whitespace-nowrap ${equipPage === 1 ? 'btn-disabled opacity-50' : ''}`} onClick={() => setEquipPage(1)} disabled={equipPage === 1}>◀ Page 1</button>
-              <button className={`btn btn-sm whitespace-nowrap ${equipPage === 2 ? 'btn-disabled opacity-50' : ''}`} onClick={() => setEquipPage(2)} disabled={equipPage === 2}>Page 2 ▶</button>
-            </div>
-          </div>
-
-          {/* Grid */}
-          <div
-            className={
-              equipPage === 1
-                ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-7 gap-3'
-                : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3'
-            }
-          >
-            {paddedSlots.map((slot, idx) => {
-              if (!slot) {
-                return (
-                  <div key={`ph-${idx}`} className="rounded-xl border p-3 bg-gray-50 opacity-60 min-h-[120px] flex items-center justify-center">
-                    <span className="text-gray-400 text-sm">—</span>
-                  </div>
-                );
-              }
-
-              const eq = gear[slot];
-              const eqSafe = (eq && eq.name !== 'Empty Slot') ? eq : null; // ← guard against placeholders
-              const opts = optionsForSlot(slot);
-
-              const slotForbidden = condRules.forbidSlots.has(slot);
-
-              return (
-                <div key={slot} className="rounded-xl border p-2 bg-white">
-                  <div className="text-sm uppercase tracking-wide text-gray-600 text-center">{slot}</div>
-
-                  <div className="mt-1 text-base font-bold min-h-[1.5rem] flex items-center gap-2">
-                    {eqSafe ? eqSafe.name.replace(/\s*\(Spirit \d\+\+?\)$/, '') : <span className="text-gray-400 italic">Empty</span>}
-                    {eqSafe && isTwoHandMirrored(slot, eqSafe) && (
-                      <span className="badge badge-outline text-sm">2-Handed</span>
-                    )}
-                  </div>
-
-                  {!!(eqSafe?.description || eqSafe?.effect) && (
-                    <div className="mt-1 text-sm leading-tight text-gray-700 max-h-20 overflow-auto pr-1 italic">
-                      {slot === 'Blessed Aura'
-                        ? (churchBlessedAuras.find(a => a.id === eqSafe.id)?.effect || eqSafe.description || eqSafe.effect)
-                        : (eqSafe.description || eqSafe.effect)}
-                    </div>
-                  )}
-
-                  {slot !== 'Blessed Aura' && eqSafe?.mods && typeof eqSafe.mods === 'object' && Object.keys(eqSafe.mods).length > 0 && (
-                    <ul className="mt-1 text-sm leading-tight list-disc list-inside max-h-24 overflow-auto pr-1">
-                      {Object.entries(eqSafe.mods)
-                        .filter(([, v]) => (typeof v === 'number' && v !== 0) || (typeof v === 'string' && /^\d+\+$/.test(v.trim())))
-                        .map(([k, v]) => (
-                          <li key={k}>
-                            <span className="font-semibold">{statLabel(k)}</span>{' '}
-                            {typeof v === 'string' ? v.trim() : `${v > 0 ? '+' : ''}${v}`}
-                          </li>
-                        ))}
-                    </ul>
-                  )}
-
-                  {slot !== 'Blessed Aura' && Array.isArray(eqSafe?.effects) && eqSafe.effects.length > 0 && (
-                    <ul className="mt-1 text-sm leading-tight list-disc list-inside max-h-24 overflow-auto pr-1">
-                      {eqSafe.effects.map((line, i) => (
-                        <li key={`eff-${i}`}>{line}</li>
-                      ))}
-                    </ul>
-                  )}
-
-                  {(() => {
-                    if (!eqSafe) return null;
-                    const goldValue = extractGold(eqSafe);
-                    const weightVal = getItemWeight(eqSafe);
-                    const dsNumber  = extractDarkStone(eqSafe);
-                    const dsHasIcon = hasDarkStoneIcon(eqSafe);
-                    if (!(goldValue || weightVal || dsNumber || dsHasIcon)) return null;
-                    return (
-                      <div className="mt-1 text-sm text-gray-600 flex flex-wrap gap-x-2 gap-y-1">
-                        {goldValue > 0 && <span>Gold: <b>{goldValue}</b></span>}
-                        {weightVal > 0 && <span>Weight: <b>{weightVal}</b></span>}
-                        {dsNumber > 0 && <span>Dark Stone: <b>{dsNumber}</b></span>}
-                        {dsHasIcon && dsNumber <= 0 && <span>Dark Stone: <b>icon</b></span>}
-                      </div>
-                    );
-                  })()}
-
-                  {slotForbidden && (
-                    <div className="mt-1 text-sm text-red-700 font-semibold">
-                      Cannot equip in this slot due to a condition.
-                    </div>
-                  )}
-
-                  <div className="mt-2 flex flex-col gap-2">
-                    {eqSafe && (
-                      <button onClick={() => { equipGear(slot, ''); }} className="btn btn-xs btn-error">
-                        Unequip
-                      </button>
-                    )}
-                    <select
-                      value={eqSafe ? eqSafe.id : ''} 
-                      onChange={e => { if (!condRules.forbidSlots.has(slot)) equipGear(slot, e.target.value); }}
-                      className="min-h-[44px] w-full border px-2 py-1 rounded"
-                      disabled={slotForbidden}
-                    >
-                      <option value="">(Choose item)</option>
-                      {eqSafe && (
-                        <option value={eqSafe.id} disabled>
-                          (Equipped) {eqSafe.name.replace(/\s*\(Spirit \d\+\+?\)$/, '')}
-                        </option>
-                      )}
-                      {opts.length === 0 && <option disabled>No compatible items</option>}
-                      {opts.map((it, i) => {
-                        const isAura = slot === 'Blessed Aura' && hasTag(it, 'Blessed Aura');
-                        const displayName = isAura
-                          ? `${it.name.replace(/\s*\(.*\)$/, '')}${it.description ? ' — ' + it.description : ''}`
-                          : it.name;
-                        return (
-                          <option key={`${it.id || it.name || 'opt'}-${i}`} value={it.id}>
-                            {displayName}
-                          </option>
-                        );
-                      })}
-                    </select>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {overflowCount > 0 && (
-            <div className="text-sm text-gray-500">
-              +{overflowCount} more slot{overflowCount === 1 ? '' : 's'} not shown on this page.
-            </div>
-          )}
-        </section>
-      )}
-
+      {activeTab==='Equipped' && <>
+        <div className="gear-line"><h3>Hands</h3><span>{Math.max(0,available-used)} free</span></div>
+        <div className="gear-grid">{occupied('Main Hand') && isTwoHandMirrored('Main Hand',gear['Main Hand']) ? renderSlot('Main Hand') : hands.map(renderSlot)}</div>
+        {!!worn.length && <><h3>Worn &amp; carried</h3><div className="gear-grid">{worn.map(renderSlot)}</div></>}
+        {!!fitting.length && <><h3>Ready to equip</h3><div className="gear-grid">{fitting.map(renderSlot)}</div></>}
+        {!!remaining.length && <details className="gear-empty">
+          <summary>Other slots · {remaining.length}</summary>
+          <div className="gear-grid">{remaining.map(renderSlot)}</div>
+        </details>}
+        <button onClick={()=>setSheet({kind:'slot'})}>Add slot</button>
+      </>}
       {/* Inventory */}
       {activeTab === 'Inventory' && (
         <section className="rounded-2xl border bg-white/80 p-3 space-y-3">
-          <div className="flex items-center gap-2">
-            <h3 className="font-bold text-lg">Inventory</h3>
+          <div className="gear-controls">
+            <h3 className="font-bold text-lg">Inventory · {invFiltered.length}</h3>
             <input
-              type="text"
+              type="search" aria-label="Search inventory"
               className="input input-sm min-w-0 flex-1"
-              placeholder="Filter by name or type (e.g., 'pistol', 'Gun')"
+              placeholder="Name or type"
               value={inventoryQuery}
               onChange={(e) => setInventoryQuery(e.target.value)}
             />
@@ -897,6 +757,8 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
             )}
           </div>
 
+          {dropStatus && <p role="status">{dropStatus}</p>}
+          <details className="gear-add"><summary>Add starting gear or personal item</summary>
           <label className="block text-sm font-semibold">
             Printed starting gear
             <select className="mt-1 block min-h-[44px] w-full rounded border bg-white px-2 text-base"
@@ -924,59 +786,18 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
             </select>
           </label>
 
-          {invFiltered.length === 0 && <div className="text-gray-500 italic">No items.</div>}
+          </details>
+          {!invFiltered.length && <p>{inventoryQuery ? 'No matching items.' : 'Your inventory is empty.'}</p>}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {invFiltered.map((item, i) => (
               <div key={`${item.id || item.name || 'inv'}-${i}`} className="rounded-xl border p-3 bg-white">
-                <div className="text-base font-semibold flex items-center gap-2">
-                  {item.name}
+                <div className="gear-line font-bold">
+                  <strong>{item.name}</strong>
                   {item.twoHanded && <span className="badge badge-outline text-sm">2-Handed</span>}
                 </div>
-                {item.slot && <div className="text-sm text-gray-600">Type: {item.slot}</div>}
-
-                {item.description && (
-                  <div className="mt-1 text-sm text-gray-700">{item.description}</div>
-                )}
-                {Array.isArray(item.effects) && item.effects.length > 0 && (
-                  <ul className="mt-1 text-sm leading-tight list-disc list-inside">
-                    {item.effects.map((line, j) => (
-                      <li key={`inv-eff-${j}`}>{line}</li>
-                    ))}
-                  </ul>
-                )}
-
-                {(() => {
-                  const g = extractGold(item);
-                  const ds = extractDarkStone(item);
-                  const w  = getItemWeight(item);
-                  const showAny = g > 0 || ds > 0 || w > 0 || typeof item.cost === 'string';
-                  return showAny ? (
-                    <div className="mt-1 text-sm text-gray-600 flex flex-wrap gap-x-2 gap-y-1">
-                      {g > 0 && <span>Gold: <b>{g}</b></span>}
-                      {w > 0 && <span>Weight: <b>{w}</b></span>}
-                      {ds > 0 && <span>Dark Stone: <b>{ds}</b></span>}
-                      {typeof item.cost === 'string' && <span>Cost: <b>{item.cost}</b></span>}
-                    </div>
-                  ) : null;
-                })()}
-
-                {item.mods && typeof item.mods === 'object' && (
-                  <div className="mt-1 text-sm text-gray-700">
-                    {Object.entries(item.mods)
-                      .filter(([, v]) => typeof v === 'number' && v !== 0)
-                      .slice(0, 8)
-                      .map(([k, v]) => (
-                        <span key={k} className="mr-2 badge badge-ghost">
-                          {statLabel(k)} {v > 0 ? '+' : ''}{v}
-                        </span>
-                      ))
-                    }
-                  </div>
-                )}
-
-                {Array.isArray(item.upgrades) && item.upgrades.length > 0 && (
-                  <div className="mt-1 text-sm text-gray-700">Upgrades: {item.upgrades.map(u => u.name).join(', ')}</div>
-                )}
+                <small>{item.slot}</small>
+                <WeaponLine item={item}/>
+                <GearDetails item={item}/>
 
                 {isUpgrade(item) && (() => {
                   const owned = [...new Map([...Object.values(gear), ...inventoryUnique]
@@ -1001,7 +822,13 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
                 })()}
 
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <button onClick={() => { dropItem(item.id); }} className="btn btn-xs btn-error">
+                  {(() => {
+                    const slots = [...(byItem.get(item.id) || [])];
+                    if (!slots.length) return null;
+                    if (item.twoHanded && slots.includes('Main Hand') && slots.includes('Off Hand')) slots.splice(slots.indexOf('Off Hand'),1);
+                    return <button className="gear-primary" onClick={()=>setSheet({kind:'equip',itemId:item.id,slots})}>Equip</button>;
+                  })()}
+                  <button onClick={()=>dropItem(item.id)} className="gear-remove">
                     Drop to Pool
                   </button>
                 </div>
@@ -1020,23 +847,25 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
               Capacity:&nbsp;
               <input
                 type="number"
-                className="input input-xs w-24"
-                value={sidebags.capacity}
+                aria-label="Sidebag capacity" className="input input-xs w-24"
+                value={capacityDraft ?? sidebags.capacity}
+                onBlur={saveCapacity}
+                onKeyDown={e=>{if(e.key==='Enter') e.currentTarget.blur();}}
                 min={0}
-                onChange={(e) => setSidebagCapacity(e.target.value)}
+                onChange={(e) => setCapacityDraft(e.target.value)}
               />
             </div>
             <div className="text-sm text-gray-600">
-              Used {sbUsed}/{sidebags.capacity} &middot; Free {sbFree}
+              Used {sbUsed}/{sidebags.capacity} · {sbUsed>sidebags.capacity ? 'Over capacity by '+(sbUsed-sidebags.capacity) : sbFree+' free'}
             </div>
           </div>
 
           {/* Preset picker */}
           <div className="flex flex-wrap items-center gap-2">
             <input
-              list="sidebag-presets"
+              aria-label="Token name" list="sidebag-presets"
               className="input"
-              placeholder="Token name (Bandages, Whiskey...)"
+              placeholder="Token name"
               value={presetQuery}
               onChange={(e) => setPresetQuery(e.target.value)}
             />
@@ -1047,8 +876,8 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
             </datalist>
             <button
               className="btn"
-              disabled={!tokenToAdd}
-              onClick={() => addPresetToSidebags(tokenToAdd, 1)}
+              disabled={!tokenToAdd || sbFree<=0}
+              onClick={() => addPresetToSidebags(tokenToAdd)}
               title={chosenPreset?.description || 'Type a token name'}
             >
               {tokenToAdd ? `Add ${tokenToAdd.name}` : 'Add token'}
@@ -1074,17 +903,17 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
                   )}
                   <div className="text-sm text-gray-600 mt-1">Qty: {it.qty ?? 1}</div>
                 </div>
-                <div className="flex shrink-0 items-center gap-1">
-                  <button className="btn btn-xs" onClick={() => changeSidebagQty(it.id, -1)}>-</button>
-                  <button className="btn btn-xs" onClick={() => changeSidebagQty(it.id, +1)} disabled={sbFree <= 0}>+</button>
-                  <button className="btn btn-xs btn-danger" onClick={() => removeSidebagToken(it.id)}>Remove</button>
+                <div className="gear-controls">
+                  <button className="btn btn-xs" aria-label={'Use one '+it.name} onClick={() => changeSidebagQty(it.id, -1)}>-</button>
+                  <button className="btn btn-xs" aria-label={'Add one '+it.name} onClick={() => changeSidebagQty(it.id, +1)} disabled={sbFree <= 0}>+</button>
+                  <button className="gear-remove" onClick={() => removeSidebagToken(it.id)}>Remove</button>
                 </div>
               </div>
             ))}
           </div>
 
           <p className="text-sm text-gray-500">
-            Tip: Adjust capacity for effects/encumbrance; discard tokens to fit if over capacity.
+            Adjust capacity for effects that change how much you can carry.
           </p>
         </section>
       )}
@@ -1092,9 +921,9 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
       {/* Buffs (once-per-adventure) */}
       {activeTab === 'Buffs' && (
         <section className="rounded-2xl border bg-white/80 p-3 space-y-3">
-          <div className="flex items-center gap-2">
+          <div className="gear-controls">
             <h3 className="font-bold text-lg">Once-per-adventure buffs</h3>
-            <button className="btn btn-sm" onClick={addBuff}>+ Add Buff</button>
+            <button className="btn btn-sm" onClick={()=>setSheet({kind:'buff'})}>+ Add Buff</button>
             {buffs.length > 0 && (
               <button className="btn btn-sm btn-ghost" onClick={resetBuffs}>Reset All</button>
             )}
@@ -1109,9 +938,9 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {buffs.map((b) => (
               <div key={b.id} className={`rounded-xl border p-3 ${b.used ? 'bg-gray-100 opacity-80' : 'bg-white'}`}>
-                <div className="flex items-center justify-between">
+                <div className="gear-line">
                   <div className="font-semibold">{b.name}</div>
-                  <div className="flex items-center gap-2">
+                  <div className="gear-controls">
                     <label className="flex min-h-[44px] items-center gap-2 text-sm">
                       <input
                         type="checkbox"
@@ -1129,10 +958,45 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
           </div>
 
           <p className="text-sm text-gray-500">
-            Tip: Buffs reset when you start a new adventure (use “Reset All”).
+            Use Reset All to make every buff available again.
           </p>
         </section>
       )}
+      {sheet?.kind==='equip' && <GearSheet title={selection?'Equip '+selection.name:'Item no longer available'} close={close}>
+        {selection && <>
+          <WeaponLine item={selection}/>
+          <GearDetails item={selection}/>
+          {sheet.slots.filter(slot=>optionsForSlot(slot).some(it=>it.id===selection.id)).map(slot=>{
+            const next = equipItem(viewHero,slot,selection.id);
+            const returned = next.inventory.filter(i=>!inventoryUnique.some(old=>old.id===i.id));
+            return <button className="gear-choice" key={slot} onClick={()=>{equipGear(slot,selection.id);close();}}>
+              {selection.twoHanded && hands.includes(slot)?'Both hands':slot}
+              <small>{returned.length?'Returns '+returned.map(i=>i.name).join(' and ')+' to Inventory':'Empty'}</small>
+            </button>;
+          })}
+        </>}
+      </GearSheet>}
+      {sheet && sheet.kind!=='equip' && <GearSheet title={sheet.kind==='slot'?'New slot':'New buff'} close={close}>
+        <form onSubmit={e=>{
+          e.preventDefault();
+          const data = new FormData(e.currentTarget);
+          const name = data.get('name').trim();
+          if (!name) return;
+          if (sheet.kind==='slot') {
+            if (allSlots.some(s=>s.toLowerCase()===name.toLowerCase())) {
+              setSheet({...sheet,error:'That slot already exists.'});
+              return;
+            }
+            addSlot(name);
+          } else addBuff(name,data.get('notes').trim());
+          close();
+        }}>
+          <label>Name<input name="name" required pattern=".*\S.*" /></label>
+          {sheet.error && <p role="alert">{sheet.error}</p>}
+          {sheet.kind==='buff' && <label>Effect or notes<textarea name="notes" rows="3"/></label>}
+          <button className="gear-primary">{sheet.kind==='slot'?'Add slot':'Add buff'}</button>
+        </form>
+      </GearSheet>}
     </div>
   );
 }
