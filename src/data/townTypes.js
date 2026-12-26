@@ -1,0 +1,155 @@
+// The seven Specialty Towns, from the Frontier Town boards.
+//   always / never   Town Locations the board requires or forbids
+//   daily            its D6 Daily Events chart. `stay` lasts the Town Stay, else today
+//   options          its Extra Options. `goods` are sold at `goodsAt`
+// `rules` are read by utils/cardPlan.js, like every other card.
+const NOT_TWICE = { plain: 'A Hero may not do this two Days in a row.' };
+
+export const TOWN_TYPES = {
+  mining: {
+    name: 'Mining Town', always: ['generalStore'],
+    flavor: 'Boomtowns often spring up practically overnight in any area found to be rich in gold and Dark Stone! These Mining Towns attract folk from all over, eager to find their fortune!',
+    special: ['Well Supplied: always includes a General Store, and everything sold there is -$25 (to a minimum of $25).',
+      'Rich Local Deposits: during the next Adventure, while in the Mines, any time a Hero finds Gold they gain +$10 extra, and any time a Hero finds Dark Stone they gain 1 extra shard.',
+      'Void Activity: when rolling for a Town Event at the end of each Day, roll an extra die. Either roll may trigger a Town Event (or both).'],
+    daily: [
+      { name: 'Dark Stone Explosion', destroy: 'D3', rules: ['Every Hero takes 2D6 Hits.', { plain: 'D3 Random Buildings are immediately Destroyed.' }] },
+      { name: 'Dark Stone Overflowing', stay: true, rules: [{ plain: 'Heroes may Purchase Dark Stone for only $100 per shard. Dark Stone may not be sold anywhere in Town for the rest of this Town Stay.' }] },
+      { name: 'Blast Mining Accident', stay: true, rules: [{ plain: 'The Well Supplied discount (-$25) at the General Store is no longer in effect for the rest of this Town Stay.' }] },
+      { name: '“We Found Somethin’ Strange!”', strange: true, rules: [{ plain: 'Roll a D6. On 1 or 2, Destroy a Random Building. On 3+, draw a World card and then an Artifact from that World. Any Hero may purchase it for its listed value +$100 (highest Initiative has priority).' }] },
+      { name: 'Dust', rules: [{ plain: 'Heroes may not use Grit in Town today.' }] },
+      { name: '“It Came From Down Deep!”', rules: [{ plain: 'Immediately roll once on the Town Event Chart.' }] },
+    ],
+    options: [], darkStone: 150, goodsAt: 'generalStore', goods: ['town_dark_stone_pick', 'town_sifting_pan'],
+  },
+  mutant: {
+    name: 'Mutant Town', always: ['mutantQuarter'], never: ['frontierOutpost'],
+    flavor: 'Shunned from society, those who have become mutated by the corrupting influence of the Void sometimes band together to form their own towns on the frontier.',
+    special: ['Refuge for Those Who Are Different: always includes a Mutant Quarter.', 'On the Fringe: NEVER includes a Frontier Outpost.',
+      'Distrust: Heroes do not gain Unwanted Attention markers for Mutations. Instead, any Hero with no Mutations gains 2 when they enter Town.',
+      'Something in the Water: at the start of each Day in Town, every Hero takes 1 Corruption Hit and then Recovers 1 Grit for use in Town.'],
+    arrive: { name: 'Distrust', rules: [{ action: 'Heroes with no Mutations at all', text: 'Gain 2 Unwanted Attention markers.' }] },
+    day: { name: 'Something in the Water', rules: ['Every Hero takes 1 Corruption Hit. Every Hero recovers 1 Grit.'] },
+    daily: [
+      { name: 'The Scafford Gang', rules: ['Each Hero: Cunning 4+.', { plain: 'The Hero is recognized by the gang and must flee Town to avoid being killed.', when: { hero: 'fail' } }] },
+      { name: '“You’re Our Hero!”', rules: [{ plain: 'Choose a Random Hero with at least 1 Mutation.' }, { action: 'The champion of Mutant-kind', text: 'Gain 50 XP and gain $200.' }] },
+      { name: '“What’s Gotten Into You Boy?”', rules: [{ plain: 'Every Hero rolls a D6 for any Transport they have. On 1 or 2 it must be discarded.' }] },
+      { name: 'Tainted Well', stay: true, rules: [{ plain: 'For the rest of this Town Stay, Heroes take 1 extra Corruption Hit at the start of each Day in Town.' }] },
+      { name: 'Mutant Plague', rules: ['Every Hero takes D3 Wounds, ignoring Defense, for each Mutation they have.'] },
+      { name: 'Rejuvenating Spirits', rules: ['Every Hero removes D3 Corruption Points.'] },
+    ],
+    options: [{ name: 'Go to Work on the Cut', text: 'Any Hero may give up their Day in Town to work the Cut, helping to build the new rail line going in nearby.',
+      rules: [{ action: 'Work the Cut (+1 Strength for each Mutation)', plus: 'mutations', text: 'Strength 4+. For every 4+ rolled, gain $30. For every 1 rolled, take D3 Wounds, ignoring Defense.' }, NOT_TWICE] }],
+    goodsAt: 'mutantQuarter', goods: ['town_blasting_caps', 'town_rail_spike'],
+  },
+  outlaw: {
+    name: 'Outlaw Town', always: ['smugglersDen'], never: ['sheriffsOffice'],
+    flavor: 'A wretched den of thieves, smugglers, and cutthroats, Outlaw Towns are settlements that have fallen into lawless chaos! With no sheriff, the town is run by the toughest outlaw of the hour.',
+    special: ['Wretched Hive: always includes a Smuggler’s Den.',
+      'Lawless: NEVER includes a Sheriff’s Office. All Law Heroes are considered ‘Wanted!’ while in Town (they do NOT gain Keyword Outlaw), and all other Heroes may ignore ‘Wanted!’.',
+      'Scum and Villainy: at the start of every Day in Town, each Hero rolls a D6. On 1 or 2, that Hero gains an Unwanted Attention marker.'],
+    day: { name: 'Scum and Villainy', rules: ['Every Hero gains 1 Unwanted Attention marker on the D6 roll of 1 or 2.'] },
+    daily: [
+      { name: 'The Wild West', stay: true, rules: [{ plain: 'The Town Stay is over for all Heroes at the end of the current Day (still roll for Town Event). The next Adventure is automatically the Town Adventure ‘Shootout in the Streets’, unless all Heroes agree to flee first (and start the next Adventure with no Grit).' }] },
+      { name: 'Tales of Mischief', rules: [{ action: 'Impress the locals', text: 'Lore 6+. For every 6+ rolled, gain 50 XP.' }] },
+      { name: '“That Does It!”', rules: [{ plain: 'One Random Hero is called out by a mean looking thug. That Hero’s Day is over and they must immediately play the Solo Town Adventure ‘High Noon Duel’ or flee Town.' }] },
+      { name: 'Taking Notice', rules: ['One Random Hero gains D3 Unwanted Attention markers.'] },
+      { name: 'Hold Up', rules: ['Each Hero loses D6 x $50.'] },
+      { name: 'Spread the Wealth', rules: ['Every Hero gains D6 x $100.'] },
+    ],
+    options: [{ name: 'Rescue a Kidnapping Victim', text: 'Limit once per Town Stay for all Heroes. Any Heroes taking part give up their Day. Between them they make one test each of Cunning 5+ (the plan), Strength 5+ (the breakout) and Agility 5+ (the getaway).',
+      rules: [{ action: 'The plan', text: 'Cunning 5+.' }, { action: 'The breakout', text: 'Strength 5+.' }, { action: 'The getaway', text: 'Agility 5+.' },
+        { action: 'For each failed test: every Hero taking part', text: 'Take D6 Wounds, ignoring Defense. Gain 1 Unwanted Attention marker.' },
+        { action: 'At least one test passed: every Hero taking part', text: 'Gain 100 XP and gain $300.' }] }],
+    goodsAt: 'smugglersDen', goods: ['town_diablo_bullets'],
+  },
+  plague: {
+    name: 'Plague Town', always: ['docsOffice', 'church'],
+    flavor: 'When a town is hit by a cursed plague, it is more than just its people that fall ill. The wood begins to rot, metal begins to rust, and stone to crumble as the supernatural death lingers in the air.',
+    special: ['Helping the Forsaken: always includes a Doc’s Office and a Church.', 'Keep Your Distance: Unwanted Attention markers are ignored while in a Plague Town.',
+      'The Plague: any time a Hero rolls a 7 on a Location Event Chart, that Hero has a brush with the Plague! Roll a D6.'],
+    plague: true,
+    daily: [
+      { name: '“Bring Out Yer’ Dead!”', rules: [{ plain: 'Immediately roll once on the Town Event Chart. DO NOT re-set the Darkness back to Day 1.' }] },
+      { name: 'Building Decay', destroy: '1', rules: [{ plain: 'A Random Building is Destroyed.' }] },
+      { name: 'The Sisters of Sorrow', rules: [{ action: 'Choose one of your Injuries or Mutations', text: 'Spirit 6+.' }, { plain: 'If passed, that Injury or Mutation is Healed. Remove it on the Hero’s Conditions tab.' }] },
+      { name: '“It’s the End of Days!”', protect: true, rules: [{ action: 'Help put out the fires', text: 'Agility 4+.' }, { plain: 'For each 4+ rolled, choose 1 Building to Protect. Any Buildings not Protected are Destroyed in the fire!' }] },
+      { name: 'Dire Strain', stay: true, rules: [{ plain: 'When rolling on The Plague chart, Heroes must now subtract 1 from their roll (min. 1).' }] },
+      { name: 'Seen the Worst of It', stay: true, rules: [{ plain: 'Heroes in Town no longer need to roll for The Plague when rolling a 7 on a Location Event chart.' }] },
+    ],
+    options: [{ name: 'Tend to the Sick', text: 'Any Hero may give up their Day in Town to give aid to the victims of the plague.',
+      rules: [{ action: 'Tend to the Sick', text: 'Cunning 4+. For every 4+ rolled, gain 25 XP. If at least one 6 was rolled, draw a Gear card. For every 1 rolled, take D6 Wounds, ignoring Defense.' }, NOT_TWICE] }],
+    goodsAt: 'docsOffice', goods: ['town_dark_stone_salve', 'town_plague_leeches'],
+  },
+  rail: {
+    name: 'Rail Town',
+    flavor: 'Many towns on the frontier are connected by a network of rail lines, with trains bringing fresh supplies, fresh faces, and news from back East on a daily basis.',
+    special: ['Fresh Supplies: at the start of every Day in Town, each Hero may draw a Gear card. That Hero may purchase it for its listed value +$100 (no listed value is $0). If not purchased, discard it.',
+      'Hustle and Bustle: draw 2 Daily Event cards each Day in Town.',
+      'Rail Travel: if rolling Randomly for your next Mission, you may roll twice and choose. Each Hero may start the next Adventure fully Healed in both Health and Sanity.'],
+    supplies: true,
+    daily: [
+      { name: 'The Hell Train', rules: ['Every Hero loses 1 Grit. Every Hero takes D6 Horror Hits.'] },
+      { name: 'News Travels Fast', track: 1, rules: [{ plain: 'Move the Darkness marker 1 space forward on the Town Event Track.' }] },
+      { name: 'U.S. Army Train', skipEvent: true, rules: [{ plain: 'You do not need to roll for a Town Event at the end of the current Day in Town.' }] },
+      { name: '“Oh, They’ll Pay!”', stay: true, rules: [{ plain: 'For the rest of this Town Stay, Gear cards from Fresh Supplies cost +$100 each.' }] },
+      { name: 'Train Robbery', stay: true, rules: [{ plain: 'Heroes may not Send a Telegraph for the rest of this Town Stay.' }] },
+      { name: 'Big City Reporter', rules: ['Random Hero: Lore 5+. If passed, gain D6 x 10 XP.'] },
+    ],
+    options: [{ name: 'Send a Telegraph', blockedBy: 'Train Robbery', text: '$50. Limit once per Hero per Town Stay.', rules: [{ action: 'Send a Telegraph', text: 'Lose $50. Luck 4+. If passed, gain +1 Sanity.' }] },
+      { name: 'Rob the Train', text: 'Outlaw Only. Limit once per Town Stay. Ride out and rob the next train out of Town.',
+        rules: [{ action: 'Rob the Train', text: 'Agility 6+. For each 6+ rolled, gain D6 x $100. For each 6+ rolled, gain D6 Dark Stone. For each 1 rolled, take 2D6 Hits.' },
+          { action: 'Rob the Train with a Transport (+2 Agility)', plus: 2, text: 'Agility 6+. For each 6+ rolled, gain D6 x $100. For each 6+ rolled, gain D6 Dark Stone. For each 1 rolled, take 2D6 Hits.' },
+          { action: 'Failed: escape the jail', text: 'Cunning 4+. If passed, gain 20 XP.' },
+          { plain: 'If the escape is passed, flee Town (ending your Town Stay) and become ‘Wanted!’. If it is failed, you are hung at dawn: your Hero is killed, though the Posse may play the Hanging High Town Adventure to rescue you.' }] }],
+  },
+  river: {
+    name: 'River Town', always: ['streetMarket', 'gamblingHall'],
+    flavor: 'Known for being a center of trade and commerce, a River Town is a bustling hive of gamblers, merchants, and thieves! Travelers come from far and wide to find the latest in exotic goods.',
+    special: ['Thriving Market: always includes a Street Market.', 'River Boat: always includes the Gambling Hall as an extra Location, representing the River Boat itself.',
+      'Wealthy Town: all prices in Town are +$10. Whenever a Hero gains Gold from Gambling, selling an Item, or selling a Dark Stone shard, they gain an extra $10.',
+      'River Travel: if rolling Randomly for your next Mission, you may roll twice and choose. Each Hero may start the next Adventure with 1 extra Grit.'],
+    blackMarket: true,
+    daily: [
+      { name: 'Overboard', rules: ['Random Hero: Strength 5+.', { plain: 'Discard the Item you have with the most weight. If multiple options, choose which is lost.', when: { hero: 'fail' } }] },
+      { name: 'News From Down River', rules: ['Every Hero gains 25 XP.'] },
+      { name: 'Famous Gambler in Town', rules: [{ plain: 'Heroes that play any form of Poker in Town today require an extra success on their Skill test roll, but gain an extra D6 x $100 if the test is passed.' }] },
+      { name: '“There’s Somethin’ in the Water!”', kraken: true, rules: [{ plain: 'The Gambling Hall is Destroyed on the D6 roll of 1 or 2.' },
+        { action: 'Each Hero at the Docks, Street Market or Gambling Hall today', text: 'Take D6 Hits. Gain D6 x $25.' }] },
+      { name: 'Flooding', track: 1, rules: [{ plain: 'Immediately move the Darkness marker 1 step forward on the Town Event Track.' }] },
+      { name: '“I’ve Got Just What You Need.”', rules: [{ plain: 'For today only, all Black Market Alley Items are sold for their printed $ value (ignore the D6 x $25 extra).' }] },
+    ],
+    options: [{ name: 'Find Work on the Docks', text: 'Any Hero may give up their Day in Town to work at the Docks, loading and unloading cargo.',
+      rules: [{ action: 'Work on the Docks', text: 'Strength 3+. For every 3+ rolled, gain $25. For every 1 rolled, take D3 Wounds, ignoring Defense.' }, NOT_TWICE] }],
+  },
+  ruins: {
+    name: 'Town Ruins',
+    flavor: 'It is not uncommon for entire towns to face catastrophe on the frontier; be it from a Void Twister sweeping through town, being overrun by demons or bandits, or burned to the ground by fire.',
+    special: ['Rubble and Ruin: at the start of the Town Stay, roll a D6 for each Location Slot in Town. On the roll of 1, 2 or 3, that Location Slot is Destroyed.'],
+    ruined: true,
+    daily: [
+      { name: 'Cult Uprising', rules: ['Every Hero takes D6 Hits that do 2 Damage each for each Mutation they have.'] },
+      { name: 'Location Rebuilt', rules: [{ plain: 'The Destroyed Slot with the fewest Scavenge markers (roll off if tied) is rebuilt. Tap it in the Destroyed list.' }] },
+      { name: 'Construction Accident', rules: [{ plain: 'Heroes may not Help to Rebuild or Search the Rubble today.' }] },
+      { name: 'Movement in the Rubble', rubble: true, rules: ['Roll a D6. On 3-6 every Hero gains 50 XP.', { plain: 'On 1 or 2, another mass of tentacles erupts from below. A Random Building is Destroyed.' }] },
+      { name: 'Dust Storm', rules: ['If you have a Grit, each Hero loses 1 Grit.', 'If you have no Grit, each Hero takes D6 Hits.'] },
+      { name: 'What Lies Beneath', rules: [{ plain: 'All Heroes that Search the Rubble today roll double the number of dice for their Scavenge test.' }] },
+    ],
+    options: [{ name: 'Help to Rebuild', blockedBy: 'Construction Accident', text: 'Any Hero may give up their Day in Town to help in rebuilding the settlement.',
+      rules: [{ action: 'Help to Rebuild', text: 'Strength 4+. For every 4+ rolled, gain 25 XP. For every 1 rolled, take D3 Wounds, ignoring Defense. If at least one 6 was rolled, recover 1 Grit.' }, NOT_TWICE] },
+      { name: 'Search the Rubble', blockedBy: 'Construction Accident', text: 'Any Hero may give up their Day in Town to search the rubble of one Destroyed Slot. Roll a Scavenge test.',
+        rules: [{ plain: 'If successful, place a Scavenge marker on the Destroyed Slot and draw 2 Scavenge cards for each 6 rolled.' },
+          { plain: 'For any Gear/Artifact card gained, you may either draw a card as normal or take any single item normally sold at that Destroyed Location with a value of D6 x $100 or less (D6 x $250 if an Artifact).' },
+          { plain: 'For any Darkness or Growing Dread cards that would be drawn, instead move the Darkness marker forward a Day on the Town Event Track for each.' },
+          { plain: 'Each Destroyed Slot may be Scavenged up to 3 times during this Town Stay.' }] }],
+  },
+};
+
+const PLAGUE = [
+  null, { name: 'Roll once on the Injury Table', rules: [{ action: 'The Hero with the Plague', text: 'Roll once on the Injury Table.' }] },
+  { name: 'Rot', rules: [{ plain: 'Discard 1 Item or D3 Side Bag Tokens as they rot away before your eyes.' }] },
+];
+const wounds = { name: 'Take D6 Wounds', rules: [{ action: 'The Hero with the Plague', text: 'Take D6 Wounds, ignoring Defense.' }] };
+const horror = { name: 'Take 2D6 Horror Hits', rules: [{ action: 'The Hero with the Plague', text: 'Take 2D6 Horror Hits.' }] };
+/** The Plague chart, for a D6 already rolled. */
+export const plagueResult = (roll) => (roll <= 2 ? PLAGUE[Math.max(1, roll)] : roll <= 4 ? wounds : horror);

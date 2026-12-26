@@ -1,3 +1,4 @@
+import { fixGear } from './printedFixes.js';
 import { hexcrawlGear } from './hexcrawlGear.js';
 
 export const gearCards = [
@@ -2426,5 +2427,7 @@ export const gearCards = [
   { id:'map_to_curlys_gold', name:"Map to Curly’s Gold", slot:'Misc', tags:['Gear','Map','Legendary'], value:400, weight:0, darkStone:3, effects:['Collect one permanent Scavenge marker here per triples rolled while Scavenging. With 4 markers, on your next successful Scavenge discard this and draw 8 Loot instead of Scavenge cards.'] },
   { id:'rusty_mouth_harp', name:'Rusty Mouth Harp', slot:'Misc', tags:['Gear','Music'], value:50, weight:0, effects:['Takes 1 Side Bag slot. Before drawing Loot you may roll D6. On 4+ double Gold or Dark Stone on one of those cards. On 1 take 1 Corruption Hit first.'] },
 ];
+
+fixGear(gearCards);
 
 export default gearCards;

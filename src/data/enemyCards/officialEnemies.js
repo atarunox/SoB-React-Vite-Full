@@ -809,6 +809,7 @@ export const officialEnemies = [
         xp: "15+5"
       },
       brutal: {
+        keywords: ["Undead", "Tribal", "Mummy", "Ancient"],
         combat: 8,
         damage: 3,
         defense: 4,

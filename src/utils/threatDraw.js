@@ -73,7 +73,10 @@ export function drawThreat(world, level, sheets, heroes, brutal, random = Math.r
     if (depth > 8) return null;
     const options = pool.cards.filter(c => !seen.has(c));
     while (options.length) {
-      const [card] = options.splice(Math.floor(random() * options.length), 1);
+      // A card your deck holds twice is twice as likely.
+      let at = random() * options.reduce((n, c) => n + (c.copies || 1), 0), i = 0;
+      while (i < options.length - 1 && (at -= options[i].copies || 1) >= 0) i++;
+      const [card] = options.splice(i, 1);
       const lines = card.enemies.filter(active);
       if (card.enemies.length && !lines.length) continue;
       const enemies = lines.map(line => {
@@ -91,8 +94,14 @@ export function drawThreat(world, level, sheets, heroes, brutal, random = Math.r
       const names = [card.name], notes = [];
       if (card.rules?.includes('War Shaman - Roll')) {
         const roll = quantity('D6', random);
-        notes.push('War Shaman roll: ' + roll + (roll <= 3
+        const faces = (/War Shaman - Roll a D6\. On (?:the roll of )?([\d, or]+)/.exec(card.rules)?.[1].match(/\d/g) || [1]).map(Number);
+        notes.push('War Shaman roll: ' + roll + (faces.includes(roll)
           ? ' — resolve the War Shaman manually (no sheet).' : ' — no War Shaman.'));
+      }
+      if (/Back Up - Roll a D6/.test(card.rules || '')) {
+        const roll = quantity('D6', random);
+        if (roll <= 2) ownEnemies[0].count++;
+        notes.push('Back Up roll: ' + roll + (roll <= 2 ? ' — a second Harvester joins.' : ' — no back up.'));
       }
       const checkpoint = new Set(seen);
       seen.add(card);

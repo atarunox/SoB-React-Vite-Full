@@ -9,7 +9,7 @@ import { maxGritOf, skillTest, willpowerOf } from './heroConditions.js';
 export const KINDS = {
   hits: 'Hits', horror: 'Horror Hits', corruption: 'Corruption Hits', wounds: 'Wounds (no Defense)',
   sanity: 'Sanity Damage (no Willpower)', corruptionPoint: 'Corruption Points (no Willpower)', heal: 'Heal Wounds', healSanity: 'Heal Sanity',
-  removeCorruption: 'Remove Corruption', grit: 'Recover Grit', loseGrit: 'Lose Grit', xp: 'XP', gold: 'Gold', darkStone: 'Dark Stone', loseDarkStone: 'Lose Dark Stone',
+  removeCorruption: 'Remove Corruption', grit: 'Recover Grit', loseGrit: 'Lose Grit', xp: 'XP', gold: 'Gold', darkStone: 'Dark Stone', loseDarkStone: 'Lose Dark Stone', unwantedAttention: 'Unwanted Attention',
 };
 const N = '(\\d*D\\d+|\\d+|an?|one)';
 const amountOf = (t) => (/^(an?|one)$/i.test(t) ? '1' : t.toUpperCase());

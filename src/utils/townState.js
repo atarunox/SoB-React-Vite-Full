@@ -478,7 +478,7 @@ function commit(state) {
  * - No Grit may be used on this roll.
  * Returns { roll, townEvent, newLevel, trackWas }.
  */
-export function rollTownEventCheck(state) {
+export function rollTownEventCheck(state, dice = 1) {
   const trackWas = state.darknessTrack || 1;
   // The Sound of Bugles: no Town Event roll at the end of this day.
   if (state.stayMods?.skipNextTownEvent) {
@@ -486,8 +486,11 @@ export function rollTownEventCheck(state) {
     commit(state);
     return { roll: null, skipped: true, townEvent: false, newLevel: trackWas, trackWas };
   }
-  const roll = Math.floor(Math.random() * 6) + 1;
-  const townEvent = roll <= trackWas;
+  // A Mining Town rolls 2 dice, and either may trigger an event (or both).
+  const rolls = Array.from({ length: dice }, () => Math.floor(Math.random() * 6) + 1);
+  const roll = Math.min(...rolls);
+  const events = rolls.filter((r) => r <= trackWas).length;
+  const townEvent = events > 0;
 
   if (townEvent) {
     // Town Event triggers — reset track to 1
@@ -500,7 +503,7 @@ export function rollTownEventCheck(state) {
   const entry = { day: state.day, roll, trackWas, townEvent, newLevel: state.darknessTrack, reason: 'daily' };
   state.darknessLog = [...(state.darknessLog || []), entry];
   commit(state);
-  return { roll, townEvent, newLevel: state.darknessTrack, trackWas };
+  return { roll, rolls, events, townEvent, newLevel: state.darknessTrack, trackWas };
 }
 
 // Legacy alias

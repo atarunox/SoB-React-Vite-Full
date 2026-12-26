@@ -1,3 +1,4 @@
+import { noTown } from '../../utils/townTypes';
 import { withScans } from '../../utils/printedDecks.js';
 import { usePosse } from '../../context/PosseContext';
 import { encounterKey, planAwards, recordEncounter } from '../../utils/encounterReceipts.mjs';
@@ -151,7 +152,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
   function arrive() {
     const result = failed ? 'Darkness prevailed' : ready ? 'Completed' : 'Withdrew';
     if (!window.confirm(result + '. Start a fresh town stay on day 1? This clears previous visits, lodging and town events. Wounds and conditions stay.')) return;
-    save({arrival:m.id,result},{active:false,townDaily:null},posse.map(h => ({id:idOf(h),lodging:null,chosenLocation:null,isDone:false,...endAdventure(h).patch})));
+    save({arrival:m.id,result},{active:false,...noTown},posse.map(h => ({id:idOf(h),lodging:null,chosenLocation:null,isDone:false,...endAdventure(h).patch})));
   }
 
   return <fieldset disabled={busy} className="explore-journey">

@@ -44,7 +44,7 @@ test('band, sheet variant, free Elite and unavailable rows', () => {
   assert.equal(one.eliteAbilityList.length,0);
   assert.equal(spawn(/^Dune Stingers$/,4,false,()=>.99)[0].count,3);
   assert.equal(spawn(/^Dune Stingers$/,6)[0].eliteAbilityList.length,1);
-  assert.equal(spawn(/^Desert Stranglers$/,6).length,0);
+  assert.equal(spawn(/^Desert Stranglers$/,6)[0].count,6);
   const [gang] = spawn(/^6 Infamous Bandits/);
   assert.deepEqual([gang.name,gang.count,gang.baseStats.name],['Infamous Bandits',6,'Infamous Bandits']);
   assert.match(gang.threatNotes[0],/Infamous Bandit Gangs card/);
@@ -119,4 +119,21 @@ test('each Enemy finds its own trait deck', async () => {
   assert.deepEqual([traitDeckFor('Infamous Bandits').always,traitDeckFor('Bandits').always],[true,false]);
   assert.ok(traitDeckFor('Infamous Undead Outlaws').pack.cards.some(c=>c.name === 'The Rooker Gang'));
   assert.deepEqual(traitDeckFor('Magma Giant'),{trait:null,pack:null,always:false});
+});
+
+test('Threat draws follow the printed notes and deck counts', async () => {
+  const sheets = { Mines: officialEnemies };
+  const one = (name, level = 'low') => ({ world: 'Mines', cards: [printedThreats.find((c) => c.world === 'Mines' && c.level === level && c.name === name)] });
+  // Weakened Scorpion: -1 Combat and only its fixed Health.
+  const card = one('1 Heavily Mutated Dark Stone Scorpion').cards[0];
+  const [g] = buildThreatGroups(card, 'Mines', sheets, [{}, {}, {}]);
+  assert.equal(g.baseStats.health, 12);
+  assert.equal(g.baseStats.combat, 3);
+  const roll = (r) => () => r;
+  assert.equal(drawThreat('Mines', 'medium', sheets, 3, false, roll(0), one('1 Harvester', 'medium')).enemies[0].count, 2);
+  assert.equal(drawThreat('Mines', 'medium', sheets, 3, false, roll(0.9), one('1 Harvester', 'medium')).enemies[0].count, 1);
+  const shaman = (n, l, r) => /resolve/.test(drawThreat('Mines', l, sheets, 3, false, roll(r), one(n, l)).effect);
+  assert.deepEqual([shaman('D3+1 Black Fang Tribe', 'low', 0.2), shaman('D3+1 Black Fang Tribe', 'low', 0), shaman('Peril Die Black Fang Tribe', 'medium', 0.2), shaman('Peril Die Black Fang Tribe', 'medium', 0.4)], [false, true, true, false]);
+  assert.equal(printedThreats.filter((c) => c.world === 'Mines' && c.level === 'high').reduce((n, c) => n + c.copies, 0), 94);
+  assert.ok(printedThreats.every((c) => c.enemies.every((e) => e.quantity)));
 });

@@ -19,7 +19,7 @@ const SAID = {
   hits: (n) => `took ${plural(n, 'Hit')}`, horror: (n) => `took ${plural(n, 'Horror Hit')}`, corruption: (n) => `took ${plural(n, 'Corruption Hit')}`,
   wounds: (n) => `took ${plural(n, 'Wound')}, no Defense`, sanity: (n) => `took ${n} Sanity Damage, no Willpower`,
 };
-const SHOWN = [['currentHealth', 'Health', 'maxHealth'], ['currentSanity', 'Sanity', 'maxSanity'], ['maxHealth', 'Max Health'], ['maxSanity', 'Max Sanity'], ['currentCorruption', 'Corruption'], ['currentGrit', 'Grit'], ['xp', 'XP'], ['gold', 'Gold'], ['darkStone', 'Dark Stone']];
+const SHOWN = [['currentHealth', 'Health', 'maxHealth'], ['currentSanity', 'Sanity', 'maxSanity'], ['maxHealth', 'Max Health'], ['maxSanity', 'Max Sanity'], ['currentCorruption', 'Corruption'], ['currentGrit', 'Grit'], ['xp', 'XP'], ['gold', 'Gold'], ['darkStone', 'Dark Stone'], ['unwantedAttention', 'Unwanted Attention']];
 
 /** Picks the Hero for "Random Hero". */
 export const pickRandom = (list, random = Math.random) => list[Math.floor(random() * list.length)];
@@ -132,7 +132,7 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
         lines.push(`${name(id)}: Willpower ${need}+ [${d.join(', ')}] · ${rolls[id].successes ? 'Passed' : 'Failed'}`);
         continue;
       }
-      const pool = (t) => mod.dice(t.best ? Math.max(...t.stats.map((s) => skill(id, s))) : t.stats.reduce((n, s) => n + skill(id, s), 0));
+      const pool = (t) => mod.dice(t.best ? Math.max(...t.stats.map((s) => skill(id, s))) : t.stats.reduce((n, s) => n + skill(id, s), 0)) + (t.plus === 'mutations' ? times({ times: { of: 'mutations' } }, id) : num(t.plus));
       const chance = (t) => 1 - ((t.target - 1) / 6) ** pool(t);
       const use = test.or && chance(test.or) > chance(test) ? test.or : test;
       const label = `${use.best ? use.stats.reduce((a, b) => (skill(id, b) > skill(id, a) ? b : a)) : use.stats.join(' & ')} ${use.target}+`;
@@ -366,7 +366,7 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
     lines.push(`${name(id)}: reached Max Corruption. Roll ${plural(owed, 'Mutation')}.`);
   }
 
-  const KEYS = ['currentHealth', 'maxHealth', 'currentSanity', 'maxSanity', 'currentCorruption', 'currentGrit', 'xp', 'gold', 'darkStone', 'markers', 'chartRolls', 'mutations'];
+  const KEYS = ['currentHealth', 'maxHealth', 'currentSanity', 'maxSanity', 'currentCorruption', 'currentGrit', 'xp', 'gold', 'darkStone', 'markers', 'chartRolls', 'mutations', 'unwantedAttention'];
   const patches = all.map((id) => {
     const was = start.get(id), now = live.get(id), patch = {};
     for (const k of KEYS) if (now[k] !== undefined && JSON.stringify(now[k]) !== JSON.stringify(was[k])) patch[k] = now[k];

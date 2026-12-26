@@ -80,7 +80,7 @@ test('bonuses against an Enemy type only count against that type', () => {
   assert.equal(dmg(h, 'Void'), 0);
   assert.equal(dmg(h, 'Undead'), 1);
   assert.equal(dmg({ ...h, keywords: ['Holy'] }, 'Undead', 'Beast'), 2);
-  const worn = hero({ gear: { Face: get('garland') } });
+  const worn = hero({ gear: { Face: get('blessed_cross') } });
   assert.equal(opt(worn, 'melee', enemy('Undead')).parts[0].damage, 1);
   assert.equal(opt(worn, 'melee').parts[0].damage, 0);
 });

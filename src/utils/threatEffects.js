@@ -18,6 +18,10 @@ export function applyThreatEffects(stats, line, heroes) {
     const base = stats.ranged.shots;
     stats.ranged = {...stats.ranged, shots:base == null ? 'Noise +1' : Number(base) + Number(shots[1])};
   }
+  if (/Heavily Mutated/.test(rules) && name === 'Dark Stone Scorpion') {
+    stats.combat -= 1;
+    stats.health = stats.baseHealth ?? stats.health;
+  }
   if (/Enraged/.test(rules) && name === 'Dark Stone Scorpion')
     stats.melee = {...stats.melee, toHit:'3+'};
 

@@ -61,6 +61,7 @@ const CONDITIONS = [
 const SUCCESSES = { dice: 'success' };
 const TIMES = [
   [/,? ?\bon (?:the|a) D6 roll of (\d)\+(?: each)?/i, (m) => ({ chance: [+m[1], 6] })],
+  [/,? ?\bon (?:the|a) D6 roll of (\d) or (\d)/i, (m) => ({ chance: [+m[1], +m[2]] })],
   [/,? ?\bon (?:the|a) D6 roll of (\d)(?!\+)/i, (m) => ({ chance: [+m[1], +m[1]] })],
   [/\bfor each 1 or 2 rolled on a D6 for each Corruption Point and Mutation (?:you|they) have/i, () => ({ of: 'corruptRolls' })],
   [/\bfor each 1 or 2 rolled on a D6 for each Corruption Point (?:you|they) have/i, () => ({ of: 'corruptionRolls' })],
@@ -98,7 +99,7 @@ const NOUNS = [
   ['wounds', '(?:Wounds?|Health)(?! ?/)'], ['sanity', 'Sanity(?: Damage)?'], ['grit', 'Grit'], ['darkStone', '(?:liquid )?Dark Stone(?: Shards?)?'],
   ['marker', '(Bleeding|Potent Poison|Poison|Burning|Stunned|Webbed|Corroded) Markers?'],
   ['draw', '((?:(?:Derelict Ship|Targa|Mine|Blasted Wastes) )?(?:Loot|Scavenge|Artifact|Gear|Darkness))s?(?: cards?)?'],
-  ['tokens', '((?:Tech|Tonic) Tokens?)'],
+  ['tokens', '((?:Tech|Tonic) Tokens?)'], ['unwanted', 'Unwanted Attention(?: markers?)?'],
 ];
 const MARKER = { bleeding: 'bleeding', poison: 'poison', 'potent poison': 'potentPoison', burning: 'fire', stunned: 'stunned', webbed: 'web', corroded: 'corroded' };
 const VERB = /\b(takes?|taking|suffers?|gains?|gaining|gets?|collects?|heals?|healing|recovers?|removes?|loses?|losing|discards?|draws?|adds?|causes?|inflicts?|doing|does|do|deals?|for|spends?|costs?|pays?|cancels?)\b/i;
@@ -117,6 +118,7 @@ function kindFor(noun, verb, name) {
     case 'darkStone': return up ? { kind: 'darkStone' } : down ? { kind: 'loseDarkStone' } : null;
     case 'marker': return /^(take|gain|get)/i.test(verb) ? { kind: 'marker', marker: MARKER[name.toLowerCase()] } : null;
     case 'draw': return !/^draw/i.test(verb) ? null : /^darkness/i.test(name) ? { kind: 'darknessCard' } : { kind: 'draw', deck: name };
+    case 'unwanted': return up ? { kind: 'unwantedAttention' } : null;
     case 'tokens': return up ? { kind: 'draw', deck: name.replace(/s$/, ''), gain: true } : null;
     default: return null;
   }
@@ -291,6 +293,7 @@ function read(lines, { asks, who: startWho, thenWho = null, later = true, key })
     if (line.action) { // Something each player decides for their own Hero.
       const own = [];
       const inner = read([{ text: line.text }], { asks: own, who: 'some', later: false, key: `${key}!${line.action}` });
+      if (line.plus) for (const s of inner.steps) if (s.test) s.test = { ...s.test, plus: line.plus };
       triggers.push({ label: line.action, text: line.text, steps: inner.steps, ...(line.when ? { when: line.when, from: main } : {}), asks: [{ id: 'some', type: 'heroes', label: 'Which Heroes?', none: true }, ...own.filter((a) => a.random || !['hero', 'heroes'].includes(a.type))] });
       continue;
     }

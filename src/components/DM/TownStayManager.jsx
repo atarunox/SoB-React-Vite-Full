@@ -7,6 +7,7 @@
 // - End Town Stay / Leave Town
 // - Debug mode for testing locations
 
+import { newTownDay, noTown, townRules } from '../../utils/townTypes';
 import TownVisitPanel from './TownVisitPanel';
 import { useAdventure } from '../../context/AdventureContext';
 import React, { useState, useEffect, useCallback } from 'react';
@@ -54,8 +55,9 @@ const LOCATION_IDS = [
 ];
 
 export default function TownStayManager({ posse = [], updateHero }) {
-  const {updateAdventure} = useAdventure();
-  const clearDaily = () => updateAdventure({townDaily:null});
+  const {state:adventure, updateAdventure} = useAdventure();
+  const clearDaily = () => updateAdventure(newTownDay);
+  const eventDice = townRules(adventure).eventDice;
   const [ts, setTs] = useState(loadTownState);
   const [lastDarknessRoll, setLastDarknessRoll] = useState(null);
   const [showLodging, setShowLodging] = useState(false);
@@ -125,7 +127,7 @@ export default function TownStayManager({ posse = [], updateHero }) {
 
   const handleRollTownEvent = () => {
     const state = loadTownState();
-    const result = rollTownEventCheck(state);
+    const result = rollTownEventCheck(state, eventDice);
     setLastDarknessRoll(result);
     refresh();
   };
@@ -148,7 +150,7 @@ export default function TownStayManager({ posse = [], updateHero }) {
   const handleEndTownStay = () => {
     const state = loadTownState();
     endTownStay(state);
-    clearDaily();
+    updateAdventure(noTown);
     setShowEndConfirm(false);
     refresh();
   };
@@ -354,9 +356,9 @@ export default function TownStayManager({ posse = [], updateHero }) {
               ? 'bg-red-100 text-red-800 border border-red-300'
               : 'bg-green-100 text-green-800'
           }`}>
-            {!lastDarknessRoll.skipped && <>Rolled <strong>[{lastDarknessRoll.roll}]</strong> vs track level {lastDarknessRoll.trackWas} —{' '}</>}
+            {!lastDarknessRoll.skipped && <>Rolled <strong>[{(lastDarknessRoll.rolls || [lastDarknessRoll.roll]).join(', ')}]</strong> vs track level {lastDarknessRoll.trackWas} —{' '}</>}
             {lastDarknessRoll.skipped ? 'The Sound of Bugles: no Town Event roll today.' : lastDarknessRoll.townEvent
-              ? `TOWN EVENT! Roll 2D6${ts.stayMods?.hazardRollMod ? ' - 1 (Ambushed Caravan)' : ''} on your printed Town Event Chart. Track resets to 1.`
+              ? `TOWN EVENT!${lastDarknessRoll.events > 1 ? ' Both dice: two events!' : ''} Roll 2D6${ts.stayMods?.hazardRollMod ? ' - 1 (Ambushed Caravan)' : ''} on your printed Town Event Chart. Track resets to 1.`
               : `Safe! Track advances to ${lastDarknessRoll.newLevel}.`}
           </div>
         )}

@@ -120,7 +120,6 @@ export const ITEM_EFFECTS = {
   mine_dark_stone_gloves: [{ on: 'melee', damage: 1 }],
   dark_stone_spikes: [{ damage: 1 }],
   cowpuncher_belt: [{ on: 'melee', when: (c) => c.meleeItems.some((i) => i.twoHanded), damage: 1 }],
-  garland: [undead(1)],
   blessed_cross: [undead(1)],
   skull_ring: [undead(1)],
   mark_of_the_dead: [undead(1)],

@@ -6,6 +6,7 @@ import { useWorld } from '../../context/WorldContext';
 import { townTraitsChart } from '../../data/charts/townTraitsChart';
 import './TownPhase.css';
 import TownStayManager from './TownStayManager';
+import TownTypePanel from './TownTypePanel';
 
 export default function TownPhaseTab({ posse = [], updateHero }) {
   const [hazardRolled, setHazardRolled] = useState(null);
@@ -50,6 +51,8 @@ export default function TownPhaseTab({ posse = [], updateHero }) {
           <CardActions key={traitRolled.name} card={traitRolled} />
         </div>
       )}
+
+      <TownTypePanel />
 
       {/* Town Stay Manager (day counter, darkness, debug mode) */}
       <TownStayManager posse={posse} updateHero={updateHero} />

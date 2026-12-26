@@ -21,7 +21,7 @@ const judgements = [
   ['Righteous Fury', '8+ · 1 Faith · 25 XP. One Hero including yourself adds 1 Damage to all Hits this turn. +2 at level 4, +3 at level 9.'],
   ['Smite', '9+ · 2 Faith · 10 XP · Range 12. One model takes D6 Wounds without Defense. D8 at level 3, D8+1 at level 5, D8+2 at level 9.'],
   ['Shockwave', '9+ · 2 Faith · 25 XP. Only if you did not move. Each Enemy within 2 spaces takes 1 Hit. Level 2 gives 2 Hits. At level 4 affect the entire tile. At levels 6 and 8 add 1 and 2 Damage respectively.'],
-  ['Weaken', '7+ · Range 6. One Enemy gets -2 Defense until turn end, only -1 if immune to Critical Hits. Choose 2 at level 3, -3 Defense at level 6, choose 3 at level 9. Check printed cost and XP (scan cut short).'],
+  ['Weaken', '7+ · 1 Faith · 20 XP · Range 6. One Enemy gets -2 Defense until turn end, only -1 if immune to Critical Hits. Choose 2 at level 3, -3 Defense at level 6, choose 3 at level 9.'],
 ];
 const blessings = [
   ['Holy Speed', '7+ · 2 Faith · 15 XP · Range 8. Give one Hero +3 Initiative this turn. +4 at level 4, +5 at level 8.'],
@@ -29,7 +29,7 @@ const blessings = [
   ['Intervention', '10+ · 2 Faith · 50 XP. Cancel Darkness or spend an extra Faith to cancel Growing Dread instead.'],
   ['Faith Healing', 'Starting Sermon · 5+ · 10 XP. Heal 1 Wound per Faith spent from yourself or an adjacent Hero. At level 5 heal 2 per Faith.'],
   ['Cure', '9+ · 1 Faith · 20 XP · Range 6. One Hero may remove Poison and heal 2 Sanity. Heal 3, 4 or 5 Sanity at levels 3, 5 or 9 respectively.'],
-  ['Revitalize', '6+ · Range 8. Heal Wounds split among Heroes in range including yourself. Count each number reached starting at 6, so 10 heals 5. Check printed cost and XP (scan cut short).'],
+  ['Revitalize', '6+ · 2 Faith · 10 XP · Range 8. Heal Wounds split among Heroes in range including yourself. Count each number reached starting at 6, so 10 heals 5.'],
 ];
 const group = (category, rows) => ({category,entries:rows.map(([item,description,source])=>({item,description,source}))});
 const items = cards => cards.map(c=>[c.name,c.effects.join(' '),c.world || c.tags?.join(' · ')]);

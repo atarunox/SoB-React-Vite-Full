@@ -102,13 +102,14 @@ export function DeckRegistryProvider({ children }) {
     });
 
     // Availability sets
-    const gearIds = new Set(gearMap.keys());
-    const mineIds = new Set(mineMap.keys());
+    const drawable = (map) => new Set([...map].filter(([, it]) => !it.noDraw).map(([id]) => id));
+    const gearIds = drawable(gearMap);
+    const mineIds = drawable(mineMap);
 
     // By OW tag (each tag gets its own available-id set)
     const owByTag = new Map();
     for (const [id, meta] of idIndex) {
-      if (meta.deck !== "OW") continue;
+      if (meta.deck !== "OW" || owMap.get(id)?.noDraw) continue;
       const tag = meta.tag || "__ANY__";
       if (!owByTag.has(tag)) owByTag.set(tag, new Set());
       owByTag.get(tag).add(id);
