@@ -146,7 +146,7 @@ export function EncounterCard({ card, hideOutcomes = false }) {
         </div>
       )}
 
-      {card.flavor && <p className="italic text-gray-600 mb-2 text-sm">{card.flavor}</p>}
+      {(card.flavor || card.flavorText) && <p className="italic text-stone-800 mb-3 text-base leading-snug">{card.flavor || card.flavorText}</p>}
 
       {hideOutcomes && !revealed ? <>
         {card.test && <strong>{typeof card.test==='string'?card.test:card.test.stat+' '+card.test.target}</strong>}
@@ -174,7 +174,7 @@ export function EncounterCard({ card, hideOutcomes = false }) {
         </div>
       )}
 
-      <p className="mt-2 text-xs text-gray-500"><strong>Target:</strong> {targetType}</p>
+      {targetType !== 'Unspecified' && <p className="mt-2 text-sm text-gray-600"><strong>Target:</strong> {targetType}</p>}
     </div>
   );
 }

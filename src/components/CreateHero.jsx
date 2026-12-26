@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { grantStartingGear } from '../data/items/startingGear.js';
 import { HEROES } from '../data/heroes';
+import { applyConditionMax } from '../utils/heroConditions';
 import { HERO_CLASS_CARDS } from '../data/heroClassCards';
 import { usePosse } from '../context/PosseContext';
 
@@ -77,6 +78,8 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
 
     try {
       Object.assign(hero, grantStartingGear(hero));
+      // Starting gear such as a Worn Trench Coat raises Max Health from the start.
+      Object.assign(hero, applyConditionMax({}, { ...hero, gearPools: { Health: 0, Sanity: 0 } }));
       await addHero(hero);
 
       // optional callbacks for parent components
@@ -132,6 +135,14 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
           <option key={cls} value={cls}>{cls}</option>
         ))}
       </select>
+
+      {heroData?.printedSheet && (
+        <div className="bg-[#fdf6e3] rounded p-2 text-sm mb-2 border border-[#e0cfa2] space-y-1">
+          <p className="font-semibold">{heroData.keywords.join(' · ')}</p>
+          {heroData.abilities.map(a => <p key={a}>{a}</p>)}
+          <p>Starts with {heroData.startingItems.join(', ')}. Use the printed cards for their rules.</p>
+        </div>
+      )}
 
       {classCards.length > 0 && (
         <>

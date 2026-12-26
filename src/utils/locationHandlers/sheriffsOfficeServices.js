@@ -1,4 +1,5 @@
 // src/utils/locationHandlers/sheriffsOfficeServices.js
+import { hasKeyword } from '../keywords.js';
 import { loadTownState, saveTownState } from '../../utils/townState';
 import { calculateCurrentStats } from '../../utils/calculateStats';
 import { clearWantedPatch, isWanted } from '../../utils/heroConditions';
@@ -242,7 +243,7 @@ export async function performSheriffsOfficeService({ hero, svc, ui, posseApi }) 
     case 'so_become_deputized': {
       // Not available to Law or Holy heroes
       const heroKw = Array.isArray(hero?.keywords) ? hero.keywords : [];
-      if (heroKw.includes('Law') || heroKw.includes('Holy')) {
+      if (hasKeyword(hero, 'Law') || hasKeyword(hero, 'Holy')) {
         log.push('Not available to Law or Holy Heroes.');
         return { actions, log, ui: { title: svc.name, outcome: log.slice() } };
       }

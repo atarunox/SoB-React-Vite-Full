@@ -3,7 +3,7 @@ export const blastedWastesCards = [
     id: 'altar_of_the_beast',
     name: 'Altar Of The Beast',
     image: '/assets/images/maps/blasted_wastes/Altar_Of_The_Beast.jpg',
-    advancedEncounter: { name: 'Trophy Room', note: 'Pulls from Mine Encounter deck' }
+    advancedEncounter: { name: 'Trophy Room (Mine)', note: 'Pulls from Mine Encounter deck' }
   },
   {
     id: 'untouched_wreckage',

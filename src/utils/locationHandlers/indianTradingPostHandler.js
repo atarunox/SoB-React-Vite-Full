@@ -2,6 +2,7 @@
 // Exports: canUseTribalTent, normalizeINDIAN_TP_Item, clampArrowStack, applyArrowConsumption
 // Main: handleIndianTradingPostEvent (full game-logic handler)
 
+import { activeKeywords } from '../keywords.js';
 import { maxGritOf } from '../heroConditions.js';
 import indianTradingPost from '../../data/townLocations/FrontierTown/IndianTradingPost/indianTradingPost.js';
 import { loadTownState, saveTownState } from '../townState';
@@ -23,7 +24,7 @@ function patchShopMods(patch) {
 
 // ---- hero keyword helpers --------------------------------------------
 function hasKeyword(hero, kw) {
-  const kws = Array.isArray(hero?.keywords) ? hero.keywords.map(asStr) : [];
+  const kws = activeKeywords(hero).map(asStr);
   return kws.includes(asStr(kw));
 }
 
@@ -44,7 +45,7 @@ async function showResult(ctx, title, lines) {
 
 // ---------- Tribal Tent gating ----------
 export function canUseTribalTent(hero) {
-  const kws = Array.isArray(hero?.keywords) ? hero.keywords.map(asStr) : [];
+  const kws = activeKeywords(hero).map(asStr);
   return kws.includes('tribal') || kws.includes('scout');
 }
 

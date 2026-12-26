@@ -809,6 +809,7 @@ export const officialEnemies = [
         xp: "15+5"
       },
       brutal: {
+        keywords: ["Undead", "Tribal", "Mummy", "Ancient"],
         combat: 8,
         damage: 3,
         defense: 4,
@@ -6359,7 +6360,7 @@ export const officialEnemies = [
       "Scavenger Warband – If there is not already a Wasteland Warband card in play, draw one for this Enemy group.",
       "Scrap Rifle – Ranged Attack: Range 12, Shots 3, Damage D6",
       "Desert Raider – Wasteland Scavengers are +1 Combat for every 2 Weight icon their Target currently carries (rounding down). A Hero that is KO'd by a Wasteland Scavenger's Melee Attack must discard D3 Side Bag/Tech Tokens or 1 Weight icon worth of Items/Scrap.",
-      "Initiative – Peril Die, as printed. Set its place in the turn order by hand."
+      "Initiative – Peril Die, rolled each turn. The turn order rolls it for you."
     ],
     eliteAbilities: [
       "Sniper Scopes – Wasteland Scavenger Ranged To Hit rolls of 6+ now ignore Defense.",

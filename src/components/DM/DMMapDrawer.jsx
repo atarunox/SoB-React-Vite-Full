@@ -4,7 +4,7 @@ import DrawerOverlay from './DrawerOverlay';
 import DrawnMapTilesRow from './DrawnMapTilesRow';
 import { mineCards } from '../../data/maps/mineCards';
 import { MAP_DECKS as WORLD_TO_MAP_CARDS } from '../../data/maps';
-import { ENCOUNTER_DECKS } from '../../data/encounters';
+import { ENCOUNTER_DECKS, advancedEncounter } from '../../data/encounters';
 import { useScannedCards } from '../../hooks/useScannedCards';
 
 function shuffle(arr) {
@@ -17,9 +17,16 @@ function shuffle(arr) {
 }
 
 
+// One entry for each printed copy.
+const everyCopy = (cards) => cards.flatMap(c => Array(c.copies || 1).fill(c));
+
 function computeRemainingDeck(allCards, drawn) {
-  const drawnNames = new Set((drawn || []).map(t => t.name));
-  return allCards.filter(c => !drawnNames.has(c.name));
+  const left = everyCopy(allCards);
+  for (const t of drawn || []) {
+    const at = left.findIndex(c => c.name === t.name);
+    if (at >= 0) left.splice(at, 1);
+  }
+  return left;
 }
 
 export default function DMMapDrawer({ world = 'Mines' }) {
@@ -30,7 +37,7 @@ export default function DMMapDrawer({ world = 'Mines' }) {
   const encounters = withScans(ENCOUNTER_DECKS[world] || ENCOUNTER_DECKS.Mines, useScannedCards('encounter', world));
   const scanned = useScannedCards('map', world);
   // Older saves for these worlds contained the Mines fallback deck.
-  const LS_KEY = `sob_mapDrawerState_${world}${['Caverns of Cynder','Jargono'].includes(world)?'_printed':''}`;
+  const LS_KEY = `sob_mapDrawerState_${world}${['Caverns of Cynder','Jargono','The Canyons','Derelict Ship','Targa Plateau'].includes(world)?'_printed':''}`;
 
   // --- Load from storage on mount/world change
   useEffect(() => {
@@ -43,12 +50,12 @@ export default function DMMapDrawer({ world = 'Mines' }) {
       } catch {
         // If parse fails, rebuild a fresh deck (keeping drawn empty)
         const cards = withScans(WORLD_TO_MAP_CARDS[world] || mineCards, scanned);
-        setDeck(shuffle(cards));
+        setDeck(shuffle(everyCopy(cards)));
         setDrawn([]);
       }
     } else {
       const cards = withScans(WORLD_TO_MAP_CARDS[world] || mineCards, scanned);
-      setDeck(shuffle(cards));
+      setDeck(shuffle(everyCopy(cards)));
       setDrawn([]);
     }
     setEnlarged(null); // Always close overlay on world/tab switch
@@ -88,7 +95,7 @@ export default function DMMapDrawer({ world = 'Mines' }) {
   const clearMap = () => {
     const all = withScans(WORLD_TO_MAP_CARDS[world] || mineCards, scanned);
     setDrawn([]);
-    setDeck(shuffle(all));
+    setDeck(shuffle(everyCopy(all)));
     setEnlarged(null);
     // Only the *clear* action wipes the saved state
     localStorage.removeItem(LS_KEY);
@@ -97,7 +104,7 @@ export default function DMMapDrawer({ world = 'Mines' }) {
   // Attach encounter to each tile (derived; not persisted)
   const drawnWithEncounters = drawn.map(tile => {
     const matchingEncounter = tile.advancedEncounter
-      ? encounters.find(e => e.name.trim() === tile.advancedEncounter.name.trim())
+      ? advancedEncounter(tile.advancedEncounter.name, encounters)
       : null;
     return { ...tile, encounter: matchingEncounter };
   });
@@ -161,8 +168,8 @@ export default function DMMapDrawer({ world = 'Mines' }) {
                 <h3 className="text-lg font-bold mb-2 text-yellow-900 drop-shadow">
                   Advanced Encounter: {enlarged.encounter.name}
                 </h3>
-                {enlarged.encounter.flavor && (
-                  <p className="italic text-gray-700 mb-2 text-sm">{enlarged.encounter.flavor}</p>
+                {(enlarged.encounter.flavor || enlarged.encounter.flavorText) && (
+                  <p className="italic text-gray-700 mb-2 text-sm">{enlarged.encounter.flavor || enlarged.encounter.flavorText}</p>
                 )}
                 {enlarged.encounter.test && typeof enlarged.encounter.test === 'object' ? (
                   <div className="mb-2 p-2 bg-white/60 rounded border border-gray-200">

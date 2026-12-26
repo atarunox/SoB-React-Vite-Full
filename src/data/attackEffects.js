@@ -26,6 +26,13 @@ const hasBlade = (c) => c.meleeItems.some((i) => (i.tags || []).includes('Blade'
 const hasShield = (c) => c.gear.some((i) => /shield/i.test(i.name || ''));
 
 export const ITEM_EFFECTS = {
+  town_dark_stone_pick: [{ on: 'melee', ask: '+1 Damage to one Combat Hit', damage: 1, perHit: true, limit: 'turn' }],
+  town_diablo_bullets: [{ on: 'gun', note: 'Each Hit also does 1 extra Wound, bypassing Defense, Armor, Cover and Abilities.' }],
+  cynder_book_of_the_ancients: [{ vs: ['Demon', 'Ancient'], ask: '+3 Damage to one Hit (+5 against a Demon that is also Ancient)', damage: (c) => (c.target.has('demon') && c.target.has('ancient') ? 5 : 3), perHit: true, limit: 'adventure' }],
+  jargono_juju_wand: [{ ask: 'Discard Juju markers: +1 Damage each to one Hit', damage: 1, perHit: true, max: 3, limit: 'turn' }],
+  canyon_tribal_war_dance: [{ ask: 'War Dance: +1 Damage to a Hit for each 5+ rolled', damage: 1, perHit: true, max: 6, limit: 'adventure' }],
+  sheriff_badge: [marshalBadge('melee'), marshalBadge('gun')].flat(),
+  rusty_badge: [{ on: 'melee', ask: 'Rusty Badge: +1 Combat for each Corruption Point removed', dice: 1, max: 3, limit: 'adventure' }, { on: 'gun', ask: 'Rusty Badge: +1 Shot for each Corruption Point removed', dice: 1, max: 3, limit: 'adventure', note: 'Remove the Corruption Points yourself.' }],
   mine_bloodborn_pistol: [{ self:true, ask:'Blood Spatter spaces passed (+1 Damage each)', damage:1, max:3 }],
   jargono_dark_stone_club: [{ on:'melee', ask:'Spend 1 Grit for +2 Damage on one Combat Hit', damage:2, perHit:true, cost:{grit:1} }],
   personal_legacy_bullets: [{ on:'gun', ask:'Add Peril Die Damage to one Gun Hit', damageDice:'Peril', perHit:true, limit:'adventure' }],
@@ -120,7 +127,6 @@ export const ITEM_EFFECTS = {
   mine_dark_stone_gloves: [{ on: 'melee', damage: 1 }],
   dark_stone_spikes: [{ damage: 1 }],
   cowpuncher_belt: [{ on: 'melee', when: (c) => c.meleeItems.some((i) => i.twoHanded), damage: 1 }],
-  garland: [undead(1)],
   blessed_cross: [undead(1)],
   skull_ring: [undead(1)],
   mark_of_the_dead: [undead(1)],

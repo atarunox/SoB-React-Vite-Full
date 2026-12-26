@@ -1,4 +1,6 @@
 // src/components/TownTab/index.jsx
+import TownTypeGoods from './TownTypeGoods';
+import { townRules } from '../../utils/townTypes';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   loadTownState,
@@ -618,7 +620,8 @@ function FrontierOutpostArtifactOfferPanel({ townStateApi, posseApi, uiApi }) {
 
 export default function TownTab({ heroId }) {
   const { posse, activeHeroId, updateHero, getLatestHero } = usePosse();
-  const adventure = useAdventure()?.state;
+  const { state: adventure, updateAdventure } = useAdventure() || {};
+  const townType = townRules(adventure);
   const { world } = useWorld();
   const resolvedHeroId = heroId ?? activeHeroId;
 
@@ -823,13 +826,18 @@ const foWorldArtifactOffer =
   const handleVisit = async (shopId) => {
     if (hero.chosenLocation) return;
 
+    const shut = townType.closed(shopId);
+    if (shut) {
+      window.alert(shut);
+      return;
+    }
     // Destroyed locations cannot be visited
     if (isLocationDestroyed(shopId)) {
       window.alert('This location has been destroyed and cannot be visited this town stay.');
       return;
     }
 
-    const blocked = visitBlock(hero, shopId, { posse, day: state?.day, churchOpen: !isLocationDestroyed('church') });
+    const blocked = visitBlock(hero, shopId, { posse, day: state?.day, churchOpen: !isLocationDestroyed('church') && !townType.closed('church') });
     if (blocked) {
       window.alert(blocked);
       return;
@@ -1399,7 +1407,7 @@ const foWorldArtifactOffer =
   // ------- Perform (services) -------
   const handlePerform = async (shopId, svc, idx = 0) => {
     if (hero.chosenLocation !== shopId || !svc || performingRef.current) return;
-    if (isLocationDestroyed(shopId)) {
+    if (isLocationDestroyed(shopId) || townType.closed(shopId)) {
       window.alert('This location has been destroyed. Its services are closed for the rest of this Town Stay.');
       return;
     }
@@ -2782,7 +2790,7 @@ const foWorldArtifactOffer =
 
     const itemId = getItemId(item, idx);
     const costBase = getCost(item);
-    const costAdjusted = heroPrice(hero, applyShopPriceMods(costBase, state, openLocationId), daily.price);
+    const costAdjusted = heroPrice(hero, townType.price(openLocationId, applyShopPriceMods(costBase, state, openLocationId)), daily.price);
     let costObj = normalizeCostObject(costAdjusted);
 
     // Smuggler's Den — Black Market pricing (for tagged Black Market goods)
@@ -3100,6 +3108,13 @@ const foWorldArtifactOffer =
 
       {/* ====== TOWN STATUS TRACKER ====== */}
       <TownStatusTracker state={state} />
+      {townType.type && (
+        <details className="border p-3 rounded bg-yellow-50 mb-3 text-base">
+          <summary className="min-h-[44px] cursor-pointer py-2 font-bold">{townType.type.name}</summary>
+          <ul className="list-disc pl-5 space-y-1">{townType.type.special.map((t) => <li key={t}>{t}</li>)}</ul>
+          {townType.type.name === 'River Town' && <p className="mt-2 text-sm">Shop prices already include the +$10. Add it yourself for services, and for Gold from gambling or selling.</p>}
+        </details>
+      )}
 
       {/* Lodging selection */}
       {!hero.lodging && (
@@ -3154,7 +3169,7 @@ const foWorldArtifactOffer =
           const isVisited = hero.chosenLocation === sid;
           const isSmugglers = sid === 'smugglersDen';
           const lawWarning = isSmugglers && hasKeyword(hero, 'Law');
-          const isDestroyed = isLocationDestroyed(sid);
+          const isDestroyed = isLocationDestroyed(sid) || !!townType.closed(sid);
 
           return (
             <button
@@ -3411,6 +3426,10 @@ const foWorldArtifactOffer =
             })}
           </div>
 
+          <TownTypeGoods hero={hero} rules={townType} shopId={openLocationId} bought={adventure?.townBought} buy={buy}
+            canBuy={hero.chosenLocation === openLocationId && !(openLocationId === 'smugglersDen' && hasKeyword(hero, 'Law'))}
+            onBought={(key) => updateAdventure?.({ townBought: [...(adventure?.townBought || []), key] })} />
+
           {openLocationId === 'temple' && templeIdols[state?.templeIdol] && (
             <p className="mt-3 text-sm"><strong>Idol: {templeIdols[state.templeIdol].name}.</strong> Only this Idol's Blessing, items and services are here during this Town Stay.</p>
           )}
@@ -3461,7 +3480,7 @@ const foWorldArtifactOffer =
                 !heroIsOutlaw;
 
               const costBase = getCost(item);
-              const costRaw = heroPrice(hero, applyShopPriceMods(costBase, state, openLocationId), daily.price);
+              const costRaw = heroPrice(hero, townType.price(openLocationId, applyShopPriceMods(costBase, state, openLocationId)), daily.price);
               const costObj =
                 typeof costRaw ===
                   'number' ||

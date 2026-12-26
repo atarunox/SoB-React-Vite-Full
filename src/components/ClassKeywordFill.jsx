@@ -1,7 +1,9 @@
-// Gives each Hero in the posse their class keywords, once. Renders nothing.
+// Gives each Hero in the posse their class keywords, and corrected card text for
+// the items they own, once. Renders nothing.
 import { useEffect } from 'react';
 import { usePosse } from '../context/PosseContext';
 import { classKeywordPatch } from '../utils/keywords';
+import { ownedItemsPatch } from '../utils/ownedItems';
 
 export default function ClassKeywordFill() {
   const { posse, ready, updateHero } = usePosse();
@@ -13,6 +15,7 @@ export default function ClassKeywordFill() {
       for (const hero of posse || []) {
         const id = hero?.id || hero?.localId;
         if (id && classKeywordPatch(hero)) updateHero(id, classKeywordPatch, { atomic: true });
+        if (id && ownedItemsPatch(hero)) updateHero(id, ownedItemsPatch, { atomic: true });
       }
     }, 0);
     return () => clearTimeout(t);

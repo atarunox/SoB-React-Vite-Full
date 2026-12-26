@@ -2,6 +2,7 @@
 import getLevelingChart from '../data/getLevelingChart';
 import { cardIdOf } from './items.js';
 import { getConditionRules } from './conditionRules.js';
+import { collectGearMods } from './calculateStats.js';
 import churchBlessedAuras from '../data/townLocations/FrontierTown/Church/churchBlessedAuras.js';
 
 // small helpers
@@ -149,13 +150,8 @@ export function sanitizeHero(inputHero) {
   const baseCap = Number(hero.maxCorruption ?? hero.stats?.['Max Corruption'] ?? 5);
   const savedCap = Number.isFinite(baseCap) ? Math.max(1,baseCap) : 5;
   let maxCorruption = savedCap;
-  // If any equipped item supplies Max Corruption in a mods/effects-like object, try to add it
-  for (const it of Object.values(gear)) {
-    const mods = (it && typeof it === 'object' && it.mods && typeof it.mods === 'object') ? it.mods : null;
-    const effs = (it && typeof it.effects === 'object') ? it.effects : null;
-    const add = (mods?.['Max Corruption'] ?? effs?.['Max Corruption']);
-    if (typeof add === 'number' && Number.isFinite(add)) maxCorruption += add;
-  }
+  // The same worn bonuses the Stats page shows, so an overflow is not counted early.
+  maxCorruption += Number(collectGearMods(gear)['Max Corruption']) || 0;
 
   maxCorruption = Math.max(1,maxCorruption + getConditionRules(hero).corruptionCapacityDelta);
   let currentCorruption = hero.currentCorruption ?? 0;

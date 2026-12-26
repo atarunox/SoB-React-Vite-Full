@@ -1,3 +1,4 @@
+import { fixMineArtifacts } from './printedFixes.js';
 export const mineArtifacts = [
   { id:'mine_bloodborn_pistol', name:'Bloodborn Pistol', slot:'Gun', tags:['Artifact','Gun','Pistol','Blood'], weight:1, value:825, effects:['Range 7, Shots 2. +1 Damage per Blood Spatter space the Posse has passed, excluding the current space. Maximum +3.'] },
   // --- Batch 1 originals ---------------------------------------------------
@@ -904,4 +905,6 @@ export const mineArtifacts = [
     ]
   },
 ];
+fixMineArtifacts(mineArtifacts);
+
 export default mineArtifacts;

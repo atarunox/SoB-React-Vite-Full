@@ -47,7 +47,7 @@ function perHero(value, heroes) {
 }
 
 // Fields a printed brutal side may change besides its stat bar.
-const SIDE_FIELDS = ['initiative', 'move', 'escape', 'toHit', 'abilities', 'eliteAbilities'];
+const SIDE_FIELDS = ['keywords', 'initiative', 'move', 'escape', 'toHit', 'abilities', 'eliteAbilities'];
 
 /**
  * Normalize enemy data from either schema into a flat structure.
@@ -79,6 +79,8 @@ export function normalizeEnemyData(enemyData, isBrutal, heroes = 0) {
   normalized.damage = variant.damage;
   normalized.defense = variant.defense;
   normalized.health = perHero(variant.health, heroes);
+  const fixed = /^(\d+) \+\d+ per Hero$/.exec(variant.health);
+  if (fixed) normalized.baseHealth = Number(fixed[1]);
   normalized.brutal = isBrutal && !!preferred;
   normalized.statVariantMissing = !preferred;
 

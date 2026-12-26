@@ -20,9 +20,8 @@ export async function journey(a,b,click,raceCommits) {
   const hp = await a.evaluate(()=>game.posse.posse.map(h=>[h.id,h.currentHealth]));
   async function pickWound(page) {
     const panel = page.locator('.explore-journey');
-    await panel.getByText('Additional effects',{exact:true}).click();
     const effect = panel.getByLabel('Effect',{exact:true});
-    if (!await effect.isVisible()) await panel.getByText('Apply this card to heroes',{exact:true}).click();
+    if (!await effect.isVisible()) await panel.getByText('Do it by hand',{exact:true}).click();
     await effect.selectOption('wounds');
     return panel.getByRole('button',{name:'Apply',exact:true});
   }
@@ -95,7 +94,7 @@ export async function journey(a,b,click,raceCommits) {
   pending.card = JSON.stringify({...JSON.parse(pending.card),effect:'Move Darkness 1 space forward'});
   await a.evaluate(old=>game.adventure.updateAdventure(()=>old,true),beforePayout);
   await b.getByText(/25 XP already paid/).waitFor();
-  const details = b.locator('.explore-journey').getByText('Additional effects',{exact:true});
+  const details = b.locator('.explore-journey').getByText('Do it by hand',{exact:true});
   const move = b.getByRole('button',{name:'Move Darkness 1',exact:true});
   if (!await move.isVisible()) await details.click();
   await b.evaluate(()=>{

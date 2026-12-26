@@ -1,7 +1,7 @@
 // Keywords & Traits box on the Stats page: shows, adds and removes keywords,
 // and shows the Hero's Spirit Guide from the Medicine Man's Vision Quest.
 import React, { useState } from 'react';
-import { getKeywords, addKeyword, removeKeyword, hasKeyword } from '../utils/keywords';
+import { getKeywords, wornKeywords, addKeyword, removeKeyword, hasKeyword } from '../utils/keywords';
 import { getClassKeywords } from '../data/classKeywords';
 import { SPIRIT_GUIDES } from '../utils/locationHandlers/indianTradingPostServices';
 
@@ -19,6 +19,7 @@ export default function HeroKeywordsPanel({ hero, onChange }) {
   if (!hero) return null;
 
   const keywords = getKeywords(hero);
+  const worn = wornKeywords(hero).filter((kw) => !keywords.includes(kw));
   const guide = SPIRIT_GUIDES[hero.flags?.spiritGuide?.value];
   const missingClass = !getClassKeywords(hero.heroClass);
 
@@ -26,7 +27,7 @@ export default function HeroKeywordsPanel({ hero, onChange }) {
     const kw = raw.trim().replace(/\s+/g, ' ').toLowerCase()
       .replace(/(?:^|\s)\S/g, (c) => c.toUpperCase());
     setDraft('');
-    if (kw && !hasKeyword(hero, kw)) onChange(addKeyword(hero, kw));
+    if (kw && !hasKeyword({ keywords }, kw)) onChange(addKeyword(hero, kw));
   };
 
   return (
@@ -37,14 +38,14 @@ export default function HeroKeywordsPanel({ hero, onChange }) {
         className="w-full min-h-[44px] flex items-center justify-between text-sm font-semibold text-stone-900"
         onClick={() => setOpen((v) => !v)}
       >
-        <span>Keywords &amp; Traits{keywords.length > 0 && ` (${keywords.length})`}</span>
+        <span>Keywords &amp; Traits{keywords.length + worn.length > 0 && ` (${keywords.length + worn.length})`}</span>
         <span className="text-xs">{open ? '▲ Hide' : '▼ Show'}</span>
       </button>
 
       {open && (
         <div className="mt-2 space-y-3">
           <div className="flex flex-wrap gap-2">
-            {keywords.length === 0 && <span className="text-sm text-stone-700">No keywords yet.</span>}
+            {keywords.length + worn.length === 0 && <span className="text-sm text-stone-700">No keywords yet.</span>}
             {keywords.map((kw) =>
               editing ? (
                 <button
@@ -60,6 +61,7 @@ export default function HeroKeywordsPanel({ hero, onChange }) {
                 <span key={kw} className={chip}>{kw}</span>
               )
             )}
+            {worn.map((kw) => <span key={'worn-' + kw} className={chip}>{kw} (worn item)</span>)}
           </div>
 
           {missingClass && (

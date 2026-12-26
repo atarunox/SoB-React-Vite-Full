@@ -9,7 +9,7 @@ import { maxGritOf, skillTest, willpowerOf } from './heroConditions.js';
 export const KINDS = {
   hits: 'Hits', horror: 'Horror Hits', corruption: 'Corruption Hits', wounds: 'Wounds (no Defense)',
   sanity: 'Sanity Damage (no Willpower)', corruptionPoint: 'Corruption Points (no Willpower)', heal: 'Heal Wounds', healSanity: 'Heal Sanity',
-  removeCorruption: 'Remove Corruption', grit: 'Recover Grit', loseGrit: 'Lose Grit', xp: 'XP', gold: 'Gold', darkStone: 'Dark Stone', loseDarkStone: 'Lose Dark Stone',
+  removeCorruption: 'Remove Corruption', grit: 'Recover Grit', loseGrit: 'Lose Grit', xp: 'XP', gold: 'Gold', darkStone: 'Dark Stone', loseDarkStone: 'Lose Dark Stone', unwantedAttention: 'Unwanted Attention',
 };
 const N = '(\\d*D\\d+|\\d+|an?|one)';
 const amountOf = (t) => (/^(an?|one)$/i.test(t) ? '1' : t.toUpperCase());
@@ -53,6 +53,8 @@ export function parseCard(card) {
   for (const [kind, re] of PATTERNS) for (const m of text.matchAll(re)) {
     const amount = amountOf(m[1]);
     const each = ['hits', 'horror'].includes(kind) ? Number(text.slice(m.index).match(/^[^.]*?(?:do(?:es|ing)? |\()(\d) (?:Sanity )?Damage/i)?.[1]
+      // "Take D6 Hits for 2 Damage each". A rolled amount such as "for 2D6 Damage" stays manual.
+      ?? text.slice(m.index).match(/^[^.]*?Hits? for (\d) (?:Wounds?|(?:Sanity )?Damage)\b/i)?.[1]
       ?? (kind === 'horror' && text.slice(m.index).match(/These Horror Hits do (\d) Sanity Damage/i)?.[1]) ?? 1) || 1 : undefined;
     actions.push({ kind, amount, ...(each > 1 ? { each } : {}), at: m.index });
   }
@@ -82,7 +84,19 @@ export async function applyAction({ hero, action, times = 1, ui }) {
     updateHero: (_, change) => Object.assign(patch, change) };
   const num = (key, fallback) => Number(hero[key] ?? fallback) || 0;
   const health = num('currentHealth', hero.maxHealth), sanity = num('currentSanity', hero.maxSanity);
-  if (action.kind === 'hits') {
+  // "Ignoring Defense" still leaves Armor, and "ignoring Willpower" leaves Spirit Armor.
+  if (action.armor && !action.noArmor && ['wounds', 'sanity'].includes(action.kind) && n > 0) {
+    const name = action.kind === 'wounds' ? 'Armor' : 'Spirit Armor';
+    const target = Number(String(stats[name] ?? '').match(/\d+/)?.[0]);
+    let left = n;
+    if (target) {
+      const dice = [await ui.roll(n, 6, `${hero.name}: ${name} ${target}+`)].flat();
+      left = dice.filter((d) => d < target).length;
+      log.push(`${name} ${target}+: rolled [${dice.join(', ')}], ignored ${n - left}.`);
+    }
+    if (action.kind === 'wounds') patch.currentHealth = Math.max(0, health - left);
+    else patch.currentSanity = Math.max(0, sanity - left);
+  } else if (action.kind === 'hits') {
     const r = await resolveDefensePerHitThenArmorPerWound({ ...save, woundsPerHit: action.each || 1 });
     log.push(...r.log); patch.currentHealth = Math.max(0, health - r.wounds);
   } else if (action.kind === 'horror') {

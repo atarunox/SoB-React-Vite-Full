@@ -7,6 +7,7 @@
 // `complete: false` means there may be more on the printed Hero sheet.
 // Classes with no source are left out, so the Gear screen can say so.
 import { gearCards } from './gearCards.js';
+import { ADVENTURE_HEROES } from '../adventureHeroes.js';
 import { newItem, fitsSlot, isRealItem, equippedItems, HANDS } from '../../utils/items.js';
 
 // Starting cards that are not in the Gear deck. They stay out of gearCards so
@@ -31,6 +32,14 @@ export const STARTING_CARDS = [
   card('heavy_pick_axe', 'Heavy Pick Axe', 'Hand Weapon'),
   card('miners_canteen', "Miner's Canteen", 'Container'),
   card('dark_stone_hatchet', 'Dark Stone Hatchet', 'Hand Weapon', { tags: ['Blade'] }),
+  // Adventure Heroes. Only the names are printed on the Hero sheets.
+  ...[["Explorer's Armor", 'Torso'], ['Conquistador Armor', 'Torso'], ['Jaguar Armor', 'Torso'], ['Mail Armor', 'Torso'], ['Cuirass', 'Torso'],
+    ['Morion Helmet', 'Hat'], ['Ornate Helmet', 'Hat'], ["Raider's Helmet", 'Hat'], ['Greek Helm', 'Hat'],
+    ['Spanish Sword', 'Hand Weapon'], ['Dueling Blades', 'Hand Weapon'], ['Macuahuitl', 'Hand Weapon'], ['Aztec Spear', 'Hand Weapon'],
+    ['Viking Axe', 'Hand Weapon'], ['War Axe', 'Hand Weapon'], ['Norse Sword', 'Hand Weapon'], ['Berserker Axe', 'Hand Weapon'], ["Hero's Sword", 'Hand Weapon'],
+    ['Crossbow', 'Bow'], ["Huscarl's Bow", 'Bow'], ['Chimalli Round Shield', 'Main Hand'], ['Shield', 'Main Hand'], ['Aegis Shield', 'Main Hand'],
+    ['Heavy Furs', 'None'], ['Wolf Pelt', 'None'],
+  ].map(([name, slot]) => card('starter_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_'), name, slot)),
   // Spirit Magik learned from a Starting Upgrade. Listed so it is not forgotten.
   card('spell_ancestral_shield', 'Ancestral Shield', 'Spell'),
   card('spell_warriors_speed', "Warrior's Speed", 'Spell'),
@@ -62,6 +71,10 @@ export const CLASS_STARTING_GEAR = {
   darkstoneshaman: { items: ['shaman_staff', 'dark_stone_satchel'], source: 'player review (3 items, one not named)', complete: false },
   trederranveteran: { items: ['veterans_breath_mask', 'worn_trench_coat', 'trusty_trench_pistol'], source: 'contents, sheet' },
 };
+
+const itemIdNamed = (name) => STARTING_CARDS.find((c) => c.name === name && c.id.startsWith('starter_')).id;
+for (const [name, h] of Object.entries(ADVENTURE_HEROES))
+  CLASS_STARTING_GEAR[name.toLowerCase().replace(/[^a-z0-9]/g, '')] = { items: h.startingItems.map(itemIdNamed), source: 'printed Hero sheet' };
 
 export function startingGearFor(hero) {
   const key = String(hero?.heroClass || '').toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^bandida$/, 'bandido');

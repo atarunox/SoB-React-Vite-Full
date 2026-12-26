@@ -1,3 +1,4 @@
+import { fixOtherWorldArtifacts } from './printedFixes.js';
 // src/data/items/otherWorldArtifacts.js
 // Export as a flat array; each item includes a `world` so services can group/pick randomly.
 
@@ -844,5 +845,7 @@ export const otherWorldArtifacts = [
     "value": 550
   },
 ];
+
+fixOtherWorldArtifacts(otherWorldArtifacts);
 
 export default otherWorldArtifacts;

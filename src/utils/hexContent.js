@@ -14,8 +14,8 @@ export function isHexEnabled() {
 /** Drop Hexcrawl-sourced gear cards unless Hexcrawl is enabled. */
 export function filterHexGear(cards) {
   const arr = Array.isArray(cards) ? cards : [];
-  if (isHexEnabled()) return arr;
-  return arr.filter((c) => c?.source !== 'Hexcrawl');
+  if (isHexEnabled()) return arr.filter((c) => !c?.noDraw);
+  return arr.filter((c) => c?.source !== "Hexcrawl" && !c?.noDraw);
 }
 
 /** Drop the Hexcrawl world card unless Hexcrawl is enabled. */

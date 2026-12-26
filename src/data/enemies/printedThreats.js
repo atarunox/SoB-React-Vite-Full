@@ -55,7 +55,7 @@ export const printedThreats = [
   {"name":"1 Night Terror and 2 Low Threat Cards","world":"Mines","level":"high","enemies":[{"heroes":"all","name":"Night Terror","quantity":"1","sheet":"Night Terrors"}],"extras":[{"heroes":"all","name":"Low Threat Cards","quantity":"2"}]},
   {"name":"6 Hellbats and 2 Peril Dice Hungry Dead + 3 Corpse Piles","world":"Mines","level":"high","enemies":[{"heroes":"all","name":"Hellbats","quantity":"6","sheet":"HellBats"},{"heroes":"all","name":"Hungry Dead","quantity":"2 Peril","sheet":"Hungry Dead"},{"heroes":"all","name":"Corpse Piles","quantity":"3","sheet":"Corpse Pile"}]},
   {"name":"1 Slasher and 1 Med Threat Card","world":"Mines","level":"high","enemies":[{"heroes":"all","name":"Slasher","quantity":"1","sheet":"Slashers"}],"extras":[{"heroes":"all","name":"Med Threat Card","quantity":"1"}]},
-  {"name":"2 Peril Dice Scourge Rats and 1 Elite Rats Nest","world":"Mines","level":"high","enemies":[{"heroes":"all","name":"Scourge Rats","quantity":"2 Peril","sheet":"Scourge Rats"},{"heroes":"all","name":"Elite Rats Nest","quantity":"1","sheet":null}]},
+  {"name":"2 Peril Dice Scourge Rats and 1 Elite Rats Nest","world":"Mines","level":"high","enemies":[{"heroes":"all","name":"Scourge Rats","quantity":"2 Peril","sheet":"Scourge Rats"},{"heroes":"all","name":"Rats Nest","quantity":"1","sheet":"Rats Nest","elite":1}]},
   {"name":"6 Black Fang Tribe","world":"Mines","level":"high","rules":"Special Notes: War Shaman - Roll a D6. On 1, 2, or 3 includes a Black Fang Tribe War Shaman.","enemies":[{"heroes":"all","name":"Black Fang Tribe","quantity":"6","sheet":"Black Fang Tribe"}]},
   {"name":"6 Shikarri Nomad Crusaders","world":"Mines","level":"high","enemies":[{"heroes":"all","name":"Shikarri Nomad Crusaders","quantity":"6","sheet":"Shikarri Nomad Crusaders"}]},
   {"name":"D3 Night Terrors and 6 Stranglers","world":"Mines","level":"high","enemies":[{"heroes":"all","name":"Night Terrors","quantity":"D3","sheet":"Night Terrors"},{"heroes":"all","name":"Stranglers","quantity":"6","sheet":"Stranglers"}]},
@@ -80,7 +80,7 @@ export const printedThreats = [
   {"name":"Wasteland Battle","world":"Blasted Wastes","level":null,"rules":"At the end of each turn: - Roll a D6 for each other Large or smaller Enemy adjacent to a Wasteland Terralisk. On the roll of 4+, that Enemy is eaten (removed). - A Wasteland Terralisk takes D3 Wounds, ignoring Defense, for each other Enemy adjacent to it.","enemies":[{"heroes":"1-2","name":"Wasteland Terralisk","quantity":"1","sheet":"Wasteland Terralisk"},{"heroes":"3-4","name":"Wasteland Terralisk","quantity":"1","sheet":"Wasteland Terralisk"},{"heroes":"5-6","name":"Wasteland Terralisk","quantity":"1","sheet":"Wasteland Terralisk"}],"extras":[{"heroes":"1-2","name":"Threat Card","quantity":"1"},{"heroes":"3-4","name":"Threat Card","quantity":"1"},{"heroes":"5-6","name":"Threat Card","quantity":"1"}]},
   {"name":"Setaris Ravagers","world":"Blasted Wastes","level":null,"rules":"5-6 Heroes: with a free Elite ability.","enemies":[{"heroes":"1-2","name":"Setaris Ravagers","quantity":"Peril","sheet":"Setaris Ravagers"},{"heroes":"3-4","name":"Setaris Ravagers","quantity":"6","sheet":"Setaris Ravagers"},{"heroes":"5-6","name":"Setaris Ravagers","quantity":"6","sheet":"Setaris Ravagers"}]},
   {"name":"Wasteland Terralisk","world":"Blasted Wastes","level":null,"enemies":[{"heroes":"1-2","name":"Wasteland Terralisk","quantity":"1","sheet":"Wasteland Terralisk"},{"heroes":"3-4","name":"Wasteland Terralisk","quantity":"1","sheet":"Wasteland Terralisk"},{"heroes":"5-6","name":"Wasteland Terralisk","quantity":"1","sheet":"Wasteland Terralisk"}]},
-  {"name":"Desert Stranglers","world":"Blasted Wastes","level":null,"rules":"A Desert Strangler is a Strangler with the following: Sand Scurry - +3 Initiative Feeds on Tech - Desert Strangler Combat Hits are +1 Damage for every Tech Item/Token the Hero is carrying. +10 XP 5-6 Heroes: UNREADABLE","enemies":[{"heroes":"1-2","name":"Desert Stranglers","quantity":"D3+1","sheet":null},{"heroes":"3-4","name":"Desert Stranglers","quantity":"Peril","sheet":null},{"heroes":"5-6","name":"Desert Stranglers","quantity":null,"sheet":null}]},
+  {"name":"Desert Stranglers","world":"Blasted Wastes","level":null,"rules":"A Desert Strangler is a Strangler with the following: Sand Scurry - +3 Initiative Feeds on Tech - Desert Strangler Combat Hits are +1 Damage for every Tech Item/Token the Hero is carrying. +10 XP","enemies":[{"heroes":"1-2","name":"Desert Stranglers","quantity":"D3+1","sheet":null},{"heroes":"3-4","name":"Desert Stranglers","quantity":"Peril","sheet":null},{"heroes":"5-6","name":"Desert Stranglers","quantity":"6","sheet":null}]},
   {"name":"Wasteland Hunters","world":"Blasted Wastes","level":null,"enemies":[{"heroes":"1-2","name":"Scavenger Heavy","quantity":"1","sheet":null},{"heroes":"3-4","name":"Wasteland Scavengers","quantity":"D3+1","sheet":"Wasteland Scavengers"},{"heroes":"3-4","name":"Scavenger Heavy","quantity":"1","sheet":null},{"heroes":"5-6","name":"Wasteland Scavengers","quantity":"Peril","sheet":"Wasteland Scavengers"},{"heroes":"5-6","name":"Scavenger Heavy","quantity":"1","sheet":null}]},
   {"name":"Wasteland Raiding Party","world":"Blasted Wastes","level":null,"enemies":[{"heroes":"1-2","name":"Wasteland Warlord","quantity":"1","sheet":"Wasteland Warlord"},{"heroes":"1-2","name":"Wasteland Scavengers","quantity":"D3","sheet":"Wasteland Scavengers"},{"heroes":"3-4","name":"Wasteland Warlord","quantity":"1","sheet":"Wasteland Warlord"},{"heroes":"3-4","name":"Wasteland Scavengers","quantity":"Peril","sheet":"Wasteland Scavengers"},{"heroes":"5-6","name":"Wasteland Warlord","quantity":"1","sheet":"Wasteland Warlord"},{"heroes":"5-6","name":"Wasteland Scavengers","quantity":"Peril","sheet":"Wasteland Scavengers"},{"heroes":"5-6","name":"Scavenger Heavy","quantity":"1","sheet":null}]},
   {"name":"Corrosive Tentacles","world":"Blasted Wastes","level":null,"rules":"A Corrosive Tentacle is a Tentacle with the following: Tunneling - Always Ambushes, and Moves through other models. Corrosive Juices - A Hero that takes any Wounds from Corrosive Tentacles during the turn must roll a D6. On the roll of 1, discard an Item you carry. +5 XP","enemies":[{"heroes":"1-2","name":"Corrosive Tentacles","quantity":"D3+1","sheet":null},{"heroes":"3-4","name":"Corrosive Tentacles","quantity":"Peril","sheet":null},{"heroes":"5-6","name":"Corrosive Tentacles","quantity":"6","sheet":null}]},
@@ -267,3 +267,82 @@ export const printedThreats = [
   {"name":"Peril Die+3 Void Swarms and D3 Void Hives","world":"Mines","level":"medium","enemies":[{"heroes":"all","name":"Void Swarms","quantity":"Peril+3","sheet":"Void Swarms"},{"heroes":"all","name":"Void Hives","quantity":"D3","sheet":"Void Hive"}],"copies":2},
   ...otherWorldThreats,
 ];
+
+// How many of each card Bryan's scans show. A card not listed is a single.
+const COPIES = {
+  "Mines/high": {
+    "Peril Die+6 Creeping Shadows": 3,
+    "1 Night Terror and 2 Low Threat Cards": 2,
+    "6 Seeker Drones": 2,
+    "6 Coffin Breakers": 2,
+    "2 Peril Dice Void Swarms and 3 Void Hives": 2,
+    "12 Lost Army": 2,
+    "6 Infamous Bandits": 2,
+    "D3 Slashers and 1 Low Threat Card": 2,
+    "6 Hellfire Succubi": 2,
+    "D3 Harvesters": 2,
+    "6 Ghost Warriors": 2,
+    "The Undead Gunslinger Challenge": 2,
+    "2 Ancient Horrors": 2,
+    "6 Bandits and 1 Low Threat Card": 4,
+    "12 Crimson Hand": 2,
+    "1 Dark Stone Hydra": 2,
+    "Peril Die Feral Vampires": 2,
+    "Peril Die Werewolf Feral Kin": 2,
+    "6 Scafford Gang with 3 Hideous Mutations": 2,
+    "6 Scafford Highwaymen": 2,
+    "3 Void Hounds": 2,
+    "2 Dark Stone Scorpions": 2,
+    "Peril Die Stranglers, Peril Die Tentacles, and 2 Peril Dice Void Spiders": 2,
+    "6 Stranglers and 12 Void Spiders": 2,
+    "6 Hellbats and 2 Peril Dice Hungry Dead + 3 Corpse Piles": 2,
+    "2 Peril Dice Scourge Rats and 1 Elite Rats Nest": 2,
+    "6 Shikarri Nomad Crusaders": 2,
+    "3 Hell Vermin": 2
+  },
+  "Mines/epic": {
+    "1 Burrower": 2,
+    "The Ancient One": 2,
+    "1 Goliath and 1 Threat Card": 2,
+    "1 Magma Giant": 2,
+    "Black Fang War Party": 2,
+    "Death Cult": 2,
+    "1 Harbinger and 1 Threat Card": 2,
+    "1 Hell Cannon and 2 Threat Cards": 2
+  },
+  "Caverns of Cynder/epic": {
+    "1 Magma Giant and 1 Threat Card": 2,
+    "1 Magma Giant": 2
+  },
+  "Targa Plateau/epic": {
+    "1 Guardian and 1 Threat Card": 2
+  },
+  "Swamps of Jargono/epic": {
+    "1 Swamp Raptor": 2
+  },
+  "Blasted Wastes/epic": {
+    "1 Wasteland Giant": 3,
+    "Wasteland Warmaster and...": 2
+  },
+  "Blasted Wastes/null": {
+    "Wasteland Battle": 2
+  },
+  "Caverns of Cynder/null": {
+    "Lava Men": 3,
+    "Hell Hounds": 2,
+    "Magma Fiends": 3,
+    "Soul Hunters": 2,
+    "Hellfire Succubi": 2
+  },
+  "Swamps of Jargono/null": {
+    "Serpentmen Warriors": 3,
+    "Serpentmen Shaman": 2,
+    "Swamp Slashers": 2,
+    "BogBats": 2,
+    "Young Swamp Raptor": 2
+  }
+};
+for (const c of printedThreats) c.copies ??= COPIES[`${c.world}/${c.level}`]?.[c.name] ?? 1;
+// The two 'and... with Hideous Mutations' Colonel Scafford cards share a name with the Threat Card version.
+for (const c of printedThreats) if (c.name === 'Colonel Scafford and...' && c.extras?.[0]?.name.startsWith('Hideous')) c.copies = 2;
+for (const c of printedThreats) if (c.name === 'The Undead Gunslinger and...' && c.extras?.length) c.copies = 2;

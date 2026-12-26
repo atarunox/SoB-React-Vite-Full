@@ -1,0 +1,135 @@
+// Drawing Loot, Gear and Artifact cards into the shared Loot Pool.
+// `deck` is the card registry (useDeckRegistry): a drawn item leaves its deck.
+import { LOOT_DECKS } from '../data/lootDecks.js';
+import { additionalCards } from './printedDecks.js';
+
+/* =========================================================
+   World awareness
+========================================================= */
+export const normalizeWorldKey = (world) => {
+  const w = String(world || "").trim().toLowerCase();
+  if (w === "city of the ancients" || w === "the city of the ancients") return "Mines";
+  if (w === "mines" || w === "the mines") return "Mines";
+  if (w.includes("jargono")) return "Jargono";
+  if (w.includes("targa")) return "Targa Plateau";
+  if (w.includes("cynder")) return "Cynder";
+  if (w.includes("trederra")) return "Trederra";
+  if (w.includes("derelict")) return "Derelict Ship";
+  if (w.includes("blasted") && w.includes("waste")) return "Blasted Wastes";
+  if (w.includes("canyon")) return "The Canyons";
+  if (w.includes("canyons")) return "The Canyons";
+  return world;
+};
+const isMinesWorld = (world) => normalizeWorldKey(world) === "Mines";
+
+const getOWTagForWorld = (world) => {
+  const key = normalizeWorldKey(world);
+  switch (key) {
+    case "Jargono":         return "Jargono";
+    case "Targa Plateau":   return "Targa"; // artifacts use "Targa"
+    case "Cynder":          return "Cynder";
+    case "Trederra":        return "Trederra";
+    case "Derelict Ship":   return "Derelict Ship";
+    case "Blasted Wastes":  return "Blasted Wastes";
+    case "The Canyons":     return "The Canyons";
+    default:                return null;
+  }
+};
+
+/* =========================================================
+   Loot card → item expansion rules
+========================================================= */
+const textOf = (card) => `${card?.name || ""} ${card?.effect || ""}`.toLowerCase();
+
+const isGearDrawCard = (card) => /draw\s+(a\s+)?gear\s+card/.test(textOf(card));
+const isArtifactDrawCard = (card) => /draw\s+(an?\s+)?artifact/.test(textOf(card));
+
+function makeExpandedItemEntry(item, kind, sourceLootName, drawnFor) {
+  const instanceId = `${item.id}::${Date.now()}::${Math.random().toString(36).slice(2,8)}`;
+  return {
+    ...item,
+    type: kind,                // "Gear" or "Artifact"
+    drawnFor,
+    claimedBy: null,
+    resolvedResources: null,
+    _isExpanded: true,
+    _sourceLootName: sourceLootName,
+    _instanceId: instanceId,
+  };
+}
+
+// Expand a drawn loot card into a concrete item when appropriate
+export function expandLoot(deck, baseCard, drawnFor, worldName) {
+  const inMines = isMinesWorld(worldName);
+
+  // Gear draw card (may swap to Artifact if NOT Mines)
+  if (isGearDrawCard(baseCard)) {
+    const item = inMines
+      ? deck.drawGear()
+      : deck.drawOtherWorldArtifact(getOWTagForWorld(worldName));
+    if (item) {
+      return makeExpandedItemEntry(
+        item,
+        inMines ? "Gear" : "Artifact",
+        `${baseCard.name} (${inMines ? "Mines" : normalizeWorldKey(worldName)})`,
+        drawnFor
+      );
+    }
+  }
+
+  // Artifact draw card (may swap to Gear if NOT Mines)
+  if (isArtifactDrawCard(baseCard)) {
+    const item = inMines
+      ? deck.drawMineArtifact()
+      : deck.drawGear();
+    if (item) {
+      return makeExpandedItemEntry(
+        item,
+        inMines ? "Artifact" : "Gear",
+        `${baseCard.name} (${inMines ? "Mines" : "Other World"})`,
+        drawnFor
+      );
+    }
+  }
+
+  // Normal loot card (kept as-is)
+  return {
+    ...baseCard,
+    drawnFor,
+    claimedBy: null,
+    resolvedResources: null,
+  };
+}
+
+
+const DRAWS = /^(?:(Mine|Targa|Derelict Ship|Blasted Wastes) )?(Loot|Gear|Artifact)$/i;
+
+/**
+ * Cards for "draw 2 Loot cards" and the like. `draws` is [{ name, deck, count }].
+ * Returns { loot, left, ids }: cards for the Loot Pool, draws the app has no deck
+ * for, and the ids to give back if the save fails.
+ */
+export function drawRewards(deck, draws, world, scannedLoot = [], random = Math.random) {
+  const loot = [], left = [], ids = [];
+  const base = LOOT_DECKS[normalizeWorldKey(world)] || LOOT_DECKS.Mines;
+  const pool = [...base, ...additionalCards(base, scannedLoot)];
+  for (const d of draws) {
+    const kind = d.deck.match(DRAWS);
+    let missing = 0;
+    for (let i = 0; i < d.count; i++) {
+      let entry = null;
+      if (kind && /loot/i.test(kind[2])) entry = expandLoot(deck, pool[Math.floor(random() * pool.length)], d.name, world);
+      else if (kind) {
+        const from = kind[1] ? (/^mine$/i.test(kind[1]) ? 'Mines' : kind[1]) : world;
+        const gear = /gear/i.test(kind[2]);
+        const item = gear ? deck.drawGear() : isMinesWorld(from) ? deck.drawMineArtifact() : deck.drawOtherWorldArtifact(getOWTagForWorld(from));
+        if (item) entry = makeExpandedItemEntry(item, gear ? 'Gear' : 'Artifact', '', d.name);
+      }
+      if (!entry) { missing++; continue; }
+      if (entry._isExpanded) ids.push(entry.id);
+      loot.push(entry);
+    }
+    if (missing) left.push({ ...d, count: missing });
+  }
+  return { loot, left, ids };
+}

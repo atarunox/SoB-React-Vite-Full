@@ -26,7 +26,7 @@ test('every class with a printed source starts with its gear equipped or in the 
     'Trederran Veteran':['Trusty Trench Pistol',"Veteran's Breath Mask",'Worn Trench Coat'],
   };
   for (const [name, items] of Object.entries(expected)) assert.deepEqual(names(make(name)), items, name);
-  assert.equal(Object.keys(CLASS_STARTING_GEAR).length, Object.keys(expected).length - 1);
+  assert.equal(Object.keys(CLASS_STARTING_GEAR).length, Object.keys(expected).length - 1 + 10); // plus the Adventure Heroes
   for (const name of ['Orphan','Jargono Native','Wandering Samurai']) assert.equal(startingGearFor({heroClass:name}).known, false);
 });
 

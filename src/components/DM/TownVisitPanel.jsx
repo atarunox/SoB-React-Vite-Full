@@ -1,6 +1,7 @@
 import CardActions from './CardActions';
 import { useAdventure } from '../../context/AdventureContext';
 import { dailyRules } from '../../utils/dailyEvents';
+import { townRules } from '../../utils/townTypes';
 import React, { useState } from 'react';
 import { townDailyEvents } from '../../data/townDailyEvents';
 
@@ -25,6 +26,7 @@ const TOWN_LOCATIONS = [
 ];
 
 // Each hero's location event result will be tracked separately
+const shopIdOf = (loc) => { const [first, ...rest] = loc.replace(/’/g, '').split(' '); return first.toLowerCase() + rest.join(''); };
 const visitId = hero => hero.id || hero.localId || hero.name;
 
 export default function TownVisitPanel({ posse = [], onEndDay }) {
@@ -34,6 +36,7 @@ export default function TownVisitPanel({ posse = [], onEndDay }) {
   // Shared, so every phone in Town uses today's dice and prices.
   const { state, updateAdventure } = useAdventure();
   const currentEvent = townDailyEvents.find(e => e.name === state.townDaily?.name) || null;
+  const town = townRules(state);
   const setCurrentEvent = card => updateAdventure({ townDaily: card ? { name: card.name } : null });
   const [discard, setDiscard] = useState([]);
 
@@ -81,7 +84,7 @@ export default function TownVisitPanel({ posse = [], onEndDay }) {
           >
             <option value="">-- Choose Location --</option>
             {TOWN_LOCATIONS.map(loc => (
-              <option value={loc} key={loc}>{loc}</option>
+              <option value={loc} key={loc} disabled={!!town.closed(shopIdOf(loc))}>{loc}{town.closed(shopIdOf(loc)) ? ' (closed)' : ''}</option>
             ))}
           </select>
           <button
@@ -104,6 +107,7 @@ export default function TownVisitPanel({ posse = [], onEndDay }) {
       {currentEvent && (
         <div className="mt-4 p-2 border rounded bg-gray-100">
           <p><strong>{currentEvent.name}</strong></p>
+          {currentEvent.flavor && <p className="italic text-stone-800 text-base leading-snug my-2">{currentEvent.flavor}</p>}
           <p>{currentEvent.effect}</p>
           {Object.keys(dailyRules(currentEvent)).length > 0 && <p className="text-sm font-semibold">Town dice and prices use this until the next card.</p>}
           <CardActions key={currentEvent.name} card={currentEvent} />
