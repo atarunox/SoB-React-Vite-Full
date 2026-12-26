@@ -53,6 +53,8 @@ export function parseCard(card) {
   for (const [kind, re] of PATTERNS) for (const m of text.matchAll(re)) {
     const amount = amountOf(m[1]);
     const each = ['hits', 'horror'].includes(kind) ? Number(text.slice(m.index).match(/^[^.]*?(?:do(?:es|ing)? |\()(\d) (?:Sanity )?Damage/i)?.[1]
+      // "Take D6 Hits for 2 Damage each". A rolled amount such as "for 2D6 Damage" stays manual.
+      ?? text.slice(m.index).match(/^[^.]*?Hits? for (\d) (?:Wounds?|(?:Sanity )?Damage)\b/i)?.[1]
       ?? (kind === 'horror' && text.slice(m.index).match(/These Horror Hits do (\d) Sanity Damage/i)?.[1]) ?? 1) || 1 : undefined;
     actions.push({ kind, amount, ...(each > 1 ? { each } : {}), at: m.index });
   }
