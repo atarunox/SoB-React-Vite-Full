@@ -6,6 +6,7 @@
 // encounter thresholds, etc.) come from House Rules.
 import React, { useEffect, useState } from 'react';
 import { useHouseRules } from '../../utils/houseRules';
+import HexcrawlText, { HexcrawlMissions } from './HexcrawlText';
 import { rollWildernessEncounter, rollTerrainEncounter, TERRAIN_TYPES, rollJobBoard } from '../../data/hexcrawl/hexcrawlTables';
 
 const LS_KEY = 'sob:hexcrawlState';
@@ -196,7 +197,7 @@ export default function DMHexcrawlPanel() {
             {st.lastEncounter.entry.kw?.length > 0 && (
               <div className="text-xs text-gray-600">{st.lastEncounter.entry.kw.join(' • ')}</div>
             )}
-            <div className="mt-1 text-xs text-gray-600">Look up the full encounter in the Hexcrawl Encounters Book.</div>
+            <HexcrawlText key={'w' + st.lastEncounter.entry.n} kind="wilderness" n={st.lastEncounter.entry.n} />
             <button className="btn btn-sm btn-dark mt-1" onClick={rerollEntry}>Reroll D100</button>
           </div>
         )}
@@ -224,7 +225,8 @@ export default function DMHexcrawlPanel() {
               {st.lastTerrainEnc.entry.kw?.length > 0 && (
                 <div className="text-xs text-gray-600">{st.lastTerrainEnc.entry.kw.join(' • ')}</div>
               )}
-              <div className="mt-1 text-xs text-gray-600">Look up the full encounter in the Hexcrawl Encounters Book.</div>
+              <HexcrawlText key={st.lastTerrainEnc.entry.terrain + st.lastTerrainEnc.entry.n} kind="terrain"
+                terrain={TERRAIN_TYPES.find((t) => t.label === st.lastTerrainEnc.entry.terrain)?.id} n={st.lastTerrainEnc.entry.n - 1} />
               <button className="btn btn-sm btn-dark mt-1" onClick={rollTerrain}>Reroll D20</button>
             </div>
           )}
@@ -259,7 +261,7 @@ export default function DMHexcrawlPanel() {
       <Section title="Jobs Board">
         <div className="text-sm text-gray-700">
           Roll 2D10 for the Jobs Board. You may take the job rolled or either neighbour (rolled ±1).
-          <b> Mandatory!</b> jobs must be taken. Read full job text in the Encounters Book.
+          <b> Mandatory!</b> jobs must be taken.
         </div>
         <button className="btn btn-sm btn-primary mt-2" onClick={rollJobs}>Roll 2D10 for Jobs Board</button>
         {st.lastJobs && (
@@ -286,12 +288,15 @@ export default function DMHexcrawlPanel() {
                   <div className="text-xs text-gray-700">
                     <span className="font-semibold">Location:</span> {j.loc} · <span className="font-semibold">Time:</span> {j.time}
                   </div>
+                  <HexcrawlText kind="jobs" n={j.n} />
                 </div>
               ))}
             </div>
           </div>
         )}
       </Section>
+
+      <Section title="Missions"><HexcrawlMissions /></Section>
     </div>
   );
 }

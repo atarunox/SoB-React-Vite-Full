@@ -63,7 +63,7 @@ function SlotLine({ slot, twoHanded, weight, upgradeSlots, darkStone }) {
 
 function useBlackMarketStock(shopId) {
   const s = loadTownState() || {};
-  const day = s.dayStamp || new Date().toDateString();
+  const day = s.day || 1;
   let items = s.lootPool || [];
 
   if (shopId === 'smugglersDen') {

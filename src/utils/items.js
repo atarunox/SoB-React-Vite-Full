@@ -117,3 +117,17 @@ export function equipItem(hero, slot, itemId, prepare = (item) => item) {
   for (const [id, old] of removed) if (!inventory.some((i) => String(i?.id) === id)) inventory.push(old);
   return { gear, inventory };
 }
+
+/** Dark Stone built into an item. Cards mark it with an icon, `darkStone`, `carries` or `contains`. */
+export function itemDarkStone(it) {
+  if (!isRealItem(it)) return 0;
+  const n = Number(it.contains?.darkStone ?? it.carries?.darkStone ?? (typeof it.darkStone === 'number' ? it.darkStone : 0)) || 0;
+  return n || (it.darkStoneIcon || it.hasDarkStone || it.dsIcon || it.darkstone || it.darkStone === true || it.isDarkStone ? 1 : 0);
+}
+
+/** All the Dark Stone a Hero carries: loose shards, worn items and the inventory. */
+export function darkStoneCarried(hero) {
+  const items = [...equippedItems(hero?.gear).map((g) => g.item), ...(hero?.inventory || [])].filter(Boolean);
+  const each = [...new Map(items.map((it, i) => [it.id ?? i, it])).values()];
+  return (Number(hero?.darkStone) || 0) + each.reduce((n, it) => n + itemDarkStone(it), 0);
+}

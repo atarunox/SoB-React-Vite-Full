@@ -75,7 +75,7 @@ test('every gear card that can be worn has a slot', () => {
   const slots = ['Main Hand','Off Hand','Head','Torso','Coat','Gloves','Hands','Pants','Feet','Shoulders','Face','Necklace',
     'Belt','Ring','Light Source','Container','Ally','Misc','Mark','Charm','Book','Injection','Blessed Aura','Ammo','Transport',
     'Badge','Glyph','Arrow','Extra 1','Extra 2'];
-  const used = new Set(['Tonic','Whiskey','Explosive','Hatchet','Transport Upgrade','Saddle','Spurs','Upgrade']);
+  const used = new Set(['Consumable','Tonic','Whiskey','Explosive','Hatchet','Transport Upgrade','Saddle','Spurs','Upgrade']);
   for (const c of gearCards) if (!used.has(c.slot)) assert.ok(slots.some(s => fitsSlot(c, s)), c.id + ' ' + c.slot);
   assert.ok(fitsSlot(card('traveling_boots'), 'Feet'));
   assert.ok(fitsSlot(card('battle_hat'), 'Head'));
@@ -195,4 +195,37 @@ test("Doc's Office injections fill their slot, count, and are limited to one", a
   assert.equal(asked, 0, 'no payment is asked for');
   assert.deepEqual(tokenGrant({name:'Scavenger Rot Gut', effects:['Gain 1 Whiskey Token.']}), {type:'Whiskey', amount:1});
   assert.equal(tokenGrant({name:'Pistol', effects:['Range 6']}), null);
+});
+
+test('every token a shop sells has its rules text', async () => {
+  const { flattenTokens } = await import('../src/data/SidebagLibrary.js');
+  const known = new Set(flattenTokens().filter((t) => t.description).map((t) => t.name.toLowerCase()));
+  const sold = new Set();
+  const shops = import.meta.dirname + '/../src/data/townLocations';
+  for (const f of fs.readdirSync(shops, { recursive: true }).filter((f) => /\.jsx?$/.test(f))) {
+    for (const m of fs.readFileSync(`${shops}/${f}`, 'utf8').matchAll(/grantsToken: \{ type: '([^']+)'|"type": "([^"]+)",\s*"amount"|Gain (?:\d|D3|D6) ([A-Z][A-Za-z ]+?) (?:Side Bag )?Tokens?\b/g)) sold.add(m[1] || m[2] || m[3]);
+  }
+  // Resources, not Side Bag Tokens.
+  const notBag = ['Scrap', 'Tech', 'Revive', 'Magik'];
+  const missing = [...sold].filter((n) => !known.has(n.toLowerCase())).sort();
+  assert.ok(sold.size > 5);
+  assert.deepEqual(missing.filter((n) => !notBag.includes(n)), []);
+});
+
+test('recovered cards give their printed stats and attack bonuses', async () => {
+  const {otherWorldArtifacts} = await import('../src/data/items/otherWorldArtifacts.js');
+  const art = id => structuredClone(otherWorldArtifacts.find(c => c.id === id));
+  const totals = item => calculateCurrentStats({stats, maxHealth:10, maxSanity:10, gear:{x:newItem(item)}}).stats;
+  const base = calculateCurrentStats({stats, maxHealth:10, maxSanity:10, gear:{}}).stats;
+  const change = (item, stat) => totals(item)[stat] - base[stat];
+  assert.equal(change(art('rusted_shackles'),'Spirit'), 1);
+  assert.equal(totals(art('twelfth_cavalry_jacket')).Armor, '6+');
+  assert.equal(change(art('twelfth_cavalry_jacket'),'Move'), 2);
+  assert.equal(change(art('sand_boots'),'Luck'), 1);
+  assert.equal(change(card('telescope'),'Cunning'), 1);
+  assert.equal(change(card('vicious_axe'),'Initiative'), 1);
+  assert.equal(weaponProfile(newItem(card('long_arm_of_the_law'))).hitDie, 8);
+  assert.equal(weaponProfile(newItem(card('outlaw_pistol'))).shots, 3);
+  for (const list of [gearCards, otherWorldArtifacts]) for (const c of list) assert.ok(c.name && (c.effects || c.rules), c.id);
+  const ids = gearCards.map(c => c.id); assert.equal(new Set(ids).size, ids.length);
 });

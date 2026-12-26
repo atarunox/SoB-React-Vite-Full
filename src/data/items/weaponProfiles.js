@@ -24,6 +24,8 @@ export const WEAPONS = {
   preacher_hunting_rifle: { kind: 'rifle', range: 8, shots: 1, check: 'The app text says "Damage 3", which is not how Hero guns are printed.' },
   saloon_girl_holdout_pistol: { kind: 'pistol', range: 4, shots: 2, check: 'The app text says "Damage 2", which is not how Hero guns are printed.' },
   trederran_trench_pistol: { kind: 'pistol', range: 6, shots: 2, check: 'The app text says "Damage 3", which is not how Hero guns are printed.' },
+  the_grave_digger: { kind: 'gun', range: 3, shots: 2, ...D8_GUN },
+  long_arm_of_the_law: { kind: 'shotgun', range: 8, shots: 2, ...D8_GUN, note: 'Once per Turn when you kill an Enemy with this Shotgun, you gain +1 Shot.' },
   // Mine Artifacts
   mine_dead_man_s_iron: { kind: 'pistol', range: 6, shots: 3 },
   mine_lost_army_hell_musket: { kind: 'pistol', range: 10, shots: 1, damage: 1, damageDie: 8 },
@@ -36,6 +38,8 @@ export const WEAPONS = {
   derelict_ship_artifact001: { kind: 'rifle', range: 8, shots: 2, damage: 1 },
   derelict_ship_artifact009: { kind: 'shotgun', range: 4, shots: 2, ...D8_GUN, note: 'A model that takes 1 or more Wounds from this Gun also gains a Stunned marker.' },
   derelict_ship_artifact017: { kind: 'gun', range: 8, modes: [{ shots: 3, damage: 0 }, { shots: 2, damage: 1 }, { shots: 1, damage: 3 }] },
+  // Blasted Wastes
+  rail_gun: { kind: 'rifle', range: 14, shots: 1, note: 'Discard 1 Scrap Token for each Shot. No Damage roll: Damage is the shortest distance to the target.' },
   // The Canyons
   canyon_12th_cavalry_carbine: { kind: 'rifle', range: 8, shots: 1 },
   canyon_captain_bohannas_pistol: { kind: 'pistol', range: 8, shots: 3 },
@@ -68,5 +72,6 @@ export const WEAPONS = {
   mo_scrap_thrower: { kind: 'rifle', range: 10, shots: 2, damage: 2, note: 'Discard 1 Scrap for each Shot fired. Every model adjacent to the target takes 1 Hit doing D6-1 Damage.' },
   // Melee Free Attacks. They use their own Combat, not the Hero's (core rulebook).
   mine_phase_dagger: { melee: true, combat: 1, damageDie: 'Peril', ignoresDefense: true, free: 'fight', cost: { corruptionHits: 1 } },
+  swamp_raptor_claw: { melee: true, combat: 1, critOn: 4, free: 'fight' },
   desert_boots: { melee: true, combat: 1, damageDie: 'Peril', free: 'fight' },
 };

@@ -96,9 +96,9 @@ export async function performSheriffsOfficeService({ hero, svc, ui, posseApi }) 
     case 'so_sheriffs_bounty': {
       // Draw a Low Threat card. Cards the app does not have can be typed in.
       let target = null;
-      const cards = threatPool('Mines', 'low').cards.filter((c) => c.enemies?.length);
+      const cards = threatPool('Mines', 'low').cards.filter((c) => c.enemies?.[0]?.sheet);
       const card = cards[Math.floor(Math.random() * cards.length)];
-      const sheet = card && sheetStats(ENEMY_CARDS, 'Mines', card.enemies[0].name, false, 1);
+      const sheet = card && sheetStats(ENEMY_CARDS, 'Mines', card.enemies[0].sheet, false, 1);
       if (sheet) {
         const pick = await ui.promptChoice?.(`Sheriff's Bounty: Low Threat card drawn.\n${card.name} ($${Number(sheet.xp) || 0} for each one killed)`,
           [{ label: 'Take this Bounty' }, { label: 'I drew my own card, type it in' }, { label: 'Cancel' }]);

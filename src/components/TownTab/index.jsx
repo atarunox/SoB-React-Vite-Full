@@ -17,6 +17,8 @@ import { shopDataById, BLASTED_WASTES_TOWN_IDS, FRONTIER_TOWN_IDS } from '../../
 import { useWorld } from '../../context/WorldContext';
 import { otherWorldArtifacts } from '../../data/items/otherWorldArtifacts.js';
 import { tabsByShop } from '../../data/townLocations/tabsByShop.js';
+import { forIdol } from '../../data/townLocations/BlastedWastesTown/Temple/templeItems.js';
+import { templeIdols } from '../../data/townLocations/BlastedWastesTown/Temple/templeIdols.js';
 import { useAdventure } from '../../context/AdventureContext';
 import { gateTest, gateTestStamp } from '../../utils/locationHandlers/frontierOutpostHandler';
 import { dailyRules } from '../../utils/dailyEvents';
@@ -98,7 +100,7 @@ import { cardIdOf, newItem } from '../../utils/items.js';
 import { heroPrice, isDead, revivePatch, skillTest, visitBlock } from '../../utils/heroConditions';
 import { performWastesService } from '../../utils/locationHandlers/blastedWastesServices.js';
 import { drawWorldCardAndArtifact } from '../../utils/locationHandlers/worldCardDraw.js';
-import { limitKey as serviceLimitKey, serviceLimit } from '../../utils/serviceLimits.js';
+import { limitKey as serviceLimitKey, purchasePatch, serviceLimit } from '../../utils/serviceLimits.js';
 import { getConditionRules } from '../../utils/conditionRules';
 import { FREE_ATTACK_UPGRADE } from '../../utils/locationHandlers/blacksmithHandler';
 
@@ -448,17 +450,9 @@ function FrontierOutpostArtifactOfferPanel({ townStateApi, posseApi, uiApi }) {
       source: art.source || 'Frontier Outpost – Trading Post',
     };
 
-    // 1) Update hero inventory + gold
-    const inventory = Array.isArray(hero.inventory) ? [...hero.inventory] : [];
-    inventory.push(artifactItem);
-
-    const nextGold = Math.max(0, gold - price);
-
-    posseApi.updateHero(heroId, {
-      gold: nextGold,
-      inventory,
-      updatedAt: Date.now(),
-    });
+    // 1) Pay and take the item in one save
+    const bought = { ...newItem(artifactItem) };
+    posseApi.buy(heroId, { gold: price }, (h) => ({ inventory: [...(h.inventory || []), bought] }));
 
     // 2) Mark the offer as purchased in town state
     if (typeof townStateApi.set === 'function') {
@@ -1113,6 +1107,10 @@ const foWorldArtifactOffer =
   const promptPay = async (_h, amount, label = 'Pay') =>
     !!window.confirm(`${label}\nHero pays $${amount}. Continue?`);
 
+  // Pay and receive in one save that starts from the stored hero, so loot the DM
+  // hands out while a shop dialog is open is kept.
+  const buy = (id, cost, gain) => updateHero(id, (h) => purchasePatch(h, cost, gain), { atomic: true });
+
   // Posse & UI APIs for handlers
   const posseApi = {
     getActiveHeroId: () => resolvedHeroId,
@@ -1127,6 +1125,7 @@ const foWorldArtifactOffer =
           : patchOrFn || {};
       updateHero({ id, ...patch });
     },
+    buy,
     addToken: (id, tokenName) => {
       const target = getLatestHero(id) || {};
       const sidebags = nextSideBag(target, tokenName, 1);
@@ -1162,9 +1161,9 @@ const foWorldArtifactOffer =
       s.shopMods.smugglersDen.blackMarketPrices || {};
     return s.shopMods.smugglersDen.blackMarketPrices;
   };
-  function getBmPriceDieForToday(townState, itemId, dayStamp) {
+  function getBmPriceDieForToday(townState, itemId) {
     const s = townState || loadTownState() || {};
-    const day = `${dayStamp || s.dayStamp || new Date().toDateString()}_${s.day || 1}`;
+    const day = `day_${s.day || 1}`;
     const saved = s.shopMods?.smugglersDen?.blackMarketPrices?.[day]?.[itemId];
     if (Number.isFinite(saved)) return saved;
     const key = `${day}_${itemId}`;
@@ -1182,8 +1181,7 @@ const foWorldArtifactOffer =
   }
   function priceForBlackMarketItem(item, townState) {
     const s = townState || loadTownState() || {};
-    const day = s.dayStamp || new Date().toDateString();
-    const die = getBmPriceDieForToday(s, item.id, day);
+    const die = getBmPriceDieForToday(s, item.id);
     const base = Number(item.baseGold ?? item.value ?? 0);
     return { die, total: base + die * 25, base };
   }
@@ -2875,25 +2873,7 @@ const foWorldArtifactOffer =
         grant.type || item.name || 'Token'
       );
 
-      const gold =
-        (hero.gold ?? 0) - (costObj.gold ?? 0);
-      const darkStone =
-        (hero.darkStone ?? 0) -
-        (costObj.darkStone ?? 0);
-      const scrap =
-        (hero.scrap ?? 0) - (costObj.scrap ?? 0);
-      const tech =
-        (hero.tech ?? 0) - (costObj.tech ?? 0);
-
-      const sidebags = nextSideBag(hero, type, amount);
-      updateHero({
-        id: hero.id || hero.localId,
-        gold,
-        darkStone,
-        scrap,
-        tech,
-        sidebags,
-      });
+      buy(hero.id || hero.localId, costObj, (h) => ({ sidebags: nextSideBag(h, type, amount) }));
 
       incVisitCount(itemId);
       return;
@@ -2905,41 +2885,14 @@ const foWorldArtifactOffer =
         alert('Holy Heroes cannot be Converted.');
         return;
       }
-      updateHero({
-        id: hero.id || hero.localId,
-        gold: (hero.gold ?? 0) - (costObj.gold ?? 0),
-        gear: { ...(hero.gear || {}), Blessing: newItem({ ...item, name: 'Conversion', slot: 'Blessing', mods: { Spirit: 1 } }) },
-        keywords: addKeyword(hero, 'Holy'),
-      });
+      const blessing = newItem({ ...item, name: 'Conversion', slot: 'Blessing', mods: { Spirit: 1 } });
+      buy(hero.id || hero.localId, costObj, (h) => ({ gear: { ...(h.gear || {}), Blessing: blessing }, keywords: addKeyword(h, 'Holy') }));
       return;
     }
 
     // Regular gear purchase
-    const gold =
-      (hero.gold ?? 0) - (costObj.gold ?? 0);
-    const darkStone =
-      (hero.darkStone ?? 0) -
-      (costObj.darkStone ?? 0);
-    const scrap =
-      (hero.scrap ?? 0) -
-      (costObj.scrap ?? 0);
-    const tech =
-      (hero.tech ?? 0) -
-      (costObj.tech ?? 0);
-
-    const inventory = Array.isArray(hero.inventory)
-      ? [...hero.inventory]
-      : [];
-    inventory.push(newItem({ ...item, id: itemId }));
-
-    updateHero({
-      id: hero.id || hero.localId,
-      gold,
-      darkStone,
-      scrap,
-      tech,
-      inventory,
-    });
+    const bought = newItem({ ...item, id: itemId });
+    buy(hero.id || hero.localId, costObj, (h) => ({ inventory: [...(h.inventory || []), bought] }));
   };
 
   // ---------- rare find helpers ----------
@@ -2986,20 +2939,8 @@ const foWorldArtifactOffer =
       return;
     }
 
-    const inventory = Array.isArray(hero.inventory)
-      ? [...hero.inventory]
-      : [];
-    const added = { ...rf.artifact };
-    if (!added.id)
-      added.id = `artifact_${Date.now()}`;
-    inventory.push(added);
-
-    const darkStone = dsOnHero - priceDS;
-    updateHero({
-      id: hero.id || hero.localId,
-      darkStone,
-      inventory,
-    });
+    const bought = newItem(rf.artifact);
+    buy(hero.id || hero.localId, { darkStone: priceDS }, (h) => ({ inventory: [...(h.inventory || []), bought] }));
 
     clearRareFind(shopId);
     alert(
@@ -3049,7 +2990,7 @@ const foWorldArtifactOffer =
   const activeCat =
     categories.find((c) => c.id === openSubcatId) ||
     categories[0];
-  const entries = activeCat?.entries || [];
+  const entries = openLocationId === 'temple' ? forIdol(activeCat?.entries || [], state?.templeIdol) : activeCat?.entries || [];
 
   const debugMode = isDebugMode(state);
 
@@ -3469,6 +3410,10 @@ const foWorldArtifactOffer =
               );
             })}
           </div>
+
+          {openLocationId === 'temple' && templeIdols[state?.templeIdol] && (
+            <p className="mt-3 text-sm"><strong>Idol: {templeIdols[state.templeIdol].name}.</strong> Only this Idol's Blessing, items and services are here during this Town Stay.</p>
+          )}
 
           {/* Entries grid */}
           <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -4153,9 +4098,6 @@ const foWorldArtifactOffer =
       return;
     }
 
-    const inventory = Array.isArray(hero.inventory)
-      ? [...hero.inventory]
-      : [];
     const added = { ...item };
 
     // Strip runtime/market-only flags
@@ -4166,16 +4108,8 @@ const foWorldArtifactOffer =
     delete added._source;
     delete added.soldOut;
 
-    if (!added.id) added.id = `loot_${Date.now()}`;
-    inventory.push(added);
-
-    const newGold = (hero.gold ?? 0) - totalCost;
-    const hid = hero.id || hero.localId;
-    updateHero({
-      id: hid,
-      gold: newGold,
-      inventory,
-    });
+    const bought = newItem(added);
+    buy(hero.id || hero.localId, { gold: totalCost }, (h) => ({ inventory: [...(h.inventory || []), bought] }));
 
     // Mark that instance as SOLD OUT in the shared lootPool
     const s = loadTownState() || {};

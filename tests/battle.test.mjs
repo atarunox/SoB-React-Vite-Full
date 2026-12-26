@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { activateEnemies, changeFigure, changeMarker, figures, survivors } from '../src/utils/battle.mjs';
+import { resolveActivationMarkers } from '../src/utils/statusMarkers.js';
 import { resolveFullEnemyAttack } from '../src/utils/combatResolution.js';
 
 const group = { id:'a', count:3, baseStats:{ health:8, abilities:['Regeneration (2)'] } };
@@ -12,16 +13,29 @@ test('overkill stays on the target and regeneration skips defeated figures', asy
   assert.deepEqual(figures(group).map(f => f.hp), [8,8,8]);
   assert.equal(figures(changeFigure(wounded, 1, -1))[1].hp, 1);
 });
-test('bleeding, poison and fire affect their own figure and clear on successful rolls', async () => {
+test('poison and burning hurt their own figure, and bleeding does no Wounds each turn', async () => {
   let g = changeMarker(group, 0, 'bleeding', 1);
-  g = changeMarker(g, 0, 'poison', 2);
-  g = changeMarker(g, 2, 'fire', 1);
-  const rolls = [[2,5],[3],[4]];
+  g = changeMarker(g, 0, 'poison', 3);
+  g = changeMarker(g, 2, 'fire', 2);
+  const rolls = [[2,3,6]];
   const result = await activateEnemies(g, () => rolls.shift());
   const list = figures(result.group);
-  assert.deepEqual(list.map(f => f.hp), [6,8,5]);
-  assert.equal(list[0].markers.poison,1);
-  assert.equal(list[2].markers.fire,0);
+  assert.deepEqual(list.map(f => f.hp), [7,8,6]);
+  assert.deepEqual([list[0].markers.poison, list[0].markers.bleeding, list[2].markers.fire], [2,1,1]);
+});
+test('markers on a Hero follow the official token reference', async () => {
+  const run = async (markers, dice) => {
+    let hero = { stats:{ Strength:3 }, markers };
+    const asked = [];
+    const r = await resolveActivationMarkers({ hero, heroId:'h', updateHero:(_, f) => { hero = f(hero); }, ui:{ roll: async (n) => { asked.push(n); return dice.shift(); } } });
+    return [r.wounds, hero.markers, asked];
+  };
+  assert.deepEqual(await run({ potentPoison:3 }, [[3,4,6]]), [3, { potentPoison:2 }, [3]]);
+  assert.deepEqual(await run({ web:2 }, [[5,1,2]]), [0, { web:1 }, [3]]);
+  assert.deepEqual(await run({ snare:1 }, [[1,2,5]]), [0, { snare:0 }, [3]]);
+  assert.deepEqual(await run({ stunned:3 }, [[4]]), [0, { stunned:2 }, [1]]);
+  assert.deepEqual(await run({ noise:2 }, [[5]]), [0, { noise:0 }, [1]]);
+  assert.deepEqual(await run({ voidVenom:1, bleeding:2 }, []), [0, { voidVenom:1, bleeding:2 }, []]);
 });
 test('Brutal Death Blow doubles only unblocked qualifying D8 hits', async () => {
   const rolls = [[8, [[4,6,8]]], [6, [[1,2,5]]], [8, [[3,4]]]];

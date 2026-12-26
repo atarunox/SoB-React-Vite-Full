@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { printedThreats } from '../src/data/enemies/printedThreats.js';
-import { THREAT_DECKS } from '../src/data/enemies/threatDecks.js';
 import { officialEnemies } from '../src/data/enemyCards/officialEnemies.js';
 import { drawThreat, quantity, threatPool } from '../src/utils/threatDraw.js';
 import { buildThreatGroups } from '../src/utils/threatGroups.js';
@@ -28,14 +27,13 @@ test('quantities roll each die separately and reject unreadable scans', () => {
 });
 
 test('use one deck per draw, including Low and Medium extras', () => {
-  for (const tier of ['high','epic']) assert.deepEqual(threatPool('Mines',tier).cards,
+  for (const tier of ['low','medium','high','epic']) assert.deepEqual(threatPool('Mines',tier).cards,
     printedThreats.filter(c=>c.world === 'Mines' && c.level === tier));
-  for (const tier of ['low','medium']) assert.equal(threatPool('Mines',tier).cards,THREAT_DECKS.Mines[tier]);
-  assert.deepEqual(spawn(/^D3 Slashers and 1 Low/).map(g=>g.count),[1,3]);
+  assert.deepEqual(spawn(/^D3 Slashers and 1 Low/).map(g=>g.count),[1,1,3]);
   const med = spawn(/^2 Med Threat/);
   assert.equal(new Set(med[0].threatCard.enemies.map(e=>e.source)).size,2);
   const elite = spawn(/^2 Elite Threat/);
-  assert.equal(elite.length,2);
+  assert.equal(elite.length,3); // Night Terror and Void Spiders, then a Harvester
   assert.ok(elite.every(g=>g.eliteAbilityList.length === 1));
 });
 
@@ -47,7 +45,12 @@ test('band, sheet variant, free Elite and unavailable rows', () => {
   assert.equal(spawn(/^Dune Stingers$/,4,false,()=>.99)[0].count,3);
   assert.equal(spawn(/^Dune Stingers$/,6)[0].eliteAbilityList.length,1);
   assert.equal(spawn(/^Desert Stranglers$/,6).length,0);
-  assert.equal(spawn(/^6 Infamous Bandits/).length,0);
+  const [gang] = spawn(/^6 Infamous Bandits/);
+  assert.deepEqual([gang.name,gang.count,gang.baseStats.name],['Infamous Bandits',6,'Infamous Bandits']);
+  assert.match(gang.threatNotes[0],/Infamous Bandit Gangs card/);
+  const bone = spawn(/^2 Bone Scorpions/)[0], plain = spawn(/^2 Dark Stone Scorpions/)[0];
+  assert.equal(bone.baseStats.combat, plain.baseStats.combat + 2);
+  assert.deepEqual(spawn(/^D3\+1 Scafford Gang and 1 Scafford L/).map(g=>g.name),['Scafford Gang','Scafford Lieutenant']);
   assert.deepEqual(buildThreatGroups({enemies:[{name:'Tentacles',count:1},{name:'Missing',count:1}]},'Mines',sheets,[]),[]);
 });
 
@@ -63,8 +66,8 @@ test('targeted health and attacks use the correct sheet side without mutating th
   assert.equal(attackProfile(jeb.baseStats,'ranged').shots,4);
 });
 
-test('all 154 scans resolve atomically or skip, for each band and side', () => {
-  assert.equal(printedThreats.length,154);
+test('all 252 scans resolve atomically or skip, for each band and side', () => {
+  assert.equal(printedThreats.length,252);
   const before = JSON.stringify(officialEnemies);
   for (const card of printedThreats) for (const size of [1,3,5]) for (const brutal of [true,false]) {
     for (const group of spawn(card,size,brutal)) {
@@ -89,11 +92,31 @@ test('direct printed spawns keep variant abilities and band-specific activations
 });
 
 test('an incomplete draw rerolls the whole card and unavailable extras never leave a partial fight', () => {
-  const missing = printedThreats.find(c=>c.name === '6 Infamous Bandits');
+  const missing = printedThreats.find(c=>c.level === 'epic' && c.enemies.some(e=>e.name === 'Burrower') && c.enemies.length === 1);
   const good = printedThreats.find(c=>c.name === '2 Ancient Horrors');
   const pool = {world:'Mines',cards:[missing,good]};
   assert.equal(drawThreat('Mines','high',sheets,1,false,first,pool).name,good.name);
-  const partial = {...good,extras:[{heroes:'all',quantity:'1',name:'Low Threat Card'}]};
-  const limited = {Mines:officialEnemies.filter(e=>e.name === 'Ancient Horror')};
+  const giant = printedThreats.find(c=>c.name === '1 Magma Giant' && c.world === 'Mines');
+  const partial = {...giant,extras:[{heroes:'all',quantity:'1',name:'Low Threat Card'}]};
+  const limited = {Mines:officialEnemies.filter(e=>e.name === 'Magma Giant')};
   assert.deepEqual(buildThreatGroups(partial,'Mines',limited,[{}]),[]);
+});
+
+test('every Low and Medium Mine card can be drawn', () => {
+  for (const [level,total] of [['low',39],['medium',59]]) {
+    const cards = threatPool('Mines',level).cards;
+    assert.equal(cards.length,total);
+    assert.deepEqual(cards.filter(c => c.enemies.length && !spawn(c).length).map(c=>c.name),[]);
+  }
+});
+
+test('each Enemy finds its own trait deck', async () => {
+  const { traitDeckFor } = await import('../src/data/enemies/enemyTraits.js');
+  assert.equal(traitDeckFor('Hungry Dead').trait.cards.length,5);
+  assert.equal(traitDeckFor('Lost Army').trait, traitDeckFor('The Lost Army').trait);
+  assert.equal(traitDeckFor('Serpentmen Warriors').pack.label,'Tribal Pack');
+  assert.ok(traitDeckFor('Serpentmen Shaman').trait.cards.some(c=>c.name === 'Hex Bag'));
+  assert.deepEqual([traitDeckFor('Infamous Bandits').always,traitDeckFor('Bandits').always],[true,false]);
+  assert.ok(traitDeckFor('Infamous Undead Outlaws').pack.cards.some(c=>c.name === 'The Rooker Gang'));
+  assert.deepEqual(traitDeckFor('Magma Giant'),{trait:null,pack:null,always:false});
 });

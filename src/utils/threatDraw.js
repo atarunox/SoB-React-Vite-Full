@@ -60,8 +60,7 @@ export function threatPool(world, level) {
   if (level === 'epic' && epic.length) return {world:region, cards:epic};
   if (scaled.length) return {world:region, cards:scaled};
   if (region === 'Hexcrawl') return {world:region, cards:THREAT_DECKS.Hexcrawl[level] || []};
-  const cards = ['low','medium'].includes(level) ? THREAT_DECKS.Mines[level]
-    : printedThreats.filter(c => c.world === 'Mines' && c.level === level);
+  const cards = printedThreats.filter(c => c.world === 'Mines' && c.level === level);
   return {world:'Mines', cards};
 }
 
@@ -81,7 +80,7 @@ export function drawThreat(world, level, sheets, heroes, brutal, random = Math.r
         const sheet = sheetName(line, card.rules);
         const count = quantity(line.quantity ?? line.count, random);
         if (!count || !sheetStats(sheets, pool.world, sheet, brutal, size)) return null;
-        return {name:line.sheet === null ? line.name : sheet, sheet, count, elite,
+        return {name:line.sheet === null || line.keepName ? line.name : sheet, sheet, count, elite,
           world:pool.world, rules:card.rules || '', source:card.name};
       });
       if (enemies.some(e => !e)) continue;

@@ -6,52 +6,24 @@
 //
 // Markers are stored on hero.markers = { bleeding: 0, snare: 0, poison: 0, noise: 0, ... }
 
+// Rules follow the official Flying Frog token reference (Oct 24, 2025).
+import { skillOf } from './heroConditions.js';
+
 /* ==================== Marker Definitions ==================== */
 
 /**
  * All recognized marker types and their rules.
  */
 export const MARKER_TYPES = {
-  bleeding: {
-    name: 'Bleeding',
-    description: 'At the start of each activation, suffer 1 Wound per Bleeding marker (ignores Defense/Armor).',
-    applyAtActivation: true,
-    effect: 'wound',
-  },
-  poison: {
-    name: 'Poison',
-    description: 'At the start of each activation, roll D6 per Poison token. On 1-3, suffer 1 Wound (ignores Defense/Armor). On 4+, remove the token.',
-    applyAtActivation: true,
-    effect: 'poison',
-  },
-  snare: {
-    name: 'Snare',
-    description: 'Hero must pass a Strength test at the start of their activation to act. Failure means losing that activation.',
-    applyAtActivation: true,
-    effect: 'immobilize',
-  },
-  noise: {
-    name: 'Noise',
-    description: 'Increases the chance of ambush. During Growing Dread, add +1 to the roll per Noise marker on the party.',
-    applyAtDread: true,
-    effect: 'dread',
-  },
-  fire: {
-    name: 'Fire',
-    description: 'At the start of each activation, suffer D6 Wounds (ignores Defense). Roll D6: on 4+, the fire goes out.',
-    applyAtActivation: true,
-    effect: 'fire',
-  },
-  web: {
-    name: 'Web',
-    description: 'Hero cannot move until freed. Pass Strength 5+ to escape, or another hero in the same space can free you.',
-    applyAtActivation: true,
-    effect: 'immobilize',
-  },
-  // Counted and shown. Their rules are on the reference cards, not in the app yet.
-  voidVenom: { name: 'Void Venom', description: 'See the reference card. The app only counts these.' },
-  potentPoison: { name: 'Potent Poison', description: 'See the reference card. The app only counts these.' },
-  stunned: { name: 'Stunned', description: 'See the reference card. The app only counts these.' },
+  bleeding: { name: 'Bleeding', applyAtActivation: true, description: '-3 Health for each marker. A Hero may use 1 Grit to remove one. Undead are immune.' },
+  poison: { name: 'Poison', applyAtActivation: true, description: 'At the start of the Activation, roll a D6 for each marker. On 1-2, take 1 Wound (no Defense or Armor). On 6, discard that marker.' },
+  potentPoison: { name: 'Potent Poison', applyAtActivation: true, description: 'At the start of the Activation, roll a D6 for each marker. On 1-3, take that many Wounds (no Defense or Armor). On 6, discard that marker.' },
+  fire: { name: 'Burning', applyAtActivation: true, description: 'At the start of the Activation, remove 1 marker and take 2 Wounds (no Defense).' },
+  web: { name: 'Webbed', applyAtActivation: true, description: 'For each marker: -1 Move (minimum 0) and +1 Damage from every Enemy Hit. At the start of the Activation, make a Strength 5+ test. Each 5+ removes 1.' },
+  snare: { name: 'Ensnared', applyAtActivation: true, description: 'You cannot Move and are -1 Defense. At the start of the Activation, a Strength 5+ test removes it. Limit 1.' },
+  stunned: { name: 'Stunned', applyAtActivation: true, description: '-1 Defense for each marker. At the start of the Activation, roll a D6. On 4+, remove 1.' },
+  noise: { name: 'Noise', applyAtActivation: true, description: 'Matters only for some Enemies, such as Bone Eaters. Remove D6 at the start of the Activation.' },
+  voidVenom: { name: 'Void Venom', description: '-1 on To Hit rolls. A 6+ is still a Critical Hit. Discard all of them at the end of your next Activation.' },
   corroded: { name: 'Corroded', description: 'You are -1 Defense. The app only counts these.' },
 };
 
@@ -140,114 +112,69 @@ export function clearAllMarkersUpdater() {
 /* ==================== Activation-Phase Marker Resolution ==================== */
 
 /**
- * Resolve all start-of-activation marker effects for a hero.
- * Call this at the beginning of a hero's activation during combat.
+ * Resolve the markers that act at the start of an Activation, for a Hero or an Enemy.
+ * Health, Move, Defense and To Hit changes from markers are listed in the log, not applied.
  *
  * @param {object} opts
- * @param {object}   opts.ui         - UI callbacks: { roll, promptNumber, promptChoice, toast }
- * @param {object}   opts.hero       - Hero object
- * @param {function} opts.getStat    - (hero, statName) => value
+ * @param {object}   opts.ui         - UI callbacks: { roll, toast }
+ * @param {object}   opts.hero       - Hero or Enemy figure with `markers`
  * @param {function} opts.updateHero - (heroId, patchOrFn) => void
  * @param {string}   opts.heroId
- *
- * @returns {object} { wounds, lostActivation, markersRemoved, log }
+ * @returns {object} { wounds, markersRemoved, log }
  */
-export async function resolveActivationMarkers({ ui, hero, getStat, updateHero, heroId }) {
+export async function resolveActivationMarkers({ ui, hero, updateHero, heroId }) {
   const log = [];
-  let totalWounds = 0;
-  let lostActivation = false;
+  let wounds = 0;
   const markersRemoved = {};
-
   const markers = getAllMarkers(hero);
-  if (markers.length === 0) return { wounds: 0, lostActivation: false, markersRemoved: {}, log };
+  if (!markers.length) return { wounds, markersRemoved, log };
 
-  log.push(`Start of Activation — resolving markers: ${markers.map(m => `${m.count}× ${m.definition.name}`).join(', ')}`);
+  const roll = async (n, label) => [await ui.roll(n, 6, label)].flat().map(Number);
+  const remove = (type, n) => {
+    if (!n) return;
+    markersRemoved[type] = n;
+    if (updateHero && heroId) updateHero(heroId, removeMarkerUpdater(type, n));
+  };
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  // Without a Strength value (Enemies), this is one die.
+  const strength = hero?.stats?.Strength ? Math.max(1, skillOf(hero, 'Strength')) : 1;
 
-  for (const m of markers) {
-    const { type, count, definition } = m;
-
-    switch (definition.effect) {
-      case 'wound': {
-        // Bleeding: 1 Wound per marker, ignores Defense/Armor
-        const wounds = count;
-        totalWounds += wounds;
-        log.push(`${definition.name}: ${count} marker(s) → ${wounds} Wound(s) (ignores Defense/Armor).`);
-        break;
-      }
-
-      case 'poison': {
-        // Poison: roll D6 per token. 1-3 = 1 wound, 4+ = remove token
-        let poisonWounds = 0;
-        let removed = 0;
-        const rolls = await ui.roll(count, 6, `Poison — ${count}d6 (1-3: Wound, 4+: remove token)`);
-        const arr = Array.isArray(rolls) ? rolls : [rolls];
-        for (const r of arr) {
-          if (r <= 3) {
-            poisonWounds += 1;
-          } else {
-            removed += 1;
-          }
-        }
-        totalWounds += poisonWounds;
-        if (removed > 0) {
-          markersRemoved.poison = (markersRemoved.poison || 0) + removed;
-          if (typeof updateHero === 'function' && heroId) {
-            updateHero(heroId, removeMarkerUpdater('poison', removed));
-          }
-        }
-        log.push(`Poison: Rolled [${arr.join(', ')}] → ${poisonWounds} Wound(s), ${removed} token(s) removed.`);
-        break;
-      }
-
-      case 'fire': {
-        // Fire: D6 Wounds, then 4+ = fire goes out
-        const dmgRoll = (await ui.roll(1, 6, 'Fire Damage — D6'))?.[0] ?? 1;
-        totalWounds += dmgRoll;
-        const extRoll = (await ui.roll(1, 6, 'Fire Extinguish — D6 (4+ = out)'))?.[0] ?? 1;
-        if (extRoll >= 4) {
-          markersRemoved.fire = count;
-          if (typeof updateHero === 'function' && heroId) {
-            updateHero(heroId, clearMarkerUpdater('fire'));
-          }
-          log.push(`Fire: ${dmgRoll} Wound(s). Extinguish roll: ${extRoll} — fire goes out!`);
-        } else {
-          log.push(`Fire: ${dmgRoll} Wound(s). Extinguish roll: ${extRoll} — still burning.`);
-        }
-        break;
-      }
-
-      case 'immobilize': {
-        // Snare/Web: Strength test to escape
-        if (type === 'snare' || type === 'web') {
-          const statTarget = type === 'web' ? 5 : 4;
-          const statName = 'Strength';
-
-          // Simple single-die check here; full skill checks handled elsewhere
-          const testRoll = (await ui.roll(1, 6, `${definition.name} Escape — ${statName} ${statTarget}+ test`))?.[0] ?? 1;
-          if (testRoll >= statTarget) {
-            markersRemoved[type] = count;
-            if (typeof updateHero === 'function' && heroId) {
-              updateHero(heroId, clearMarkerUpdater(type));
-            }
-            log.push(`${definition.name}: Escape roll ${testRoll} — FREED!`);
-          } else {
-            lostActivation = true;
-            log.push(`${definition.name}: Escape roll ${testRoll} — FAILED. Hero loses this activation.`);
-          }
-        }
-        break;
-      }
-
-      default:
-        // Unknown/informational markers (noise, etc.) — no activation effect
-        break;
-    }
+  log.push(`Start of Activation: ${markers.map((m) => `${m.count}× ${m.definition.name}`).join(', ')}`);
+  for (const { type, count, definition: { name, description } } of markers) {
+    if (type === 'poison' || type === 'potentPoison') {
+      const potent = type === 'potentPoison';
+      const dice = await roll(count, `${name}: D6 for each marker (${potent ? '1-3: that many Wounds' : '1-2: 1 Wound'}, 6: discard)`);
+      const taken = dice.reduce((sum, d) => sum + (potent ? (d <= 3 ? d : 0) : Number(d <= 2)), 0);
+      const gone = dice.filter((d) => d >= 6).length;
+      wounds += taken;
+      remove(type, gone);
+      log.push(`${name}: rolled ${dice.join(', ')}. ${plural(taken, 'Wound')} (no Defense or Armor), ${plural(gone, 'marker')} discarded.`);
+    } else if (type === 'fire') {
+      wounds += 2;
+      remove(type, 1);
+      log.push('Burning: 2 Wounds (no Defense). 1 marker removed.');
+    } else if (type === 'web' || type === 'snare') {
+      const dice = await roll(strength, `${name}: Strength 5+ to get free`);
+      const passed = dice.filter((d) => d >= 5).length;
+      const gone = type === 'web' ? Math.min(count, passed) : passed ? count : 0;
+      remove(type, gone);
+      const left = count - gone;
+      log.push(`${name}: rolled ${dice.join(', ')}. ${plural(gone, 'marker')} removed.${!left ? '' : type === 'web' ? ` ${left} left: -${left} Move and +${left} Damage from every Enemy Hit.` : ' You cannot Move and are -1 Defense.'}`);
+    } else if (type === 'stunned') {
+      const [die] = await roll(1, 'Stunned: 4+ removes 1 marker');
+      const gone = Number(die >= 4);
+      remove(type, gone);
+      log.push(`Stunned: rolled ${die}. ${plural(gone, 'marker')} removed.${count - gone ? ` You are -${count - gone} Defense.` : ''}`);
+    } else if (type === 'noise') {
+      const [die] = await roll(1, 'Noise: remove D6 markers');
+      const gone = Math.min(count, die);
+      remove(type, gone);
+      log.push(`Noise: rolled ${die}. ${plural(gone, 'marker')} removed.`);
+    } else if (type === 'bleeding') {
+      log.push(`Bleeding: -${3 * count} Health. A Hero may use 1 Grit to remove one marker.`);
+    } else log.push(`${name}: ${description}`);
   }
 
-  if (totalWounds > 0) {
-    log.push(`Total marker wounds this activation: ${totalWounds}`);
-    await ui.toast?.(`Markers dealt ${totalWounds} wound(s)!`);
-  }
-
-  return { wounds: totalWounds, lostActivation, markersRemoved, log };
+  if (wounds > 0) await ui.toast?.(`Markers dealt ${plural(wounds, 'Wound')}.`);
+  return { wounds, markersRemoved, log };
 }

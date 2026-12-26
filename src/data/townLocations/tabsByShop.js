@@ -156,6 +156,7 @@ import wastelandWorkshopUpgrades from './BlastedWastesTown/WastelandWorkshop/was
 // ---------------- Temple ----------------
 import { arenaBattles, arenaHealing, arenaItems } from './BlastedWastesTown/GladiatorArena/gladiatorArenaServices.js';
 import templeServices from './BlastedWastesTown/Temple/templeServices.js';
+import templeEntries from './BlastedWastesTown/Temple/templeItems.js';
 
 // ============================================================================
 // MAKE TABS BY SHOP (ctx aware)
@@ -274,7 +275,7 @@ export const makeTabsByShop = (ctx) => ({
   ),
 
   temple: catList(
-    cat('temple_services', 'Blessings, Items, and Services', templeServices, ctx),
+    cat('temple_services', 'Blessings, Items, and Services', [...templeEntries, ...templeServices], ctx),
   ),
 
   gladiatorArena: catList(

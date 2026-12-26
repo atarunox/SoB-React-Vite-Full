@@ -26,3 +26,11 @@ export function scopeStamp(scope, { field, adventure, town }) {
   return `${town?.startedAt ?? town?.stayId ?? adventure?.mission?.arrival ?? 'town'}`;
 }
 export const isUsed = (hero, ability, stamp) => stamp != null && hero.usedOnce?.[ability.key] === stamp;
+
+/** Pay a Bounty Poster once and use it up. Null when it is already gone. */
+export function bountyPatch(hero, posterId, kills) {
+  const poster = (hero?.inventory || []).find((it) => it?.id === posterId && it.bounty);
+  if (!poster) return null;
+  const pay = Math.max(0, Math.floor(Number(kills)) || 0) * (Number(poster.bounty.goldOnKill) || 0);
+  return { inventory: hero.inventory.filter((it) => it !== poster), ...(pay ? { gold: (Number(hero.gold) || 0) + pay } : {}) };
+}

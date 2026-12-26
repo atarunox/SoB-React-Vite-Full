@@ -3,6 +3,7 @@
 import { maxGritOf, willpowerOf } from '../heroConditions.js';
 import { destroyLocation, loadTownState, saveTownState } from '../../utils/townState';
 import { d6 as _d6, d3 as _d3 } from '../../utils/diceHelpers';
+import { grantBlessing } from './templeServices.js';
 import { templeIdols } from '../../data/townLocations/BlastedWastesTown/Temple/templeIdols.js';
 
 const ctxD6 = async (ctx, label) =>
@@ -612,11 +613,7 @@ export async function apply(roll, ctx) {
     const idol = getIdolData(idolRoll);
     const blessing = idol?.blessing;
     if (blessing) {
-      ctx.updateHero?.(id, (h) => {
-        const inv = Array.isArray(h.inventory) ? [...h.inventory] : [];
-        inv.push({ ...blessing, source: 'Temple Blessing (free)' });
-        return { ...h, inventory: inv };
-      });
+      ctx.updateHero?.(id, (h) => ({ ...h, ...grantBlessing(h, blessing) }));
       const outcome = `The priests bless your journey! You gain ${blessing.name} for free.\n\nEffects: ${blessing.effects?.join(' ') || 'None'}`;
       log.push(outcome);
       await showResult(ctx, 'BLESSING OF THE TEMPLE — Result', [outcome]);
