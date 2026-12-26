@@ -1,10 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ENCOUNTER_DECKS } from '../src/data/encounters/index.js';
+import { ENCOUNTER_PRINTED } from '../src/data/encounters/encounterPrinted.js';
 import { DARKNESS_CARDS } from '../src/data/darknessCards.js';
 import { GROWING_DREAD_CARDS } from '../src/data/growingDreadCards.js';
 import { cardChoices, planCard } from '../src/utils/cardPlan.js';
 import { runPlan } from '../src/utils/runPlan.js';
+import { drawRewards } from '../src/utils/drawRewards.js';
+import { townDailyEvents } from '../src/data/townDailyEvents.js';
+import { wastelandTravelHazardChart } from '../src/data/charts/wastelandTravelHazardChart.js';
+import { travelHazardChart } from '../src/data/charts/travelHazardChart.js';
+import { RULES_BY_NAME } from '../src/data/encounters/encounterRules.js';
 
 const hero = (id, more = {}) => ({
   id, name: id, currentHealth: 10, maxHealth: 12, currentSanity: 10, maxSanity: 12, currentCorruption: 0, currentGrit: 1, gold: 0, xp: 0, darkStone: 0,
@@ -27,11 +33,11 @@ test('a test pays those who pass and hurts those who fail', async () => {
 });
 
 test('XP for the Hero that passed is not given to the whole Posse', async () => {
-  const c = card('Blasted Wastes', 'New Arrivals');
+  const c = { name: 'Friendly traders', test: 'Cunning 6+', target: 'One Hero', effect: 'If successful, gain 25 XP and each Hero may draw 1 Scavenge card.' };
   const plan = planCard(c), [ask] = plan.asks;
   const r = await runPlan({ plan, heroes: [hero('Ann'), hero('Bob')], ui: fixed([6, 6]), picks: { [ask.id]: 'Bob' } });
   assert.deepEqual(r.xp, { Bob: 25 });
-  assert.equal(r.notes.filter((n) => /Scavenge/.test(n)).length, 2);
+  assert.deepEqual(r.draws.map((d) => [d.name, d.deck, d.count]), [['Ann', 'Scavenge', 1], ['Bob', 'Scavenge', 1]]);
 });
 
 test('counts each failure, each die and each Mutation as printed', async () => {
@@ -96,6 +102,54 @@ test('"another Random Hero" is never the one that just failed', async () => {
   assert.deepEqual(r.xp, { Ann: 50 });
 });
 
+test('"do this or that" asks, and one decision is asked once', async () => {
+  const plan = planCard(card('Blasted Wastes', 'Hive Town Patrol'), { choice: 0 });
+  const asked = [], ui = { ...fixed([], 1), choose: async (title, labels) => { asked.push([title, labels.length]); return 1; } };
+  const r = await runPlan({ plan, heroes: [hero('Ann'), hero('Bob')], ui });
+  assert.deepEqual(asked, [['Ann: choose', 2], ['Bob: choose', 2]]);
+  assert.equal(patch(r, 'Ann').currentHealth, 9);
+  assert.equal(patch(r, 'Ann').gold, undefined);
+  const siege = planCard(DARKNESS_CARDS.find((d) => d.name === 'Hell Siege')).triggers[0];
+  asked.length = 0;
+  const s = await runPlan({ plan: siege, heroes: [hero('Ann'), hero('Bob')], ui });
+  assert.equal(asked.length, 1);
+  assert.deepEqual([patch(s, 'Ann').currentCorruption, patch(s, 'Bob').currentCorruption], [2, 2]);
+});
+
+test('travel cards charge, repeat and count as printed', async () => {
+  const find = (n) => wastelandTravelHazardChart.find((c) => c.name === n);
+  const pay = planCard(find('Fungus Farmers')).triggers[0];
+  const r = await runPlan({ plan: pay, heroes: [hero('Ann', { gold: 80 })], ui: fixed([], 1), picks: { some: ['Ann'] } });
+  assert.deepEqual([patch(r, 'Ann').gold, patch(r, 'Ann').currentHealth], [30, 11]);
+  // Fails twice for 1 Wound each time, then passes.
+  const mites = await apply(find('Rock Mites'), { heroes: [hero('Ann')], ui: fixed([1, 1, 1, 1, 1, 1, 5, 5]) });
+  assert.deepEqual([patch(mites, 'Ann').currentHealth, patch(mites, 'Ann').xp], [8, 15]);
+  const ruins = await apply(find('Settlement Ruins'), { heroes: [hero('Ann'), hero('Bob', { currentGrit: 0 })], ui: fixed([], 2) });
+  assert.deepEqual([patch(ruins, 'Ann').currentGrit, patch(ruins, 'Ann').currentSanity, patch(ruins, 'Bob').currentSanity], [0, undefined, 8]);
+  const climb = planCard(find('Offering to the Great Kraken')).triggers[0];
+  const up = await runPlan({ plan: climb, heroes: [hero('Ann'), hero('Bob')], ui: fixed([6, 6, 6, 1]), picks: { some: ['Ann', 'Bob'] } });
+  assert.deepEqual(up.draws.map((d) => d.count), [2, 2]);
+  assert.deepEqual(up.patches, []);
+});
+
+test('printed wording is never used for a different card with the same name', () => {
+  const text = new Map();
+  for (const c of [...Object.values(ENCOUNTER_DECKS).flat(), ...DARKNESS_CARDS, ...GROWING_DREAD_CARDS, ...townDailyEvents, ...wastelandTravelHazardChart, ...travelHazardChart]) {
+    if (!RULES_BY_NAME[c.name]) continue;
+    const { flavor, target, ...rest } = c, now = JSON.stringify(rest);
+    assert.ok(!text.has(c.name) || text.get(c.name) === now, c.name);
+    text.set(c.name, now);
+  }
+});
+
+test('rewards go to the Hero they were drawn for, and missing decks stay a note', () => {
+  const deck = { drawGear: () => ({ id: 'g1', name: 'Boots' }), drawMineArtifact: () => null, drawOtherWorldArtifact: (tag) => ({ id: 'a1', name: tag + ' Relic' }) };
+  const r = drawRewards(deck, [{ name: 'Ann', deck: 'Loot', count: 2 }, { name: 'Bob', deck: 'Gear', count: 1 }, { name: 'Bob', deck: 'Artifact', count: 1 }, { name: 'Bob', deck: 'Mine Artifact', count: 1 }, { name: 'Ann', deck: 'Scavenge', count: 3 }], 'Derelict Ship', [], () => 0);
+  assert.equal(r.loot.filter((c) => c.drawnFor === 'Ann').length, 2);
+  assert.deepEqual(r.loot.filter((c) => c.drawnFor === 'Bob').map((c) => [c.name, c.type]), [['Boots', 'Gear'], ['Derelict Ship Relic', 'Artifact']]);
+  assert.deepEqual(r.left.map((d) => [d.deck, d.count]), [['Mine Artifact', 1], ['Scavenge', 3]]);
+});
+
 test('rules that wait are offered, never applied at once', () => {
   const p = planCard(card('Targa Plateau', 'Heart of the City'));
   assert.equal(p.steps.length, 0);
@@ -103,17 +157,19 @@ test('rules that wait are offered, never applied at once', () => {
   assert.equal(planCard(card('Targa Plateau', 'Steep Ledge')).steps.filter((s) => s.test).length, 0);
 });
 
-test('Cynder and Jargono tests know who takes them', () => {
-  for (const world of ['Caverns of Cynder', 'Jargono', 'Targa Plateau', 'Derelict Ship', 'Blasted Wastes'])
+test('every printed Skill Test knows who takes it', () => {
+  // Not on any scan yet, so the app asks once.
+  const unknown = ['Warning from the Grave'];
+  for (const world of Object.keys(ENCOUNTER_DECKS))
     for (const c of ENCOUNTER_DECKS[world]) for (const choice of cardChoices(c).length ? cardChoices(c).map((_, i) => i) : [null])
-      assert.deepEqual(planCard(c, { choice }).asks.filter((a) => a.type === 'target'), [], `${world}: ${c.name}`);
+      assert.deepEqual(planCard(c, { choice }).asks.filter((a) => a.type === 'target' && !unknown.includes(c.name)), [], `${world}: ${c.name}`);
 });
 
 test('every card can be applied, and never leaves a hero with a broken value', async () => {
   let seed = 7;
   const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const ui = { roll: async (n, s = 6) => Array.from({ length: n }, () => 1 + Math.floor(next() * s)), peril: async () => 3 + Math.floor(next() * 4), promptChoice: async () => (next() < 0.5 ? 0 : 1) };
-  const cards = [...Object.values(ENCOUNTER_DECKS).flat(), ...DARKNESS_CARDS, ...GROWING_DREAD_CARDS];
+  const ui = { roll: async (n, s = 6) => Array.from({ length: n }, () => 1 + Math.floor(next() * s)), peril: async () => 3 + Math.floor(next() * 4), promptChoice: async () => (next() < 0.5 ? 0 : 1), choose: async (_, o) => Math.floor(next() * o.length) };
+  const cards = [...Object.values(ENCOUNTER_DECKS).flat(), ...DARKNESS_CARDS, ...GROWING_DREAD_CARDS, ...townDailyEvents, ...wastelandTravelHazardChart, ...travelHazardChart];
   for (const c of cards) for (const choice of cardChoices(c).length ? cardChoices(c).map((_, i) => i) : [null]) for (let i = 0; i < 12; i++) {
     const heroes = [hero('Ann', { currentCorruption: 2, gold: 700 }), hero('Bob', { darkStone: 2, currentGrit: 0 }), hero('Cat', { currentHealth: 2, currentSanity: 1 })].slice(0, 1 + (i % 3));
     const who = ['each', 'one', 'random'][i % 3];
@@ -129,8 +185,39 @@ test('every card can be applied, and never leaves a hero with a broken value', a
         for (const k of ['currentHealth', 'currentSanity', 'currentCorruption', 'currentGrit', 'xp', 'gold', 'darkStone']) assert.ok(Number.isInteger(now[k]) && now[k] >= 0, `${c.name}: ${k} ${now[k]}`);
         assert.ok(now.currentHealth <= now.maxHealth && now.currentSanity <= now.maxSanity && now.currentCorruption < 5, c.name);
       }
-      assert.doesNotMatch(JSON.stringify([r.lines, r.notes]), /undefined|NaN|\[object/, c.name);
+      assert.doesNotMatch(JSON.stringify([r.lines, r.notes, r.summary, r.draws]), /undefined|NaN|\[object/, c.name);
     }
     assert.equal(JSON.stringify(plan), shown, `${c.name}: plan changed`);
   }
+});
+
+test('printed corrections from the scans', async () => {
+  const names = (w) => ENCOUNTER_DECKS[w].map((c) => c.name);
+  assert.ok(names('Mines').includes('Feast of Demons') && names('Blasted Wastes').includes('Broken Helmet'));
+  for (const n of ['Full Moon', 'Laying in Wait', 'Futile Resolve', 'Twisted Fates', 'The Edge of Forever']) assert.ok(DARKNESS_CARDS.some((c) => c.name === n), n);
+  // Scan corrections must match a real card, or they would silently do nothing.
+  for (const [w, cards] of Object.entries(ENCOUNTER_PRINTED)) for (const n of Object.keys(cards)) assert.ok(names(w).includes(n), `${w}: ${n}`);
+  for (const c of townDailyEvents) assert.ok(c.flavor, c.name);
+  for (const c of GROWING_DREAD_CARDS) assert.ok(c.flavorText, c.name);
+
+  // Ancient Prophecy: the reader gains 25 XP per 6+, and so does every other Hero.
+  const plan = planCard(card('Mines', 'Ancient Prophecy'));
+  const heroes = [hero('Ann'), hero('Bob')];
+  const r = await runPlan({ plan, heroes, ui: fixed([], 6), picks: { [plan.asks[0].id]: 'Ann' } });
+  const dice = heroes[0].stats?.Lore ?? 2;
+  assert.deepEqual([patch(r, 'Ann').xp, patch(r, 'Bob').xp], [25 * dice, 25 * dice]);
+
+  // Futile Resolve: 3 Wounds for each Grit held.
+  const f = await runPlan({ plan: planCard(DARKNESS_CARDS.find((c) => c.name === 'Futile Resolve')), heroes: [hero('Ann', { currentGrit: 2 }), hero('Bob', { currentGrit: 0 })], ui: fixed([], 1) });
+  assert.equal(patch(f, 'Ann').currentHealth, 4);
+  assert.equal(patch(f, 'Bob')?.currentHealth ?? 10, 10);
+
+  // Feast of Demons: the app rolls how many attack, and each 4+ defeats one.
+  const feast = await runPlan({ plan: planCard(card('Mines', 'Feast of Demons'), { choice: 0 }), heroes: [hero('Ann')], ui: { ...fixed([], 5), rollTest: async (n) => [4, ...Array(n - 1).fill(1)] } });
+  assert.deepEqual(feast.xp, { Ann: 10 });
+  assert.deepEqual([patch(feast, 'Ann').currentHealth, patch(feast, 'Ann').currentSanity], [2, 2]);
+
+  // Escape Pod: 2D6 less your Agility, only when half or more fail.
+  const pod = planCard(card('Blasted Wastes', 'Crashed Escape Pod'), { choice: 0 });
+  assert.equal(patch(await runPlan({ plan: pod, heroes: [hero('Ann')], ui: fixed([], 6) }), 'Ann')?.currentHealth ?? 10, 10);
 });

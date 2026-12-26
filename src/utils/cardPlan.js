@@ -8,7 +8,7 @@
 //   triggers: the same, for text such as "Any Hero ending their Move here..."
 import { RULES_BY_NAME, TARGET_BY_NAME } from '../data/encounters/encounterRules.js';
 
-const STAT = '(Agility|Cunning|Spirit|Strength|Lore|Luck)';
+const STAT = '(Agility|Cunning|Spirit|Strength|Lore|Luck|Initiative)';
 const NUM = '(?:\\d*D\\d+(?:\\+\\d+)?|Peril Di(?:e|ce)|\\d+|an?|one)';
 const amountOf = (t) => (/^(an?|one)$/i.test(t) ? '1' : /peril/i.test(t) ? 'Peril' : t.toUpperCase());
 
@@ -23,7 +23,7 @@ const sentences = (s) => clean(s).replace(/\b(KO)'d\./g, "$1'd;").replace(/\((?:
     return out;
   }, []).map((x) => x.replace(/'d;/g, "'d."));
 
-const LATER = /\b(any ?time|whenever|at the (start|end) of|each turn|while (in|on|this|active|there)\b|next (time|fight|clue|depth|attack|town|threat|exploration|ambush|adventure|ambush)|for the (rest|remainder)|for the next|until (the|next)|from now on|during the (first|next|current)|at (each )?turn start|^start of|any hero (passing|entering|ending)|ending (their|its|movement|a move|move)|ends? (its |their |a )?mov|(starting|starts) (an|their|its) activation|when (starting|a|an|the|any|drawn|you|placing|defeated|recovering)\b|the first time|as long as|with two copies|if multiple copies|before the)/i;
+const LATER = /\b((?:any|each|every) ?time|whenever|at the (start|end) of|each turn|while (in|on|this|active|there)\b|next (time|fight|clue|depth|attack|town|threat|exploration|ambush|adventure|ambush)|for the (rest|remainder)|for the next|until (the|next)|from now on|during the (first|next|current)|at (each )?turn start|^start of|any hero (passing|entering|ending)|ending (their|its|movement|a move|move)|ends? (its |their |a )?mov|(starting|starts) (an|their|its) activation|when (starting|a|an|the|any|drawn|you|placing|defeated|recovering)\b|the first time|as long as|with two copies|if multiple copies|before the)/i;
 const RULE = /\b(roll|draw|place|put|discard|gain|lose|take|tokens?|markers?|may|must|cards?|permanent|wounds?|sanity|hits?|damage|corruption|willpower|KO'd|status|trap|dynamite|doors?|gate|spaces?|attack|move|choose|exit|immune|cancel|look at|cost|reveal|trigger|add|heal|recover|test|grit|XP|enemies)\b|[+-]\d|\bD\d+\b/i;
 const LEFTOVER = /\b(discard|draw|place|put|choose|roll|permanent|instead|unless|cancel|look at|trigger|teleport|items?|tokens?|re-?roll|max|initiative|artifact|loot|move the|injury|madness|mutation chart|bounce|reveal|attach|shuffle|gain XP|spirit armor)\b|[+-]\d/i;
 
@@ -33,10 +33,18 @@ const CONDITIONS = [
   [new RegExp(`^if failed and any (\\d)s were rolled(?: (?:for|on) the test)?`, 'i'), (m) => ({ hero: 'fail', rolled: [+m[1], +m[1]] })],
   [new RegExp(`^if (?:at least one|any) hero(?:es)? (?:in the posse )?fail(?:s|ed)?${TESTED}`, 'i'), () => ({ posse: 'anyFail' })],
   [/^if (?:anyone fails|failed by any hero)/i, () => ({ posse: 'anyFail' })],
+  [new RegExp(`^if (?:at least one|any) hero(?:es)? pass(?:ed|es)?${TESTED}`, 'i'), () => ({ posse: 'anyPass' })],
+  [new RegExp(`^if failed and your ${STAT} is (\\d) or (higher|lower)`, 'i'), (m) => ({ hero: 'fail', stat: m[1], ...(m[3] === 'higher' ? { min: +m[2] } : { max: +m[2] }) })],
   [new RegExp(`^if (?:no hero(?:es)?|nobody) fail(?:s|ed)?${TESTED}`, 'i'), () => ({ posse: 'noFail' })],
   [new RegExp(`^if (?:all heroes failed|no hero(?:es)? pass(?:ed|es))${TESTED}`, 'i'), () => ({ posse: 'allFail' })],
-  [new RegExp(`^if (?:more than half(?: of)?(?: the)? heroes(?: in the posse)? fail(?:ed)?|fewer than half pass)${TESTED}`, 'i'), () => ({ posse: 'mostFail' })],
+  [new RegExp(`^if (?:more than half(?: of)?(?: the)? heroes(?: in the posse)? fail(?:ed)?|fewer than half(?: the heroes)? pass)${TESTED}`, 'i'), () => ({ posse: 'mostFail' })],
+  [new RegExp(`^if half or more(?: of)?(?: the)? heroes fail(?:ed)?${TESTED}`, 'i'), () => ({ posse: 'halfFail' })],
   [new RegExp(`^if half or more(?: of the)? heroes fail(?:ed)?${TESTED}`, 'i'), () => ({ posse: 'halfFail' })],
+  [/^if the total number of successes is (\d) or more/i, (m) => ({ posse: 'sum', at: +m[1] })],
+  [/^if the total number of successes is less than (\d)/i, (m) => ({ posse: 'sum', under: +m[1] })],
+  [/^if the total is less than the number of heroes in the posse/i, () => ({ posse: 'notTotal' })],
+  [/^if you have a grit/i, () => ({ grit: true })],
+  [/^if you have no grit/i, () => ({ grit: false })],
   [/^if the heroes collectively roll[^,]*,(?: the test is successful!?)?/i, () => ({ posse: 'total' })],
   [/^if (?:at least one|any|the hero rolled at least one|you rolled at least one) (\d)(\+)?s?(?: |(?=,)) ?(?:(?:was|is|were) )?(?:rolled)?/i, (m) => ({ hero: 'any', rolled: [+m[1], m[2] ? 6 : +m[1]] })],
   [/^if no (\d)s were rolled/i, (m) => ({ hero: 'fail', none: [+m[1], +m[1]] })],
@@ -52,7 +60,10 @@ const CONDITIONS = [
 /* ---- "for each..." ---- */
 const SUCCESSES = { dice: 'success' };
 const TIMES = [
-  [/,? ?\bon (?:the|a) D6 roll of (\d)\+(?: each)?/i, (m) => ({ chance: +m[1] })],
+  [/,? ?\bon (?:the|a) D6 roll of (\d)\+(?: each)?/i, (m) => ({ chance: [+m[1], 6] })],
+  [/,? ?\bon (?:the|a) D6 roll of (\d)(?!\+)/i, (m) => ({ chance: [+m[1], +m[1]] })],
+  [/\bfor each 1 or 2 rolled on a D6 for each Corruption Point and Mutation (?:you|they) have/i, () => ({ of: 'corruptRolls' })],
+  [/\bfor each 1 or 2 rolled on a D6 for each Corruption Point (?:you|they) have/i, () => ({ of: 'corruptionRolls' })],
   [/\bfor (?:each|every) failed save\b/i, () => ({ fails: 1 })],
   [/\b(?:per|for (?:each|every)) wound healed(?: this way)?/i, () => ({ of: 'healed' })],
   [/\bfor (?:each|every) willpower save failed/i, () => ({ of: 'unsaved' })],
@@ -65,12 +76,15 @@ const TIMES = [
   [/\bper failed test\b|\bfor (?:each|every) hero that fail(?:s|ed)(?: (?:this|the) test)?/i, () => ({ fails: 1 })],
   [/\bfor every (\d) heroes that failed(?: this test)?/i, (m) => ({ fails: +m[1] })],
   [/\b(?:for (?:each|every)|per) (\d)\+(?: rolled| a hero rolls?)?(?: on the test)?/i, (m) => ({ dice: [+m[1], 6] })],
-  [/\b(?:for (?:each|every)|per) (\d) or (\d)(?: (?:rolled|a hero rolls?|the hero rolled))?(?: (?:on|for|during) (?:the|this|that)(?: \w+)? test)?/i, (m) => ({ dice: [+m[1], +m[2]] })],
+  [/\b(?:for (?:each|every)|per) (?:roll of )?(\d)(?: or |-)(\d)(?: (?:rolled|a hero rolls?|the hero rolled))?(?: (?:on|for|during) (?:the|this|that)(?: \w+)? test)?/i, (m) => ({ dice: [+m[1], +m[2]] })],
   [/\bfor (?:each|every) (\d) that a hero rolls while making this test/i, (m) => ({ dice: [+m[1], +m[1]] })],
   [/\b(?:for (?:each|every)|per) (?:roll of )?(\d)(?!\+)(?: (?:rolled|a hero rolls?|the hero rolled))?(?: (?:on|for|during) (?:the|this|that)(?: \w+)? test)?/i, (m) => ({ dice: [+m[1], +m[1]] })],
-  [/\bfor (?:each|every) (?:roll|die) (?:less than|that did not roll a|below) (\d)\+?|\bper die below (\d)/i, (m) => ({ dice: [1, +(m[1] || m[2]) - 1] })],
+  [/\bfor (?:each|every) (?:roll|die) (?:less than|that (?:did|does) not roll a|below) (\d)\+?|\bper die below (\d)/i, (m) => ({ dice: [1, +(m[1] || m[2]) - 1] })],
   [/\b(?:for (?:each|every)|per) (?:success(?:ful (?:result|test))?)(?: rolled)?/i, () => SUCCESSES],
   [/\bfor (?:each|every) mutation (?:they|you|he) (?:currently )?ha(?:ve|s)/i, () => ({ of: 'mutations' })],
+  [/\bfor each foe defeated/i, () => ({ of: 'beaten' })],
+  [/\bfor each foe not defeated/i, () => ({ of: 'unbeaten' })],
+  [/\bfor (?:each|every) grit (?:they|you|he) (?:currently )?ha(?:ve|s)/i, () => ({ of: 'grit' })],
   [/\bfor (?:each|every) corruption point (?:they|you|he) (?:currently )?ha(?:ve|s)/i, () => ({ of: 'corruption' })],
   [/\bfor (?:each|every) dark stone they are carrying(?: \(including dark stone items\))?/i, () => ({ of: 'darkStone' })],
 ];
@@ -83,7 +97,7 @@ const NOUNS = [
   ['mix', '(?:Wounds?|Health) ?/ ?Sanity(?: Damage)?|(?:Wounds?|Health) (?:or|and) Sanity(?: Damage)?'],
   ['wounds', '(?:Wounds?|Health)(?! ?/)'], ['sanity', 'Sanity(?: Damage)?'], ['grit', 'Grit'], ['darkStone', '(?:liquid )?Dark Stone(?: Shards?)?'],
   ['marker', '(Bleeding|Potent Poison|Poison|Burning|Stunned|Webbed|Corroded) Markers?'],
-  ['draw', '((?:(?:Derelict Ship|Targa|Mine) )?(?:Loot|Scavenge|Artifact|Gear|Darkness))s?(?: cards?)?'],
+  ['draw', '((?:(?:Derelict Ship|Targa|Mine|Blasted Wastes) )?(?:Loot|Scavenge|Artifact|Gear|Darkness))s?(?: cards?)?'],
   ['tokens', '((?:Tech|Tonic) Tokens?)'],
 ];
 const MARKER = { bleeding: 'bleeding', poison: 'poison', 'potent poison': 'potentPoison', burning: 'fire', stunned: 'stunned', webbed: 'web', corroded: 'corroded' };
@@ -102,7 +116,7 @@ function kindFor(noun, verb, name) {
     case 'grit': return up ? { kind: 'grit' } : down ? { kind: 'loseGrit' } : null;
     case 'darkStone': return up ? { kind: 'darkStone' } : down ? { kind: 'loseDarkStone' } : null;
     case 'marker': return /^(take|gain|get)/i.test(verb) ? { kind: 'marker', marker: MARKER[name.toLowerCase()] } : null;
-    case 'draw': return /^draw/i.test(verb) ? { kind: 'draw', deck: name } : null;
+    case 'draw': return !/^draw/i.test(verb) ? null : /^darkness/i.test(name) ? { kind: 'darknessCard' } : { kind: 'draw', deck: name };
     case 'tokens': return up ? { kind: 'draw', deck: name.replace(/s$/, ''), gain: true } : null;
     default: return null;
   }
@@ -121,6 +135,8 @@ export function readEffects(clause) {
     found.push({ kind: m[4] ? 'xp' : lose ? 'loseGold' : 'gold', ...(stat ? { stat } : { amount: amountOf(m[1]) }), x: +m[3], at: m.index }); cut(m[0]);
   }
   for (const xp of rest.matchAll(/(?:\bgains?|\band|,|\bfor|\baward[^.]*?)?\s*(?:an additional )?\b(\d+) XP\b/gi)) { found.push({ kind: 'xp', amount: xp[1], at: xp.index }); rest = rest.replace(xp[0], ' gain ~ '); }
+  if ((m = rest.match(/\bgains? \+(\d+|D\d+) (Health|Sanity)\b/i))) { found.push({ kind: 'up' + m[2][0].toUpperCase() + m[2].slice(1).toLowerCase(), amount: m[1], at: m.index }); cut(m[0]); }
+  if ((m = rest.match(/\b(?:lose|pay) \$(\d+)/i))) { found.push({ kind: 'loseGold', amount: m[1], at: m.index }); cut(m[0]); }
   if ((m = rest.match(/\b(gains?|collects?) \$(\d+)/i))) { found.push({ kind: 'gold', amount: m[2], at: m.index }); cut(m[0]); }
   // "2D6 - their Strength Wounds"
   let minus = null;
@@ -171,11 +187,15 @@ export function readEffects(clause) {
   return { effects: found.sort((a, b) => a.at - b.at).map(({ at, ...e }) => e), rest };
 }
 
-const BOARD = new Set(['growingDread', 'darkness', 'depth', 'attack']);
+const FIRST = '(?:takes?|rolls?|discards?|draws?|loses?|pays?|recovers?|removes?|moves?|heals?|gains?|spends?|adds?|fight|(?:every|each) hero)';
+const OR = new RegExp(`,? or (?=${FIRST}\\b)`, 'i');
+const VERB_FIRST = new RegExp(`^${FIRST}\\b`, 'i');
+const BOARD = new Set(['darknessCard', 'growingDread', 'darkness', 'depth', 'attack']);
 const COST = new Set(['hits', 'horror', 'corruption', 'corruptionPoint', 'wounds', 'sanity', 'permSanity', 'permHealth', 'loseGrit', 'loseDarkStone', 'loseGold', 'marker', 'growingDread', 'chart']);
 const SUBJECT = [
   [/\b(?:a|gives a) random hero\b|\(random hero\)/i, 'random'],
   [/\bany hero that passes\b/i, 'same'],
+  [/\bevery other hero\b/i, 'others'],
   [/\bany number of heroes\b|^any heroes\b/i, 'some'],
   [/\beach hero that made the test\b|\ball pulling heroes\b/i, 'same'],
   [/^(?:one|1|a|another) random hero\b|^random hero\b|\b(?:one|a) random hero (?:also |must |may |gains |takes )/i, 'random'],
@@ -214,7 +234,8 @@ function read(lines, { asks, who: startWho, thenWho = null, later = true, key })
     const atk = text.match(/\b(?:(ambush )?attack|(ambush))(?:!|\s+-|\s+—|\s+with|$)[\s—-]*(.*)$/i) || (/\bdraw a threat\b/i.test(text) ? [text, '', '', 'Draw a Threat'] : null);
     if (atk && !/\binstead of\b|\bcounts as\b|\bautomatically an\b/i.test(text)) {
       const named = atk[3] && !/^(?:draw a threat(?: card)?\.?|you are attacked by an otherworld threat[^.]*\.?|\W*)$/i.test(atk[3]);
-      put({ who: group, do: { kind: 'attack', ...(named ? { enemies: text.slice(text.indexOf(atk[0])).trim() } : { ambush: !!(atk[1] || atk[2]) }) }, ...(when ? { when } : {}) });
+      const count = text.slice(0, text.indexOf(atk[0])).match(/^for (?:each|every) (\d)(\+)? rolled/i); // "For each 1 rolled, Ambush Attack! D3 Hungry Dead"
+      put({ who: group, ...(count ? { times: { dice: [+count[1], count[2] ? 6 : +count[1]] } } : {}), do: { kind: 'attack', ...(named ? { enemies: text.slice(text.indexOf(atk[0])).trim() } : { ambush: !!(atk[1] || atk[2]) }) }, ...(when ? { when } : {}) });
       const lead = text.slice(0, text.indexOf(atk[0]));
       if (lead && readEffects(lead).effects.length) effect(lead, when, subject, lead, soft);
       return;
@@ -226,15 +247,29 @@ function read(lines, { asks, who: startWho, thenWho = null, later = true, key })
       effect(text.slice(split[0].length), when, 'each', text.slice(split[0].length), soft);
       return;
     }
+    // "Recover a Grit or remove a Corruption Point": the player picks when it happens.
+    const lead = text.match(/^(.*?\b(?:may|must)\b(?: either)?(?: choose:?)?\s+|either )/i)?.[0] || '';
+    const options = text.slice(lead.length).split(OR);
+    if (options.length > 1 && VERB_FIRST.test(options[0]) && !/\bunless\b|\bfor (?:each|every)\b/i.test(text) && !/\b(enemies|enemy|ally|allies)\b/i.test(text)) {
+      const parts = options.map((o) => ({ label: o.replace(/[.,;\s]+$/, '').replace(/^./, (c) => c.toUpperCase()), steps: read([{ text: o }], { asks: [], who: 'chosen', later: false, key: key + '|' }).steps }));
+      if (parts.some((o) => o.steps.some((x) => x.do && x.do.kind !== 'draw'))) {
+        if (/\bmay\b/i.test(lead)) parts.push({ label: 'Neither', steps: [] });
+        // "...or Every Hero takes 2 Corruption Hits" is one decision for everyone.
+        const who = parts.some((o) => o.steps.some((x) => x.who === 'each')) ? 'posse' : subject || group;
+        const cond = who === 'same' ? when : from ? posseWide(when) : when;
+        put({ who, either: parts, ...(cond ? { when: cond } : {}) });
+        return;
+      }
+    }
     let t = text, times = null;
     for (const [re, make] of TIMES) { const k = t.match(re); if (k) { times = make(k); t = t.replace(k[0], ' '); break; } }
     const { effects, rest } = readEffects(t);
     const may = t.search(/\bmay\b/i);
-    const unread = !effects.length
+    const unread = !effects.length || /\bmay (?:spend|use \d+ Grit|pay|give up|discard(?! (?:up to )?\S+ Corruption))\b/i.test(text) || /\bdraw and play a Growing Dread|\bNothing Here\b/i.test(text)
       || /\b(for (each|every)|per|equal to|times|plus an extra)\b/i.test(rest) || (times?.dice && !from)
       || (may >= 0 && readEffects(t.slice(may)).effects.some((e) => COST.has(e.kind)))
       || / or (?!higher|more|less)/i.test(rest) || /\b(unless|if|instead|that does so)\b/i.test(rest)
-      || /\b(enemies|enemy|models|allies|ally)\b/i.test(text);
+      || /\b(enemies|enemy|models|allies|ally)\b/i.test(text.replace(/\bfrom (?:one of )?(?:these |\w+ )*enemies/i, ''));
     if (unread) { if (RULE.test(text)) note(shown, when); return; }
     const who = subject || group;
     for (const e of effects) {
@@ -256,12 +291,12 @@ function read(lines, { asks, who: startWho, thenWho = null, later = true, key })
     if (line.action) { // Something each player decides for their own Hero.
       const own = [];
       const inner = read([{ text: line.text }], { asks: own, who: 'some', later: false, key: `${key}!${line.action}` });
-      triggers.push({ label: line.action, text: line.text, steps: inner.steps, asks: [{ id: 'some', type: 'heroes', label: 'Which Heroes?', none: true }, ...own.filter((a) => a.random || !['hero', 'heroes'].includes(a.type))] });
+      triggers.push({ label: line.action, text: line.text, steps: inner.steps, ...(line.when ? { when: line.when, from: main } : {}), asks: [{ id: 'some', type: 'heroes', label: 'Which Heroes?', none: true }, ...own.filter((a) => a.random || !['hero', 'heroes'].includes(a.type))] });
       continue;
     }
     if (line.repeat) {
-      const inner = read([{ text: line.repeat }], { asks, who: 'random', later: false, key: `${key}~` });
-      put({ repeat: inner.steps, ...(line.when ? { when: line.when } : {}) });
+      const inner = read([{ text: line.repeat }], { asks, who: line.each ? 'chosen' : 'random', later: false, key: `${key}~` });
+      put({ repeat: inner.steps, ...(line.each ? { each: true } : {}), ...(line.when ? { when: line.when } : {}) });
       continue;
     }
     if (line.test) { // A structured test: the icon says who takes it.
@@ -340,7 +375,7 @@ function read(lines, { asks, who: startWho, thenWho = null, later = true, key })
       }
       // A skill test inside the sentence.
       m = s.match(new RegExp(`(?:\\b(?:must |may )?(?:then |immediately |also |either )*(?:make|pass|attempt|take|test|try|tests)s? )?(?:an? )?${STAT}(?: (&|and|or) ${STAT})? ([2-6])\\+(?: (?:skill )?tests?)?(?: (?:to|against) [^,.:]*)?`, 'i'));
-      if (m && !unknown && !/\blava|hits to banish\b/i.test(s)) {
+      if (m && !unknown && !/\blava|hits to banish|this becomes\b/i.test(s)) {
         const head = s.slice(0, m.index).replace(/[\s,:(-]*(?:and|must|may|then)*[\s,:(-]*$/i, '');
         const colon = /^\s*[:.]?/.exec(s.slice(m.index + m[0].length))[0].includes(':');
         let after = s.slice(m.index + m[0].length).replace(/^[\s:,.)-]+/, '');
@@ -373,12 +408,18 @@ function read(lines, { asks, who: startWho, thenWho = null, later = true, key })
   for (const w of waits) {
     const text = w.text.join(' ');
     from = w.from;
+    if (/must encounter .* again/i.test(text) && main) { // The card's own test, for whoever it happened to.
+      const id = (x) => (x ? x + '@' : x);
+      const again = steps.filter((x) => !x.note).map((x) => ({ ...x, ...(x.id ? { id: id(x.id) } : {}), ...(x.from ? { from: id(x.from) } : {}), ...(x.id === main ? { who: 'one' } : {}) }));
+      triggers.push({ text, steps: again, asks: [{ id: id(main), type: 'hero', label: 'Which Hero?' }] });
+      continue;
+    }
     const own = [];
     const plain = text.replace(/ ?\(unless [^)]*\)/gi, '').replace(/ unless on an? [^,.]*Map Tile/gi, '');
     const all = /\b(every|each|all) hero|\bheroes\b/i.test(w.text[0]) && !/^(any hero|the first time a hero|any ?time a hero)/i.test(w.text[0]);
     const inner = read([{ text: plain }], { asks: own, who: all ? 'each' : 'one', later: false, key: `${key}@${triggers.length}` });
-    if (!inner.steps.some((x) => x.test || (x.do && x.do.kind !== 'draw'))) { note(text, w.when); continue; } // Only offer a button when the app can really do something.
-    const onHero = (x) => x.do && !BOARD.has(x.do.kind);
+    if (!inner.steps.some((x) => x.test || x.either || (x.do && x.do.kind !== 'draw'))) { note(text, w.when); continue; } // Only offer a button when the app can really do something.
+    const onHero = (x) => x.either || (x.do && !BOARD.has(x.do.kind));
     const asked = own.some((a) => !a.random);
     if (!asked && inner.steps.some((x) => x.who === 'one' && onHero(x))) own.push({ id: 'hero', type: 'hero', label: 'Which Hero?' });
     else if (!asked && inner.steps.some((x) => x.who === 'each' && (onHero(x) || x.test))) own.push({ id: 'some', type: 'heroes', label: 'Which Heroes?' });
@@ -388,7 +429,7 @@ function read(lines, { asks, who: startWho, thenWho = null, later = true, key })
   return { steps, triggers };
 }
 
-const TARGET = (t = '') => (/ending|each hero|all heroes|every/i.test(t) ? (/ending/i.test(t) ? 'one' : 'each') : /random/i.test(t) ? 'random' : /one|chosen/i.test(t) ? 'one' : null);
+const TARGET = (t) => (!t ? null : /lantern/i.test(t) ? 'one' : /ending|each hero|all heroes|every/i.test(t) ? (/ending/i.test(t) ? 'one' : 'each') : /random/i.test(t) ? 'random' : /one|chosen/i.test(t) ? 'one' : null);
 const parseTest = (t) => {
   const text = typeof t === 'string' ? t : `${t?.stat} ${t?.target}`;
   const m = text.match(new RegExp(`^${STAT}(?: (?:&|and) ${STAT})? ([2-6])\\+`, 'i'));
@@ -407,7 +448,7 @@ export function cardChoices(card) {
 
 /** "One Random Hero takes 6 Hits" has no test, but the DM may still name the Hero. */
 function askRandom(steps, asks) {
-  if (steps.some((s) => s.who === 'random' && s.do && !BOARD.has(s.do.kind))) asks.push({ id: 'random', type: 'hero', label: 'Which Random Hero?', random: true });
+  if (steps.some((s) => s.who === 'random' && (s.either || (s.do && !BOARD.has(s.do.kind))))) asks.push({ id: 'random', type: 'hero', label: 'Which Random Hero?', random: true });
 }
 
 const rule = (r) => (typeof r === 'string' ? { text: r } : r);
@@ -461,7 +502,7 @@ export function planCard(card, { choice = null, die = null, targets = {} } = {})
       if (branch) lines.push(...body(branch, { target: own ? TARGET(own + ' hero') : target, mentionsHeroes: group }));
     }
     const follow = card.followUp;
-    if (follow?.test) lines.push(...body({ test: follow.test }, { target }));
+    if (follow?.test) lines.push(...body({ test: follow.test }, { target: TARGET(follow.target) || target }));
     if (follow?.effects) for (const text of follow.effects) lines.push({ text });
     const table = card.rollTable?.dice === 'D6' ? card.rollTable.results : follow?.roll === 'D6' ? follow.table : null;
     if (table) {

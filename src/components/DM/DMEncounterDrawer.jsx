@@ -174,7 +174,7 @@ export function EncounterCard({ card, hideOutcomes = false }) {
         </div>
       )}
 
-      <p className="mt-2 text-xs text-gray-500"><strong>Target:</strong> {targetType}</p>
+      {targetType !== 'Unspecified' && <p className="mt-2 text-sm text-gray-600"><strong>Target:</strong> {targetType}</p>}
     </div>
   );
 }

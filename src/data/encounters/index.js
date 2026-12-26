@@ -5,17 +5,20 @@ import { canyonEncounters } from './canyonEncounters.js';
 import { targaEncounters } from './targaEncounters.js';
 import { derelictShipEncounters } from './derelictShipEncounters.js';
 
+import { withPrinted } from './encounterPrinted.js';
 import { withTargets } from './encounterRules.js';
 import { withFlavor } from './encounterFlavor.js';
 import { cynderEncounters } from './cynderEncounters.js';
 import { jargonoEncounters } from './jargonoEncounters.js';
 
+const MINES = withPrinted('Mines', mineEncounters);
+
 export const ENCOUNTER_DECKS = {
   'Caverns of Cynder': withTargets('Caverns of Cynder', withFlavor('Caverns of Cynder', cynderEncounters)),
   Jargono: withTargets('Jargono', withFlavor('Jargono', jargonoEncounters)),
-  Mines: mineEncounters,
-  'Blasted Wastes': blastedWastesEncounters,
-  'The Canyons': canyonEncounters,
+  Mines: MINES,
+  'Blasted Wastes': withPrinted('Blasted Wastes', blastedWastesEncounters),
+  'The Canyons': withPrinted('The Canyons', canyonEncounters),
   'Targa Plateau': withFlavor('Targa Plateau', targaEncounters),
   'Derelict Ship': withFlavor('Derelict Ship', derelictShipEncounters),
 };
@@ -25,5 +28,5 @@ export function advancedEncounter(name, deck) {
   if (!name) return null;
   const mine = name.endsWith(' (Mine)');
   const title = name.replace(/ \(Mine\)$/, '').trim().toLowerCase();
-  return (mine ? mineEncounters : deck).find(c => c.name?.trim().toLowerCase() === title) || null;
+  return (mine ? MINES : deck).find(c => c.name?.trim().toLowerCase() === title) || null;
 }

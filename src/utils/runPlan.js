@@ -29,17 +29,19 @@ export const pickRandom = (list, random = Math.random) => list[Math.floor(random
  *   A Random Hero is rolled unless picks names one.
  * ui.rollTest, when given, rolls the skill tests (dice thrown at the table).
  * given: { heroId: [dice] } rolls already made for the card's first test.
- * Returns { patches, lines, notes, triggers, tests, xp, darkness, depth, dread, attack }.
+ * ui.choose(title, labels) picks one side of "do this or that".
+ * Returns { patches, draws, lines, notes, triggers, tests, xp, darkness, depth, dread, attack }.
  */
 export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenDie = null, board = {}, random = Math.random }) {
   const live = new Map(heroes.map((h) => [idOf(h), { ...h }]));
   const start = new Map(heroes.map((h) => [idOf(h), h]));
   const all = [...live.keys()];
-  const lines = [], notes = [], tests = {}, xp = {}, dice = {}, last = {};
+  const draws = [], lines = [], notes = [], tests = {}, xp = {}, dice = {}, last = {};
   const out = { darkness: 0, depth: 0, dread: 0, attack: false };
   const name = (id) => live.get(id)?.name || 'Hero';
   const used = new Map(); // Who a repeated random test last went to.
   const rollTest = ui.rollTest || ui.roll;
+  let current = null; // The Hero making a choice, or repeating a test.
   let firstTest = null, sharedDie = givenDie;
 
   const change = (id, patch) => live.set(id, { ...live.get(id), ...patch });
@@ -51,6 +53,7 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
   /** Does the condition hold for this Hero? */
   function heroMatches(when, step, id) {
     if (!when) return true;
+    if (when.grit !== undefined) return (num(start.get(id).currentGrit) > 0) === when.grit;
     if (when.die && !within(when.die, dieOf(step, id) ?? 0)) return false;
     if (when.posse) return posseMatches(when, step);
     if (!when.hero && !when.successes) return true;
@@ -58,6 +61,7 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
     if (!r) return false;
     if (when.hero === 'pass' && !r.successes) return false;
     if (when.hero === 'fail' && r.successes) return false;
+    if (when.stat && (skill(id, when.stat) < (when.min ?? 0) || skill(id, when.stat) > (when.max ?? 99))) return false;
     if (when.rolled && !r.dice.some((d) => within(when.rolled, d))) return false;
     if (when.none && r.dice.some((d) => within(when.none, d))) return false;
     if (when.successes && !within(when.successes, r.successes)) return false;
@@ -76,7 +80,10 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
       case 'noFail': return rolls.length > 0 && !failed;
       case 'allFail': return rolls.length > 0 && failed === rolls.length;
       case 'mostFail': return failed > rolls.length / 2;
+      case 'halfFail': return failed > 0 && failed >= rolls.length / 2;
       case 'halfFail': return rolls.length > 0 && failed >= rolls.length / 2;
+      case 'sum': { const n = rolls.reduce((a, r) => a + r.successes, 0); return when.under ? n < when.under : n >= when.at; }
+      case 'notTotal': return rolls.reduce((n, r) => n + r.successes, 0) < all.length;
       case 'total': return rolls.reduce((n, r) => n + r.successes, 0) >= all.length;
       default: return rolls.some((r) => !when.rolled || r.dice.some((d) => within(when.rolled, d)));
     }
@@ -88,6 +95,8 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
     const chosen = (id) => [picks[id] ?? []].flat().filter((x) => live.has(x));
     switch (step.who) {
       case 'each': return picks.some ? chosen('some') : all;
+      case 'others': return all.filter((id) => !testers(step).includes(id));
+      case 'chosen': return current ? [current] : [];
       case 'random': {
         const id = step.id || 'random';
         const named = used.has(id) ? [] : chosen(id); // Only the first try: after that it is "another Random Hero".
@@ -116,7 +125,9 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
       const mod = skillTest(hero);
       if (test.save) {
         const need = num(String(willpowerOf(hero)).match(/\d+/)?.[0]) || 5;
-        const d = [await rollTest(1, 6, `${name(id)}: Willpower ${need}+`)].flat();
+        const count = test.per ? Math.ceil(num(hero.gold) / test.per) : 1;
+        if (!count) { rolls[id] = { dice: [], successes: 0 }; lines.push(`${name(id)}: carries no Gold, so no saves.`); continue; }
+        const d = [await rollTest(count, 6, `${name(id)}: Willpower ${need}+`)].flat();
         rolls[id] = { dice: d, successes: d.filter((x) => x >= need).length };
         lines.push(`${name(id)}: Willpower ${need}+ [${d.join(', ')}] · ${rolls[id].successes ? 'Passed' : 'Failed'}`);
         continue;
@@ -130,6 +141,11 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
       rolls[id] = { raw, dice: shown, successes: shown.filter((x) => x >= use.target).length, target: use.target };
       lines.push(`${name(id)}: ${label} [${raw.join(', ')}] · ${rolls[id].successes ? plural(rolls[id].successes, 'success').replace(/sss$/, 'sses') : 'Failed'}`);
     }
+    if (step.test.foes) for (const id of Object.keys(rolls)) { // How many attack this Hero. Each success defeats one.
+      const foes = (await amount({ amount: step.test.foes }, id)).total, beaten = Math.min(foes, rolls[id].successes);
+      Object.assign(rolls[id], { beaten, unbeaten: foes - beaten });
+      lines.push(`${name(id)}: attacked by ${foes}, defeated ${beaten}.`);
+    }
     tests[step.id] = { rolls };
     firstTest ||= step.id;
   }
@@ -138,7 +154,8 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
   function times(step, id) {
     const t = step.times, hero = live.get(id);
     if (!t) return 1;
-    const r = result(step, id);
+    // "For every 5+ rolled, each Hero..." counts the dice of whoever rolled.
+    const r = ['each', 'others', 'random'].includes(step.who) ? { dice: testers(step).flatMap((x) => result(step, x).dice), successes: testers(step).reduce((n, x) => n + result(step, x).successes, 0) } : result(step, id);
     if (t.dice === 'success') return r?.successes || 0;
     if (t.dice) return r ? r.dice.filter((d) => within(t.dice, d)).length : 0;
     if (t.fails) return Math.floor(Object.values(tests[step.from]?.rolls || {}).filter((x) => !x.successes).length / t.fails);
@@ -146,9 +163,11 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
       case 'corruption': return num(hero.currentCorruption);
       case 'mutations': return activeConditions(hero).filter((c) => c.type === 'Mutation' && !/Roll Needed/.test(c.name)).length;
       case 'darkStone': return darkStoneCarried(hero);
+      case 'grit': return num(hero.currentGrit);
       case 'gold': return Math.ceil(num(hero.gold) / t.per);
       case 'wounds': return Math.max(0, num(hero.maxHealth ?? 10) - num(hero.currentHealth ?? hero.maxHealth ?? 10));
       case 'sanityDamage': return Math.max(0, num(hero.maxSanity ?? 10) - num(hero.currentSanity ?? hero.maxSanity ?? 10));
+      case 'beaten': case 'unbeaten': return r?.[t.of] || 0;
       case 'healed': return last[id]?.healed || 0;
       case 'unsaved': return last[id]?.unsaved || 0;
       case 'sanityLost': return last[id]?.sanity || 0;
@@ -172,13 +191,17 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
     const { do: e } = step;
     if (e.kind === 'attack') {
       if (!posseMatches(step.when, step)) return;
+      const sets = step.times ? testers(step).reduce((n, id) => n + times(step, id), 0) : 1;
+      if (!sets) return;
       if (!e.enemies) { out.attack = true; lines.push(`${e.ambush ? 'Ambush Attack' : 'Attack'}! Draw a Threat card.`); return; }
-      let text = e.enemies;
-      for (const m of [...text.matchAll(/\b(\d*D\d+|Peril Die)\b/gi)]) {
-        const r = await rollSpec(ui, /peril/i.test(m[1]) ? 'Peril' : m[1], 'Enemies');
-        text = text.replace(m[0], String(r.total));
+      for (let i = 0; i < sets; i++) {
+        let text = e.enemies;
+        for (const m of [...text.matchAll(/\b((?:\d+ )?Peril Di(?:e|ce)|\d*D\d+)(\+\d+)?/gi)]) {
+          const r = await rollSpec(ui, m[1].replace(/ ?Peril Di(?:e|ce)/i, 'Peril') + (m[2] || ''), 'Enemies');
+          text = text.replace(m[0], String(r.total));
+        }
+        notes.push(sets > 1 ? `${text} (${i + 1} of ${sets})` : text);
       }
-      notes.push(text);
       return;
     }
     // Once for each Hero it happened to, or once for the Posse.
@@ -191,6 +214,7 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
     let total = 0;
     for (let i = 0; i < count; i++) total += (await rollSpec(ui, /^\d+$/.test(e.amount) ? Number(e.amount) : e.amount, e.kind)).total;
     if (!total) return;
+    if (e.kind === 'darknessCard') { notes.push(`Draw ${plural(total, 'Darkness card')}.`); return; }
     if (e.kind === 'growingDread') { out.dread += total; lines.push(`${plural(total, 'Growing Dread card')} added to the stack.`); }
     else {
       out[e.kind] += e.back ? -total : total;
@@ -201,15 +225,22 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
   async function doHero(step, id) {
     const e = step.do, hero = live.get(id);
     if (step.times?.chance) {
-      const [d] = [await ui.roll(1, 6, `${name(id)}: ${step.times.chance}+`)].flat();
-      if (d < step.times.chance) { lines.push(`${name(id)}: rolled ${d}, nothing.`); return; }
+      const [d] = [await ui.roll(1, 6, `${name(id)}: ${step.times.chance[0]}${step.times.chance[1] > step.times.chance[0] ? '+' : ''}`)].flat();
+      if (!within(step.times.chance, d)) { lines.push(`${name(id)}: rolled ${d}, nothing.`); return; }
     }
     let n = step.times?.chance ? 1 : times(step, id);
+    if (/^corrupt(ion)?Rolls$/.test(step.times?.of)) {
+      const pool = num(hero.currentCorruption) + (step.times.of === 'corruptRolls' ? times({ times: { of: 'mutations' } }, id) : 0);
+      const d = pool ? [await ui.roll(pool, 6, `${name(id)}: D6 for each Corruption Point and Mutation`)].flat() : [];
+      if (d.length) lines.push(`${name(id)}: rolled [${d.join(', ')}]`);
+      n = d.filter((x) => x <= 2).length;
+    }
     if (!n) return;
     if (e.kind === 'draw') {
       let total = 0;
       for (let i = 0; i < n; i++) total += (await amount(e, id)).total;
-      notes.push(`${name(id)}: ${e.gain ? 'gain' : 'draw'} ${plural(total, e.deck + (e.gain ? '' : ' card'))}.`);
+      if (!e.gain) draws.push({ id, name: name(id), deck: e.deck, count: total });
+      else notes.push(`${name(id)}: gain ${plural(total, e.deck)}.`);
       return;
     }
     if (e.kind === 'chart') {
@@ -233,6 +264,12 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
       change(id, { ...(got.Health ? { currentHealth: num(hero.currentHealth ?? hero.maxHealth) + got.Health } : {}), ...(got.Sanity ? { currentSanity: num(hero.currentSanity ?? hero.maxSanity) + got.Sanity } : {}) });
       const parts = [got.Health && `${got.Health} Health`, got.Sanity && `${got.Sanity} Sanity`].filter(Boolean);
       lines.push(`${name(id)}: ${parts.length ? 'healed ' + parts.join(' and ') : 'nothing to heal'}${text}.`);
+      return;
+    }
+    if (e.kind === 'upSanity' || e.kind === 'upHealth') {
+      const pool = e.kind.slice(2);
+      change(id, { ['max' + pool]: num(hero['max' + pool] ?? 10) + total, ['current' + pool]: num(hero['current' + pool] ?? hero['max' + pool] ?? 10) + total });
+      lines.push(`${name(id)}: +${total} Max ${pool}${text}.`);
       return;
     }
     if (e.kind === 'permSanity' || e.kind === 'permHealth') {
@@ -275,7 +312,27 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
 
   async function run(steps) {
     for (const step of steps) {
-      if (step.repeat) {
+      if (step.either) {
+        const ids = step.who === 'same' ? who(step).filter((id) => heroMatches(step.when, step, id)) : step.who !== 'posse' && posseMatches(step.when, step) ? who(step) : [];
+        if (step.who === 'posse' && posseMatches(step.when, step)) ids.push(null);
+        for (const id of ids) {
+          const whose = id === null ? 'The Posse' : name(id);
+          const pick = await ui.choose?.(`${whose}: choose`, step.either.map((o) => o.label)) ?? 0;
+          lines.push(`${whose} chose: ${step.either[pick].label}`);
+          const outer = current; current = id;
+          await run(step.either[pick].steps);
+          current = outer;
+        }
+      } else if (step.repeat && step.each) {
+        for (const id of all) {
+          current = id;
+          for (let i = 0; i < 30; i++) {
+            await run(step.repeat);
+            if (tests[step.repeat[0].id]?.rolls[id]?.successes || num(live.get(id).currentHealth) <= 0) break;
+          }
+        }
+        current = null;
+      } else if (step.repeat) {
         for (let i = 0; i < 30; i++) {
           await run(step.repeat);
           if (Object.values(tests[step.repeat[0].id]?.rolls || {}).some((r) => r.successes)) break;
@@ -289,10 +346,10 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
       } else if (step.note) {
         const ids = step.when?.hero && !step.when.posse ? testers(step).filter((id) => heroMatches(step.when, step, id)) : null;
         if (ids ? ids.length : posseMatches(step.when, step)) notes.push((ids && all.length > 1 ? ids.map(name).join(', ') + ': ' : '') + step.note);
-      } else if (['attack', 'growingDread', 'darkness', 'depth'].includes(step.do.kind)) await doBoard(step);
+      } else if (['attack', 'darknessCard', 'growingDread', 'darkness', 'depth'].includes(step.do.kind)) await doBoard(step);
       else {
         // "Each Hero" follows the Posse's result. Everything else follows the Hero's own.
-        const group = step.who === 'same' ? who(step).filter((id) => heroMatches(step.when, step, id)) : posseMatches(step.when, step) ? who(step) : [];
+        const group = step.who === 'same' ? who(step).filter((id) => heroMatches(step.when, step, id)) : posseMatches(step.when, step) ? who(step).filter((id) => step.when?.grit === undefined || heroMatches(step.when, step, id)) : [];
         for (const id of group) await doHero(step, id);
       }
     }
@@ -322,6 +379,6 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
     if (p.chartRolls || p.mutations) parts.push('chart roll owed');
     return `${name(p.id)}: ${parts.join(' · ')}`;
   });
-  return { ...out, patches, lines, summary, notes: [...new Set(notes)], xp, rolls: tests[firstTest]?.rolls || {},
+  return { ...out, patches, lines, summary, draws, notes: [...new Set(notes)], xp, rolls: tests[firstTest]?.rolls || {},
     triggers: (plan.triggers || []).map((t, i) => (posseMatches(t.when, t) ? i : -1)).filter((i) => i >= 0) };
 }

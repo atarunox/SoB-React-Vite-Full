@@ -104,6 +104,7 @@ export default function TownVisitPanel({ posse = [], onEndDay }) {
       {currentEvent && (
         <div className="mt-4 p-2 border rounded bg-gray-100">
           <p><strong>{currentEvent.name}</strong></p>
+          {currentEvent.flavor && <p className="italic text-stone-800 text-base leading-snug my-2">{currentEvent.flavor}</p>}
           <p>{currentEvent.effect}</p>
           {Object.keys(dailyRules(currentEvent)).length > 0 && <p className="text-sm font-semibold">Town dice and prices use this until the next card.</p>}
           <CardActions key={currentEvent.name} card={currentEvent} />

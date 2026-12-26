@@ -15,7 +15,7 @@ function shuffleFY(arr) {
 }
 
 function extractEnemyModifiers(card) {
-  if (!card) return {};
+  if (!card || card.statModifiers === null) return {};
   // Use structured statModifiers when available (signs pre-validated)
   if (card.statModifiers) {
     const { keywordFilter, effects } = card.statModifiers;
@@ -176,6 +176,7 @@ export default function DMDarknessDrawer({ world = "Mines" }) {
               ))}
             </div>
           )}
+          {current.flavor && <p className="mt-2 italic text-base leading-snug opacity-90">{current.flavor}</p>}
           <p className="mt-2"><strong>Effect:</strong> {current.effect}</p>
           {current.remainsInPlay && (
             <p className="text-xs text-blue-400 mt-1">Remains in Play</p>
@@ -231,6 +232,7 @@ export default function DMDarknessDrawer({ world = "Mines" }) {
                     ))}
                   </div>
                 )}
+                {focusedHeld.flavor && <p className="mt-2 italic text-sm opacity-90">{focusedHeld.flavor}</p>}
                 <p className="text-sm mt-2"><b>Effect:</b> {focusedHeld.effect}</p>
                 {focusedHeld.remainsInPlay && <p className="text-xs text-blue-400 italic mt-1">Remains in Play</p>}
 

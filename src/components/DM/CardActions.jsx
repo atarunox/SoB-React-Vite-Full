@@ -4,6 +4,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useCombatState } from '../../hooks/useCombatState';
 import { planCard } from '../../utils/cardPlan';
 import { runPlan } from '../../utils/runPlan';
+import { drawRewards } from '../../utils/drawRewards';
+import { useDeckRegistry } from '../../context/DeckRegistryContext';
+import { useWorld } from '../../context/WorldContext';
+import { useScannedCards } from '../../hooks/useScannedCards';
 import { usePosse } from '../../context/PosseContext';
 import { actionLabel, applyAction, KINDS, parseCard, rollTest } from '../../utils/cardEffects';
 import { rollND, rollPeril } from '../../utils/diceHelpers';
@@ -176,6 +180,17 @@ function TestDice({ table, onChange }) {
   </div>;
 }
 
+/** "Do this or that", and Grit re-rolls. */
+function ChoicePad({ entry, onPick, onCancel }) {
+  const box = useRef(null);
+  useEffect(() => { box.current?.scrollIntoView?.({ block: 'center' }); }, []);
+  return <div ref={box} role="group" aria-label="Choose one" className="rounded border-2 border-amber-700 bg-white p-3 space-y-3">
+    <p className="font-semibold whitespace-pre-line">{entry.title}</p>
+    <div className="space-y-2">{entry.options.map((label, i) => <button key={i} type="button" className="btn min-h-[44px] w-full" onClick={() => onPick(i)}>{label}</button>)}</div>
+    <button type="button" className={btn} onClick={onCancel}>Cancel</button>
+  </div>;
+}
+
 /** Tap in dice thrown at the table, one at a time. */
 function DicePad({ entry, onDone, onCancel }) {
   const { count, sides, label, min } = entry;
@@ -204,20 +219,26 @@ function DicePad({ entry, onDone, onCancel }) {
  * is listed underneath.
  * Explore passes `applied` and `saveCard` so the result is stored with the encounter.
  */
-export default function CardActions({ card, choice: chosen = null, die = null, given = {}, applied = null, saveCard, inPlay = false, children, ...hand }) {
+export default function CardActions({ card, choice: chosen = null, die = null, given = {}, applied = null, saveCard, onChoose, inPlay = false, world: region, children, ...hand }) {
   const { manual = false } = hand;
   const [entry, setEntry] = useState(null);
+  const { world: here } = useWorld() || {};
+  const world = region || here || 'Mines';
+  const registry = useDeckRegistry();
+  const scannedLoot = useScannedCards('loot', world);
   const [table, setTable] = useState(null); // null follows the Explore dice setting.
   const byTable = table ?? manual;
   const pad = (count, sides = 6, label = 'Roll', min = 1) => (count ? new Promise((resolve, reject) => {
     setEntry({ key: Math.random(), count, sides, label, min, resolve, reject });
   }) : Promise.resolve([]));
+  const choose = (title, options) => new Promise((resolve, reject) => { setEntry({ key: Math.random(), title, options, resolve, reject }); });
   // The choice is for skill tests. Saves and damage follow the Explore dice setting.
-  const ui = { ...autoUI, ...(manual ? { roll: pad, reroll: pad, peril: async () => (await pad(1, 6, 'Peril die', 3))[0] } : {}), rollTest: byTable ? pad : rollND };
+  const ui = { ...autoUI, ...(manual ? { roll: pad, reroll: pad, peril: async () => (await pad(1, 6, 'Peril die', 3))[0] } : {}), rollTest: byTable ? pad : rollND,
+    choose, promptChoice: (message, options = [{ label: 'Yes' }, { label: 'No' }]) => choose(message, options.map((o) => o.label ?? o)) };
   const { posse, updateHero, getLatestHero } = usePosse();
   const heroes = (posse || []).filter((h) => (h.rosterStatus ?? 'active') === 'active');
   const { state, updateAdventure } = useAdventure();
-  const { growingDreadDeck = [], growingDreadHand = [], setGrowingDreadDeck, setGrowingDreadHand, addToHand } = useCombatState();
+  const { growingDreadDeck = [], growingDreadHand = [], setGrowingDreadDeck, setGrowingDreadHand, addToHand, battle } = useCombatState();
   const [icons, setIcons] = useState(readIcons);
   const [choice, setChoice] = useState(chosen);
   const [picks, setPicks] = useState({});
@@ -259,10 +280,13 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
         }
       }
       if (result.depth && state.active) track.depth = Math.max(0, Math.min(state.trackLength, state.depth + result.depth));
-      const record = { summary: result.summary, lines: result.lines, notes: result.notes, attack: result.attack, triggers: result.triggers };
+      const { loot, left, ids } = drawRewards(registry, result.draws, world, scannedLoot);
+      for (const d of left) result.notes.push(`${d.name}: draw ${d.count} ${d.deck} card${d.count === 1 ? '' : 's'}.`);
+      const record = { summary: result.summary, lines: result.lines, loot: loot.map((c) => `${c.drawnFor}: ${c.name}`), notes: result.notes, attack: result.attack, triggers: result.triggers };
       if (saveCard && !trigger) {
-        if (!await saveCard({ ...result, record, track })) { setError('Not saved. Nothing changed. Try again.'); return; }
+        if (!await saveCard({ ...result, record, track, loot })) { ids.forEach(registry.release); setError('Not saved. Nothing changed. Try again.'); return; }
       } else {
+        if (loot.length && !await battle.commit((f) => ({ ...f, loot: [...f.loot, ...loot] }), [], true)) { ids.forEach(registry.release); setError('Not saved. Nothing changed. Try again.'); return; }
         for (const { id, ...patch } of result.patches) await updateHero({ id, ...patch });
         if (Object.keys(track).length) updateAdventure(track);
       }
@@ -284,10 +308,10 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
   const doable = plan.steps.some((s) => !s.note);
   const showLater = (i) => (doable && !inPlay ? done && (done.triggers || []).includes(i) : inPlay || !plan.triggers[i].when);
   return <section className="mt-3 rounded border border-amber-700 bg-amber-50 p-3 text-stone-900 space-y-3 text-sm" aria-label="Apply this card">
-    {plan.choices.length > 0 && chosen == null && !done && <div role="group" aria-label="Choose">
+    {plan.choices.length > 0 && (chosen == null || onChoose) && !done && <div role="group" aria-label="Choose">
       <p className="font-semibold">Choose</p>
       <div className="flex flex-wrap gap-2">{plan.choices.map((label, i) => <button key={label} type="button" aria-pressed={option === i}
-        className={btn + (option === i ? ' btn-primary' : '')} onClick={() => { setChoice(i); setPicks({}); }}>{label}</button>)}</div>
+        className={btn + (option === i ? ' btn-primary' : '')} onClick={() => { onChoose ? onChoose(i) : setChoice(i); setPicks({}); }}>{label}</button>)}</div>
     </div>}
     <fieldset disabled={busy} className="min-w-0 space-y-3">
       {!done && !inPlay && option == null && plan.choices.length > 0 ? null : <>
@@ -307,7 +331,9 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
       {plan.triggers.map((t, i) => (showLater(i) ? <Later key={i} trigger={t} heroes={heroes} alone={alone} result={later[i]}
         ready={(from) => complete(t.asks, from)} dice={tested(t.steps) && <TestDice table={byTable} onChange={setTable} />} onApply={(from) => carryOut(t, from, String(i))} /> : null))}
     </fieldset>
-    {entry && <DicePad key={entry.key} entry={entry} onDone={(dice) => { setEntry(null); entry.resolve(dice); }}
+    {entry?.options && <ChoicePad key={entry.key} entry={entry} onPick={(i) => { setEntry(null); entry.resolve(i); }}
+      onCancel={() => { setEntry(null); entry.reject(new DOMException('Cancelled', 'AbortError')); }} />}
+    {entry?.count && <DicePad key={entry.key} entry={entry} onDone={(dice) => { setEntry(null); entry.resolve(dice); }}
       onCancel={() => { setEntry(null); entry.reject(new DOMException('Cancelled', 'AbortError')); }} />}
     <details>
       <summary className="min-h-[44px] cursor-pointer py-2">Do it by hand</summary>
@@ -323,7 +349,8 @@ function Result({ record }) {
   return <div role="status" className="rounded border bg-white p-2 space-y-2">
     <p className="font-semibold">Applied ✓</p>
     {(record.summary || []).map((l, i) => <p key={i} className="font-semibold">{l}</p>)}
-    {!record.summary?.length && <p>No hero values changed.</p>}
+    {!record.summary?.length && !record.loot?.length && <p>No hero values changed.</p>}
+    {record.loot?.length > 0 && <><Notes title="Drawn into the Loot Pool" notes={record.loot} /><p>Claim them in Rewards.</p></>}
     {record.notes.length > 0 && <Notes title="Still to do at the table" notes={record.notes} />}
     {record.lines.length > 0 && <details open={record.lines.length < 7 || undefined}>
       <summary className="min-h-[44px] cursor-pointer py-2">Rolls</summary>

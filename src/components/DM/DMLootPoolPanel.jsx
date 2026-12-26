@@ -2,6 +2,7 @@ import './Rewards.css';
 // src/components/DM/DMLootPoolPanel.jsx
 import ConditionReminders from './ConditionReminders';
 import React, { useState } from "react";
+import { expandLoot } from "../../utils/drawRewards";
 import { LOOT_DECKS } from "../../data/lootDecks";
 import { ARTIFACT_DECKS } from "../../data/artifactDecks"; // unchanged manual button
 import { useDeckRegistry } from "../../context/DeckRegistryContext";
@@ -142,61 +143,6 @@ function deltaFromResolved(resolved) {
 }
 
 /* =========================================================
-   World awareness
-========================================================= */
-const normalizeWorldKey = (world) => {
-  const w = String(world || "").trim().toLowerCase();
-  if (w === "city of the ancients" || w === "the city of the ancients") return "Mines";
-  if (w === "mines" || w === "the mines") return "Mines";
-  if (w.includes("jargono")) return "Jargono";
-  if (w.includes("targa")) return "Targa Plateau";
-  if (w.includes("cynder")) return "Cynder";
-  if (w.includes("trederra")) return "Trederra";
-  if (w.includes("derelict")) return "Derelict Ship";
-  if (w.includes("blasted") && w.includes("waste")) return "Blasted Wastes";
-  if (w.includes("canyon")) return "The Canyons";
-  if (w.includes("canyons")) return "The Canyons";
-  return world;
-};
-const isMinesWorld = (world) => normalizeWorldKey(world) === "Mines";
-
-const getOWTagForWorld = (world) => {
-  const key = normalizeWorldKey(world);
-  switch (key) {
-    case "Jargono":         return "Jargono";
-    case "Targa Plateau":   return "Targa"; // artifacts use "Targa"
-    case "Cynder":          return "Cynder";
-    case "Trederra":        return "Trederra";
-    case "Derelict Ship":   return "Derelict Ship";
-    case "Blasted Wastes":  return "Blasted Wastes";
-    case "The Canyons":     return "The Canyons";
-    default:                return null;
-  }
-};
-
-/* =========================================================
-   Loot card → item expansion rules
-========================================================= */
-const textOf = (card) => `${card?.name || ""} ${card?.effect || ""}`.toLowerCase();
-
-const isGearDrawCard = (card) => /draw\s+(a\s+)?gear\s+card/.test(textOf(card));
-const isArtifactDrawCard = (card) => /draw\s+(an?\s+)?artifact/.test(textOf(card));
-
-function makeExpandedItemEntry(item, kind, sourceLootName, drawnFor) {
-  const instanceId = `${item.id}::${Date.now()}::${Math.random().toString(36).slice(2,8)}`;
-  return {
-    ...item,
-    type: kind,                // "Gear" or "Artifact"
-    drawnFor,
-    claimedBy: null,
-    resolvedResources: null,
-    _isExpanded: true,
-    _sourceLootName: sourceLootName,
-    _instanceId: instanceId,
-  };
-}
-
-/* =========================================================
    Component
 ========================================================= */
 export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHero }) {
@@ -218,48 +164,7 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
   const [lootHistory, setLootHistory] = useState([]);
   const deck = useDeckRegistry();
 
-  // Expand a drawn loot card into a concrete item when appropriate
-  function preExpandCard(baseCard, drawnFor, worldName) {
-    const inMines = isMinesWorld(worldName);
-
-    // Gear draw card (may swap to Artifact if NOT Mines)
-    if (isGearDrawCard(baseCard)) {
-      const item = inMines
-        ? deck.drawGear()
-        : deck.drawOtherWorldArtifact(getOWTagForWorld(worldName));
-      if (item) {
-        return makeExpandedItemEntry(
-          item,
-          inMines ? "Gear" : "Artifact",
-          `${baseCard.name} (${inMines ? "Mines" : normalizeWorldKey(worldName)})`,
-          drawnFor
-        );
-      }
-    }
-
-    // Artifact draw card (may swap to Gear if NOT Mines)
-    if (isArtifactDrawCard(baseCard)) {
-      const item = inMines
-        ? deck.drawMineArtifact()
-        : deck.drawGear();
-      if (item) {
-        return makeExpandedItemEntry(
-          item,
-          inMines ? "Artifact" : "Gear",
-          `${baseCard.name} (${inMines ? "Mines" : "Other World"})`,
-          drawnFor
-        );
-      }
-    }
-
-    // Normal loot card (kept as-is)
-    return {
-      ...baseCard,
-      drawnFor,
-      claimedBy: null,
-      resolvedResources: null,
-    };
-  }
+  const preExpandCard = (card, drawnFor, worldName) => expandLoot(deck, card, drawnFor, worldName);
 
   async function drawLoot() {
     const deckDef = [...(LOOT_DECKS[world] || LOOT_DECKS["Mines"] || []), ...scannedLoot];

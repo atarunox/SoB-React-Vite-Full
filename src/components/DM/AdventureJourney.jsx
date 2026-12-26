@@ -78,13 +78,13 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
   const awards = planAwards(rolls,roster,receipt.paid);
   const [busy,setBusy] = useState(false);
 
-  async function save(changes, track = {}, patches = [], groups = null, record = null) {
+  async function save(changes, track = {}, patches = [], groups = null, record = null, drawn = []) {
     setBusy(true);
     const fightId = groups && (globalThis.crypto?.randomUUID?.() || String(Date.now()));
     try {
       return await commit(f => {
         if (groups && f.groups.length) return false;
-        const next = groups ? {...emptyField(), fightId, loot:f.loot, groups} : f;
+        const next = groups ? {...emptyField(), fightId, loot:f.loot, groups} : drawn.length ? {...f, loot:[...f.loot,...drawn]} : f;
         if (!record) return next;
         return recordEncounter({...next,encounterJournal:f.encounterJournal}, receiptKey, record);
       }, patches, false, journeyChange(adventure, changes, track));
@@ -98,7 +98,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
   }
 
   /** Everything one press of "Apply to heroes" worked out, saved as a single change. */
-  function saveCard({patches, rolls:made, xp, record, track}) {
+  function saveCard({patches, rolls:made, xp, record, track, loot:drawn = []}) {
     const known = new Set(rolls.map(r => r.id));
     const added = check ? Object.entries(made).filter(([id,r]) => !known.has(id) && r.raw).map(([id,r]) => {
       const h = posse.find(x => idOf(x) === id);
@@ -107,7 +107,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     // The card already paid these heroes. Resolving must not pay them again.
     const paid = {...receipt.paid};
     for (const id of [...Object.keys(made),...rolls.map(r => r.id),...Object.keys(xp)]) if (!Object.hasOwn(paid,id)) paid[id] = xp[id] || 0;
-    return save({pending:{...p,rolls:[...rolls,...added]}},track,patches,null,{applied:record,paid});
+    return save({pending:{...p,rolls:[...rolls,...added]}},track,patches,null,{applied:record,paid},drawn);
   }
 
   function explore() {
@@ -164,7 +164,8 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
         <progress aria-label="Objective progress" max={m.target} value={progress(m)} />
       </>}
     </header>
-    {last && <details className="explore-tile explore-box" key={'tile-'+m.tiles.length}>
+    {/* A new tile opens its card, so the right one can be pulled. It closes once the tile is resolved. */}
+    {last && <details className="explore-tile explore-box" key={'tile-'+m.tiles.length} open={!!p && !card || undefined}>
       <summary>
         {last.image && <img src={last.image} alt="" />}
         <span><small>Tile {m.tiles.length} · {last.world}</small><b>{last.name}</b>
@@ -176,7 +177,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     {inPlay.map(e => <details key={e.tile}>
       <summary className="cursor-pointer">In play · {e.name} (tile {e.tile})</summary>
       <EncounterCard card={JSON.parse(e.activeCard)} />
-      <CardActions card={JSON.parse(e.activeCard)} choice={e.choice ?? null} manual={manual} inPlay />
+      <CardActions card={JSON.parse(e.activeCard)} choice={e.choice ?? null} manual={manual} inPlay world={region} />
       <button className={button} onClick={() => save({encounters:m.encounters.map(c =>
         c === e ? {...c,activeCard:null} : c)})}>Discard effect</button>
     </details>)}
@@ -184,7 +185,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     {busy && <p role="status">Saving…</p>}
     {fighting ? <button className={primary} onClick={() => openDrawer(victory(field.groups) ? 'results' : 'battle')}>
       {victory(field.groups) ? 'Review fight' : 'Resume fight'}
-    </button> : loot ? <button className={button} onClick={() => openDrawer('loot')}>Distribute remaining loot</button> :
+    </button> : loot && !card ? <button className={button} onClick={() => openDrawer('loot')}>Distribute remaining loot</button> :
       p ? <>
         {!card && <div>
 
@@ -204,8 +205,6 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
           <EncounterCard key={'card-'+m.tiles.length} card={card} hideOutcomes />
 
           <ConditionReminders heroes={posse} when="explore" />
-          {card.choices?.map((c,i) => <button key={i} className={p.choice === i ? primary : button}
-            aria-pressed={p.choice === i} disabled={!!rolls.length || !!applied} onClick={() => save({pending:{...p,choice:i}})}>{c.label}</button>)}
           {!applied && rolls.map(r => <p key={r.id} className="text-sm font-semibold">{r.name} [{r.dice.join(', ')}] · {r.successes ? 'Pass' : 'Fail'}
             {r.xp > 0 && (receipt.paid?.[r.id] ? ' · '+receipt.paid[r.id]+' XP already paid' :
               ' · +'+r.xp+' XP pending'+(posse.some(h=>idOf(h)===r.id)?'':' (benched)'))}{r.attack && ' · Attack!'} {r.manual.join(' · ')}</p>)}
@@ -213,7 +212,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
             <strong>Already applied</strong>
             {receipt.effects.map((r,i)=><p key={i}>{r.name && r.name+' · '}{r.label} × {r.count}</p>)}
           </section>}
-          <CardActions key={(card.id || card.name)+'-'+(p.drawId || m.tiles.length)+'-'+(p.choice ?? '')} card={card} choice={p.choice ?? null} die={p.die ?? null}
+          <CardActions world={region} key={(card.id || card.name)+'-'+(p.drawId || m.tiles.length)+'-'+(p.choice ?? '')} card={card} choice={p.choice ?? null} onChoose={rolls.length ? undefined : (i) => save({pending:{...p,choice:i}})} die={p.die ?? null}
             given={Object.fromEntries(rolls.map(r => [r.id,r.dice]))} applied={applied} saveCard={saveCard}
             manual={manual} journeyTest={check} journeyRolls={rolls} receipts={receipt.effects || []} saveEffects={saveEffects}>
             {(card.rollTable?.dice === 'D6' || (card.followUp?.roll === 'D6' && card.followUp.table)) &&
