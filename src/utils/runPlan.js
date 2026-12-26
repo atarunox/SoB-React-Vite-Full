@@ -26,6 +26,8 @@ export const pickRandom = (list, random = Math.random) => list[Math.floor(random
 
 /**
  * picks: { [askId]: heroId | heroId[] | 'each' | 'one' | 'random' } answers to plan.asks.
+ *   A Random Hero is rolled unless picks names one.
+ * ui.rollTest, when given, rolls the skill tests (dice thrown at the table).
  * given: { heroId: [dice] } rolls already made for the card's first test.
  * Returns { patches, lines, notes, triggers, tests, xp, darkness, depth, dread, attack }.
  */
@@ -36,6 +38,8 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
   const lines = [], notes = [], tests = {}, xp = {}, dice = {}, last = {};
   const out = { darkness: 0, depth: 0, dread: 0, attack: false };
   const name = (id) => live.get(id)?.name || 'Hero';
+  const used = new Map(); // Who a repeated random test last went to.
+  const rollTest = ui.rollTest || ui.roll;
   let firstTest = null, sharedDie = givenDie;
 
   const change = (id, patch) => live.set(id, { ...live.get(id), ...patch });
@@ -84,7 +88,14 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
     const chosen = (id) => [picks[id] ?? []].flat().filter((x) => live.has(x));
     switch (step.who) {
       case 'each': return picks.some ? chosen('some') : all;
-      case 'random': return [idOf(pickRandom([...live.values()], random))];
+      case 'random': {
+        const id = step.id || 'random';
+        const named = used.has(id) ? [] : chosen(id); // Only the first try: after that it is "another Random Hero".
+        const others = [...live.values()].filter((h) => idOf(h) !== used.get(id));
+        const hero = named[0] || idOf(pickRandom(others.length ? others : [...live.values()], random));
+        if (step.id) used.set(id, hero);
+        return [hero];
+      }
       case 'one': return chosen(step.id || 'hero').length ? chosen(step.id || 'hero') : chosen('hero');
       case 'some': return chosen('some').length ? chosen('some') : chosen(step.id);
       default: return testers(step);
@@ -105,7 +116,7 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
       const mod = skillTest(hero);
       if (test.save) {
         const need = num(String(willpowerOf(hero)).match(/\d+/)?.[0]) || 5;
-        const d = [await ui.roll(1, 6, `${name(id)}: Willpower ${need}+`)].flat();
+        const d = [await rollTest(1, 6, `${name(id)}: Willpower ${need}+`)].flat();
         rolls[id] = { dice: d, successes: d.filter((x) => x >= need).length };
         lines.push(`${name(id)}: Willpower ${need}+ [${d.join(', ')}] · ${rolls[id].successes ? 'Passed' : 'Failed'}`);
         continue;
@@ -114,7 +125,7 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
       const chance = (t) => 1 - ((t.target - 1) / 6) ** pool(t);
       const use = test.or && chance(test.or) > chance(test) ? test.or : test;
       const label = `${use.best ? use.stats.reduce((a, b) => (skill(id, b) > skill(id, a) ? b : a)) : use.stats.join(' & ')} ${use.target}+`;
-      const raw = early && given[id] ? given[id] : [await ui.roll(pool(use), 6, `${name(id)}: ${label}`)].flat();
+      const raw = early && given[id] ? given[id] : [await rollTest(pool(use), 6, `${name(id)}: ${label}`)].flat();
       const shown = raw.map((x) => mod.result(x));
       rolls[id] = { raw, dice: shown, successes: shown.filter((x) => x >= use.target).length, target: use.target };
       lines.push(`${name(id)}: ${label} [${raw.join(', ')}] · ${rolls[id].successes ? plural(rolls[id].successes, 'success').replace(/sss$/, 'sses') : 'Failed'}`);

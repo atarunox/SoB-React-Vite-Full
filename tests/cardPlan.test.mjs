@@ -76,6 +76,26 @@ test('rolls already made are used, and a cancelled roll changes nothing', async 
   assert.equal(ann.xp, 0);
 });
 
+test('the DM may name the Random Hero, and test dice can come from the table', async () => {
+  const c = card('Derelict Ship', 'Distress Call'), plan = planCard(c), [ask] = plan.asks;
+  assert.equal(ask.random, true);
+  const heroes = [hero('Ann'), hero('Bob')], ui = { ...fixed([], 1), rollTest: async (n) => Array(n).fill(6) };
+  assert.deepEqual((await runPlan({ plan, heroes, ui, picks: { [ask.id]: 'Bob' }, random: () => 0 })).xp, { Bob: 20 });
+  assert.deepEqual((await runPlan({ plan, heroes, ui, picks: { [ask.id]: 'random' }, random: () => 0 })).xp, { Ann: 20 });
+  // No test, but still a Random Hero.
+  const hunted = planCard(DARKNESS_CARDS.find((d) => d.name === 'Hunted Through the Void'));
+  const r = await runPlan({ plan: hunted, heroes, ui: fixed([], 1), picks: { random: 'Bob' }, random: () => 0 });
+  assert.equal(patch(r, 'Ann').currentHealth, undefined);
+  assert.equal(patch(r, 'Bob').currentHealth, 0);
+});
+
+test('"another Random Hero" is never the one that just failed', async () => {
+  const c = card('Jargono', 'Bog Spider'), plan = planCard(c), [ask] = plan.asks;
+  const dice = [[1, 1], [6, 6]];
+  const r = await runPlan({ plan, heroes: [hero('Ann'), hero('Bob')], ui: { ...fixed([], 6), rollTest: async () => dice.shift() }, picks: { [ask.id]: 'Bob' }, random: () => 0.99 });
+  assert.deepEqual(r.xp, { Ann: 50 });
+});
+
 test('rules that wait are offered, never applied at once', () => {
   const p = planCard(card('Targa Plateau', 'Heart of the City'));
   assert.equal(p.steps.length, 0);

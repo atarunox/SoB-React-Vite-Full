@@ -1,6 +1,6 @@
 import { manualRoll } from '../IncomingHits';
 import { useAdventure } from '../../context/AdventureContext';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useCombatState } from '../../hooks/useCombatState';
 import { planCard } from '../../utils/cardPlan';
 import { runPlan } from '../../utils/runPlan';
@@ -144,6 +144,7 @@ const ICONS = 'sob_card_icons_v1';
 const readIcons = () => { try { return JSON.parse(localStorage.getItem(ICONS)) || {}; } catch { return {}; } };
 const saveIcon = (id, who) => { try { localStorage.setItem(ICONS, JSON.stringify({ ...readIcons(), [id]: who })); } catch { /* Asked again next time. */ } };
 const btn = 'btn min-h-[44px]';
+const tested = (steps) => steps.some((s) => s.test || s.repeat);
 
 /** Hero buttons for what only the players know: who takes the test, or who it happened to. */
 function Ask({ ask, heroes, value, onChange, onTarget }) {
@@ -153,14 +154,47 @@ function Ask({ ask, heroes, value, onChange, onTarget }) {
       <button key={k} type="button" className={btn} onClick={() => onTarget(ask.id, k)}>{label}</button>)}</div>
   </div>;
   const many = ask.type === 'heroes';
-  const on = [value ?? (many && !ask.none ? heroes.map(idOf) : [])].flat();
+  const on = [value ?? (ask.random ? 'random' : many && !ask.none ? heroes.map(idOf) : [])].flat();
   return <div role="group" aria-label={ask.label}>
     <p className="font-semibold">{/Hero/.test(ask.label) ? ask.label : `Who takes ${ask.label}?`}</p>
     <div className="flex flex-wrap gap-2">{heroes.map((h) => {
       const id = idOf(h), picked = on.includes(id);
       return <button key={id} type="button" aria-pressed={picked} className={btn + (picked ? ' btn-primary' : '')}
         onClick={() => onChange(ask.id, many ? (picked ? on.filter((x) => x !== id) : [...on, id]) : id)}>{picked ? '✓ ' : ''}{h.name}</button>;
-    })}</div>
+    })}
+      {ask.random && <button type="button" aria-pressed={on.includes('random')} className={btn + (on.includes('random') ? ' btn-primary' : '')}
+        onClick={() => onChange(ask.id, 'random')}>{on.includes('random') ? '✓ ' : ''}Random</button>}</div>
+  </div>;
+}
+
+/** Auto roll, or dice thrown at the table. */
+function TestDice({ table, onChange }) {
+  return <div role="group" aria-label="Test dice">
+    <p className="font-semibold">Test dice</p>
+    <div className="flex flex-wrap gap-2">{[[false, 'Auto roll'], [true, 'Roll at the table']].map(([v, label]) =>
+      <button key={label} type="button" aria-pressed={table === v} className={btn + (table === v ? ' btn-primary' : '')} onClick={() => onChange(v)}>{table === v ? '✓ ' : ''}{label}</button>)}</div>
+  </div>;
+}
+
+/** Tap in dice thrown at the table, one at a time. */
+function DicePad({ entry, onDone, onCancel }) {
+  const { count, sides, label, min } = entry;
+  const [dice, setDice] = useState([]);
+  const box = useRef(null);
+  useEffect(() => { box.current?.scrollIntoView?.({ block: 'center' }); }, []);
+  const faces = Array.from({ length: sides - min + 1 }, (_, i) => min + i);
+  const full = dice.length === count;
+  return <div ref={box} role="group" aria-label="Enter table dice" className="rounded border-2 border-amber-700 bg-white p-3 space-y-3">
+    <p className="font-semibold">{label}</p>
+    <p aria-live="polite">Roll {count} {count === 1 ? 'die' : 'dice'} (D{sides}). Entered {dice.length} of {count}: {dice.join(', ') || 'none'}</p>
+    <div className="flex flex-wrap gap-2">{faces.map((n) => <button key={n} type="button" className={btn + ' min-w-[44px]'} disabled={full}
+      aria-label={`Rolled ${n}`} onClick={() => setDice([...dice, n])}>{n}</button>)}</div>
+    <div className="flex flex-wrap gap-2">
+      <button type="button" className="btn btn-primary min-h-[44px]" disabled={!full} onClick={() => onDone(dice)}>Use these dice</button>
+      <button type="button" className={btn} disabled={!dice.length} onClick={() => setDice(dice.slice(0, -1))}>Remove last</button>
+      <button type="button" className={btn} onClick={() => onDone(rollND(count, sides).map((n) => Math.max(min, n)))}>Auto roll this</button>
+      <button type="button" className={btn} onClick={onCancel}>Cancel</button>
+    </div>
   </div>;
 }
 
@@ -172,7 +206,14 @@ function Ask({ ask, heroes, value, onChange, onTarget }) {
  */
 export default function CardActions({ card, choice: chosen = null, die = null, given = {}, applied = null, saveCard, inPlay = false, children, ...hand }) {
   const { manual = false } = hand;
-  const ui = manual ? { ...autoUI, roll: manualRoll, peril: () => manualRoll(1, 6, 'Peril', 3)[0], reroll: manualRoll } : autoUI;
+  const [entry, setEntry] = useState(null);
+  const [table, setTable] = useState(null); // null follows the Explore dice setting.
+  const byTable = table ?? manual;
+  const pad = (count, sides = 6, label = 'Roll', min = 1) => (count ? new Promise((resolve, reject) => {
+    setEntry({ key: Math.random(), count, sides, label, min, resolve, reject });
+  }) : Promise.resolve([]));
+  // The choice is for skill tests. Saves and damage follow the Explore dice setting.
+  const ui = { ...autoUI, ...(manual ? { roll: pad, reroll: pad, peril: async () => (await pad(1, 6, 'Peril die', 3))[0] } : {}), rollTest: byTable ? pad : rollND };
   const { posse, updateHero, getLatestHero } = usePosse();
   const heroes = (posse || []).filter((h) => (h.rosterStatus ?? 'active') === 'active');
   const { state, updateAdventure } = useAdventure();
@@ -192,7 +233,7 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
     return alone ? planCard(card, { choice: option, die, targets: { ...icons, ...Object.fromEntries(first.asks.filter((a) => a.type === 'target').map((a) => [a.id, 'each'])) } }) : first;
   }, [card, option, die, icons, alone]);
   const done = applied || local;
-  const answer = (ask, from = picks) => from[ask.id] ?? (alone && ask.type !== 'target' ? idOf(heroes[0]) : ask.type === 'heroes' && !ask.none ? heroes.map(idOf) : undefined);
+  const answer = (ask, from = picks) => from[ask.id] ?? (ask.random ? 'random' : alone && ask.type !== 'target' ? idOf(heroes[0]) : ask.type === 'heroes' && !ask.none ? heroes.map(idOf) : undefined);
   const complete = (asks, from) => asks.every((a) => { const v = answer(a, from); return v !== undefined && [v].flat().length > 0; });
 
   function pickIcon(id, who) { saveIcon(id, who); setIcons((prev) => ({ ...prev, [id]: who })); }
@@ -236,7 +277,7 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
       else setLocal(record);
     } catch (err) {
       setError(err.name === 'AbortError' ? 'Cancelled. Nothing changed.' : 'Could not finish. Nothing was saved.');
-    } finally { setBusy(false); }
+    } finally { setBusy(false); setEntry(null); }
   }
 
   const nothing = !plan.steps.length && !plan.triggers.length;
@@ -253,6 +294,7 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
         {!done && !inPlay && doable && <>
           {plan.asks.map((a) => (alone && a.type !== 'target' ? null : <Ask key={a.id + a.type} ask={a} heroes={heroes} value={picks[a.id]}
             onChange={(id, v) => setPicks((prev) => ({ ...prev, [id]: v }))} onTarget={pickIcon} />))}
+          {tested(plan.steps) && <TestDice table={byTable} onChange={setTable} />}
           <button type="button" className="btn btn-primary min-h-[44px] w-full" disabled={!heroes.length || !complete(plan.asks)}
             onClick={() => carryOut(plan, picks)}>Apply to heroes</button>
           {!heroes.length && <p>No active heroes.</p>}
@@ -263,8 +305,10 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
       {error && <p role="alert">{error}</p>}
       {done && !inPlay && <Result record={done} />}
       {plan.triggers.map((t, i) => (showLater(i) ? <Later key={i} trigger={t} heroes={heroes} alone={alone} result={later[i]}
-        ready={(from) => complete(t.asks, from)} onApply={(from) => carryOut(t, from, String(i))} /> : null))}
+        ready={(from) => complete(t.asks, from)} dice={tested(t.steps) && <TestDice table={byTable} onChange={setTable} />} onApply={(from) => carryOut(t, from, String(i))} /> : null))}
     </fieldset>
+    {entry && <DicePad key={entry.key} entry={entry} onDone={(dice) => { setEntry(null); entry.resolve(dice); }}
+      onCancel={() => { setEntry(null); entry.reject(new DOMException('Cancelled', 'AbortError')); }} />}
     <details>
       <summary className="min-h-[44px] cursor-pointer py-2">Do it by hand</summary>
       <div className="space-y-3">{children}<ByHand card={card} {...hand} /></div>
@@ -288,11 +332,12 @@ function Result({ record }) {
   </div>;
 }
 /** A rule that waits, such as "Any Hero ending their Move here...". It can happen more than once. */
-function Later({ trigger, heroes, alone, result, ready, onApply }) {
+function Later({ trigger, heroes, alone, result, ready, dice, onApply }) {
   const [picks, setPicks] = useState({});
   return <div className="rounded border border-amber-700 p-2 space-y-2">
     <p>{trigger.label ? <><strong>{trigger.label}.</strong> {trigger.text}</> : trigger.text}</p>
     {trigger.asks.map((a) => (alone && a.type !== 'target' ? null : <Ask key={a.id} ask={a} heroes={heroes} value={picks[a.id]} onChange={(id, v) => setPicks((prev) => ({ ...prev, [id]: v }))} />))}
+    {dice}
     <button type="button" className="btn btn-primary min-h-[44px]" disabled={!ready(picks)} onClick={() => onApply(picks)}>{trigger.label ? 'Apply' : 'This happened: apply'}</button>
     {result && <Result record={result} />}
   </div>;

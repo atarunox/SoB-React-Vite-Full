@@ -198,6 +198,7 @@ function read(lines, { asks, who: startWho, thenWho = null, later = true, key })
     const id = `${key}#${testNo++}`;
     if (!who) asks.push({ id, type: 'target', label });
     if (who === 'one' || who === 'some') asks.push({ id, type: who === 'one' ? 'hero' : 'heroes', label });
+    if (who === 'random') asks.push({ id, type: 'hero', label, random: true }); // The DM may name the Hero instead.
     const cond = who === 'same' ? when : posseWide(when);
     put({ test, who: who || 'ask', id, ...(cond ? { when: cond } : {}) });
     from = id; group = 'same';
@@ -255,11 +256,11 @@ function read(lines, { asks, who: startWho, thenWho = null, later = true, key })
     if (line.action) { // Something each player decides for their own Hero.
       const own = [];
       const inner = read([{ text: line.text }], { asks: own, who: 'some', later: false, key: `${key}!${line.action}` });
-      triggers.push({ label: line.action, text: line.text, steps: inner.steps, asks: [{ id: 'some', type: 'heroes', label: 'Which Heroes?', none: true }, ...own.filter((a) => !['hero', 'heroes'].includes(a.type))] });
+      triggers.push({ label: line.action, text: line.text, steps: inner.steps, asks: [{ id: 'some', type: 'heroes', label: 'Which Heroes?', none: true }, ...own.filter((a) => a.random || !['hero', 'heroes'].includes(a.type))] });
       continue;
     }
     if (line.repeat) {
-      const inner = read([{ text: line.repeat }], { asks: [], who: 'random', later: false, key: `${key}~` });
+      const inner = read([{ text: line.repeat }], { asks, who: 'random', later: false, key: `${key}~` });
       put({ repeat: inner.steps, ...(line.when ? { when: line.when } : {}) });
       continue;
     }
@@ -378,8 +379,10 @@ function read(lines, { asks, who: startWho, thenWho = null, later = true, key })
     const inner = read([{ text: plain }], { asks: own, who: all ? 'each' : 'one', later: false, key: `${key}@${triggers.length}` });
     if (!inner.steps.some((x) => x.test || (x.do && x.do.kind !== 'draw'))) { note(text, w.when); continue; } // Only offer a button when the app can really do something.
     const onHero = (x) => x.do && !BOARD.has(x.do.kind);
-    if (!own.length && inner.steps.some((x) => x.who === 'one' && onHero(x))) own.push({ id: 'hero', type: 'hero', label: 'Which Hero?' });
-    else if (!own.length && inner.steps.some((x) => x.who === 'each' && (onHero(x) || x.test))) own.push({ id: 'some', type: 'heroes', label: 'Which Heroes?' });
+    const asked = own.some((a) => !a.random);
+    if (!asked && inner.steps.some((x) => x.who === 'one' && onHero(x))) own.push({ id: 'hero', type: 'hero', label: 'Which Hero?' });
+    else if (!asked && inner.steps.some((x) => x.who === 'each' && (onHero(x) || x.test))) own.push({ id: 'some', type: 'heroes', label: 'Which Heroes?' });
+    askRandom(inner.steps, own);
     triggers.push({ text, steps: inner.steps, asks: own, ...(w.when ? { when: w.when, from: w.from } : {}) });
   }
   return { steps, triggers };
@@ -400,6 +403,11 @@ export function cardChoices(card) {
   if (card?.choices?.length) return card.choices.map((c) => c.label);
   const text = String(card?.effect || '');
   return /^Choose:/i.test(text) ? [...text.matchAll(/^- ([^:\n(]+)/gm)].map((m) => m[1].trim()) : [];
+}
+
+/** "One Random Hero takes 6 Hits" has no test, but the DM may still name the Hero. */
+function askRandom(steps, asks) {
+  if (steps.some((s) => s.who === 'random' && s.do && !BOARD.has(s.do.kind))) asks.push({ id: 'random', type: 'hero', label: 'Which Random Hero?', random: true });
 }
 
 const rule = (r) => (typeof r === 'string' ? { text: r } : r);
@@ -476,8 +484,9 @@ export function planCard(card, { choice = null, die = null, targets = {} } = {})
     const known = a.type === 'target' && targets[a.id];
     if (!known) { open.push(a); continue; }
     for (const s of plan.steps) if (s.id === a.id) s.who = known;
-    if (known === 'one') open.push({ ...a, type: 'hero' });
+    if (known === 'one' || known === 'random') open.push({ ...a, type: 'hero', ...(known === 'random' ? { random: true } : {}) });
   }
   if (plan.steps.some((s) => s.who === 'one' && s.do && !BOARD.has(s.do.kind))) { if (!open.some((a) => a.type === 'hero')) open.push({ id: 'hero', type: 'hero', label: 'Which Hero?' }); }
+  askRandom(plan.steps, open);
   return { ...plan, asks: open, choices, given: die };
 }
