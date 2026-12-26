@@ -330,7 +330,9 @@ try {
     const index = pool.findIndex(c => c.name === '2 Ancient Horrors');
     if (index < 0) throw Error('Missing printed Ancient Horrors');
     window.originalRandom = Math.random;
-    Math.random = () => (index + 0.5) / pool.length;
+    // Cards are drawn by how many copies the deck holds.
+    const n = (list) => list.reduce((sum, c) => sum + (c.copies || 1), 0);
+    Math.random = () => (n(pool.slice(0, index)) + 0.5) / n(pool);
   });
   try {
     await local.getByRole('button',{name:/Draw Threat Card .*Mines/}).click();
