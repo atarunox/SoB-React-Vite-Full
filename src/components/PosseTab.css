@@ -1,0 +1,45 @@
+.posse-page,.posse-sheet {color:var(--ink); overflow-wrap:anywhere}
+.posse-page {display:grid; gap:12px; max-width:48rem; margin:auto; grid-template-columns:minmax(0,1fr)}
+.posse-head,.posse-actions,.posse-identity {display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.posse-head {justify-content:space-between}
+.posse-head span,.posse-local,.posse-page small {font-size:.88rem;color:#61432c}
+:is(.posse-page,.posse-sheet) :is(h2,h3) {font:700 1.18rem/1.25 var(--display)}
+.posse-page nav {display:grid;grid-template-columns:1fr 1.28fr 1fr 1fr;gap:4px}
+:is(.posse-page,.posse-sheet) button,.posse-page summary {
+  cursor:pointer;font-weight:700;min-height:44px;min-width:44px;max-width:100%;align-content:center;
+}
+:is(.posse-page,.posse-sheet) button {
+  border:1px solid #947959;border-radius:8px;padding:6px 10px;background:#fffaf0;color:var(--ink);
+}
+.posse-page nav button {padding:4px 1px;font-size:.88rem}
+.posse-page button:disabled {opacity:.55}
+.posse-page button[aria-current],:is(.posse-page,.posse-sheet) button.primary {background:var(--wine);color:white;border-color:var(--wine)}
+:is(.posse-page,.posse-sheet) button.danger {color:#8b261e;border-color:#b77764}
+.posse-roster {display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));align-items:start}
+.posse-page article {min-width:0;background:#fff8e8;border:1px solid var(--rule);border-radius:12px;padding:10px}
+.posse-page article.selected {border-color:var(--wine);box-shadow:inset 4px 0 var(--wine)}
+.posse-page p {white-space:pre-line}
+.posse-roster article>details>summary {list-style:none}
+.posse-roster article>details>summary::-webkit-details-marker {display:none}
+.posse-identity {position:relative;padding-right:24px;gap:2px 7px;line-height:1.25}
+.posse-identity:after {content:'+';position:absolute;right:0;font-size:1.3rem;color:var(--wine)}
+details[open]>summary>.posse-identity:after {content:'−'}
+.posse-identity strong {font:700 1.1rem/1.25 var(--display)}
+.posse-identity b {margin-left:auto;font-size:.8rem;color:var(--wine)}
+.posse-identity small {width:100%;font-weight:500}
+.posse-stats {display:grid;grid-template-columns:1fr 1fr .8fr 1.35fr;text-align:center;line-height:1.28;margin-top:8px;font-variant-numeric:tabular-nums}
+.posse-stats.secondary {grid-template-columns:repeat(3,1fr);border-top:1px solid var(--rule);padding-top:8px}
+.posse-stats div+div {border-left:1px solid var(--rule)}
+.posse-stats dt {font-size:.8rem;font-weight:600}
+.posse-stats dd {font-size:1.04rem;font-weight:800}
+.posse-stats:not(.secondary) div:first-child dd {color:#902927}
+.posse-stats:not(.secondary) div:nth-child(2) dd {color:#25487a}
+.posse-actions {margin:9px 0 4px}
+.posse-actions button {flex:1 1 auto}
+.posse-delete {color:#832e21;font-size:.9rem}
+.posse-sheet {width:min(100%,29rem);max-height:90dvh;max-width:100%;margin:auto auto 0;padding:16px 16px max(16px,env(safe-area-inset-bottom));background:#fff8e8;border-radius:14px 14px 0 0}
+.posse-sheet::backdrop {background:#1f120bb0}
+.posse-sheet form,.posse-sheet label {display:grid;gap:8px;min-width:0}
+.posse-sheet :is(input,textarea) {border:1px solid #947959;background:white;min-height:44px;font-size:1rem;padding:8px;border-radius:6px;min-width:0;width:100%}
+@media(min-width:640px){.posse-sheet {margin:auto;border-radius:14px}}
+@media(max-width:360px){.posse-page nav,.posse-stats:not(.secondary){grid-template-columns:repeat(2,1fr)}}

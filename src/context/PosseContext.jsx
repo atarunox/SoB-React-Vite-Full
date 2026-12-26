@@ -273,6 +273,7 @@ export function PosseProvider({ children }) {
         // roll dice or trigger UI and must not be replayed by Firestore.
         if (atomic && typeof maybePatch === 'function') {
           if (!db || db.localMode) {
+            if (!posseRef.current.some(h => normalizeDocId(h.id || h.localId) === idNorm)) return false;
             setPosse(prev => {
               const index = prev.findIndex(h => normalizeDocId(h.id || h.localId) === idNorm);
               if (index < 0) return prev;
@@ -282,20 +283,21 @@ export function PosseProvider({ children }) {
               next[index] = { ...prev[index], ...patch };
               return next;
             });
-            return;
+            return true;
           }
           try {
             const ref = doc(db, 'heroes', idNorm);
-            await runTransaction(db, async tx => {
+            return await runTransaction(db, async tx => {
               const snap = await tx.get(ref);
-              if (!snap.exists()) return;
+              if (!snap.exists()) return false;
               const patch = maybePatch(snap.data());
               if (patch) tx.update(ref, strip(patch));
+              return true;
             });
           } catch {
             setSaveError('Hero update could not sync. Check your connection and reload.');
+            return false;
           }
-          return;
         }
 
         const current =

@@ -33,6 +33,68 @@ export async function navigation(page, click) {
     await page.waitForFunction(size=>document.documentElement.dataset.fontSize===size,size==='Large'?'lg':'md');
     await swap('Hero');
     await measure();
+    const player = page.getByRole('navigation',{name:'Player navigation'});
+    await player.getByRole('button',{name:'Posse',exact:true}).click();
+    const roster = visiblePane.locator('.posse-page');
+    const press = (name,root=roster)=>root.getByRole('button',{name,exact:true}).click();
+    const checkRoster = async () => {
+      assert.equal(await visiblePane.evaluate(el=>el.scrollWidth),390);
+      assert.deepEqual(await roster.locator('button:visible, summary:visible, input:visible, textarea:visible').evaluateAll(nodes=>
+        nodes.filter(node=>{
+          const r=node.getBoundingClientRect();
+          return r.width<44 || r.height<44 || r.left<0 || r.right>390.1 || node.scrollWidth>node.clientWidth+1;
+        }).map(node=>node.outerHTML.slice(0,120))),[]);
+    };
+    const member = roster.locator('article').first();
+    await member.locator('summary').first().click();
+    assert.equal(await member.locator('dt').count(),7);
+    await member.getByText('Remove hero',{exact:true}).click();
+    await press('Delete permanently',member);
+    const sheet = page.locator('.posse-sheet[open]');
+    await press('Cancel',sheet);
+    await checkRoster();
+    await press('Buffs');
+    await press('Add buff');
+    await sheet.getByLabel('Name').fill('Bounty '+size);
+    await press('Add buff',sheet);
+    const buff = roster.locator('article').filter({hasText:'Bounty '+size});
+    await press('Active · Mark used',buff);
+    await press('Items');
+    await press('Add item');
+    await sheet.getByLabel('Name').fill('Map '+size);
+    await checkRoster();
+    await press('Add item',sheet);
+    const item = roster.locator('article').filter({hasText:'Map '+size});
+    await press('Increase quantity',item);
+    await item.getByText('Qty 2').waitFor();
+    await checkRoster();
+    await press('Buffs');
+    await buff.getByText('Used · Reactivate').waitFor();
+    await checkRoster();
+    if (size==='Normal') await page.evaluate(()=>{
+      localStorage.setItem('sob:treasurePool',JSON.stringify([{id:'test-rope',name:'Test rope',effects:['Printed line']}]));
+      window.savedUpdate = game.posse.updateHero;
+      game.posse.updateHero = async ()=>false;
+    });
+    await press('Treasure');
+    if (size==='Normal') {
+      const give = async()=>{
+        await roster.getByText('Printed line').waitFor();
+        await roster.getByText('Give to a hero').click();
+        await roster.getByRole('button',{name:/^Give to /}).first().click();
+      };
+      await give();
+      await roster.getByText(/still in Treasure/).waitFor();
+      assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('sob:treasurePool')).length),1);
+      await page.evaluate(()=>{game.posse.updateHero = window.savedUpdate;});
+      await press('Roster');
+      await press('Treasure');
+      await give();
+      await roster.getByText(/Test rope given/).waitFor();
+      await page.waitForFunction(()=>game.posse.posse.flatMap(h=>h.inventory || []).filter(i=>i.id==='test-rope').length===1);
+    }
+    await checkRoster();
+    await press('Hero',player);
     const dashboard = page.locator('.hero-dashboard');
     assert.equal(await dashboard.locator('.hero-numbers > div').count(),15);
     assert.equal(await dashboard.locator('.hero-bar').count(),4);
