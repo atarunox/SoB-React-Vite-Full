@@ -79,15 +79,6 @@ function ExploreDeck({ map = false, ...props }) {
 function MapWithWorld(props) { return <ExploreDeck {...props} map />; }
 function EncounterWithWorld(props) { return <ExploreDeck {...props} />; }
 
-function PlayersWithConditions(props) {
-  return (
-    <div className="space-y-4">
-      <DMPlayerList {...props} />
-      <DMChartPanel {...props} />
-    </div>
-  );
-}
-
 // ------------------------ Options Panel ------------------------------------
 function OptionsPanel({
   selectedCampaigns,
@@ -250,7 +241,7 @@ function OptionsPanel({
 
 // ---------------------------- Tabs list ------------------------------------
 const TABS = [
-  { id: 'players',      label: 'Players',          component: PlayersWithConditions },
+  { id: 'players',      label: 'Players',          component: DMPlayerList },
   { id: 'adventure',    label: 'Adventure',        component: DMAdventureTracker },
   { id: 'battle', label:'Battle', component:DMTurnTracker },
   { id: 'initiative',   label: 'Initiative',       component: DMTurnTracker },
@@ -404,7 +395,7 @@ export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot
   const extra = sections.slice(shortcuts.length);
   return (
     <div>
-      <nav className={phase==='Explore'?'subnav explore-nav':'subnav'} aria-label="DM sections">
+      <nav className={phase==='Explore'?'subnav explore-nav':phase==='Tools'?'subnav tools-nav':'subnav'} aria-label="DM sections">
         {shortcuts.map(tab=>
           <button key={tab.id} aria-current={currentDrawer===tab.id?'page':undefined}
             onClick={()=>setCurrentDrawer(tab.id)}>{tab.label}</button>)}

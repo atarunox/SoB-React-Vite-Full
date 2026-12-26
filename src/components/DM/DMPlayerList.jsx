@@ -1,18 +1,51 @@
 import React, { useState, useEffect } from "react";
 import { usePosse } from "../../context/PosseContext";
 
-// small helpers (no UI impact)
-const getId = (h) => h?.id ?? h?.localId ?? null;
-function makeKeyFactory() {
-  const seen = new Map();
-  return (base, idx) => {
-    const keyBase = base ?? "noid";
-    const n = seen.get(keyBase) ?? 0;
-    seen.set(keyBase, n + 1);
-    return `hero:${keyBase}:${n}`; // hero:abc:0, hero:abc:1, ...
-  };
+import { calculateCurrentStats } from '../../utils/calculateStats';
+import { activeConditions, isDead, owedRolls } from '../../utils/heroConditions';
+import DMChartPanel from './DMChartPanel';
+import './Players.css';
+
+const getId = h => h.id ?? h.localId;
+function PlayerCard({ hero, onRemove }) {
+  const { stats } = calculateCurrentStats(hero);
+  const conditions = activeConditions(hero);
+  const pending = owedRolls(hero);
+  const name = hero.name || 'Unnamed hero';
+  const [open, setOpen] = useState(false);
+  // Older saves can have a pool maximum outside the stats map.
+  const health = stats.Health || hero.maxHealth || hero.health;
+  const sanity = stats.Sanity || hero.maxSanity || hero.sanity;
+  const resources = [
+    ['Health', hero.currentHealth ?? health, health],
+    ['Sanity', hero.currentSanity ?? sanity, sanity],
+    ['Grit', stats.CurrentGrit, stats.Grit],
+    ['Corruption', hero.currentCorruption ?? 0, stats['Max Corruption']],
+  ];
+  return <li className="dm-player">
+    <button className="player-overview" aria-expanded={open} onClick={()=>setOpen(!open)}>
+      <span className="player-name">{name}</span>
+      <span>Level {hero.level || 1} · {hero.heroClass || hero.class || 'Hero'}</span>
+      {isDead(hero) && <strong className="player-alert">Dead</strong>}
+      <span className="player-values">
+        {resources.map(([label, value, max])=>
+          <span key={label} className={(label==='Corruption' ? value>0 : value===0) ? 'player-alert' : ''}>
+            {label}<b>{value ?? '–'}{max>0 && <small> / {max}</small>}</b>
+          </span>)}
+      </span>
+      {pending.length>0 && <strong className="player-alert">Roll due · {pending.map(r=>r.type).join(', ')}</strong>}
+      <span className="player-more">Conditions &amp; charts{conditions.length>0 && ' · '+conditions.length+' active'}</span>
+    </button>
+    <div className="player-details" hidden={!open}>
+      {conditions.length ? conditions.map((c,i)=><p key={i}><strong>{c.name}</strong> {c.effectText}</p>) : <p>No active conditions.</p>}
+      <DMChartPanel hero={hero}/>
+      {onRemove && getId(hero)!=null && <details>
+        <summary>Roster actions</summary>
+        <button className="btn player-alert" onClick={()=>onRemove(getId(hero),name)}>Delete {name} permanently</button>
+      </details>}
+    </div>
+  </li>;
 }
-const uniqueKeyForHero = makeKeyFactory();
 
 const POSSE_BUFFS_KEY = "sob:posseBuffs";
 const POSSE_ITEMS_KEY = "sob:posseItems";
@@ -28,11 +61,7 @@ function loadArrayFromStorage(key) {
   }
 }
 
-export default function DMPlayerList({
-  posse = [],
-  setSelectedHeroId,           // optional legacy pattern
-  onManage = () => {},         // optional: (hero) => void
-}) {
+export default function DMPlayerList({ posse = [] }) {
   const { removeHero } = usePosse() || {};
   const handleRemoveHero = (id, name) => {
     if (!removeHero || id == null) return;
@@ -79,79 +108,13 @@ export default function DMPlayerList({
   const totalExtras = posseBuffs.length + posseItems.length;
 
   return (
-    <div className="p-4 bg-white rounded shadow space-y-4">
-      <h2 className="text-xl font-bold">Players in Posse</h2>
-
-      {(!Array.isArray(posse) || posse.length === 0) && (
-        <div className="text-gray-500">No heroes in posse.</div>
-      )}
-
-      {posseDedupe.length > 0 && (
-        <ul className="divide-y rounded overflow-hidden">
-          {posseDedupe.map((hero, idx) => {
-            const id = getId(hero);
-            const name = hero.name || "Unnamed Hero";
-            const level = Number(hero.level) || 1;
-            const klass = hero.heroClass ?? hero.class ?? "—";
-            const condCount = Array.isArray(hero.conditions) ? hero.conditions.length : 0;
-
-            return (
-              <li
-                key={uniqueKeyForHero(id ?? name, idx)}
-                className={`py-2 px-2 flex flex-col sm:flex-row sm:items-center sm:justify-between ${
-                  idx % 2 ? "bg-gray-50" : "bg-white"
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <span className="font-bold">{name}</span>
-                  <span className="ml-2 text-xs text-gray-600">
-                    Lv {level} • {klass}
-                    {condCount > 0 && (
-                      <span className="ml-2 text-[11px] text-amber-700">
-                        {condCount} condition{condCount > 1 ? "s" : ""}
-                      </span>
-                    )}
-                  </span>
-                </div>
-
-                <div className="mt-2 sm:mt-0 flex gap-2">
-                  {(setSelectedHeroId || onManage) && (
-                    <button
-                      type="button" // <-- prevents form submit if wrapped by a <form>
-                      className="btn btn-primary btn-xs"
-                      onClick={(e) => {
-                        e?.preventDefault?.();
-                        e?.stopPropagation?.();
-                        if (typeof onManage === "function") onManage(hero);
-                        if (typeof setSelectedHeroId === "function") {
-                          const sel = hero.localId ?? hero.id ?? null;
-                          if (sel != null) setSelectedHeroId(sel);
-                        }
-                      }}
-                    >
-                      Manage
-                    </button>
-                  )}
-                  {removeHero && (
-                    <button
-                      type="button"
-                      className="btn btn-xs text-red-600 border-red-300"
-                      onClick={(e) => {
-                        e?.preventDefault?.();
-                        e?.stopPropagation?.();
-                        handleRemoveHero(id, name);
-                      }}
-                      title="Permanently delete this hero (cannot be undone)"
-                    >
-                      Delete
-                    </button>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+    <div className="dm-players">
+      <h2>Active heroes · {posseDedupe.length}</h2>
+      {!posseDedupe.length && <p>No active heroes. Add or activate a hero in Posse.</p>}
+      <ul>
+        {posseDedupe.map(hero=><PlayerCard key={getId(hero) ?? hero.name} hero={hero}
+          onRemove={removeHero && handleRemoveHero}/>)}
+      </ul>
 
       {/* Posse Buffs & Items (read-only DM view) */}
       {totalExtras > 0 && (

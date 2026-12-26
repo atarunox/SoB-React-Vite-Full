@@ -48,6 +48,23 @@ export async function navigation(page, click) {
       await click(page,phase);
       await page.locator('main[aria-hidden=false] nav button[aria-current=page]').waitFor();
       await measure();
+      if (phase==='Tools') {
+        const hero = visiblePane.locator('.player-overview').first();
+        for (const value of await visiblePane.locator('.player-values b').allTextContents()) {
+          assert.doesNotMatch(value,/NaN|undefined|\/\s*0$/);
+        }
+        await hero.click();
+        const details = visiblePane.locator('.player-details:visible').first();
+        await details.getByText('Roll on a chart',{exact:true}).waitFor();
+        assert.equal(await details.getByRole('button',{name:/Delete .* permanently/}).count(),0);
+        await click(page,'Charts');
+        await click(page,'Players');
+        assert.equal(await hero.getAttribute('aria-expanded'),'true');
+        assert.equal(await visiblePane.evaluate(el=>el.scrollWidth),390);
+        assert.deepEqual(await visiblePane.locator('.dm-player :is(button,select,input,summary):visible').evaluateAll(nodes=>
+          nodes.filter(el=>el.offsetHeight<44 || el.offsetWidth<44 || el.getBoundingClientRect().right>390.1).map(el=>el.outerHTML.slice(0,120))),[]);
+        await hero.click();
+      }
     }
     console.log('390px viewport · '+size+' text · 44px navigation targets and pinned footer verified');
   }
