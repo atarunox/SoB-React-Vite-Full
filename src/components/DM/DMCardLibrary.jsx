@@ -30,7 +30,26 @@ const flatten = (val, world) =>
 
 const SKIP_EDIT = new Set(['_docId', '_type', '_createdAt', 'id', '__world']);
 
+const fieldLabel = key => key.replace(/^_+/, '').replace(/([a-z])([A-Z])/g, '$1 $2').replaceAll('_',' ');
+function CardValue({ value }) {
+  if (Array.isArray(value)) {
+    if (!value.some(v => v && typeof v==='object')) return <RichText text={value.join(', ')}/>;
+    return <ul className="card-parts">{value.map((v,i)=><li key={i}><CardValue value={v}/></li>)}</ul>;
+  }
+  if (value && typeof value==='object') {
+    return <dl>{Object.entries(value).map(([key,v])=>
+      <div key={key}><dt>{fieldLabel(key)}</dt><dd><CardValue value={v}/></dd></div>)}</dl>;
+  }
+  return <RichText text={typeof value==='boolean' ? (value?'Yes':'No') : String(value ?? '')}/>;
+}
+
 function CardDetailModal({ card, catId, onClose }) {
+  const dialog = React.useRef(null);
+  React.useEffect(() => {
+    const node = dialog.current;
+    node.showModal();
+    return () => node.close();
+  }, []);
   const scanned = !!card._docId;
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState(() => ({ ...card }));
@@ -56,20 +75,19 @@ function CardDetailModal({ card, catId, onClose }) {
     }
   };
 
-  const entries = Object.entries(editing ? form : card).filter(
-    ([k]) => k !== '_docId' && k !== '_createdAt'
-  );
+  const tile = !scanned && catId==='map' && card.image?.startsWith?.('/assets/images/maps/');
+  const entries = Object.entries(editing ? form : card).filter(([k,v]) => {
+    if (k==='_docId' || k==='_createdAt') return false;
+    if (editing) return true;
+    if (['name','id','noDraw'].includes(k) || (tile && k==='image')) return false;
+    return v!=null && v!=='' && (!Array.isArray(v) || v.length>0);
+  });
 
   const renderValue = (k, v) => {
     if (!editing || SKIP_EDIT.has(k)) {
-      const text = Array.isArray(v)
-        ? v.join(', ')
-        : typeof v === 'object' && v
-        ? JSON.stringify(v)
-        : String(v ?? '');
-      return <div className="text-sm break-words"><RichText text={text} /></div>;
+      return <CardValue value={v}/>;
     }
-    if (Array.isArray(v)) {
+    if (Array.isArray(v) && !v.some(part=>part && typeof part==="object")) {
       return (
         <input className="input input-bordered input-sm w-full" value={v.join(', ')}
           onChange={(e) => setField(k, e.target.value.split(',').map((s) => s.trim()).filter(Boolean))} />
@@ -92,19 +110,21 @@ function CardDetailModal({ card, catId, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-2" onClick={onClose}>
-      <div className="bg-[#fdf6e3] rounded-xl w-full max-w-lg max-h-[85vh] overflow-y-auto p-4 border-2 border-[#5c3a1e]" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-2">
+    <dialog ref={dialog} aria-label={nameOf(card)} className="tool-card-dialog" onCancel={onClose}
+      onClick={e=>{if(e.target===dialog.current) onClose()}}>
+      <div className="p-4">
+        <div className="card-dialog-head">
           <h3 className="text-lg font-bold break-words">
             {card.name || card.title || 'Card'}
             {scanned && <span className="ml-1 text-xs text-blue-600">☁</span>}
           </h3>
           <button className="btn btn-xs shrink-0" onClick={onClose}>Close</button>
         </div>
+        {tile && <img src={card.image} alt={nameOf(card)+' map tile'} className="library-tile"/>}
         <div className="space-y-2">
           {entries.map(([k, v]) => (
             <div key={k}>
-              <div className="text-[11px] font-semibold text-gray-500 uppercase">{k}</div>
+              <div className="text-[11px] font-semibold text-gray-500 uppercase">{fieldLabel(k)}</div>
               {renderValue(k, v)}
             </div>
           ))}
@@ -120,7 +140,7 @@ function CardDetailModal({ card, catId, onClose }) {
           {!scanned && <span className="text-xs text-gray-500 self-center">Built-in card (read-only)</span>}
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -163,20 +183,21 @@ export default function DMCardLibrary() {
         detail: (c) => c.__world || '' },
       { id: 'depthEvent', label: 'Depth Events', cards: [...sDepth], detail: (c) => [String(c.depth ?? 'any'), textOf(c)].filter(Boolean).join(' · ') },
       { id: 'nightmare', label: 'Ruinous Nightmares', cards: [...ruinousNightmares], detail: textOf },
-    ];
+    ].map(cat => ({ ...cat, cards: cat.cards.filter(c => c._docId || !c.noDraw || c.townOnly) }));
   }, [enemyMap, sGear, sLoot, sArtifact, sDark, sDread, sEnc, sMap, sDepth, hexOn]);
 
   const [active, setActive] = useState('enemy');
   const [q, setQ] = useState('');
+  const [scansOnly, setScansOnly] = useState(false);
   const [detail, setDetail] = useState(null);
   const cat = categories.find((c) => c.id === active) || categories[0];
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    const list = cat.cards || [];
-    if (!needle) return list;
-    return list.filter((c) => (nameOf(c) + ' ' + textOf(c)).toLowerCase().includes(needle));
-  }, [cat, q]);
+    return cat.cards.filter(c => (!scansOnly || c._docId) &&
+      [nameOf(c), textOf(c), cat.detail(c), c.world, c._world, c.townOnly, c.note, c.effects]
+        .join(' ').toLowerCase().includes(needle));
+  }, [cat, q, scansOnly]);
 
   const scannedCount = (cat.cards || []).filter((c) => c._docId).length;
 
@@ -192,74 +213,33 @@ export default function DMCardLibrary() {
   };
 
   return (
-    <div className="space-y-3">
-      <h2 className="text-xl font-bold">Card Library</h2>
-      <p className="text-xs text-gray-600">
-        Everything documented in the app — built-in decks plus anything you've scanned and saved.
-        Scanned cards show a ☁ and can be removed.
-      </p>
-
-      {/* Category tabs */}
-      <div className="flex flex-wrap gap-1">
-        {categories.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            onClick={() => setActive(c.id)}
-            className={`px-2.5 py-1 rounded-md border text-xs font-medium ${
-              active === c.id ? 'bg-[#5c3a1e] text-white border-[#5c3a1e]' : 'bg-[#f5f0da] text-[#5c3a1e] border-[#5c3a1e]/40'
-            }`}
-          >
-            {c.label} ({(c.cards || []).length})
+    <div className="dm-tool library-tool">
+      <h2>Card Library</h2>
+      <section className="tool-box">
+        <label>Deck
+          <select value={active} onChange={e=>setActive(e.target.value)}>
+            {categories.map(c=><option key={c.id} value={c.id}>{c.label} ({c.cards.length})</option>)}
+          </select>
+        </label>
+        <input type="search" aria-label="Search cards" value={q} onChange={e=>setQ(e.target.value)}
+          placeholder="Search name, world or effect" />
+        <div className="tool-row">
+          <label><input type="checkbox" checked={scansOnly} onChange={e=>setScansOnly(e.target.checked)}/> Scanned only ({scannedCount})</label>
+          <span role="status">{rows.length} of {cat.cards.length}</span>
+        </div>
+      </section>
+      <div className="library-list">
+        {!rows.length && <p>No matching cards. <button onClick={()=>{setQ('');setScansOnly(false)}}>Clear filters</button></p>}
+        {rows.map((c,i)=><div className="library-row" key={c._docId || active+'-'+i}>
+          <button className="library-open" onClick={()=>setDetail({card:c,catId:active})}>
+            <strong>{nameOf(c)}</strong>
+            {c._docId && <span>Scanned</span>}
+            {c.townOnly && <span>{c.townOnly} only</span>}
+            {c.copies>1 && <span>{c.copies} copies</span>}
+            <small>{[cat.detail(c),c.note].filter(Boolean).join(' · ')}</small>
           </button>
-        ))}
-      </div>
-
-      <input
-        type="text"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder={`Search ${cat.label}…`}
-        className="input input-bordered w-full"
-      />
-
-      <div className="text-xs text-gray-600">
-        {rows.length} shown · {(cat.cards || []).length} total
-        {scannedCount > 0 ? ` · ${scannedCount} scanned ☁` : ''}
-      </div>
-
-      <div className="space-y-1.5 max-h-[60vh] overflow-y-auto pr-1">
-        {rows.length === 0 && <p className="text-sm text-gray-500">No cards.</p>}
-        {rows.map((c, i) => (
-          <div
-            key={c._docId || c.id || `${nameOf(c)}_${i}`}
-            className="border rounded-lg p-2 bg-base-100 cursor-pointer hover:bg-amber-50"
-            onClick={() => setDetail({ card: c, catId: active })}
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <div className="font-semibold text-sm break-words">
-                  {nameOf(c)}
-                  {c._docId && <span className="ml-1 text-[11px] text-blue-600">☁</span>}
-                </div>
-                {cat.detail(c) && (
-                  <div className="text-[11px] text-gray-600 break-words">
-                    <RichText text={cat.detail(c)} />
-                  </div>
-                )}
-              </div>
-              {c._docId && (
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); handleDelete(c); }}
-                  className="btn btn-xs btn-danger shrink-0"
-                >
-                  Delete
-                </button>
-              )}
-            </div>
-          </div>
-        ))}
+          {c._docId && <button aria-label={'Delete '+nameOf(c)} onClick={()=>handleDelete(c)}>Delete</button>}
+        </div>)}
       </div>
 
       {detail && (

@@ -204,33 +204,36 @@ export default function DMItemGenerator({ posse: posseFromProps, updateHero: upd
   };
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-xl font-bold">Item Generator</h2>
-
-      {/* Target hero */}
-      <div className="rounded-xl border bg-white/80 p-3 flex flex-wrap items-center gap-2">
-        <label className="font-semibold">Give to:</label>
-        <select
-          className="select"
-          value={targetHeroId}
-          onChange={e => setTargetHeroId(e.target.value)}
-        >
-          <option value="">(Choose hero)</option>
-          {posse.map(h => {
-            const id = h.id || h.localId;
-            return <option key={id} value={id}>{h.name || h.heroName || id}</option>;
-          })}
-        </select>
-        <button className="btn btn-primary btn-sm" onClick={addToHero}>Add to Inventory</button>
-      </div>
+    <div className="dm-tool item-tool">
+      <h2>Item Generator</h2>
+      {/* Templates */}
+      <details className="tool-box"><summary>Templates ({templates.length})</summary>
+        {templates.length === 0 && (
+          <div className="text-sm text-gray-500">No templates saved yet.</div>
+        )}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+          {templates.map((tpl, i) => (
+            <div key={i} className="rounded-xl border p-2 bg-white flex flex-wrap items-center justify-between gap-2">
+              <div className="truncate">
+                <div className="font-semibold truncate">{tpl.title}</div>
+                <div className="text-xs text-gray-500 truncate">{tpl.data.slotType}</div>
+              </div>
+              <div className="flex items-center gap-1">
+                <button className="btn btn-xs btn-primary" onClick={() => applyTemplate(i)}>Load</button>
+                <button className="btn btn-xs btn-error" onClick={() => deleteTemplate(i)}>Delete</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </details>
 
       {/* Basics */}
-      <section className="rounded-2xl border bg-white/80 p-3">
+      <section className="tool-box">
         <h3 className="font-bold text-lg mb-2">Basics</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
-            <label className="block text-sm font-medium">Name</label>
-            <input
+            <label htmlFor="item-name" className="block text-sm font-medium">Name</label>
+            <input id="item-name"
               className="input input-bordered w-full"
               value={form.name}
               onChange={e => onChange('name', e.target.value)}
@@ -239,8 +242,8 @@ export default function DMItemGenerator({ posse: posseFromProps, updateHero: upd
           </div>
 
           <div>
-            <label className="block text-sm font-medium">Rarity</label>
-            <input
+            <label htmlFor="item-rarity" className="block text-sm font-medium">Rarity</label>
+            <input id="item-rarity"
               className="input input-bordered w-full"
               value={form.rarity}
               onChange={e => onChange('rarity', e.target.value)}
@@ -249,8 +252,8 @@ export default function DMItemGenerator({ posse: posseFromProps, updateHero: upd
           </div>
 
           <div>
-            <label className="block text-sm font-medium">Slot / Type</label>
-            <select
+            <label htmlFor="item-slot-type" className="block text-sm font-medium">Slot / Type</label>
+            <select id="item-slot-type"
               className="select w-full"
               value={form.slotType}
               onChange={e => onChange('slotType', e.target.value)}
@@ -260,7 +263,7 @@ export default function DMItemGenerator({ posse: posseFromProps, updateHero: upd
             {form.slotType === 'Custom…' && (
               <input
                 className="input input-bordered w-full mt-2"
-                value={form.customSlotType}
+                aria-label="Custom slot name" value={form.customSlotType}
                 onChange={e => onChange('customSlotType', e.target.value)}
                 placeholder="Custom slot name"
               />
@@ -281,8 +284,8 @@ export default function DMItemGenerator({ posse: posseFromProps, updateHero: upd
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
           <div>
-            <label className="block text-sm font-medium">Level Requirement</label>
-            <input
+            <label htmlFor="item-level-requirement" className="block text-sm font-medium">Level Requirement</label>
+            <input id="item-level-requirement"
               className="input input-bordered w-full"
               type="number"
               min="0"
@@ -291,8 +294,8 @@ export default function DMItemGenerator({ posse: posseFromProps, updateHero: upd
             />
           </div>
           <div>
-            <label className="block text-sm font-medium">Weight</label>
-            <input
+            <label htmlFor="item-weight" className="block text-sm font-medium">Weight</label>
+            <input id="item-weight"
               className="input input-bordered w-full"
               value={form.weight}
               onChange={e => onChange('weight', e.target.value)}
@@ -300,8 +303,8 @@ export default function DMItemGenerator({ posse: posseFromProps, updateHero: upd
             />
           </div>
           <div>
-            <label className="block text-sm font-medium">Tags (comma-separated)</label>
-            <input
+            <label htmlFor="item-tags-comma-separated-" className="block text-sm font-medium">Tags (comma-separated)</label>
+            <input id="item-tags-comma-separated-"
               className="input input-bordered w-full"
               value={form.tags}
               onChange={e => onChange('tags', e.target.value)}
@@ -311,8 +314,8 @@ export default function DMItemGenerator({ posse: posseFromProps, updateHero: upd
         </div>
 
         <div className="mt-3">
-          <label className="block text-sm font-medium">Description / Effect</label>
-          <textarea
+          <label htmlFor="item-description-effect" className="block text-sm font-medium">Description / Effect</label>
+            <textarea id="item-description-effect"
             className="textarea textarea-bordered w-full"
             rows={3}
             value={form.description}
@@ -323,13 +326,12 @@ export default function DMItemGenerator({ posse: posseFromProps, updateHero: upd
       </section>
 
       {/* Stat Mods */}
-      <section className="rounded-2xl border bg-white/80 p-3">
-        <h3 className="font-bold text-lg mb-2">Stat Modifiers</h3>
+      <details className="tool-box"><summary>Stat Modifiers</summary>
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
           {STAT_FIELDS.map(f => (
             <div key={f.key}>
-              <label className="block text-xs text-gray-600">{f.label}</label>
-              <input
+              <label htmlFor={'mod-'+f.key} className="block text-xs text-gray-600">{f.label}</label>
+            <input id={'mod-'+f.key}
                 className="input input-bordered w-full"
                 type="number"
                 value={form.mods[f.key]}
@@ -339,15 +341,14 @@ export default function DMItemGenerator({ posse: posseFromProps, updateHero: upd
             </div>
           ))}
         </div>
-      </section>
+      </details>
 
       {/* Value */}
-      <section className="rounded-2xl border bg-white/80 p-3">
-        <h3 className="font-bold text-lg mb-2">Value (if any)</h3>
+      <details className="tool-box"><summary>Value (if any)</summary>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div>
-            <label className="block text-xs text-gray-600">Gold</label>
-            <input
+            <label htmlFor="item-gold" className="block text-xs text-gray-600">Gold</label>
+            <input id="item-gold"
               className="input input-bordered w-full"
               type="number"
               value={form.value.gold}
@@ -356,8 +357,8 @@ export default function DMItemGenerator({ posse: posseFromProps, updateHero: upd
             />
           </div>
           <div>
-            <label className="block text-xs text-gray-600">Dark Stone</label>
-            <input
+            <label htmlFor="item-dark-stone" className="block text-xs text-gray-600">Dark Stone</label>
+            <input id="item-dark-stone"
               className="input input-bordered w-full"
               type="number"
               value={form.value.darkStone}
@@ -366,8 +367,8 @@ export default function DMItemGenerator({ posse: posseFromProps, updateHero: upd
             />
           </div>
           <div>
-            <label className="block text-xs text-gray-600">Scrap</label>
-            <input
+            <label htmlFor="item-scrap" className="block text-xs text-gray-600">Scrap</label>
+            <input id="item-scrap"
               className="input input-bordered w-full"
               type="number"
               value={form.value.scrap}
@@ -376,8 +377,8 @@ export default function DMItemGenerator({ posse: posseFromProps, updateHero: upd
             />
           </div>
           <div>
-            <label className="block text-xs text-gray-600">Tech</label>
-            <input
+            <label htmlFor="item-tech" className="block text-xs text-gray-600">Tech</label>
+            <input id="item-tech"
               className="input input-bordered w-full"
               type="number"
               value={form.value.tech}
@@ -386,48 +387,32 @@ export default function DMItemGenerator({ posse: posseFromProps, updateHero: upd
             />
           </div>
         </div>
-      </section>
+      </details>
 
-      {/* Actions */}
-      <div className="flex flex-wrap gap-2">
-        <button className="btn btn-primary" onClick={addToHero}>Add to Selected Hero</button>
-        <button className="btn" onClick={copyJSON}>Copy JSON</button>
-        <button className="btn" onClick={download}>Download JSON</button>
-        <button className="btn btn-secondary" onClick={saveTemplate}>Save as Template</button>
-        <button className="btn btn-ghost" onClick={() => setForm(defaultForm())}>
-          Reset Form
-        </button>
+
+      <section className="tool-box">
+        <label htmlFor="item-target">Give to</label>
+        <select id="item-target" value={targetHeroId} onChange={e=>setTargetHeroId(e.target.value)}>
+          <option value="">Choose hero</option>
+          {posse.map(h => {
+            const id = h.id || h.localId;
+            return <option key={id} value={id}>{h.name || h.heroName || id}</option>;
+          })}
+        </select>
+        <button className="tool-primary" disabled={!targetHeroId} onClick={addToHero}>Add to Inventory</button>
+      </section>
+      <div className="tool-row">
+        <button onClick={saveTemplate}>Save as Template</button>
+        <button onClick={() => setForm(defaultForm())}>Reset Form</button>
       </div>
-
-      {/* Templates */}
-      <section className="rounded-2xl border bg-white/80 p-3">
-        <h3 className="font-bold text-lg mb-2">Templates</h3>
-        {templates.length === 0 && (
-          <div className="text-sm text-gray-500">No templates saved yet.</div>
-        )}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-          {templates.map((tpl, i) => (
-            <div key={i} className="rounded-xl border p-2 bg-white flex items-center justify-between gap-2">
-              <div className="truncate">
-                <div className="font-semibold truncate">{tpl.title}</div>
-                <div className="text-xs text-gray-500 truncate">{tpl.data.slotType}</div>
-              </div>
-              <div className="flex items-center gap-1">
-                <button className="btn btn-xs btn-primary" onClick={() => applyTemplate(i)}>Load</button>
-                <button className="btn btn-xs btn-error" onClick={() => deleteTemplate(i)}>Delete</button>
-              </div>
-            </div>
-          ))}
+      <details className="tool-box">
+        <summary>JSON preview &amp; export</summary>
+        <div className="tool-row">
+          <button onClick={copyJSON}>Copy JSON</button>
+          <button onClick={download}>Download JSON</button>
         </div>
-      </section>
-
-      {/* JSON Preview */}
-      <section className="rounded-2xl border bg-white/80 p-3">
-        <h3 className="font-bold text-lg mb-2">JSON Preview</h3>
-        <pre className="whitespace-pre-wrap text-xs bg-gray-50 p-3 rounded border overflow-auto max-h-72">
-{JSON.stringify(itemPreview, null, 2)}
-        </pre>
-      </section>
+        <pre className="overflow-auto text-sm">{JSON.stringify(itemPreview, null, 2)}</pre>
+      </details>
     </div>
   );
 }

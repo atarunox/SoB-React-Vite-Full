@@ -64,9 +64,73 @@ export async function navigation(page, click) {
         assert.deepEqual(await visiblePane.locator('.dm-player :is(button,select,input,summary):visible').evaluateAll(nodes=>
           nodes.filter(el=>el.offsetHeight<44 || el.offsetWidth<44 || el.getBoundingClientRect().right>390.1).map(el=>el.outerHTML.slice(0,120))),[]);
         await hero.click();
+        const panel = visiblePane.locator('.dm-tool:visible');
+        async function checkTool() {
+          await panel.waitFor();
+          const bad = await panel.evaluate(root=>{
+            const failures = [];
+            if (root.scrollWidth>root.clientWidth+1) failures.push('panel overflow');
+            for (const el of root.querySelectorAll('button,input,select,summary,textarea')) {
+              if (!el.offsetWidth) continue;
+              const target = el.matches('[type=checkbox],[type=radio]') ? el.closest('label') : el;
+              const r = target.getBoundingClientRect();
+              if (r.height<44 || r.width<44 || r.left<0 || r.right>390.1) failures.push(el.outerHTML.slice(0,110));
+            }
+            return failures;
+          });
+          assert.deepEqual(bad,[]);
+        }
+        await click(page,'Item Generator');
+        await panel.getByLabel('Name',{exact:true}).fill('Trail lantern');
+        const mods = panel.locator('summary',{hasText:'Stat Modifiers'});
+        await mods.click();
+        await panel.getByLabel('Agility',{exact:true}).fill('2');
+        await checkTool();
+        await mods.click();
+        await click(page,'Charts');
+        const die = panel.getByLabel('First D66');
+        await die.fill('17');
+        await panel.getByText(/Use two digits/).waitFor();
+        await die.fill('23');
+        await panel.getByRole('button',{name:'Choose a hero first'}).waitFor();
+        await panel.getByLabel('Hero',{exact:true}).selectOption({index:1});
+        assert.equal(await die.inputValue(),'');
+        await die.fill('23');
+        await panel.getByRole('button',{name:/Apply to /}).waitFor();
+        await checkTool();
+        await die.fill('');
+        await panel.getByLabel('Hero',{exact:true}).selectOption('');
+        await click(page,'Scan Cards');
+        await panel.getByLabel('Deck type').selectOption('enemy');
+        await click(page,'AI Settings');
+        await checkTool();
+        await click(page,'AI Settings');
+        await click(page,'Card Library');
+        const deck = panel.getByRole('combobox');
+        const search = panel.getByRole('searchbox');
+        await deck.selectOption('artifact');
+        assert.equal(await panel.getByText(/Swampheart Idol|Cryo-Node of the Ancients|Embercore Shard|War-Relic Capacitor|Sunscorched Totem|Echo Stone/).count(),0);
+        await deck.selectOption('gear');
+        assert.equal(await panel.getByText(/Town only$/).count(),7);
+        await deck.selectOption('map');
+        await search.fill('cynder');
+        const tile = panel.locator('.library-open').filter({hasText:'A Lava Bridge'});
+        assert.match(await tile.innerText(),/2 copies/);
+        await tile.click();
+        await page.waitForFunction(()=>document.querySelector('dialog[open] .library-tile')?.naturalWidth>0);
+        await page.getByRole('dialog',{name:'A Lava Bridge'}).getByRole('button',{name:'Close'}).click();
+        await panel.getByRole('checkbox').check();
+        await panel.getByRole('button',{name:'Clear filters'}).click();
+        await checkTool();
+        await click(page,'Options');
+        await checkTool();
+        await click(page,'Item Generator');
+        assert.equal(await panel.getByLabel('Name',{exact:true}).inputValue(),'Trail lantern');
+        await click(page,'Reset Form');
+        await click(page,'Players');
       }
     }
-    console.log('390px viewport · '+size+' text · 44px navigation targets and pinned footer verified');
+    console.log('390px viewport · '+size+' text · DM Tools, 44px navigation targets and pinned footer verified');
   }
   await click(page,'Enemies');
   // A second group makes the current enemy selection distinguishable.

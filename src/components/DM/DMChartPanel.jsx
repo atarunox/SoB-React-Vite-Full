@@ -84,8 +84,8 @@ export default function DMChartPanel({ hero: fixedHero }) {
     : [];
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-xl font-bold">{fixedId ? 'Roll on a chart' : 'Apply Condition'}</h2>
+    <div className={fixedId ? 'space-y-4' : 'dm-tool chart-tool'}>
+      <h2 className="text-xl font-bold">{fixedId ? 'Roll on a chart' : 'Condition charts'}</h2>
 
       {owed.length > 0 && (
         <section className="rounded border-2 border-red-300 bg-red-50 p-3 text-stone-900" aria-label="Chart rolls owed">
@@ -105,9 +105,10 @@ export default function DMChartPanel({ hero: fixedHero }) {
         These Injury and Madness charts come from the Hexcrawl rules. If your base game chart uses 2D6, use the printed one.
       </p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div className={fixedId ? 'grid grid-cols-1 sm:grid-cols-2 gap-2' : 'tool-box chart-controls'}>
+        {!fixedId && <label htmlFor="chart-hero">Hero</label>}
         {!fixedId && <select
-          aria-label="Hero"
+          id="chart-hero" aria-label="Hero"
           value={selectedHeroId}
           onChange={e => { setSelectedHeroId(e.target.value); reset(); }}
           className="select select-bordered"
@@ -118,7 +119,8 @@ export default function DMChartPanel({ hero: fixedHero }) {
           ))}
         </select>}
 
-        <select
+        {!fixedId && <label htmlFor="chart-type">Chart</label>}
+        <select id={fixedId ? undefined : 'chart-type'}
           aria-label="Chart"
           value={type}
           onChange={e => { setType(e.target.value); reset(); }}
@@ -129,8 +131,9 @@ export default function DMChartPanel({ hero: fixedHero }) {
           <option>Mutation</option>
         </select>
 
+        {!fixedId && <label htmlFor="chart-roll">Enter a D66 or roll here</label>}
         <div className="flex gap-2">
-          <input
+          <input id={fixedId ? undefined : 'chart-roll'} aria-label="First D66"
             type="number"
             min={11}
             max={66}
@@ -150,6 +153,7 @@ export default function DMChartPanel({ hero: fixedHero }) {
             Roll D66
           </button>
         </div>
+        {rolls[0] && !isValidD66(toInt(rolls[0])) && <p role="status">Use two digits from 1 to 6.</p>}
 
         {!showSecond && results[0] && (
           <button
@@ -164,7 +168,7 @@ export default function DMChartPanel({ hero: fixedHero }) {
 
         {showSecond && (
           <div className="flex gap-2">
-            <input
+            <input aria-label="Second D66"
               type="number"
               min={11}
               max={66}
@@ -195,7 +199,7 @@ export default function DMChartPanel({ hero: fixedHero }) {
             <div
               key={idx}
               className={`p-3 border rounded bg-base-100
-                ${resolved ? 'opacity-50' : ''}
+              ${resolved && inflictedIdx!==idx ? 'opacity-75' : ''}
                 ${inflictedIdx === idx ? 'border-green-600 ring-2 ring-green-400 opacity-100' : ''}`}
             >
               <h3 className="font-bold">{entry.name}</h3>
@@ -218,13 +222,13 @@ export default function DMChartPanel({ hero: fixedHero }) {
                 </p>
               )}
 
-              <div className="mt-2 flex items-center gap-2">
+              <div className="mt-2 flex flex-wrap items-center gap-2">
                 <button
                   onClick={() => handleInflict(idx)}
                   className="btn btn-primary"
                   disabled={!!resolved || !selectedHero}
                 >
-                  Inflict This
+                  {fixedId ? 'Inflict This' : selectedHero ? 'Apply to '+selectedHero.name : 'Choose a hero first'}
                 </button>
                 <span className="text-xs text-gray-500">Roll: {rolls[idx]}</span>
                 {resolved && inflictedIdx === idx && (

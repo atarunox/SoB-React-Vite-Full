@@ -1179,31 +1179,19 @@ export default function DMScanCards({ addGroup, combatGroups }) {
   }, []);
 
   return (
-    <div className="p-4 space-y-5 max-w-2xl mx-auto">
-
-      {/* Header + settings toggle */}
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <h2 className="text-xl font-bold">Scan Cards</h2>
-          <p className="text-sm text-gray-600 mt-0.5">
-            Select a deck, photograph a card, then confirm the extracted fields.
-          </p>
-        </div>
-        <button
-          className="btn btn-sm btn-ghost shrink-0"
-          onClick={() => setShowSettings(v => !v)}
-        >
-          ⚙ AI Settings
-        </button>
+    <div className="dm-tool scan-tool">
+      <div className="tool-row">
+        <h2>Scan Cards</h2>
+        <button aria-expanded={showSettings} onClick={() => setShowSettings(v=>!v)}>AI Settings</button>
       </div>
+      <p>Choose a deck, capture the card, then check its details before saving.</p>
 
       {/* Settings panel */}
       {showSettings && (
         <div className="rounded-xl border border-blue-300 bg-blue-50 p-4 space-y-3">
           <div className="font-semibold text-sm">Claude Vision API (optional)</div>
           <p className="text-xs text-gray-600">
-            Claude Vision is dramatically more accurate than Tesseract on dark, stylised cards.
-            ~$0.001 per scan using Haiku.{' '}
+              With an API key, scans send images to Claude Vision and may incur charges.{' '}
             <a
               href="https://console.anthropic.com/"
               target="_blank"
@@ -1214,8 +1202,8 @@ export default function DMScanCards({ addGroup, combatGroups }) {
             </a>
           </p>
           <div>
-            <label className="text-xs font-semibold text-gray-600">API Key</label>
-            <input
+            <label htmlFor="scan-key">API Key</label>
+            <input id="scan-key"
               type="password"
               className="input input-sm w-full mt-0.5 font-mono"
               placeholder="sk-ant-…"
@@ -1223,7 +1211,7 @@ export default function DMScanCards({ addGroup, combatGroups }) {
               onChange={e => setApiKeyDraft(e.target.value)}
             />
           </div>
-          <div className="flex gap-2">
+          <div className="tool-row">
             <button className="btn btn-sm btn-primary" onClick={saveApiKey}>Save</button>
             <button className="btn btn-sm btn-ghost" onClick={() => setShowSettings(false)}>Cancel</button>
             {apiKey && (
@@ -1239,10 +1227,11 @@ export default function DMScanCards({ addGroup, combatGroups }) {
       )}
 
       {/* Engine indicator */}
-      <div className={`text-xs px-2 py-1 rounded-full inline-flex items-center gap-1 font-medium
-        ${useClaudeVision ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'}`}>
-        {useClaudeVision ? '✦ Claude Vision (high accuracy)' : '◈ Tesseract OCR (local)'}
-      </div>
+      <section className="tool-box">
+        <div className="tool-row">
+          <h3>1 · Deck</h3>
+          <strong>{useClaudeVision ? 'Claude Vision' : 'Local OCR'}</strong>
+        </div>
 
       {deckType === 'enemy' && !useClaudeVision && (
         <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg p-3">
@@ -1253,8 +1242,8 @@ export default function DMScanCards({ addGroup, combatGroups }) {
       {/* Deck + World selectors */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label className="text-xs font-semibold text-gray-600">Deck Type</label>
-          <select
+          <label htmlFor="scan-deck">Deck type</label>
+          <select id="scan-deck"
             className="select select-bordered w-full mt-1"
             value={deckType}
             onChange={e => { setDeckType(e.target.value); setFormData({}); setHasScanned(false); }}
@@ -1266,8 +1255,8 @@ export default function DMScanCards({ addGroup, combatGroups }) {
         </div>
         {NEEDS_WORLD.has(deckType) && (
           <div>
-            <label className="text-xs font-semibold text-gray-600">World</label>
-            <select
+            <label htmlFor="scan-world">World</label>
+            <select id="scan-world"
               className="select select-bordered w-full mt-1"
               value={world}
               onChange={e => { setWorld(e.target.value); setFormData({}); setHasScanned(false); }}
@@ -1301,7 +1290,9 @@ export default function DMScanCards({ addGroup, combatGroups }) {
       )}
 
       {/* Image capture */}
-      <div className="rounded-xl border border-gray-300 p-4 space-y-3">
+      </section>
+      <div className="tool-box space-y-3">
+        <h3>2 · Capture</h3>
 
         {/* Inline camera viewfinder */}
         {cameraActive && (
@@ -1348,20 +1339,20 @@ export default function DMScanCards({ addGroup, combatGroups }) {
 
         {/* Buttons — hidden while camera is live */}
         {!cameraActive && (
-          <div className="flex flex-wrap gap-2">
-            <button className="btn btn-outline" onClick={startCamera}>
-              📷 Open Camera
+          <div className="scan-actions">
+            <button className="tool-primary" onClick={startCamera}>
+              Open Camera
             </button>
             {useClaudeVision && (
               <button className="btn btn-outline btn-primary" onClick={startLiveCamera}>
-                🎥 Live Scan
+                Live Scan
               </button>
             )}
             <button
               className="btn btn-outline"
               onClick={() => fileInputRef.current?.click()}
             >
-              🖼 Choose from Gallery
+              Choose from Gallery
             </button>
             {/* Gallery picker (no capture — won't open native camera) */}
             <input
@@ -1420,11 +1411,11 @@ export default function DMScanCards({ addGroup, combatGroups }) {
       </div>
 
       {/* Batch scan */}
-      <div className="rounded-xl border border-gray-300 p-4 space-y-3">
-        <div className="flex items-center justify-between">
+      <div className="tool-box space-y-3">
+        <div className="tool-row">
           <div>
-            <h3 className="font-semibold text-sm">Batch Scan</h3>
-            <p className="text-xs text-gray-500">Select a folder of card images to auto-scan all at once</p>
+            <h3>Batch scan</h3>
+            <p>Choose several images from the same deck.</p>
           </div>
           {!batchRunning && (
             <div className="flex gap-1">
@@ -1525,7 +1516,7 @@ export default function DMScanCards({ addGroup, combatGroups }) {
         <div className="rounded-xl border border-amber-400 bg-amber-50 p-4 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="font-semibold">Verify & Edit Fields</h3>
+              <h3>3 · Verify &amp; edit fields</h3>
               <span className="text-xs text-gray-500">
                 {scanEngine === 'claude' ? '✦ Extracted by Claude Vision' : '◈ Extracted by Tesseract OCR'}
               </span>
@@ -1561,7 +1552,8 @@ export default function DMScanCards({ addGroup, combatGroups }) {
             <h3 className="font-semibold">
               Queued — {NEEDS_WORLD.has(deckType) ? `${world} ` : ''}{DECK_TYPES.find(d => d.id === deckType)?.label} ({currentPending.length})
             </h3>
-            <div className="flex gap-2">
+            {localMode && <p>Local mode · Export JSON to keep these scans.</p>}
+            <div className="tool-row">
               <button
                 className="btn btn-sm btn-primary"
                 onClick={handleSaveToGame}

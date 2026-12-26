@@ -1,3 +1,4 @@
+import './Tools.css';
 import { useAdventure } from '../../context/AdventureContext';
 // src/components/DM/DMTab.jsx
 import React, { useState, useEffect, useMemo } from 'react';
@@ -106,7 +107,7 @@ function OptionsPanel({
 
   const houseRules = useHouseRules();
   const RadioRule = ({ label, help, ruleKey, options }) => (
-    <div>
+    <div role="radiogroup" aria-label={label}>
       <div className="font-semibold">{label}</div>
       {help && <div className="text-xs text-gray-500 mb-1">{help}</div>}
       <div className="flex flex-col gap-1">
@@ -119,7 +120,7 @@ function OptionsPanel({
               checked={houseRules[ruleKey] === o.value}
               onChange={() => setHouseRule(ruleKey, o.value)}
             />
-            <span className="text-sm">{o.label}{o.tag && <span className="text-[11px] text-gray-500"> {o.tag}</span>}</span>
+            <span className="text-sm">{o.label}{o.tag && <span className="text-[11px] text-gray-500"> · Printed rule</span>}</span>
           </label>
         ))}
       </div>
@@ -127,11 +128,11 @@ function OptionsPanel({
   );
 
   return (
-    <div className="space-y-4">
-      <h3 className="font-bold text-lg">Options</h3>
-
-      <div className="rounded-md border p-3 bg-white/80">
-        <div className="font-semibold mb-2">House Rules</div>
+    <div className="dm-tool options-tool">
+      <h2>Options</h2>
+      <p>Changes apply immediately on this device.</p>
+      <section className="tool-box">
+        <h3>House rules</h3>
         <div className="space-y-4">
           <RadioRule
             label="Town location events"
@@ -152,7 +153,9 @@ function OptionsPanel({
             ]}
           />
 
-          <div className="pt-3 border-t">
+          </div>
+      </section>
+      <section className="tool-box">
             <label className="inline-flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
@@ -161,11 +164,11 @@ function OptionsPanel({
                 onChange={(e) => setHouseRule('hexEnabled', e.target.checked)}
               />
               <span className="font-semibold">Hexcrawl mode</span>
-              <span className="text-[11px] text-gray-500">(fan overland campaign — adds a Hexcrawl tab)</span>
+            <span className="text-sm">Adds overland travel</span>
             </label>
             {houseRules.hexEnabled && (
               <div className="mt-2 pl-6 space-y-2 text-sm">
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid gap-2">
                   {[
                     ['hexMoveMounted', 'Move (mounted)'],
                     ['hexMoveFoot', 'Move (on foot)'],
@@ -199,13 +202,9 @@ function OptionsPanel({
                 ))}
               </div>
             )}
-          </div>
-        </div>
-        <p className="mt-3 text-xs text-gray-500">Saved locally; applied live wherever the rule is used.</p>
-      </div>
-
-      <div className="rounded-md border p-3 bg-white/80">
-        <div className="font-semibold mb-2">World Sources (Campaigns)</div>
+      </section>
+      <section className="tool-box">
+        <h3>World sources · {mergedWorldsCount} {mergedWorldsCount===1?'world':'worlds'}</h3>
         <div className="flex flex-col gap-2">
           {ALL_KEYS.map((k) => {
             const count = filterHexWorlds(WORLD_CARDS_BY_CAMPAIGN[k], houseRules.hexEnabled).length;
@@ -228,13 +227,8 @@ function OptionsPanel({
           <button className="btn btn-sm btn-ghost" onClick={selectNone}>Clear</button>
         </div>
 
-        <div className="mt-3 text-sm text-gray-700">
-          Using <b>{mergedWorldsCount}</b> world{mergedWorldsCount === 1 ? '' : 's'} from selected campaigns.
-        </div>
-        <p className="mt-2 text-xs text-gray-500">
-          These selections are saved locally and can be used by World/Encounter drawers to restrict what shows up.
-        </p>
-      </div>
+        <p>Selected campaigns set the available worlds and encounters.</p>
+      </section>
     </div>
   );
 }
