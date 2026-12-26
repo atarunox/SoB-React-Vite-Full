@@ -1,6 +1,9 @@
 import { manualRoll } from '../IncomingHits';
 import { useAdventure } from '../../context/AdventureContext';
 import React, { useMemo, useState } from 'react';
+import { useCombatState } from '../../hooks/useCombatState';
+import { planCard } from '../../utils/cardPlan';
+import { runPlan } from '../../utils/runPlan';
 import { usePosse } from '../../context/PosseContext';
 import { actionLabel, applyAction, KINDS, parseCard, rollTest } from '../../utils/cardEffects';
 import { rollND, rollPeril } from '../../utils/diceHelpers';
@@ -8,8 +11,8 @@ import { rollND, rollPeril } from '../../utils/diceHelpers';
 const idOf = (h) => h.id || h.localId;
 const autoUI = { roll: rollND, peril: rollPeril, promptChoice: (message) => (window.confirm(message) ? 0 : 1) };
 
-// Tap an effect to apply it to the ticked heroes. Rules that stay in play are the DM's.
-export default function CardActions({ card, journeyTest, journeyRolls = [], receipts = [], saveEffects, manual = false }) {
+// The controls behind "Do it by hand": tick heroes, tap an effect.
+function ByHand({ card, journeyTest, journeyRolls = [], receipts = [], saveEffects, manual = false }) {
   const ui = manual ? { ...autoUI, roll:manualRoll, peril:()=>manualRoll(1,6,'Peril',3)[0] } : autoUI;
   const { posse, updateHero, getLatestHero } = usePosse();
   const heroes = (posse || []).filter((h) => (h.rosterStatus ?? 'active') === 'active');
@@ -102,8 +105,7 @@ export default function CardActions({ card, journeyTest, journeyRolls = [], rece
   }
   const validCustom = /^(\d{1,3}|\d?D\d{1,2})$/i.test(custom.amount.trim());
 
-  return <details className="mt-3 rounded border border-amber-700 bg-amber-50 p-3 text-stone-900" open={!!(tests.length || actions.length || darkness) || undefined}>
-    <summary className="min-h-[44px] cursor-pointer py-2 font-semibold">Apply this card to heroes</summary>
+  return (
     <fieldset disabled={busy} className="min-w-0 space-y-3 text-sm">
       <div className="flex flex-wrap gap-x-4">
         {heroes.map((h) => <label key={idOf(h)} className="flex min-h-[44px] items-center gap-2">
@@ -134,5 +136,164 @@ export default function CardActions({ card, journeyTest, journeyRolls = [], rece
       </div>
       {log.length > 0 && <div role="status" className="rounded border bg-white p-2">{log.map((l, i) => <p key={i}>{l}</p>)}</div>}
     </fieldset>
-  </details>;
+  );
+}
+
+// Who takes a test on cards whose Hero icon is not recorded. Asked once for each card.
+const ICONS = 'sob_card_icons_v1';
+const readIcons = () => { try { return JSON.parse(localStorage.getItem(ICONS)) || {}; } catch { return {}; } };
+const saveIcon = (id, who) => { try { localStorage.setItem(ICONS, JSON.stringify({ ...readIcons(), [id]: who })); } catch { /* Asked again next time. */ } };
+const btn = 'btn min-h-[44px]';
+
+/** Hero buttons for what only the players know: who takes the test, or who it happened to. */
+function Ask({ ask, heroes, value, onChange, onTarget }) {
+  if (ask.type === 'target') return <div>
+    <p className="font-semibold">{ask.label}: which Hero icon is on the card?</p>
+    <div className="flex flex-wrap gap-2">{[['each', 'Every Hero'], ['one', 'One Hero'], ['random', 'Random Hero']].map(([k, label]) =>
+      <button key={k} type="button" className={btn} onClick={() => onTarget(ask.id, k)}>{label}</button>)}</div>
+  </div>;
+  const many = ask.type === 'heroes';
+  const on = [value ?? (many && !ask.none ? heroes.map(idOf) : [])].flat();
+  return <div role="group" aria-label={ask.label}>
+    <p className="font-semibold">{/Hero/.test(ask.label) ? ask.label : `Who takes ${ask.label}?`}</p>
+    <div className="flex flex-wrap gap-2">{heroes.map((h) => {
+      const id = idOf(h), picked = on.includes(id);
+      return <button key={id} type="button" aria-pressed={picked} className={btn + (picked ? ' btn-primary' : '')}
+        onClick={() => onChange(ask.id, many ? (picked ? on.filter((x) => x !== id) : [...on, id]) : id)}>{picked ? '✓ ' : ''}{h.name}</button>;
+    })}</div>
+  </div>;
+}
+
+/**
+ * One button that does what the card says: tests, saves, damage, rewards, Growing
+ * Dread and the Depth Track. What needs the table (cards to draw, tokens to pick)
+ * is listed underneath.
+ * Explore passes `applied` and `saveCard` so the result is stored with the encounter.
+ */
+export default function CardActions({ card, choice: chosen = null, die = null, given = {}, applied = null, saveCard, inPlay = false, children, ...hand }) {
+  const { manual = false } = hand;
+  const ui = manual ? { ...autoUI, roll: manualRoll, peril: () => manualRoll(1, 6, 'Peril', 3)[0], reroll: manualRoll } : autoUI;
+  const { posse, updateHero, getLatestHero } = usePosse();
+  const heroes = (posse || []).filter((h) => (h.rosterStatus ?? 'active') === 'active');
+  const { state, updateAdventure } = useAdventure();
+  const { growingDreadDeck = [], growingDreadHand = [], setGrowingDreadDeck, setGrowingDreadHand, addToHand } = useCombatState();
+  const [icons, setIcons] = useState(readIcons);
+  const [choice, setChoice] = useState(chosen);
+  const [picks, setPicks] = useState({});
+  const [local, setLocal] = useState(null);
+  const [later, setLater] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const alone = heroes.length === 1;
+  const option = chosen ?? choice;
+  const plan = useMemo(() => {
+    const first = planCard(card, { choice: option, die, targets: icons });
+    // With one Hero there is nothing to ask.
+    return alone ? planCard(card, { choice: option, die, targets: { ...icons, ...Object.fromEntries(first.asks.filter((a) => a.type === 'target').map((a) => [a.id, 'each'])) } }) : first;
+  }, [card, option, die, icons, alone]);
+  const done = applied || local;
+  const answer = (ask, from = picks) => from[ask.id] ?? (alone && ask.type !== 'target' ? idOf(heroes[0]) : ask.type === 'heroes' && !ask.none ? heroes.map(idOf) : undefined);
+  const complete = (asks, from) => asks.every((a) => { const v = answer(a, from); return v !== undefined && [v].flat().length > 0; });
+
+  function pickIcon(id, who) { saveIcon(id, who); setIcons((prev) => ({ ...prev, [id]: who })); }
+
+  /** Roll and work everything out first, then save it in one go. */
+  async function carryOut(what, from, trigger) {
+    if (busy) return;
+    setBusy(true); setError('');
+    try {
+      const spaces = [...(state.growingDreadSpaces || []), ...(state.bloodSpatterSpaces || [])];
+      const result = await runPlan({
+        plan: what, ui, heroes: heroes.map((h) => getLatestHero(idOf(h)) || h),
+        picks: Object.fromEntries(what.asks.map((a) => [a.id, answer(a, from)])),
+        ...(trigger ? {} : { given, givenDie: die }),
+        board: { darkness: state.darkness, dread: growingDreadHand.length, passed: spaces.filter((n) => n > state.darkness).length },
+      });
+      const track = {};
+      if (result.darkness && state.active) {
+        track.darkness = Math.max(0, Math.min(state.trackLength, state.darkness - result.darkness));
+        for (let at = state.darkness - 1; at >= track.darkness; at--) {
+          if (state.growingDreadSpaces?.includes(at)) result.notes.push(`Darkness reached space ${at}, a Growing Dread space.`);
+          if (state.bloodSpatterSpaces?.includes(at)) result.notes.push(`Darkness reached space ${at}, a Blood Spatter space.`);
+        }
+      }
+      if (result.depth && state.active) track.depth = Math.max(0, Math.min(state.trackLength, state.depth + result.depth));
+      const record = { summary: result.summary, lines: result.lines, notes: result.notes, attack: result.attack, triggers: result.triggers };
+      if (saveCard && !trigger) {
+        if (!await saveCard({ ...result, record, track })) { setError('Not saved. Nothing changed. Try again.'); return; }
+      } else {
+        for (const { id, ...patch } of result.patches) await updateHero({ id, ...patch });
+        if (Object.keys(track).length) updateAdventure(track);
+      }
+      if (result.dread) {
+        const drawn = growingDreadDeck.slice(0, result.dread).map((c) => ({ ...c, hidden: true }));
+        setGrowingDreadDeck(growingDreadDeck.slice(drawn.length));
+        setGrowingDreadHand((prev) => [...prev, ...drawn]);
+        drawn.forEach((c) => addToHand({ type: 'growingDread', ...c }));
+        if (drawn.length < result.dread) record.notes.push('The Growing Dread deck ran out. Reshuffle it for the rest.');
+      }
+      if (trigger != null) setLater((prev) => ({ ...prev, [trigger]: record }));
+      else setLocal(record);
+    } catch (err) {
+      setError(err.name === 'AbortError' ? 'Cancelled. Nothing changed.' : 'Could not finish. Nothing was saved.');
+    } finally { setBusy(false); }
+  }
+
+  const nothing = !plan.steps.length && !plan.triggers.length;
+  const doable = plan.steps.some((s) => !s.note);
+  const showLater = (i) => (doable && !inPlay ? done && (done.triggers || []).includes(i) : inPlay || !plan.triggers[i].when);
+  return <section className="mt-3 rounded border border-amber-700 bg-amber-50 p-3 text-stone-900 space-y-3 text-sm" aria-label="Apply this card">
+    {plan.choices.length > 0 && chosen == null && !done && <div role="group" aria-label="Choose">
+      <p className="font-semibold">Choose</p>
+      <div className="flex flex-wrap gap-2">{plan.choices.map((label, i) => <button key={label} type="button" aria-pressed={option === i}
+        className={btn + (option === i ? ' btn-primary' : '')} onClick={() => { setChoice(i); setPicks({}); }}>{label}</button>)}</div>
+    </div>}
+    <fieldset disabled={busy} className="min-w-0 space-y-3">
+      {!done && !inPlay && option == null && plan.choices.length > 0 ? null : <>
+        {!done && !inPlay && doable && <>
+          {plan.asks.map((a) => (alone && a.type !== 'target' ? null : <Ask key={a.id + a.type} ask={a} heroes={heroes} value={picks[a.id]}
+            onChange={(id, v) => setPicks((prev) => ({ ...prev, [id]: v }))} onTarget={pickIcon} />))}
+          <button type="button" className="btn btn-primary min-h-[44px] w-full" disabled={!heroes.length || !complete(plan.asks)}
+            onClick={() => carryOut(plan, picks)}>Apply to heroes</button>
+          {!heroes.length && <p>No active heroes.</p>}
+        </>}
+        {!done && !inPlay && !doable && !nothing && plan.steps.length > 0 && <Notes title="At the table" notes={plan.steps.map((s) => s.note)} />}
+        {nothing && plan.choices.length === 0 && <p>No effect.</p>}
+      </>}
+      {error && <p role="alert">{error}</p>}
+      {done && !inPlay && <Result record={done} />}
+      {plan.triggers.map((t, i) => (showLater(i) ? <Later key={i} trigger={t} heroes={heroes} alone={alone} result={later[i]}
+        ready={(from) => complete(t.asks, from)} onApply={(from) => carryOut(t, from, String(i))} /> : null))}
+    </fieldset>
+    <details>
+      <summary className="min-h-[44px] cursor-pointer py-2">Do it by hand</summary>
+      <div className="space-y-3">{children}<ByHand card={card} {...hand} /></div>
+    </details>
+  </section>;
+}
+
+function Notes({ title, notes }) {
+  return <div><p className="font-semibold">{title}</p><ul className="list-disc pl-5">{notes.map((n, i) => <li key={i}>{n}</li>)}</ul></div>;
+}
+function Result({ record }) {
+  return <div role="status" className="rounded border bg-white p-2 space-y-2">
+    <p className="font-semibold">Applied ✓</p>
+    {(record.summary || []).map((l, i) => <p key={i} className="font-semibold">{l}</p>)}
+    {!record.summary?.length && <p>No hero values changed.</p>}
+    {record.notes.length > 0 && <Notes title="Still to do at the table" notes={record.notes} />}
+    {record.lines.length > 0 && <details open={record.lines.length < 7 || undefined}>
+      <summary className="min-h-[44px] cursor-pointer py-2">Rolls</summary>
+      {record.lines.map((l, i) => <p key={i}>{l}</p>)}
+    </details>}
+  </div>;
+}
+/** A rule that waits, such as "Any Hero ending their Move here...". It can happen more than once. */
+function Later({ trigger, heroes, alone, result, ready, onApply }) {
+  const [picks, setPicks] = useState({});
+  return <div className="rounded border border-amber-700 p-2 space-y-2">
+    <p>{trigger.label ? <><strong>{trigger.label}.</strong> {trigger.text}</> : trigger.text}</p>
+    {trigger.asks.map((a) => (alone && a.type !== 'target' ? null : <Ask key={a.id} ask={a} heroes={heroes} value={picks[a.id]} onChange={(id, v) => setPicks((prev) => ({ ...prev, [id]: v }))} />))}
+    <button type="button" className="btn btn-primary min-h-[44px]" disabled={!ready(picks)} onClick={() => onApply(picks)}>{trigger.label ? 'Apply' : 'This happened: apply'}</button>
+    {result && <Result record={result} />}
+  </div>;
 }

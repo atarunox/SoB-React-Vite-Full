@@ -84,7 +84,19 @@ export async function applyAction({ hero, action, times = 1, ui }) {
     updateHero: (_, change) => Object.assign(patch, change) };
   const num = (key, fallback) => Number(hero[key] ?? fallback) || 0;
   const health = num('currentHealth', hero.maxHealth), sanity = num('currentSanity', hero.maxSanity);
-  if (action.kind === 'hits') {
+  // "Ignoring Defense" still leaves Armor, and "ignoring Willpower" leaves Spirit Armor.
+  if (action.armor && !action.noArmor && ['wounds', 'sanity'].includes(action.kind) && n > 0) {
+    const name = action.kind === 'wounds' ? 'Armor' : 'Spirit Armor';
+    const target = Number(String(stats[name] ?? '').match(/\d+/)?.[0]);
+    let left = n;
+    if (target) {
+      const dice = [await ui.roll(n, 6, `${hero.name}: ${name} ${target}+`)].flat();
+      left = dice.filter((d) => d < target).length;
+      log.push(`${name} ${target}+: rolled [${dice.join(', ')}], ignored ${n - left}.`);
+    }
+    if (action.kind === 'wounds') patch.currentHealth = Math.max(0, health - left);
+    else patch.currentSanity = Math.max(0, sanity - left);
+  } else if (action.kind === 'hits') {
     const r = await resolveDefensePerHitThenArmorPerWound({ ...save, woundsPerHit: action.each || 1 });
     log.push(...r.log); patch.currentHealth = Math.max(0, health - r.wounds);
   } else if (action.kind === 'horror') {

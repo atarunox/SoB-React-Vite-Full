@@ -40,7 +40,11 @@ export default function DMGrowingDreadDrawer({ world = "Mines" }) {
   const [handIndex, setHandIndex] = useState(0);
 
   // Seed / reseed deck on world change
+  // Opening this drawer again must not throw away the stack: cards add to it from other screens.
+  const seededFor = React.useRef(growingDreadHand.length || growingDreadActive.length ? world : null);
   React.useEffect(() => {
+    if (seededFor.current === world) return;
+    seededFor.current = world;
     const pool = withScans(filterByWorld(GROWING_DREAD_CARDS, world), scanned);
     const seeded = shuffleFY(pool);
     setGrowingDreadDeck(seeded);

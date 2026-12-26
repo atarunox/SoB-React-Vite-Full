@@ -5,13 +5,14 @@ import { canyonEncounters } from './canyonEncounters.js';
 import { targaEncounters } from './targaEncounters.js';
 import { derelictShipEncounters } from './derelictShipEncounters.js';
 
+import { withTargets } from './encounterRules.js';
 import { withFlavor } from './encounterFlavor.js';
 import { cynderEncounters } from './cynderEncounters.js';
 import { jargonoEncounters } from './jargonoEncounters.js';
 
 export const ENCOUNTER_DECKS = {
-  'Caverns of Cynder': withFlavor('Caverns of Cynder', cynderEncounters),
-  Jargono: withFlavor('Jargono', jargonoEncounters),
+  'Caverns of Cynder': withTargets('Caverns of Cynder', withFlavor('Caverns of Cynder', cynderEncounters)),
+  Jargono: withTargets('Jargono', withFlavor('Jargono', jargonoEncounters)),
   Mines: mineEncounters,
   'Blasted Wastes': blastedWastesEncounters,
   'The Canyons': canyonEncounters,
