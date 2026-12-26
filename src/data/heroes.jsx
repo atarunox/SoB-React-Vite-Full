@@ -1,3 +1,5 @@
+import { ADVENTURE_HEROES } from './adventureHeroes.js';
+
 export const HEROES = {
   Western: {
     "Bandida": {
@@ -219,7 +221,8 @@ export const HEROES = {
     "Danger Magnet: All Enemies gain 1 Elite ability for free. When traveling to Town, always adds an extra D3 Traveling Hazards."
   ]
 }
-  }
+  },
+  Adventures: ADVENTURE_HEROES,
 };
 
 export default HEROES;

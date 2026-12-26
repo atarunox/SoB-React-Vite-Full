@@ -55,7 +55,7 @@ export function weaponProfile(item) {
       check: 'Read from the item text. Check it against the card.',
     };
   }
-  if (item.needsCard && tags.has('gun')) return { type: 'ranged', kind: 'pistol', shots: 0, unknown: true };
+  if (item.needsCard && (tags.has('gun') || item.slot === 'Bow')) return { type: 'ranged', kind: 'pistol', shots: 0, unknown: true };
   if (tags.has('hand weapon') || tags.has('hatchet') && item.slot === 'Hand Weapon') return { type: 'melee' };
   return null;
 }

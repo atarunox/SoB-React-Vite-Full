@@ -1,3 +1,4 @@
+import { ADVENTURE_HEROES } from './adventureHeroes.js';
 import { HERO_CLASS_CARDS } from './heroClassCards.js';
 import { otherWorldThreats } from './enemies/otherWorldThreats.js';
 import { printedArtifacts } from './items/printedArtifacts.js';
@@ -36,6 +37,8 @@ const classes = ['Bandido','Gambler','Gunslinger','Indian Scout','Jargono Native
 export const printedReference = [
   group('Starting abilities', classes.flatMap(key=>HERO_CLASS_CARDS[key].classCards.map(c=>
     [c.name,[c.description,...(c.startingItems || [])].join(' · '),key]))),
+  group('Adventure Heroes', Object.entries(ADVENTURE_HEROES).map(([name, h]) =>
+    [name, [...h.abilities, 'Starts with ' + h.startingItems.join(', ') + '.'].join('\n'), h.keywords.join(' · ')])),
   group('Gunslinger', [['Six Shooter', 'Load 6 Dead Eye Shot tokens at game start. Each is one use per game.']]),
   group('Gambler · Gambling Tricks', tricks),
   group('Preacher · Judgements', judgements),

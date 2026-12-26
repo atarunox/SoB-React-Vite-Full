@@ -8,7 +8,12 @@
 // Wandering Samurai, Cowboy, Frontier Doc, Jargono Native, Dark Stone Shaman,
 // Trederran Veteran. Add them from the printed Hero sheets; heroes of those
 // classes are then filled in on next load.
+import { ADVENTURE_HEROES } from './adventureHeroes.js';
+
+const keyOf = (name) => String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const CLASS_KEYWORDS = {
+  // Printed on the Hero sheets.
+  ...Object.fromEntries(Object.entries(ADVENTURE_HEROES).map(([name, h]) => [keyOf(name), h.keywords])),
   bandida: ['Outlaw'],
   bandido: ['Outlaw'],
   gunslinger: ['Showman'],
@@ -20,6 +25,6 @@ const CLASS_KEYWORDS = {
 
 /** Keywords for a class name in any spacing/casing, or null if not on file. */
 export function getClassKeywords(heroClass) {
-  const key = String(heroClass || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const key = keyOf(heroClass);
   return CLASS_KEYWORDS[key] || null;
 }
