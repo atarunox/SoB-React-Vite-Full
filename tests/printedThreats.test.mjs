@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { printedThreats } from '../src/data/enemies/printedThreats.js';
 import { officialEnemies } from '../src/data/enemyCards/officialEnemies.js';
-import { drawThreat, quantity, threatPool } from '../src/utils/threatDraw.js';
+import { THREAT_LEADERS } from '../src/data/enemies/threatLeaders.js';
+import { drawThreat, quantity, sheetStats, threatPool } from '../src/utils/threatDraw.js';
 import { buildThreatGroups } from '../src/utils/threatGroups.js';
 import { enemyMax, attackProfile } from '../src/utils/battle.mjs';
 
@@ -132,8 +133,26 @@ test('Threat draws follow the printed notes and deck counts', async () => {
   const roll = (r) => () => r;
   assert.equal(drawThreat('Mines', 'medium', sheets, 3, false, roll(0), one('1 Harvester', 'medium')).enemies[0].count, 2);
   assert.equal(drawThreat('Mines', 'medium', sheets, 3, false, roll(0.9), one('1 Harvester', 'medium')).enemies[0].count, 1);
-  const shaman = (n, l, r) => /resolve/.test(drawThreat('Mines', l, sheets, 3, false, roll(r), one(n, l)).effect);
+  const shaman = (n, l, r) => /joins them/.test(drawThreat('Mines', l, sheets, 3, false, roll(r), one(n, l)).effect);
   assert.deepEqual([shaman('D3+1 Black Fang Tribe', 'low', 0.2), shaman('D3+1 Black Fang Tribe', 'low', 0), shaman('Peril Die Black Fang Tribe', 'medium', 0.2), shaman('Peril Die Black Fang Tribe', 'medium', 0.4)], [false, true, true, false]);
   assert.equal(printedThreats.filter((c) => c.world === 'Mines' && c.level === 'high').reduce((n, c) => n + c.copies, 0), 94);
   assert.ok(printedThreats.every((c) => c.enemies.every((e) => e.quantity)));
+});
+
+test('Threat leaders use their base sheet with the changes on their card', () => {
+  for (const [name, leader] of Object.entries(THREAT_LEADERS)) {
+    const card = printedThreats.find(c => c.enemies.some(e => e.name === name || (/Banner/.test(name) && /Banner/.test(e.name))));
+    assert.ok(card, name);
+    for (const brutal of [false, true]) {
+      const g = spawn(card, 5, brutal).find(x => x.name === name);
+      assert.ok(g, name + ' ' + brutal);
+      const base = sheetStats(sheets, 'Mines', leader.sheet, brutal, 5);
+      assert.equal(g.count, 1);
+      assert.equal(g.baseStats.health, Number(base.health) + (leader.double ? Number(base.baseHealth ?? base.health) : 0) + (leader.health || 0));
+      assert.ok(Number.isFinite(g.baseStats.defense) && Number.isFinite(g.baseStats.initiative), name);
+      assert.ok(g.baseStats.abilities.length > base.abilities.length);
+    }
+  }
+  const shaman = spawn(/^D3\+1 Black Fang Tribe$/, 2);
+  assert.deepEqual(shaman.map(g => g.name), ['Black Fang Tribe', 'Black Fang War Shaman']);
 });

@@ -1,6 +1,7 @@
 import { printedThreats } from '../data/enemies/printedThreats.js';
 import { THREAT_DECKS } from '../data/enemies/threatDecks.js';
 import { normalizeEnemyData } from './enemyUtils.js';
+import { THREAT_LEADERS } from '../data/enemies/threatLeaders.js';
 
 const pick = (array, random) => array[Math.floor(random() * array.length)];
 const peril = [3, 3, 4, 4, 5, 6]; // diceHelpers.rollPeril
@@ -28,6 +29,7 @@ const variants = {
   'Bile Giant': 'Magma Giant', 'Elder Wasteland Terralisk': 'Wasteland Terralisk',
 };
 function sheetName(line, rules = '') {
+  if (THREAT_LEADERS[line.name]) return THREAT_LEADERS[line.name].sheet;
   if (line.sheet !== null) return line.sheet ?? line.name;
   const variant = line.name.replace(/s$/, '');
   if (rules.includes('A ' + variant + ' is a ') ||
@@ -87,6 +89,11 @@ export function drawThreat(world, level, sheets, heroes, brutal, random = Math.r
           world:pool.world, rules:card.rules || '', source:card.name};
       });
       if (enemies.some(e => !e)) continue;
+      const banner = lines.findIndex(l => /w\/ Banner Bearer/.test(l.name)); // One of the models is upgraded.
+      if (banner >= 0) {
+        enemies.push({ ...enemies[banner], name:'Lost Army Banner Bearer', count:1 });
+        enemies[banner].count--;
+      }
       const ownEnemies = enemies.slice();
       const extras = (card.extras || []).filter(active);
       if (card.rules?.startsWith('Draw a standard')) extras.push({name:'Threat Card',quantity:1});
@@ -95,8 +102,9 @@ export function drawThreat(world, level, sheets, heroes, brutal, random = Math.r
       if (card.rules?.includes('War Shaman - Roll')) {
         const roll = quantity('D6', random);
         const faces = (/War Shaman - Roll a D6\. On (?:the roll of )?([\d, or]+)/.exec(card.rules)?.[1].match(/\d/g) || [1]).map(Number);
-        notes.push('War Shaman roll: ' + roll + (faces.includes(roll)
-          ? ' — resolve the War Shaman manually (no sheet).' : ' — no War Shaman.'));
+        const joins = faces.includes(roll);
+        if (joins) enemies.push({ ...ownEnemies[0], name:'Black Fang War Shaman', count:1 });
+        notes.push('War Shaman roll: ' + roll + (joins ? ' — a War Shaman joins them.' : ' — no War Shaman.'));
       }
       if (/Back Up - Roll a D6/.test(card.rules || '')) {
         const roll = quantity('D6', random);
