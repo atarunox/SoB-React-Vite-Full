@@ -255,6 +255,7 @@ export const gearCards = [
       "Once per Adventure, cancel an Enemy model's Attack (before dice are rolled)."
     ],
     "value": 400,
+    "weight": 1,
     "twoHanded": false,
     "darkStone": true,
     "upgradeSlots": 0,
@@ -2420,9 +2421,9 @@ export const gearCards = [
   { id:'dark_stone_blade', name:'Dark Stone Blade', slot:'Hand Weapon', tags:['Gear','Jargono','Dark Stone','Hand Weapon'], effects:['Combat Hits are Critical Hits on 5 or 6.'], weight:1, darkStone:true, value:475, upgradeSlots:0 },
   { id:'lucky_hat', name:'Lucky Hat', slot:'Hat', tags:['Gear','Clothing','Hat'], value:150, weight:0, effects:['+1 Luck. Once per Adventure reroll any one die.'], mods:{Luck:1} },
   { id:'dead_mans_poncho', name:"Dead Man’s Poncho", slot:'Shoulders', tags:['Gear','Clothing','Shoulders'], value:350, weight:1, upgradeSlots:1, effects:['+3 Sanity. Ignore Weather effects.'], mods:{Sanity:3} },
-  { id:'gear_red_sash', name:'Red Sash', slot:'Belt', tags:['Gear','Clothing','Belt'], value:750, weight:0, effects:['+1 Move and +1 Agility. Performer or Showman only.'], mods:{Move:1,Agility:1}, restrictions:['Performer or Showman Only'] },
+  { id:'gear_red_sash', name:'Red Sash', slot:'Belt', tags:['Gear','Clothing','Belt'], value:750, weight:1, effects:['+1 Move and +1 Agility. Performer or Showman only.'], mods:{Move:1,Agility:1}, restrictions:['Performer or Showman Only'] },
   { id:'outlaw_armor', name:'Outlaw Armor', slot:'Torso', tags:['Gear','Clothing','Torso','Face'], value:1200, weight:3, upgradeSlots:3, effects:['Requires Strength 3. Torso and Face. -1 Agility, -1 Initiative, Armor 3+.'], mods:{Agility:-1,Initiative:-1,Armor:'3+'} },
-  { id:'map_to_curlys_gold', name:"Map to Curly’s Gold", slot:'Misc', tags:['Gear','Map','Legendary'], value:400, weight:0, darkStone:2, effects:['Collect one permanent Scavenge marker here per triples rolled while Scavenging. With 4 markers, on your next successful Scavenge discard this and draw 8 Loot instead of Scavenge cards.'] },
+  { id:'map_to_curlys_gold', name:"Map to Curly’s Gold", slot:'Misc', tags:['Gear','Map','Legendary'], value:400, weight:0, darkStone:3, effects:['Collect one permanent Scavenge marker here per triples rolled while Scavenging. With 4 markers, on your next successful Scavenge discard this and draw 8 Loot instead of Scavenge cards.'] },
   { id:'rusty_mouth_harp', name:'Rusty Mouth Harp', slot:'Misc', tags:['Gear','Music'], value:50, weight:0, effects:['Takes 1 Side Bag slot. Before drawing Loot you may roll D6. On 4+ double Gold or Dark Stone on one of those cards. On 1 take 1 Corruption Hit first.'] },
 ];
 

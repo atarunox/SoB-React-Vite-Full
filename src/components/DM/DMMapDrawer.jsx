@@ -30,7 +30,7 @@ export default function DMMapDrawer({ world = 'Mines' }) {
   const encounters = withScans(ENCOUNTER_DECKS[world] || ENCOUNTER_DECKS.Mines, useScannedCards('encounter', world));
   const scanned = useScannedCards('map', world);
   // Older saves for these worlds contained the Mines fallback deck.
-  const LS_KEY = `sob_mapDrawerState_${world}${['Caverns of Cynder','Jargono'].includes(world)?'_printed':''}`;
+  const LS_KEY = `sob_mapDrawerState_${world}${['Caverns of Cynder','Jargono','The Canyons','Derelict Ship','Targa Plateau'].includes(world)?'_printed':''}`;
 
   // --- Load from storage on mount/world change
   useEffect(() => {
