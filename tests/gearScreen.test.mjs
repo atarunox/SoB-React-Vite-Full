@@ -8,6 +8,8 @@ let server, browser, page;
 const errors = [];
 before(async () => {
   server = await createServer({
+    // Town runs another browser server concurrently. Keep optimized dependencies separate.
+    cacheDir: 'node_modules/.vite-gear-screen',
     configFile: false, envFile: false, logLevel: 'error',
     server: { host: '127.0.0.1', port: 0, hmr: false, watch: null },
     plugins: [{

@@ -2,6 +2,8 @@
 
 The source batch contains 55 sheets. Compare against Claude's recovery through `030b80d`. The original sheets and OCR drafts stay outside Git. Individual map tile faces are included as game assets.
 
+The merge through `785506c` includes this same batch. Do not import it again. Cynder and Jargono each have 17 map faces and 19 physical cards. Two faces per world use `copies: 2`. The repeated encounters in The Canyons and Blasted Wastes predate this batch.
+
 | Source | Sheets | Integration |
 | --- | ---: | --- |
 | Cynder and Jargono Threats | 5 | 15 and 7 scaled definitions. Preserve the existing Epic decks. |
@@ -18,6 +20,6 @@ The source batch contains 55 sheets. Compare against Claude's recovery through `
 - Count one definition per unique face in a world. Keep separate encounters and Threats across worlds, and separate the $750 Gear Red Sash from the Gambling Hall purchase. Keep the original Dark Stone Blade ID and move it to Gear as printed. Leave the Cloud library editable and filter matching saved copies at draw time.
 - The new Artifact count is 50 including the three found outside the Artifact folder. The Personal Item deck gains 20. Starting gear can also be selected under Gear. The starting picker references existing definitions and does not generate an extra draw pile.
 - Reference contains condensed rules. The game uses its existing Hero templates. The scanned abilities for Gambler, Indian Scout, Law Man, Preacher and Rancher are available for reference without inventing missing Hero sheets. Cards for classes already supported appear during creation.
-- Manual play is needed for conditional effects, secondary skill tests, Tricks, Sermons and Rift Gun damage. Weaken and Revitalize have partly cut-off cost and XP footers. The Haunted by Darkness checklist is not a substitute for missing card faces.
+- Some conditional effects, secondary skill tests, Tricks, Sermons and Rift Gun damage still require manual play. The merged reference includes cost and XP for Weaken and Revitalize. The Haunted by Darkness checklist is not a substitute for missing card faces.
 - Five Cynder cards need enemy sheets before they can automatically spawn. Those are Shadow Lurkers, Soul Hunters (Temple Dogs), Magma Fiends, Scourge Dead and Charred Onmorake. The printed bands remain in Reference. Automatic draws skip incomplete groups.
 - The Explore walkthrough uses a local throwaway hero to draw Statue Chamber, reveal and play Stone Sentry, and enter Jargono. Tests cover scaled Threats, all advanced links, item identity, printed attacks and duplicate filtering.
