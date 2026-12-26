@@ -9,6 +9,21 @@
 const D8_GUN = { hitDie: 8, damageDie: 8, critOn: 6 };
 
 export const WEAPONS = {
+  mine_bloodborn_pistol: { kind:'pistol', range:7, shots:2, note:'Count only Blood Spatter spaces passed, excluding the current space.' },
+  personal_fathers_pistol: { kind:'pistol', range:6, shots:1, hitDie:8, damage:2, free:'adventure', note:'May be used regardless of class restrictions.' },
+  jargono_bow: { kind:'bow', range:7, shots:1, critOn:5, damageDie:8 },
+  starting_carbine: { kind:'rifle', range:8, shots:3 },
+  starting_peacekeeper: { kind:'pistol', range:6, shots:3 },
+  cynder_stone_polearm: { melee: true, hitDie: 8, damage: 1, note: 'Requires Strength 4. Targets up to 2 spaces away.' },
+  cynder_fire_blade: { melee: true, damageDie: 8, note: 'Each wounding Hit adds a Burning marker.' },
+  cynder_fire_whip: { melee: true, combat: 1, damageDie: 8, free: 'turn', note: 'Requires Agility 4. Wounding adds a Burning marker.' },
+  cynder_stone_blade: { melee: true, note: 'Requires Strength 3.' },
+  jargono_sacrificial_dagger: { melee: true, combat: 1, damage: 3, free: 'fight', cost: { corruptionHits: 1 } },
+  jargono_dark_stone_axe: { melee: true, damage: 2, note: 'Take 1 Corruption Hit per Combat Attack kill.' },
+  jargono_dark_stone_club: { melee: true },
+  targa_star_beam_projector: { kind: 'rifle', range: 14, shots: 1, hitDie: 8, note: 'Each model adjacent to each target takes 1 basic Hit per assigned Hit.' },
+  targa_rift_gun: { kind: 'shotgun', range: 6, shots: 1, hitDie: 8, manual: 'Roll D8 To Hit manually. Damage equals words in a random World name. Ignore Defense, Armor and Endurance.' },
+  targa_finger_laser: { kind: 'laser', range: 3, shots: 1, damage: 1, ignoresArmor: true, free: 'turn', note: 'Requires Cunning 4.' },
   // Gear
   repeating_rifle: { kind: 'rifle', range: 10, shots: 2, damage: 1 },
   sawed_off_shotgun: { kind: 'shotgun', range: 3, shots: 1, ...D8_GUN, note: 'Critical Hits also do 1 Wound to every Enemy adjacent to the target, ignoring Defense.' },

@@ -19,7 +19,14 @@ const card = (id, name, slot, extra = {}) => ({ id, name, slot, starting: true,
 export const STARTING_CARDS = [
   { id: 'marshal_badge', name: 'Marshal Badge', slot: 'Badge', starting: true, twoHanded: false,
     effects: ['Once per Adventure, give all Heroes +2 Shots with a Gun or +2 Combat (they choose) during their next Activation.'] },
-  card('dynamite_satchel', 'Dynamite Satchel', 'Container'),
+  { id:'dynamite_satchel', name:'Dynamite Satchel', slot:'Container', starting:true, weight:1, value:400, effects:['Outlaw only. Holds up to 5 Dynamite tokens.'] },
+  { id:'jargono_bow', name:'Jargono Bow', slot:'Bow', starting:true, tags:['Gear','Jargono','Bow','Tribal'], twoHanded:true, weight:1, value:600, upgradeSlots:2, effects:['Range 7, Shots 1, Critical on 5 or 6. D8 Damage.'] },
+  { id:'tribal_shield', name:'Tribal Shield', slot:'Main Hand', starting:true, tags:['Gear','Jargono','Shield','Tribal'], weight:1, value:650, effects:['Tribal only. Armor 5+.'], mods:{Armor:'5+'} },
+  { id:'starting_carbine', name:'Carbine', slot:'Gun', starting:true, tags:['Gun','Rifle'], twoHanded:true, weight:1, upgradeSlots:2, value:400, effects:['Range 8, Shots 3.'] },
+  { id:'starting_peacekeeper', name:'Peacekeeper Pistol', slot:'Gun', starting:true, tags:['Gun','Pistol','Law'], weight:1, upgradeSlots:1, value:250, effects:['Law only. Range 6, Shots 3.'] },
+  { id:'indian_hatchet', name:'Indian Hatchet', slot:'Hand Weapon', starting:true, tags:['Hand Weapon','Tribal'], weight:1, upgradeSlots:2, value:250, effects:['Tribal, Traveler or Frontier only. Combat Hits do +1 Damage.'] },
+  { id:'old_lantern', name:'Old Lantern', slot:'Light Source', starting:true, tags:['Light Source','Fire'], weight:0, effects:['Light Source.'] },
+  { id:'sheriff_badge', name:'Sheriff Badge', slot:'Badge', starting:true, tags:['Law','Icon'], effects:['Law only. Once per Adventure give all Heroes +2 Shots with a Gun or +2 Combat (their choice) on their next activation.'] },
   card('trusty_pistol', 'Trusty Pistol', 'Gun', { tags: ['Gun', 'Pistol'] }),
   card('heavy_pick_axe', 'Heavy Pick Axe', 'Hand Weapon'),
   card('miners_canteen', "Miner's Canteen", 'Container'),
@@ -37,6 +44,11 @@ const byId = (id) => {
 };
 // Names used by the class cards in heroClassCards.js.
 const byName = (name) => STARTING_CARDS.find((c) => c.name === name) || gearCards.find((c) => c.name === name) || null;
+
+export const printedStarters = [
+  ...STARTING_CARDS.filter(c => !c.needsCard),
+  ...['dark_stone_blade','pistol_standard','holy_book_combat','hunting_rifle','hold_out_pistol','us_marshal_shotgun'].map(byId),
+];
 
 export const CLASS_STARTING_GEAR = {
   bandido: { items: ['pistol_standard'], source: 'contents, sheet' },

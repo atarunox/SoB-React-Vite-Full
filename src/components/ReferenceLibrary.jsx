@@ -8,7 +8,8 @@ function ReferenceLibrary() {
   const [decks, setDecks] = useState([]);
   useEffect(() => {
     let on = true;
-    import('../data/referenceDecks.js').then((m) => on && setDecks(m.REFERENCE_DECKS), () => {});
+    Promise.all([import('../data/referenceDecks.js'), import('../data/printedHeroReference.js')])
+      .then(([base, printed]) => on && setDecks([...base.REFERENCE_DECKS, ...printed.printedReference]), () => {});
     return () => { on = false; };
   }, []);
 

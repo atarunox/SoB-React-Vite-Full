@@ -1,8 +1,9 @@
+import { withScans } from '../../utils/printedDecks.js';
 import React, { useState, useEffect } from 'react';
 import DrawerOverlay from './DrawerOverlay';
 import DrawnMapTilesRow from './DrawnMapTilesRow';
 import { mineCards } from '../../data/maps/mineCards';
-import { blastedWastesCards } from '../../data/maps/blastedWastesCards';
+import { MAP_DECKS as WORLD_TO_MAP_CARDS } from '../../data/maps';
 import { ENCOUNTER_DECKS } from '../../data/encounters';
 import { useScannedCards } from '../../hooks/useScannedCards';
 
@@ -15,10 +16,6 @@ function shuffle(arr) {
   return a;
 }
 
-const WORLD_TO_MAP_CARDS = {
-  Mines: mineCards,
-  'Blasted Wastes': blastedWastesCards,
-};
 
 function computeRemainingDeck(allCards, drawn) {
   const drawnNames = new Set((drawn || []).map(t => t.name));
@@ -30,10 +27,10 @@ export default function DMMapDrawer({ world = 'Mines' }) {
   const [drawn, setDrawn] = useState([]);
   const [enlarged, setEnlarged] = useState(null); // {tile, encounter}
 
-  const encounters = [...(ENCOUNTER_DECKS[world] || ENCOUNTER_DECKS.Mines),
-    ...useScannedCards('encounter', world)];
+  const encounters = withScans(ENCOUNTER_DECKS[world] || ENCOUNTER_DECKS.Mines, useScannedCards('encounter', world));
   const scanned = useScannedCards('map', world);
-  const LS_KEY = `sob_mapDrawerState_${world}`;
+  // Older saves for these worlds contained the Mines fallback deck.
+  const LS_KEY = `sob_mapDrawerState_${world}${['Caverns of Cynder','Jargono'].includes(world)?'_printed':''}`;
 
   // --- Load from storage on mount/world change
   useEffect(() => {
@@ -45,12 +42,12 @@ export default function DMMapDrawer({ world = 'Mines' }) {
         setDeck(Array.isArray(k) ? k : []);
       } catch {
         // If parse fails, rebuild a fresh deck (keeping drawn empty)
-        const cards = [...(WORLD_TO_MAP_CARDS[world] || mineCards), ...scanned];
+        const cards = withScans(WORLD_TO_MAP_CARDS[world] || mineCards, scanned);
         setDeck(shuffle(cards));
         setDrawn([]);
       }
     } else {
-      const cards = [...(WORLD_TO_MAP_CARDS[world] || mineCards), ...scanned];
+      const cards = withScans(WORLD_TO_MAP_CARDS[world] || mineCards, scanned);
       setDeck(shuffle(cards));
       setDrawn([]);
     }
@@ -81,7 +78,7 @@ export default function DMMapDrawer({ world = 'Mines' }) {
 
   // Rebuild deck from full card list minus already drawn (keep drawn)
   const resetDeck = () => {
-    const all = [...(WORLD_TO_MAP_CARDS[world] || mineCards), ...scanned];
+    const all = withScans(WORLD_TO_MAP_CARDS[world] || mineCards, scanned);
     const remaining = computeRemainingDeck(all, drawn);
     setDeck(shuffle(remaining));
     // IMPORTANT: do NOT clear drawn here — they persist until explicitly cleared
@@ -89,7 +86,7 @@ export default function DMMapDrawer({ world = 'Mines' }) {
 
   // Clear drawn tiles and rebuild a full fresh deck
   const clearMap = () => {
-    const all = [...(WORLD_TO_MAP_CARDS[world] || mineCards), ...scanned];
+    const all = withScans(WORLD_TO_MAP_CARDS[world] || mineCards, scanned);
     setDrawn([]);
     setDeck(shuffle(all));
     setEnlarged(null);

@@ -1,3 +1,7 @@
+import { withScans } from '../../utils/printedDecks.js';
+import { usePosse } from '../../context/PosseContext';
+import { encounterKey, planAwards, recordEncounter } from '../../utils/encounterReceipts.mjs';
+import { exploreDice } from './exploreDice';
 import CardActions from './CardActions';
 import ConditionReminders from './ConditionReminders';
 import React, { useState } from 'react';
@@ -6,8 +10,8 @@ import { emptyField } from '../../hooks/useBattlefield';
 import { useScannedCards } from '../../hooks/useScannedCards';
 import { useEnemyCards } from '../../hooks/useEnemyCards';
 import { mineCards } from '../../data/maps/mineCards';
-import { blastedWastesCards } from '../../data/maps/blastedWastesCards';
-import { ENCOUNTER_DECKS } from '../../data/encounters';
+import { MAP_DECKS as maps } from '../../data/maps';
+import { ENCOUNTER_DECKS, advancedEncounter } from '../../data/encounters';
 import { threatPool } from '../../utils/threatDraw';
 import { startThreat } from '../../utils/threatGroups';
 import { calculateCurrentStats } from '../../utils/calculateStats';
@@ -18,7 +22,6 @@ import { EncounterCard } from './DMEncounterDrawer';
 
 const idOf = h => h.id || h.localId;
 const decks = ENCOUNTER_DECKS;
-const maps = { Mines:mineCards, 'Blasted Wastes':blastedWastesCards };
 const button = 'btn btn-sm btn-outline min-h-[44px]';
 const primary = 'btn btn-sm btn-primary min-h-[44px]';
 
@@ -26,10 +29,12 @@ export function MissionSetup({ draft, setDraft, previous }) {
   const bind = key => e => setDraft({...draft, [key]:e.target.value});
   return <div className="space-y-2">
     {previous?.arrival && <p className="text-sm">Last expedition · {previous.result} · {previous.tiles.length} tiles · {previous.fights} fights</p>}
-    <input className="input input-bordered w-full" placeholder="Mission name (optional)" aria-label="Mission name"
+    <label htmlFor="expedition-name">Mission name (optional)</label>
+    <input id="expedition-name" className="input input-bordered w-full" placeholder="e.g. The Lost Mine" aria-label="Mission name"
       maxLength={80} value={draft.title || ''} onChange={bind('title')} />
+    <label htmlFor="expedition-goal">Objective</label>
     <div className="flex gap-2">
-      <select aria-label="Mission objective" className="select select-bordered flex-1" value={draft.goal || 'free'} onChange={bind('goal')}>
+      <select id="expedition-goal" aria-label="Mission objective" className="select select-bordered flex-1" value={draft.goal || 'free'} onChange={bind('goal')}>
         {Object.entries(objectives).map(([k,v]) => <option key={k} value={k}>{v}</option>)}
       </select>
       {draft.goal && draft.goal !== 'free' && <input aria-label="Objective count" className="input input-bordered w-20"
@@ -38,18 +43,22 @@ export function MissionSetup({ draft, setDraft, previous }) {
   </div>;
 }
 
-export default function AdventureJourney({ adventure, posse, world, openDrawer }) {
+export default function AdventureJourney({ adventure, posse, world, openDrawer, manual, diceControl }) {
   const { battle:{field, commit, error} } = useCombatState();
   const { state } = adventure;
   const m = state.mission;
   const p = m.pending;
   const region = p?.world || world || 'Mines';
-  const tiles = [...(maps[region] || mineCards), ...useScannedCards('map',region)];
-  const encounters = [...(decks[region] || decks.Mines), ...useScannedCards('encounter',region)];
+  const tiles = withScans(maps[region] || mineCards, useScannedCards('map',region));
+  const encounters = withScans(decks[region] || decks.Mines, useScannedCards('encounter',region));
   const enemies = useEnemyCards();
-  const [override, setOverride] = useState('');
+  const {posse:roster} = usePosse();
+  const receiptKey = encounterKey(m);
+  const receipt = field.encounterJournal?.[receiptKey] || {};
+  const override = p?.difficulty || '';
   const levels = ['low','medium','high','epic'];
-  const level = override || levels[Math.min(3,Math.max(0,Math.ceil(posse.length/2)-1))];
+  const autoLevel = levels[Math.min(3,Math.max(0,Math.ceil(posse.length/2)-1))];
+  const level = override || autoLevel;
   const { world:source, cards:threat } = threatPool(region, level);
   const card = p?.card && JSON.parse(p.card);
   const table = p?.die && tableResult(card,p.die);
@@ -57,6 +66,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer }
   const check = branch && skillTest(branch);
   const inPlay = m.encounters.filter(e => e.activeCard);
   const last = m.tiles.at(-1);
+  const advanced = advancedEncounter(last?.advanced, encounters);
   const fighting = !!field.groups.length;
   const loot = field.loot.some(c => !c.claimedBy);
   const failed = state.darkness <= 0;
@@ -64,16 +74,26 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer }
   const rolls = p?.rolls || [];
   const attack = rolls.some(r => r.attack) || branch?.effects?.includes('Attack! Draw a Threat card') ||
     table?.effect === 'Attack! Draw a Threat card';
+  const awards = planAwards(rolls,roster,receipt.paid);
   const [busy,setBusy] = useState(false);
 
-  async function save(changes, track = {}, patches = [], groups = null) {
+  async function save(changes, track = {}, patches = [], groups = null, record = null) {
     setBusy(true);
     const fightId = groups && (globalThis.crypto?.randomUUID?.() || String(Date.now()));
     try {
-      await commit(f => groups
-        ? !f.groups.length && {...emptyField(), fightId, loot:f.loot, groups}
-        : f, patches, false, journeyChange(adventure, changes, track));
+      return await commit(f => {
+        if (groups && f.groups.length) return false;
+        const next = groups ? {...emptyField(), fightId, loot:f.loot, groups} : f;
+        if (!record) return next;
+        return recordEncounter({...next,encounterJournal:f.encounterJournal}, receiptKey, record);
+      }, patches, false, journeyChange(adventure, changes, track));
     } finally { setBusy(false); }
+  }
+
+  function saveEffects(entries, patches, move = 0) {
+    const effects = [...(receipt.effects || []), ...entries];
+    const track = move ? {darkness:Math.max(0,state.darkness-move)} : {};
+    return save({},track,patches,null,{effects});
   }
 
   function explore() {
@@ -82,16 +102,21 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer }
     const row = {...entry,depth,image:tile.image || '',advanced:tile.advancedEncounter?.name || ''};
     save({tiles:[...m.tiles,row],pending:{world:region}}, {depth});
   }
-  function encounter() {
-    const {card,entry} = drawCard(encounters,m.encounters,region);
-    save({pending:{...p,entry,card:JSON.stringify(card),rolls:[]}});
+  function encounter(deck = encounters) {
+    const {card,entry} = drawCard(deck,m.encounters,region);
+    save({pending:{...p,entry,drawId:globalThis.crypto?.randomUUID?.() || String(Date.now()),card:JSON.stringify(card),rolls:[]}});
   }
   function test(hero) {
     const n = Number(calculateCurrentStats(hero).stats[check.stat]);
     if (!Number.isInteger(n) || n < 1) return window.alert('Check this stat on the hero sheet and resolve manually.');
-    const dice = Array.from({length:n}, () => 1 + Math.floor(Math.random()*6));
+    const dice = manual ? exploreDice(n,hero.name+' · '+check.stat) : Array.from({length:n}, () => 1 + Math.floor(Math.random()*6));
+    if (!dice) return;
     const roll = {id:idOf(hero),name:hero.name || hero.heroName || 'Hero',...rollCheck(branch,dice)};
     save({pending:{...p, rolls:[...rolls,roll]}});
+  }
+  function rollTable() {
+    const die = manual ? exploreDice(1,'Encounter')?.[0] : 1+Math.floor(Math.random()*6);
+    if (die) save({pending:{...p,die}});
   }
   function resolve(spawn) {
     const changes = {pending:null};
@@ -99,18 +124,15 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer }
     if (card) {
       changes.encounters = [...m.encounters,{...p.entry,rolls,tile:m.tiles.length,
         activeCard:card.remainsInPlay ? p.card : null, choice:p.choice ?? null, die:p.die ?? null}];
-      for (const r of rolls.filter(r => r.xp)) {
-        const hero = posse.find(h => idOf(h) === r.id);
-        if (!hero) return window.alert('Restore the hero to the active posse before awarding XP.');
-        patches.push({id:r.id,xp:Number(hero.xp || 0)+r.xp});
-      }
+      if (awards.missing.length) return window.alert('Restore the missing hero before awarding XP.');
+      patches.push(...awards.patches);
     }
     const fight = spawn && startThreat(region, level, enemies, posse);
     if (spawn && !fight) return window.alert('No playable Threat with complete enemy stats.');
     const {card:drawn, groups} = fight || {};
     const outcome = [card?.name, drawn?.name].filter(Boolean).join(' · ') || 'Clear';
     changes.tiles = [...m.tiles.slice(0,-1),{...last,outcome}];
-    save(changes,{},patches,groups);
+    save(changes,{},patches,groups,card && patches.length ? {paid:awards.payments} : null);
   }
   function arrive() {
     const result = failed ? 'Darkness prevailed' : ready ? 'Completed' : 'Withdrew';
@@ -118,17 +140,24 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer }
     save({arrival:m.id,result},{active:false,townDaily:null},posse.map(h => ({id:idOf(h),lodging:null,chosenLocation:null,isDone:false,...endAdventure(h).patch})));
   }
 
-  return <fieldset disabled={busy} className="min-w-0 rounded-lg border border-amber-700/40 bg-amber-50 text-stone-900 p-3 space-y-3">
+  return <fieldset disabled={busy} className="explore-journey">
     <header>
-      <strong>{m.title || objectives[m.goal]}</strong>
-      {m.goal !== 'free' && <div>{objectives[m.goal]} · {progress(m)} / {m.target}
-        {ready && !p && !fighting && !failed && ' · Objective met'}</div>}
-      <p className="text-xs">{m.tiles.length} tiles · {m.encounters.length} encounters · {m.fights} fights · {m.clues} clues</p>
+      <h2>{m.title || objectives[m.goal]}</h2>
+      {diceControl}
+      {m.goal !== 'free' && <>
+        <p className="objective-count">{m.title && objectives[m.goal]+' · '}{progress(m)} / {m.target}
+          {ready && !p && !fighting && !failed && ' · Objective met'}</p>
+        <progress aria-label="Objective progress" max={m.target} value={progress(m)} />
+      </>}
     </header>
-    {last && <details>
-      <summary className="cursor-pointer font-semibold">Route · {last.name}</summary>
-      <ol className="text-sm">{m.tiles.map((t,i) => <li key={i}>{i+1}. {t.world} · {t.name} — {t.outcome || 'Pending'}</li>)}</ol>
-      {last.image && <img className="max-h-64 mx-auto" src={last.image} alt={last.name} />}
+    {last && <details className="explore-tile explore-box" key={'tile-'+m.tiles.length}>
+      <summary>
+        {last.image && <img src={last.image} alt="" />}
+        <span><small>Tile {m.tiles.length} · {last.world}</small><b>{last.name}</b>
+          <small>{last.outcome || (card ? 'Encounter in progress' : 'Choose a result')}</small>
+        </span>
+      </summary>
+      {last.image && <img className="w-full max-h-80 object-contain" src={last.image} alt={last.name} />}
     </details>}
     {inPlay.map(e => <details key={e.tile}>
       <summary className="cursor-pointer">In play · {e.name} (tile {e.tile})</summary>
@@ -137,40 +166,55 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer }
         c === e ? {...c,activeCard:null} : c)})}>Discard effect</button>
     </details>)}
     {error && <p role="alert">{error}</p>}
+    {busy && <p role="status">Saving…</p>}
     {fighting ? <button className={primary} onClick={() => openDrawer(victory(field.groups) ? 'results' : 'battle')}>
       {victory(field.groups) ? 'Review fight' : 'Resume fight'}
     </button> : loot ? <button className={button} onClick={() => openDrawer('loot')}>Distribute remaining loot</button> :
       p ? <>
         {!card && <div>
-          <p className="text-sm">Choose the tabletop exploration result.</p>
-          {last.advanced && <p>Advanced encounter · {last.advanced} (resolve manually)</p>}
+
+          {last.advanced && <details key={last.key}><summary>Reveal advanced encounter</summary>
+            {advanced ? <button className={button} onClick={() => encounter([advanced])}>Play {last.advanced}</button>
+              : <p>{last.advanced} (resolve manually)</p>}
+          </details>}
           <div className="flex gap-2 flex-wrap">
             <button className={button} onClick={() => resolve(false)}>Clear passage</button>
-            <button className={primary} onClick={encounter}>Draw encounter{!decks[region] && ' (Mines)'}</button>
+            <button className={primary} onClick={() => encounter()}>Draw encounter{!decks[region] && ' (Mines)'}</button>
           </div>
         </div>}
         {card && <>
-          <EncounterCard card={card} />
-          <CardActions key={card.id || card.name} card={card} />
+          <EncounterCard key={'card-'+m.tiles.length} card={card} hideOutcomes />
+
           <ConditionReminders heroes={posse} when="explore" />
           {card.choices?.map((c,i) => <button key={i} className={p.choice === i ? primary : button}
-            disabled={!!rolls.length} onClick={() => save({pending:{...p,choice:i}})}>{c.label}</button>)}
+            aria-pressed={p.choice === i} disabled={!!rolls.length} onClick={() => save({pending:{...p,choice:i}})}>{c.label}</button>)}
           {(card.rollTable?.dice === 'D6' || (card.followUp?.roll === 'D6' && card.followUp.table)) &&
             (table ? <p>Rolled {p.die} · {table.name} {table.effect}</p> :
-              <button className={button} onClick={() => save({pending:{...p,die:1+Math.floor(Math.random()*6)}})}>Roll encounter D6</button>)}
+              <button className={button} onClick={rollTable}>{manual?'Enter':'Roll'} encounter D6</button>)}
           {check && <div className="flex gap-2 flex-wrap">
             {posse.map(h => <button key={idOf(h)} className={button} disabled={rolls.some(r => r.id === idOf(h))}
               onClick={() => test(h)}>Test {h.name || h.heroName} · {check.stat}</button>)}
           </div>}
           {rolls.map(r => <p key={r.id} className="text-sm font-semibold">{r.name} [{r.dice.join(', ')}] · {r.successes ? 'Pass' : 'Fail'}
-            {r.xp > 0 && ' · +' + r.xp + ' XP pending'}{r.attack && ' · Attack!'} {r.manual.join(' · ')}</p>)}
-          <p className="text-xs">Roll once per affected hero or use your tabletop rolls. XP shown as pending is added when you resolve, so do not add it above as well. Only pending XP is added on resolution.</p>
+            {r.xp > 0 && (receipt.paid?.[r.id] ? ' · '+receipt.paid[r.id]+' XP already paid' :
+              ' · +'+r.xp+' XP pending'+(posse.some(h=>idOf(h)===r.id)?'':' (benched)'))}{r.attack && ' · Attack!'} {r.manual.join(' · ')}</p>)}
+          {check && <p>Test each affected hero once. Pending XP is awarded on resolution.</p>}
+          {receipt.effects?.length > 0 && <section className="explore-box" aria-label="Applied effects">
+            <strong>Already applied</strong>
+            {receipt.effects.map((r,i)=><p key={i}>{r.name && r.name+' · '}{r.label} × {r.count}</p>)}
+          </section>}
+          <details className="explore-box" key={'effects-'+m.tiles.length}>
+            <summary>Additional effects</summary>
+            <p>Effects apply immediately to the selected heroes.</p>
+            <CardActions key={card.id || card.name} card={card} manual={manual} journeyTest={check}
+              journeyRolls={rolls} receipts={receipt.effects || []} saveEffects={saveEffects} />
+          </details>
           {attack && <p className="font-semibold">Threat required · Resolve &amp; spawn to start the fight.</p>}
           {!attack && <button className={primary} onClick={() => resolve(false)}>Resolve encounter</button>}
         </>}
         <div className="flex flex-wrap gap-2 items-center">
-          <select className="select select-bordered" aria-label="Threat difficulty" value={override} onChange={e => setOverride(e.target.value)}>
-            <option value="">Auto · {level}</option>
+          <select className="select select-bordered" aria-label="Threat difficulty" value={override} onChange={e=>save({pending:{...p,difficulty:e.target.value}})}>
+            <option value="">Auto · {autoLevel}</option>
             {levels.map(l => <option key={l}>{l}</option>)}
           </select>
           <button className={attack ? primary : button} disabled={!threat?.length} onClick={() => resolve(true)}>
@@ -179,14 +223,17 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer }
         </div>
       </> : <>
         <div className="flex flex-wrap gap-2">
-          <button className={primary} disabled={failed} onClick={explore}>Explore →</button>
+          <button className={primary+' w-full'} disabled={failed} onClick={explore}>Explore →</button>
           <button className={button} onClick={() => save({clues:m.clues+1})}>Add clue</button>
           {m.clues > 0 && <button className={button} onClick={() => save({clues:m.clues-1})}>Remove clue</button>}
         </div>
-        <p className="text-xs">Map deck · {maps[region] ? region : 'Mines'} · Depth controls below adjust the track only.</p>
+        <p className="text-xs">{m.clues} clues · {m.fights} fights · {maps[region] ? region : 'Mines'} deck</p>
         <button className={ready && !failed ? primary : button} onClick={arrive}>
           {failed || !ready ? 'Withdraw to town' : 'Return to town'}
         </button>
       </>}
+    <button className="btn route-link" onClick={()=>openDrawer('map')}>
+      Route · {m.tiles.length} {m.tiles.length===1?'tile':'tiles'} · {m.encounters.length} {m.encounters.length===1?'encounter':'encounters'} →
+    </button>
   </fieldset>;
 }

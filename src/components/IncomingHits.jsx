@@ -33,7 +33,7 @@ export function manualRoll(count, sides = 6, label = 'Roll', min=1) {
   if (!count) return [];
   let warning = '';
   for (;;) {
-    const input = window.prompt(warning + label + '\nEnter ' + (min===3?'a Peril die (3–6)':count+'D'+sides) + ' results separated by spaces or commas.');
+    const input = window.prompt(warning + label + '\nEnter ' + (min===3?(count===1?'a Peril die (3–6)':count+' Peril dice (3–6)'):count+'D'+sides) + ' results separated by spaces or commas.');
     if (input === null) throw new DOMException('Cancelled','AbortError');
     const dice = input.trim().split(/[,\s]+/).map(Number);
     if (dice.length === count && dice.every(n => Number.isInteger(n) && n >= min && n <= sides)) return dice;

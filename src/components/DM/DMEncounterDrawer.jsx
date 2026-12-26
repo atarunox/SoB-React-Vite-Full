@@ -1,3 +1,4 @@
+import { withScans } from '../../utils/printedDecks.js';
 import CardActions from './CardActions';
 import React, { useState, useEffect } from 'react';
 import { ENCOUNTER_DECKS } from '../../data/encounters';
@@ -121,10 +122,11 @@ function FollowUpBlock({ followUp }) {
   );
 }
 
-export function EncounterCard({ card }) {
+export function EncounterCard({ card, hideOutcomes = false }) {
   const rich = isRichSchema(card) || card.effects || card.choices || card.followUp || card.rollTable;
   const targetType = classifyTarget(card);
 
+  const [revealed, setRevealed] = useState(false);
   return (
     <div className="border p-4 rounded bg-yellow-50 border-yellow-300 shadow">
       <div className="flex items-start justify-between gap-2">
@@ -146,7 +148,10 @@ export function EncounterCard({ card }) {
 
       {card.flavor && <p className="italic text-gray-600 mb-2 text-sm">{card.flavor}</p>}
 
-      {rich ? (
+      {hideOutcomes && !revealed ? <>
+        {card.test && <strong>{typeof card.test==='string'?card.test:card.test.stat+' '+card.test.target}</strong>}
+        <button className="btn w-full" onClick={()=>setRevealed(true)}>Reveal card details</button>
+      </> : rich ? (
         <div className="space-y-2">
           <TestBlock test={card.test} />
           {card.effects?.length > 0 && (
@@ -183,7 +188,7 @@ export default function DMEncounterDrawer({ world = 'Mines' }) {
   const [inPlay, setInPlay] = useState([]);
 
   useEffect(() => {
-    const cards = [...(ENCOUNTER_DECKS[world] || ENCOUNTER_DECKS.Mines), ...scanned];
+    const cards = withScans(ENCOUNTER_DECKS[world] || ENCOUNTER_DECKS.Mines, scanned);
     setDeck(shuffle([...cards]));
     setCurrent(null);
     setDiscard([]);
@@ -224,7 +229,7 @@ export default function DMEncounterDrawer({ world = 'Mines' }) {
   };
 
   const reset = () => {
-    const cards = [...(ENCOUNTER_DECKS[world] || ENCOUNTER_DECKS.Mines), ...scanned];
+    const cards = withScans(ENCOUNTER_DECKS[world] || ENCOUNTER_DECKS.Mines, scanned);
     setDeck(shuffle([...cards]));
     setCurrent(null);
     setDiscard([]);

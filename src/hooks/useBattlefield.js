@@ -62,7 +62,9 @@ export function useBattlefield() {
         }
         return {id, ...values};
       });
-      return { next: { ...next, rev:before.rev + 1 }, changes };
+      // Clearing a fight must never clear payments for restored adventure tracks.
+      const journal = next.encounterJournal ?? before.encounterJournal;
+      return { next: { ...next, ...(journal && {encounterJournal:journal}), rev:before.rev + 1 }, changes };
     };
     try {
       setError('');
@@ -86,7 +88,7 @@ export function useBattlefield() {
           const now = (await tx.get(adventure)).data();
           const { state, patch } = journey;
           if (!now?.active || now.mission?.id !== state.mission.id ||
-              now.mission.rev !== state.mission.rev || now.darkness !== state.darkness ||
+              now.mission.pending?.drawId !== state.mission.pending?.drawId || now.mission.rev !== state.mission.rev || now.darkness !== state.darkness ||
               now.depth !== state.depth) throw Error('Adventure changed. Review the current route and retry.');
           tx.update(adventure, patch);
         }

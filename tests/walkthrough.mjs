@@ -27,6 +27,7 @@ const docs = { 'shared/world': { name: 'Targa Plateau' } };
 const writes = [], pages = [], errors = [];
 const server = await createServer({
   configFile: false, envFile: false, logLevel: 'error',
+  cacheDir: 'node_modules/.vite-walkthrough',
   server: { host: '127.0.0.1', port: 0, hmr: false, watch: null },
   resolve: { alias: { 'firebase/firestore': resolve('tests/memoryFirestore.js') } },
   plugins: [{
@@ -281,8 +282,37 @@ try {
   await click(local,'Adventure');
   await local.getByLabel('Mission objective').selectOption('clues');
   await click(local,'Start Adventure');
+  await local.getByLabel('Explore dice mode').selectOption('manual');
+  await local.evaluate(()=>{window.prompt=()=>null;});
+  await click(local,'Enter Hold Back the Darkness');
+  assert.equal(await local.evaluate(()=>game.adventure.state.turn),1);
+  await local.evaluate(()=>{window.prompt=()=> '4 5';});
+  await click(local,'Enter Hold Back the Darkness');
+  await local.waitForFunction(()=>game.adventure.state.lastRoll?.roll===9);
+  await local.getByLabel('Explore dice mode').selectOption('auto');
+  await local.evaluate(() => game.world.setWorld('Caverns of Cynder'));
+  await local.evaluate(async () => {
+    const deck = (await import('/src/data/maps/index.js')).MAP_DECKS['Caverns of Cynder'];
+    const index = deck.findIndex(c=>c.name==='Statue Chamber');
+    window.savedRandom = Math.random;
+    Math.random = () => (index + 0.5) / deck.length;
+  });
+  try { await click(local,'Explore →'); }
+  finally { await local.evaluate(()=>{Math.random=window.savedRandom;}); }
+  await local.waitForFunction(()=>game.adventure.state.mission.tiles.at(-1)?.name==='Statue Chamber');
+  await local.waitForFunction(()=>document.querySelector('.explore-tile img')?.naturalWidth>0);
+  const advanced = local.getByRole('button',{name:'Play Stone Sentry'});
+  assert.equal(await advanced.isVisible(),false);
+  await local.getByText('Reveal advanced encounter',{exact:true}).click();
+  await advanced.click();
+  await click(local,'Reveal card details');
+  await local.getByText('Take D3 Burning markers.',{exact:true}).first().waitFor();
+  await click(local,'Resolve encounter');
+  await local.evaluate(() => game.world.setWorld('Jargono'));
   await click(local,'Explore →');
+  await local.waitForFunction(()=>game.adventure.state.mission.tiles.at(-1)?.key?.startsWith('jargono_'));
   await click(local,'Clear passage');
+  console.log('Cynder map, optional advanced Encounter and switch to Jargono verified.');
   await click(local,'Add clue');
   await local.getByText(/Objective met/).waitFor();
   await local.reload();

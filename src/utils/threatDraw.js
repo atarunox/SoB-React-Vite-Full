@@ -6,7 +6,7 @@ const pick = (array, random) => array[Math.floor(random() * array.length)];
 const peril = [3, 3, 4, 4, 5, 6]; // diceHelpers.rollPeril
 export function quantity(value, random = Math.random) {
   if (/^[1-9]\d*$/.test(value)) return Number(value);
-  const match = /^(\d*)\s*(D3|D6|Peril(?: Die)?)(?:\+(\d+))?$/i.exec(value);
+  const match = /^(\d*)\s*(D3|D6|D8|Peril(?: Die)?)(?:\+(\d+))?$/i.exec(value);
   if (!match) return null;
   let total = Number(match[3] || 0);
   for (let i = 0; i < Number(match[1] || 1); i++)
@@ -80,7 +80,7 @@ export function drawThreat(world, level, sheets, heroes, brutal, random = Math.r
         const sheet = sheetName(line, card.rules);
         const count = quantity(line.quantity ?? line.count, random);
         if (!count || !sheetStats(sheets, pool.world, sheet, brutal, size)) return null;
-        return {name:line.sheet === null || line.keepName ? line.name : sheet, sheet, count, elite,
+        return {name:line.sheet === null || line.keepName ? line.name : sheet, sheet, count, elite:elite + (line.elite || 0),
           world:pool.world, rules:card.rules || '', source:card.name};
       });
       if (enemies.some(e => !e)) continue;
@@ -106,7 +106,7 @@ export function drawThreat(world, level, sheets, heroes, brutal, random = Math.r
         }
         const tier = /^Low/.test(extra.name) ? 'low' : /^Med/.test(extra.name) ? 'medium' : standard;
         for (let i = 0; i < n; i++) {
-          const region = /^OtherWorld/.test(extra.name) ? pick(['Blasted Wastes','Derelict Ship'], random)
+          const region = /^OtherWorld/.test(extra.name) ? pick(['Blasted Wastes','Derelict Ship','Caverns of Cynder','Swamps of Jargono'], random)
             : /^Cynder/.test(extra.name) ? 'Caverns of Cynder' : 'Mines';
           const child = draw(threatPool(region, tier), elite + Number(/^Elite/.test(extra.name)), depth + 1);
           if (!child) { valid = false; break; }

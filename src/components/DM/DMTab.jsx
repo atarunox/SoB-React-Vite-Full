@@ -35,33 +35,49 @@ import { useHouseRules, setHouseRule } from '../../utils/houseRules';
 import { filterHexWorlds } from '../../utils/hexContent';
 
 // --- Small wrappers to embed drawers and respect current world -------------
-function JourneyLink({openDrawer}) {
+function ExploreDeck({ map = false, ...props }) {
   const {state} = useAdventure();
-  if (!state.active || !state.mission) return null;
-  return <div className="mb-2 text-sm">
-    <button className="btn btn-sm mr-2" onClick={() => openDrawer('adventure')}>
-      Shared route · {state.mission.tiles.at(-1)?.name || 'Explore'}
+  const {world} = useWorld();
+  const mission = state.active && state.mission;
+  const pending = mission?.pending;
+  const deck = map
+    ? <><WorldDrawer value={world} compact onChange={props.setWorld} /><DMMapDrawer {...props} world={world} /></>
+    : <DMEncounterDrawer {...props} world={world} />;
+  if (!mission) return <div className="dm-explore">{deck}</div>;
+  const history = map ? mission.tiles : mission.encounters;
+  return <div className="dm-explore">
+    <h2>{map ? 'Mission route' : 'Mission encounters'}</h2>
+    {pending && <p>{pending.entry?.name || mission.tiles.at(-1)?.name} · Awaiting resolution</p>}
+    <button className="btn btn-primary" onClick={()=>props.openDrawer('adventure')}>
+      {pending?.card ? 'Resume encounter' : pending ? 'Resolve tile' : 'Continue adventure'}
     </button>
-    Draws below are separate from the mission.
+    {!history.length && <p>{map ? 'Explore a tile in Adventure to begin your route.' : 'No encounters resolved yet.'}</p>}
+    {history.map((item,i)=>{
+      const tile = map ? item : mission.tiles[item.tile-1];
+      return <details className="explore-box explore-tile" key={mission.id+'-'+i}>
+        <summary>
+          {tile?.image && <img src={tile.image} alt="" />}
+          <span><small>Tile {map ? i+1 : item.tile} · {item.world}</small>
+            <b>{item.name}</b>
+            <small>{map ? item.outcome || 'Pending' : item.activeCard ? 'In play' : 'Resolved'}</small>
+          </span>
+        </summary>
+        {map && tile.image && <img className="w-full max-h-80 object-contain" src={tile.image} alt={tile.name} />}
+        <p>{map ? 'Depth '+item.depth : tile?.name}</p>
+        {!map && item.rolls?.map(r=><p key={r.id}>{r.name} · [{r.dice.join(', ')}] · {r.successes?'Passed':'Failed'} · +{r.xp} XP</p>)}
+        {!map && item.die && <p>Encounter roll · {item.die}</p>}
+      </details>;
+    }).reverse()}
+    <details className="explore-box">
+      <summary>Separate {map?'map':'encounter'} deck</summary>
+      <p>Draws here do not change your mission.</p>
+      {deck}
+    </details>
   </div>;
 }
 
-function MapWithWorld(props) {
-  const { world } = useWorld();
-  return (
-    <div className="space-y-4">
-      {/* Compact world control inline for convenience */}
-      <WorldDrawer value={world} compact onChange={props.setWorld} />
-      <JourneyLink {...props} />
-      <DMMapDrawer {...props} world={world} />
-    </div>
-  );
-}
-
-function EncounterWithWorld(props) {
-  const { world } = useWorld();
-  return <><JourneyLink {...props} /><DMEncounterDrawer {...props} world={world} /></>;
-}
+function MapWithWorld(props) { return <ExploreDeck {...props} map />; }
+function EncounterWithWorld(props) { return <ExploreDeck {...props} />; }
 
 function PlayersWithConditions(props) {
   return (
@@ -383,12 +399,20 @@ export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot
   const modifierList = Array.isArray(modifiers) ? modifiers : modifiers?.list || [];
 
   // ---- Render --------------------------------------------------------------
+  const sections = phases[phase].map(id=>visibleTabs.find(t=>t.id===id)).filter(Boolean);
+  const shortcuts = phase === 'Explore' ? sections.slice(0,3) : sections;
+  const extra = sections.slice(shortcuts.length);
   return (
     <div>
-      <nav className="subnav" aria-label="DM sections">
-        {phases[phase].map(id=>visibleTabs.find(t=>t.id===id)).filter(Boolean).map(tab=>
+      <nav className={phase==='Explore'?'subnav explore-nav':'subnav'} aria-label="DM sections">
+        {shortcuts.map(tab=>
           <button key={tab.id} aria-current={currentDrawer===tab.id?'page':undefined}
             onClick={()=>setCurrentDrawer(tab.id)}>{tab.label}</button>)}
+        {!!extra.length && <select aria-label="More exploration tools" value={extra.some(t=>t.id===currentDrawer)?currentDrawer:''}
+          onChange={e=>setCurrentDrawer(e.target.value)}>
+          <option disabled value="">More</option>
+          {extra.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}
+        </select>}
       </nav>
       <div hidden={currentDrawer==='battle'}><details className="dm-tools">
         <summary>Posse {posseCount} · Lvl {highestHeroLevel} · Battlefield {combat.battle.mode}</summary>

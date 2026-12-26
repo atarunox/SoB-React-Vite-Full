@@ -26,6 +26,17 @@ export function applyThreatEffects(stats, line, heroes) {
     const xp = /\+(\d+) XP|XP: \+(\d+)/.exec(rules);
     if (xp) stats.xp = Number(stats.xp) + Number(xp[1] || xp[2]);
     const keywords = new Set(stats.keywords || []);
+    if (name === 'Hell Hounds') keywords.add('Cynder');
+    if (name === 'Fire Wolves') {
+      keywords.add('Cynder').add('Demon');
+      stats.combat += 1;
+      stats.damage -= 1;
+    }
+    if (name === 'Young Swamp Raptor') {
+      stats.initiative += 1;
+      stats.melee = {...stats.melee, toHit:'4+'};
+      stats.health = 25 + 5 * heroes;
+    }
     if (/Desert Strangler/.test(name)) stats.initiative += 3;
     if (/Void Runner/.test(name)) keywords.add('Undead').add('Void');
     if (/Elder Wasteland/.test(name)) {

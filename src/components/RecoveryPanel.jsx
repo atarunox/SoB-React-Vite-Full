@@ -56,8 +56,13 @@ export default function RecoveryPanel() {
         <div key={time} className="flex flex-wrap items-center justify-between gap-2 border-t py-2">
           <span>{new Date(time).toLocaleString()} · Turn {value.turn} · Depth {value.depth} · Darkness {value.darkness}</span>
           <button className="btn" onClick={() => {
-            if (window.confirm(localMode ? 'Replace your current adventure track?' :
-              'Replace the shared adventure track for everyone?')) updateAdventure(() => value);
+            const question = localMode ? 'Replace your current adventure track?' :
+              'Replace the shared adventure track for everyone?';
+            const pending = value.mission?.pending;
+            const warning = pending?.card
+              ? '\n\nThis restores a pending encounter. Hero changes stay in place. Check for effects and XP already applied before resolving again.'
+              : '';
+            if (window.confirm(question + warning)) updateAdventure(() => value);
           }}>Restore track</button>
         </div>
       ))}

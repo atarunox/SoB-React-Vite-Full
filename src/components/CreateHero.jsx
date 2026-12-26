@@ -64,6 +64,7 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
     const newId = `hero_${timestamp}`;
     const hero = {
       ...heroData,            // keep base data
+      ...(selectedClassCardObj?.extraSanity && {sanity:heroData.sanity + selectedClassCardObj.extraSanity}),
       stats,                  // with applied effects
       name,
       heroClass,
