@@ -14,7 +14,7 @@ export default function TownTypeGoods({ hero, rules, shopId, bought = [], onBoug
     if (/^Limit One$/.test(text) && owned.includes(g.id)) return 'You already have one';
     return !canBuy ? 'Visit this Location to buy' : gold < g.value ? 'Not enough Gold' : null;
   };
-  return <section aria-label={rules.type.name + ' items'} className="mt-3 rounded border p-3 space-y-3 text-base">
+  return <section aria-label={rules.type.name + ' items'} className="shop-special">
     <h3 className="font-bold">{rules.type.name} items</h3>
     {rules.darkStone && <div>
       <p><strong>Dark Stone shard</strong> · ${rules.darkStone}</p>

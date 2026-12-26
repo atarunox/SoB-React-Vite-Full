@@ -53,7 +53,7 @@ export default function TownEventCard({ shopId, onSetRoll, onResolve, extraConte
   };
 
   return (
-    <div className="mt-2 bg-gray-50 p-2 rounded border">
+    <div className="shop-event">
       <div className="flex items-start justify-between">
         <div>
           <div className="text-xs text-gray-500">Roll: {ev?.roll ?? '—'}</div>
@@ -96,6 +96,8 @@ export default function TownEventCard({ shopId, onSetRoll, onResolve, extraConte
           <span className="font-semibold">Effect:</span> {effect}
         </div>
       )}
+
+      {!resolved && <p className="shop-event-hint">Resolve before trading to include any price or service changes.</p>}
 
       {extraContent && (
         <div className="mt-2">

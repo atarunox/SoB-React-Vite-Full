@@ -111,7 +111,7 @@ export default function BlackMarketPanel({ shopId, hero, computePrice, onBuy }) 
     shopId === 'smugglersDen' && hero && hasKeyword(hero, 'Law');
 
   return (
-    <div className="mt-4 border rounded bg-slate-50 p-3">
+    <div className="shop-special">
       <div className="font-bold mb-2">{locName} Stock</div>
       <p className="text-xs text-gray-600 mb-2">
         Prices include a daily surcharge of <b>D6 × $25</b> that{' '}

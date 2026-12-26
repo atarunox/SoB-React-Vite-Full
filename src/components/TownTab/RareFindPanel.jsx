@@ -26,7 +26,7 @@ export default function RareFindPanel({ shopId, readRareFind, hero, onBuy }) {
   const hands = deriveHandsRequired(art);
 
   return (
-    <div className="mt-2 p-2 rounded border bg-amber-50">
+    <div className="shop-special">
       <div className="flex items-start justify-between">
         <div>
           <div className="text-xs text-gray-600">Limited Offer</div>
@@ -98,6 +98,9 @@ export default function RareFindPanel({ shopId, readRareFind, hero, onBuy }) {
       {art?.effect && <div className="text-xs text-gray-700 mt-1">{art.effect}</div>}
       {art?.description && <div className="text-xs text-gray-700 mt-1">{art.description}</div>}
 
+      {!canBuy && <p className="shop-warning">
+        {hero.chosenLocation !== shopId ? 'Visit this location to buy.' : 'Not enough Dark Stone.'}
+      </p>}
       <button
         className="btn btn-xs btn-primary mt-2"
         disabled={!canBuy}

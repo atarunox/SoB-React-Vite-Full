@@ -33,7 +33,8 @@ import { addKeyword, hasKeyword, removeKeyword } from '../../utils/keywords';
 
 // --- Service Executors ---
 import { performSaloonService } from '../../utils/locationHandlers/saloonServices.js';
-import { RichText, mdToHtml } from '../../utils/richText.jsx';
+import { RichText } from '../../utils/richText.jsx';
+import { listedPrice, matchesOffer, ServiceResult } from './ShopMenu';
 import { performGamblingHallService } from '../../utils/locationHandlers/gamblingHallServices.js';
 import { performHexService } from '../../utils/locationHandlers/hexServices.js';
 import { filterHexGear } from '../../utils/hexContent';
@@ -122,7 +123,7 @@ import {
   getItemWeight,
   getCost,
   normalizeCostObject,
-  formatCost,
+
   deriveHandsRequired,
   ASSETS,
   IconRowComposite,
@@ -204,6 +205,7 @@ function TownStatusTracker({ state }) {
 }
 
 const SHOPS_WITH_PRICE_MODS = {
+  generalStore:      { saleFloor: 25 },
   blacksmith:        { saleFloor: 10 },
   streetMarket:      { saleFloor: 25 },
   indianTradingPost: { saleFloor: 0 },
@@ -762,8 +764,10 @@ const foWorldArtifactOffer =
     }
   }, [openLocationId]);
   useEffect(() => setLocationQuery(''), [resolvedHeroId, state?.day, state?.startedAt, hero?.lodging]);
+  const [offerQuery, setOfferQuery] = useState('');
   const [openSubshopId, setOpenSubshopId] = useState(null);
   const [openSubcatId, setOpenSubcatId] = useState(null);
+  useEffect(()=>setOfferQuery(''), [openLocationId, openSubshopId, openSubcatId, resolvedHeroId]);
   const [visitPurchases, setVisitPurchases] = useState({});
   const [eventNonce, setEventNonce] = useState(0);
   const [serviceUi, showServiceUi] = useState(null);
@@ -2679,6 +2683,12 @@ const foWorldArtifactOffer =
     Array.isArray(h?.inventory) &&
     h.inventory.some((it) => it?.transport?.type);
 
+  // Listings and checkout must apply the same modifiers in the same order.
+  const shopPrice = item => {
+    const adjusted = applyShopPriceMods(getCost(item), state, openLocationId);
+    return heroPrice(hero, townType.price(openLocationId, adjusted), daily.price);
+  };
+
   const handleBuy = async (shopId, item, idx = 0) => {
     if (
       shopId === 'docsOffice' &&
@@ -2797,8 +2807,7 @@ const foWorldArtifactOffer =
     }
 
     const itemId = getItemId(item, idx);
-    const costBase = getCost(item);
-    const costAdjusted = heroPrice(hero, townType.price(openLocationId, applyShopPriceMods(costBase, state, openLocationId)), daily.price);
+    const costAdjusted = shopPrice(item);
     let costObj = normalizeCostObject(costAdjusted);
 
     // Smuggler's Den — Black Market pricing (for tagged Black Market goods)
@@ -3009,6 +3018,15 @@ const foWorldArtifactOffer =
     categories.find((c) => c.id === openSubcatId) ||
     categories[0];
   const entries = openLocationId === 'temple' ? forIdol(activeCat?.entries || [], state?.templeIdol) : activeCat?.entries || [];
+  // Keep the source index for purchases and per-visit tracking even when filtering.
+  const offers = entries.map((entry,idx)=>({
+    idx, item: openLocationId==='indianTradingPost' ? normalizeINDIAN_TP_Item(entry) : entry,
+  })).filter(({item})=>item && matchesOffer(item, offerQuery));
+  const visitNote = ejected ? 'Ejected from town'
+    : !hero.lodging ? 'Choose lodging above before visiting.'
+    : hero.chosenLocation && hero.chosenLocation !== openLocationId
+      ? 'Browsing only · Already visited '+(shopDataById[hero.chosenLocation]?.name || 'another location')
+    : !hero.chosenLocation ? 'Browsing only · Visit to buy or use services.' : '';
 
   const debugMode = isDebugMode(state);
 
@@ -3202,12 +3220,12 @@ const foWorldArtifactOffer =
                 )}
               </h3>
 
-              {hero.chosenLocation ===
-                openLocationId && (
-                <span className="text-green-600 text-sm">
-                  (Chosen)
-                </span>
-              )}
+              <div className="shop-balance" aria-label="Available funds" aria-live="polite">
+                <span>${hero.gold ?? 0}</span>
+                <span>{hero.darkStone ?? 0} Dark Stone</span>
+                {!!hero.scrap && <span>{hero.scrap} Scrap</span>}
+                {!!hero.tech && <span>{hero.tech} Tech</span>}
+              </div>
             </div>
             <div className="flex gap-2">
               <button
@@ -3236,7 +3254,9 @@ const foWorldArtifactOffer =
               )}
             </div>
           </div>
-          {!hero.lodging && <p className="town-hint">Choose lodging above to visit this location.</p>}
+          <p className="shop-access">{visitNote || 'Visiting today · '+(hero.name || 'Hero')}</p>
+          {townType.type?.name==='River Town' &&
+            <p className="shop-warning">Item prices include $10. Add $10 manually for services, gambling winnings and sales.</p>}
           {/* Description / rules */}
           {shop?.description && (
             <p className="italic text-sm mb-2 mt-2">
@@ -3284,65 +3304,15 @@ const foWorldArtifactOffer =
 
 
 
-          {/* Service result card (rules + outcome) */}
-          {serviceUi && (
-            <div className="mt-3 border rounded bg-amber-50 p-3">
-              <div className="font-bold text-sm mb-1">
-                {serviceUi.title}
-              </div>
-
-              {Array.isArray(
-                serviceUi.description
-              ) &&
-                serviceUi.description.length >
-                  0 && (
-                  <ul className="list-disc list-inside text-xs text-gray-800 mb-2">
-                    {serviceUi.description.map(
-                      (t, i) => (
-                        <li
-                          key={`desc_${i}`}
-                          dangerouslySetInnerHTML={{
-                            __html: mdToHtml(t),
-                          }}
-                        />
-                      )
-                    )}
-                  </ul>
-                )}
-
-              {Array.isArray(
-                serviceUi.outcome
-              ) &&
-                serviceUi.outcome.length >
-                  0 && (
-                  <>
-                    <div className="font-semibold text-xs mt-1 mb-1">
-                      Outcome
-                    </div>
-                    <ul className="list-disc list-inside text-xs text-gray-900">
-                      {serviceUi.outcome.map(
-                        (t, i) => (
-                          <li
-                            key={`out_${i}`}
-                            dangerouslySetInnerHTML={{
-                              __html: mdToHtml(t),
-                            }}
-                          />
-                        )
-                      )}
-                    </ul>
-                  </>
-                )}
-            </div>
-          )}
+          {serviceUi && <ServiceResult result={serviceUi}/>}
 
           {/* Subshops */}
           {Array.isArray(subshops) &&
             subshops.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="shop-subshops" role="group" aria-label="Departments">
                 {subshops.map((s) => (
                   <button
-                    key={s.id}
+                    key={s.id} aria-pressed={activeSubshop?.id===s.id}
                     className={`btn btn-sm ${
                       openSubshopId === s.id
                         ? 'btn-primary'
@@ -3364,52 +3334,23 @@ const foWorldArtifactOffer =
               </div>
             )}
 
-          {/* Categories */}
-          <div className="mt-3 flex flex-wrap gap-2">
-            {categories.map((cat) => {
-              const outlawCat =
-                openLocationId ===
-                  'smugglersDen' &&
-                cat.id === 'outlaw';
-              const heroIsOutlaw =
-                hasKeyword(hero, 'Outlaw');
-              const catDisabled =
-                outlawCat && !heroIsOutlaw;
-              const label = safeText(
-                cat.label ||
-                  labelForCategory(cat.id),
-                cat.id
-              );
-              return (
-                <button
-                  key={cat.id}
-                  className={`btn btn-sm ${
-                    activeCat.id === cat.id
-                      ? 'btn-primary'
-                      : 'btn-outline'
-                  } ${
-                    catDisabled
-                      ? 'opacity-50 cursor-not-allowed'
-                      : ''
-                  }`}
-                  onClick={() => {
-                    if (!catDisabled)
-                      setOpenSubcatId(
-                        cat.id
-                      );
-                  }}
-                  title={
-                    catDisabled
-                      ? 'Outlaw only.'
-                      : ''
-                  }
-                  disabled={catDisabled}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
+          {categories.length>0 && <div className="shop-filters">
+            <label>Category
+              <select aria-label="Shop category" value={activeCat.id}
+                onChange={e=>setOpenSubcatId(categories[e.target.selectedIndex].id)}>
+                {categories.map(cat=>{
+                  const locked = openLocationId==='smugglersDen' && cat.id==='outlaw' && !hasKeyword(hero,'Outlaw');
+                  return <option key={cat.id} value={cat.id} disabled={locked}>
+                    {safeText(cat.label || labelForCategory(cat.id), cat.id)}{locked ? ' · Outlaw only' : ''}
+                  </option>;
+                })}
+              </select>
+            </label>
+            {(entries.length>3 || offerQuery) && <input type="search" value={offerQuery}
+              onChange={e=>setOfferQuery(e.target.value)} aria-label="Search this category"
+              placeholder="Search this category"/>}
+            <span role="status">{offerQuery ? offers.length+' of '+entries.length : entries.length} {entries.length===1?'listing':'listings'}</span>
+          </div>}
 
           <TownTypeGoods hero={hero} rules={townType} shopId={openLocationId} bought={adventure?.townBought} buy={buy}
             canBuy={hero.chosenLocation === openLocationId && !(openLocationId === 'smugglersDen' && hasKeyword(hero, 'Law'))}
@@ -3419,25 +3360,13 @@ const foWorldArtifactOffer =
             <p className="mt-3 text-sm"><strong>Idol: {templeIdols[state.templeIdol].name}.</strong> Only this Idol's Blessing, items and services are here during this Town Stay.</p>
           )}
 
-          {/* Entries grid */}
-          <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-2">
-            {entries.length === 0 && (
-              <div className="text-sm text-gray-500">
-                No entries in this
-                category.
-              </div>
-            )}
-
-            {(openLocationId ===
-            'indianTradingPost'
-              ? entries.map((it) =>
-                  normalizeINDIAN_TP_Item(
-                    it
-                  )
-                )
-              : entries
-            ).map((item, idx) => {
-              if (!item) return null;
+          <div className="shop-list">
+            {!entries.length && <p>No entries in this category.</p>}
+            {!!entries.length && !offers.length && <div className="town-row">
+              No matching listings.
+              <button className="btn" onClick={()=>setOfferQuery('')}>Clear search</button>
+            </div>}
+            {offers.map(({item,idx}) => {
 
               const isSmugs =
                 openLocationId ===
@@ -3464,8 +3393,7 @@ const foWorldArtifactOffer =
                 outlawTagged &&
                 !heroIsOutlaw;
 
-              const costBase = getCost(item);
-              const costRaw = heroPrice(hero, townType.price(openLocationId, applyShopPriceMods(costBase, state, openLocationId)), daily.price);
+              const costRaw = shopPrice(item);
               const costObj =
                 typeof costRaw ===
                   'number' ||
@@ -3713,16 +3641,16 @@ const foWorldArtifactOffer =
                   : null;
               })();
 
+              const reason = gatedByLaw ? 'Law heroes cannot trade here.'
+                : gatedOutlaw ? 'Outlaw only'
+                : hero.chosenLocation !== openLocationId ? visitNote
+                : atLimit ? 'Visit limit reached'
+                : !afford ? 'Cannot afford' : '';
               return (
-                <div
-                  key={item.id || idx}
-                  className="border p-2 rounded shadow-sm"
-                >
-                  {/* Header */}
-                  <div className="font-bold flex items-center justify-between gap-2">
-                    <span>
-                      {item.name}
-                    </span>
+                <article className="shop-offer" key={JSON.stringify([openLocationId,openSubshopId,activeCat?.id,item.id,idx])}>
+                  <div className="shop-title">
+                    <h4>{item.name}</h4>
+                    <strong>{listedPrice(item, costRaw, !showBuyPrimary)}</strong>
                     {isTokenPurchase(item) &&
                       perVisitLimit !=
                         null && (
@@ -3742,17 +3670,7 @@ const foWorldArtifactOffer =
                       )}
                   </div>
 
-                  {/* Cost */}
-                  <div className="text-xs text-gray-600 mt-0.5">
-                    Cost:{' '}
-                    <b>
-                      {formatCost(
-                        costRaw
-                      )}
-                    </b>
-                  </div>
-
-                  {/* Stats icons row */}
+                  <div className="shop-info">
                   <div className="mt-2 flex flex-wrap items-center gap-2 leading-none">
                     {typeof item.upgradeSlots ===
                       'number' && (
@@ -3794,24 +3712,8 @@ const foWorldArtifactOffer =
                     )}
                   </div>
 
-                  {/* Tags */}
-                  {Array.isArray(
-                    item.tags
-                  ) &&
-                    item.tags.length > 0 && (
-                      <div className="mt-1">
-                        {item.tags.map(
-                          (t, i) => (
-                            <span
-                              key={`tag_${i}`}
-                              className="inline-block text-[10px] px-2 py-0.5 rounded-full bg-gray-100 border text-gray-700 mr-1 mt-1"
-                            >
-                              {t}
-                            </span>
-                          )
-                        )}
-                      </div>
-                    )}
+                  {Array.isArray(item.tags) && item.tags.length>0 &&
+                    <p className="shop-tags">{item.tags.join(' · ')}</p>}
 
                   {/* Effects / description */}
                   {Array.isArray(
@@ -3917,9 +3819,8 @@ const foWorldArtifactOffer =
                       </details>
                     )}
 
-                  {/* Actions + restrictions line */}
-                  <div className="mt-2 flex flex-col gap-1">
-                    <div className="flex items-center gap-2">
+                  </div>
+                  <div className="shop-action" role="group" aria-label={item.name}>
                       {showBuyPrimary ? (
                         <button
                           className="btn btn-sm btn-primary"
@@ -3930,30 +3831,8 @@ const foWorldArtifactOffer =
                               idx
                             )
                           }
-                          disabled={
-                            !canBuy ||
-                            (isTokenPurchase(
-                              item
-                            ) &&
-                              atLimit)
-                          }
-                          title={
-                            gatedByLaw
-                              ? "Law heroes may not use the Smuggler's Den."
-                              : gatedOutlaw
-                              ? 'Outlaw only.'
-                              : !hero
-                                  .chosenLocation
-                              ? 'Visit this location first'
-                              : !afford
-                              ? 'Cannot afford'
-                              : isTokenPurchase(
-                                  item
-                                ) &&
-                                atLimit
-                              ? 'At per-visit limit'
-                              : ''
-                          }
+                          disabled={!canBuy || (isTokenPurchase(item) && atLimit)}
+                          title={reason}
                         >
                           Buy
                         </button>
@@ -3976,9 +3855,9 @@ const foWorldArtifactOffer =
                             ? 'Blocked today by a Location Event.'
                             : tunnelWorkUsed
                             ? 'You may only do 1 of the 3 Tunnels Work services per visit.'
-                            : '';
+                            : hero.chosenLocation !== openLocationId ? visitNote : '';
                           return (
-                            <button
+                            <><button
                               className="btn btn-sm btn-primary"
                               disabled={performDisabled}
                               title={performTitle}
@@ -3992,9 +3871,14 @@ const foWorldArtifactOffer =
                             >
                               Perform
                             </button>
+                            {performDisabled && performTitle && hero.chosenLocation===openLocationId &&
+                              <small>{performTitle}</small>}</>
                           );
                         })()}
-                      {openLocationId === 'miningOperation' &&
+                      {showBuyPrimary && reason && hero.chosenLocation===openLocationId &&
+                        <small>{reason}</small>}
+                  </div>
+                  {openLocationId === 'miningOperation' &&
                         ['mo_work_refinery', 'mo_work_fungus_farms', 'mo_work_mines'].includes(item?.id) && (
                           <>
                             {state?.blockedServices?.[item?.id] && (
@@ -4013,9 +3897,7 @@ const foWorldArtifactOffer =
                           {restrictionsLabel}
                         </span>
                       )}
-                    </div>
-                  </div>
-                </div>
+                </article>
               );
             })}
           </div>

@@ -87,6 +87,34 @@ export async function navigation(page, click) {
         const shops = visiblePane.locator('.town-locations button');
         assert.equal(await shops.count(),1);
         await checkTown();
+        const shop = visiblePane.locator('.town-shop');
+        const closeShop = () => shop.locator('.town-shop-head').getByRole('button',{name:'Close'}).click();
+        await shops.first().click();
+        const ritual = shop.locator('article').filter({hasText:'Exorcism of Madness'});
+        assert.match(await ritual.innerText(),/D6 × \$50/);
+        assert.match(await shop.locator('article').filter({hasText:'Resurrection'}).innerText(),/\$500 × target level/);
+        assert.ok(await ritual.getByRole('button',{name:'Perform'}).isDisabled());
+        await ritual.locator('summary').click();
+        await checkTown();
+        await closeShop();
+        await find.fill('general store');
+        // Force a Cost Increase, then replace it with a Fire Sale on the next pass.
+        await page.evaluate(async roll=>{
+          const engine = await import('/src/utils/locationEventsEngine.js');
+          engine.forceEventRoll('generalStore', roll);
+        },size==='Normal'?5:9);
+        await shops.first().click();
+        await shop.getByRole('button',{name:'Resolve',exact:true}).click();
+        await shop.getByText('Resolved',{exact:true}).waitFor();
+        const search = shop.getByLabel('Search this category');
+        await search.fill('bandages');
+        assert.equal(await shop.locator('article').count(),1);
+        assert.equal(await shop.locator('.shop-title strong').innerText(),size==='Normal'?'$100':'$25');
+        assert.ok(await shop.getByRole('group',{name:'Bandages'}).getByRole('button',{name:'Buy'}).isDisabled());
+        await shop.getByLabel('Shop category').selectOption({label:'Guns'});
+        await page.waitForFunction(()=>!document.querySelector('.shop-filters input')?.value);
+        await checkTown();
+        await closeShop();
         await find.fill('');
         await page.getByRole('navigation',{name:'Player navigation'}).getByRole('button',{name:'Hero',exact:true}).click();
         await swap('DM');
