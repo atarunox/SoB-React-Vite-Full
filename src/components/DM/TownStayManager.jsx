@@ -54,7 +54,22 @@ const LOCATION_IDS = [
   { id: 'campSite', label: 'Camp Site' },
 ];
 
-export default function TownStayManager({ posse = [], updateHero }) {
+function TownSheet({ title, cancel, children }) {
+  const ref = React.useRef(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return <dialog className="town-sheet" aria-label={title} ref={ref}
+    onCancel={event=>{event.preventDefault(); cancel?.();}}>
+    {children}
+  </dialog>;
+}
+
+export default function TownStayManager({ posse = [], updateHero, travel, children }) {
+  const trackRef = React.useRef(null);
+  const jump = ref => ref?.current?.focus();
   const {state:adventure, updateAdventure} = useAdventure();
   // Rail Town's Fresh Supplies are discarded if nobody bought them that day.
   const clearDaily = () => updateAdventure(s => ({...s, ...newTownDay, townOffers:(s.townOffers || []).filter(o => o.kind !== 'supplies')}));
@@ -245,38 +260,17 @@ export default function TownStayManager({ posse = [], updateHero }) {
   );
 
   return (
-    <div className="space-y-4">
-      {/* ====== STATUS HEADER ====== */}
-      <div className={`p-3 rounded border-2 ${
-        !active ? 'bg-red-50 border-red-300' :
-        darknessFull ? 'bg-yellow-50 border-yellow-400' :
-        'bg-green-50 border-green-300'
-      }`}>
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <div>
-            <span className="font-bold text-lg">
-              {!active ? 'Town Stay Ended' :
-               darknessFull ? 'Darkness Full — Heroes Must Leave!' :
-               `Day ${ts.day || 1}`}
-            </span>
-            <span className="ml-3 text-sm text-gray-600">
-              Started {new Date(ts.startedAt).toLocaleDateString()}
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            {active && (
-              <span className="text-xs px-2 py-1 rounded-full bg-green-200 text-green-800 font-medium">
-                Town Stay Active
-              </span>
-            )}
-            {!active && (
-              <span className="text-xs px-2 py-1 rounded-full bg-red-200 text-red-800 font-medium">
-                Left Town
-              </span>
-            )}
-          </div>
+    <div className="town-day">
+      <header className="town-row">
+        <div>
+          <h2 className="sr-only">Town Phase</h2>
+          <strong className="town-day-title">{active ? 'Day '+(ts.day || 1) : 'Town stay ended'}</strong>
+          <p className="town-hint">Started {new Date(ts.startedAt).toLocaleDateString()}</p>
         </div>
-      </div>
+        <button className="btn" onClick={()=>jump(trackRef)}>Track {currentTrack}/{max}</button>
+        <button className="btn" onClick={()=>jump(travel)}>Travel</button>
+      </header>
+      {active && darknessFull && <strong role="alert">Darkness full · Heroes must leave!</strong>}
 
       {/* ====== ACTIVE ALERTS ====== */}
       {active && (ts.townStayEndsToday || ts.globalRules?.allWantedThisStay || ts.globalRules?.noGritNextAdventure || ts.nextAdventure) && (
@@ -305,11 +299,12 @@ export default function TownStayManager({ posse = [], updateHero }) {
         </div>
       )}
 
+      {children}
       {active && <TownVisitPanel key={JSON.stringify([ts.arrivalId,ts.startedAt,ts.day])} onEndDay={handleEndDay} posse={posse} />}
 
       {/* ====== TOWN EVENT TRACK ====== */}
-      <div className="p-3 rounded border bg-white/80">
-        <div className="flex items-center justify-between mb-1">
+      <div className="town-box" ref={trackRef} tabIndex={-1}>
+        <div className="town-row">
           <h3 className="font-bold text-base">Town Event Track</h3>
           <span className="text-sm text-gray-600">
             Level {currentTrack} / {max}
@@ -320,12 +315,12 @@ export default function TownStayManager({ posse = [], updateHero }) {
           Roll &gt; {currentTrack} → no event (track advances +1). No Grit allowed.
         </p>
 
-        <div className="flex gap-1 mb-3">
+        <div className="flex gap-1 flex-wrap mb-3">
           {darknessBoxes}
         </div>
 
         {active && (
-          <div className="flex gap-2 flex-wrap items-center">
+          <div className="town-pair track-actions">
             <button
               className="btn btn-sm btn-primary"
               onClick={handleRollTownEvent}
@@ -373,9 +368,9 @@ export default function TownStayManager({ posse = [], updateHero }) {
 
       {/* ====== DAY CONTROLS ====== */}
       {active && (
-        <div className="p-3 rounded border bg-white/80">
-          <h3 className="font-bold text-base mb-2">Day Management</h3>
-          <div className="flex gap-2 flex-wrap">
+        <div className="town-box">
+          <h3>Finish the day</h3>
+          <div className="town-pair">
             <button
               className="btn btn-sm btn-accent"
               onClick={handleEndDay}
@@ -390,8 +385,7 @@ export default function TownStayManager({ posse = [], updateHero }) {
             </button>
           </div>
           <p className="text-xs text-gray-500 mt-2">
-            End Day: choose lodging (Hotel $10 / Camp free), advance to next day.
-            Use "Roll Town Event Check" at end of each day (after Day 1). Leave Town ends the stay.
+            After Day 1, check for a Town Event before ending the day. End Day opens lodging choices. Leave Town ends the stay.
           </p>
         </div>
       )}
@@ -413,8 +407,8 @@ export default function TownStayManager({ posse = [], updateHero }) {
 
       {/* ====== HERO VISIT STATUS ====== */}
       {active && posse.length > 0 && (
-        <div className="p-3 rounded border bg-white/80">
-          <h3 className="font-bold text-base mb-2">Hero Status — Day {ts.day || 1}</h3>
+        <details className="town-box">
+          <summary>Recorded visits &amp; lodging · Day {ts.day || 1}</summary>
           <div className="space-y-1">
             {posse.map(h => {
               const hid = h.id || h.localId;
@@ -422,8 +416,8 @@ export default function TownStayManager({ posse = [], updateHero }) {
               const lodging = ts.lodgingByDay?.[ts.day]?.[hid];
               const ejected = ts.ejectedHeroes?.[hid];
               return (
-                <div key={hid} className="flex items-center gap-2 text-sm">
-                  <span className="font-medium w-28 truncate">{h.name}</span>
+                <div key={hid} className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="font-medium w-full">{h.name}</span>
                   {ejected ? (
                     <span className="text-red-600 text-xs">Ejected from town</span>
                   ) : (
@@ -442,7 +436,7 @@ export default function TownStayManager({ posse = [], updateHero }) {
               );
             })}
           </div>
-        </div>
+        </details>
       )}
 
       {/* ====== DARKNESS LOG ====== */}
@@ -569,8 +563,7 @@ export default function TownStayManager({ posse = [], updateHero }) {
 
       {/* ====== LODGING MODAL ====== */}
       {showLodging && (
-        <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-50">
-          <div className="bg-white rounded-lg p-5 w-full max-w-md shadow-xl max-h-[80dvh] overflow-y-auto">
+        <TownSheet title="Choose lodging" cancel={()=>setShowLodging(false)}>
             <h3 className="font-bold text-lg mb-3">
               End of Day {ts.day || 1} — Choose Lodging
             </h3>
@@ -612,7 +605,8 @@ export default function TownStayManager({ posse = [], updateHero }) {
                 );
               })}
             </div>
-            <div className="flex gap-2 mt-4">
+            <div className="town-sheet-actions">
+              <strong>Hotel total · ${Object.values(lodgingChoices).filter(v=>v==='Hotel').length*10}</strong>
               <button className="btn btn-sm btn-success" onClick={confirmEndDay}>
                 Confirm & Start Day {(ts.day || 1) + 1}
               </button>
@@ -620,14 +614,12 @@ export default function TownStayManager({ posse = [], updateHero }) {
                 Cancel
               </button>
             </div>
-          </div>
-        </div>
+        </TownSheet>
       )}
 
       {/* ====== END TOWN STAY CONFIRMATION ====== */}
       {showEndConfirm && (
-        <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-50">
-          <div className="bg-white rounded-lg p-5 w-full max-w-sm shadow-xl">
+        <TownSheet title="Leave Town" cancel={ts.townStayEndsToday ? null : ()=>setShowEndConfirm(false)}>
             <h3 className="font-bold text-lg mb-2">
               {ts.townStayEndsToday ? 'Town Stay Ends Today!' : 'Leave Town?'}
             </h3>
@@ -653,14 +645,12 @@ export default function TownStayManager({ posse = [], updateHero }) {
                 </button>
               )}
             </div>
-          </div>
-        </div>
+        </TownSheet>
       )}
 
       {/* ====== NEW TOWN STAY CONFIRMATION ====== */}
       {showNewStayConfirm && (
-        <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-50">
-          <div className="bg-white rounded-lg p-5 w-full max-w-sm shadow-xl">
+        <TownSheet title="Start New Town Stay" cancel={()=>setShowNewStayConfirm(false)}>
             <h3 className="font-bold text-lg mb-2">Start New Town Stay?</h3>
             <p className="text-sm text-gray-600 mb-4">
               This will reset everything: day counter, darkness track,
@@ -674,8 +664,7 @@ export default function TownStayManager({ posse = [], updateHero }) {
                 Cancel
               </button>
             </div>
-          </div>
-        </div>
+        </TownSheet>
       )}
     </div>
   );

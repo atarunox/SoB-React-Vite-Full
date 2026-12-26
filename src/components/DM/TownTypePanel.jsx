@@ -82,18 +82,18 @@ export default function TownTypePanel() {
     ? { ...type.day, rules: ['Every Hero takes 2 Corruption Hits. Every Hero recovers 1 Grit.'] } : type.day);
   const day = loadTownState().day || 1;
 
-  return <section aria-label="Town type" className="rounded border bg-white/80 p-3 space-y-3 text-base">
-    <h3 className="font-bold">Town type</h3>
+  return <section aria-label="Town type" className="town-box town-kind space-y-2">
+    <h3>Town type</h3>
     <div className="flex flex-wrap gap-2">
       <select aria-label="Town type" className="min-h-[44px] min-w-0 flex-1 rounded border px-2" value={state.townType || ''}
         onChange={(e) => { if (!type || window.confirm('Change the Town type? Its events, destroyed Locations and offers are cleared.')) pick(e.target.value); }}>
         <option value="">Ordinary Frontier Town</option>
         {Object.entries(TOWN_TYPES).map(([id, t]) => <option key={id} value={id}>{t.name}</option>)}
       </select>
-      {!type && <button type="button" className={btn} onClick={() => { const ids = Object.keys(TOWN_TYPES); pick(ids[Math.floor(Math.random() * ids.length)]); }}>Pick one at random</button>}
+      {!type && <button type="button" className={btn} onClick={() => { const ids = Object.keys(TOWN_TYPES); pick(ids[Math.floor(Math.random() * ids.length)]); }}>Random</button>}
     </div>
     {type && <>
-      <details open><summary className="min-h-[44px] cursor-pointer py-2 font-semibold">{type.name}: special rules</summary>
+      <details><summary className="min-h-[44px] cursor-pointer py-2 font-semibold">{type.name}: special rules</summary>
         <p className="italic mb-2">{type.flavor}</p>
         <ul className="list-disc pl-5 space-y-1">{type.special.map((s) => <li key={s}>{s}</li>)}</ul>
       </details>

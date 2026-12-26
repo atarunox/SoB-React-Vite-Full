@@ -46,6 +46,14 @@ function Dice({ rolls, hitUnder, saveAt }) {
   );
 }
 
+function Section({ title, children, subtitle }) {
+  return <section className="town-box space-y-2">
+    <h3>{title}</h3>
+    {subtitle && <p className="town-hint">{subtitle}</p>}
+    {children}
+  </section>;
+}
+
 export default function DMUpkeepPanel() {
   const { posse, updateHero } = usePosse();
   const houseRules = useHouseRules();
@@ -124,22 +132,16 @@ export default function DMUpkeepPanel() {
     setTimeout(() => setGritDone(false), 2500);
   };
 
-  const Section = ({ title, children, subtitle }) => (
-    <div className="border rounded-lg p-3 bg-base-100">
-      <h3 className="font-bold text-lg">{title}</h3>
-      {subtitle && <p className="text-xs text-gray-600 mb-2">{subtitle}</p>}
-      {children}
-    </div>
-  );
+
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-xl font-bold">Upkeep</h2>
+    <div className="dm-town town-upkeep">
+      <h2>Upkeep</h2>
 
       {/* Dark Stone end-of-adventure */}
       <Section
-        title="Dark Stone — End of Adventure"
-        subtitle="Per Dark Stone carried: D6, on 1–3 a Corruption Hit. Then a Willpower save per hit. Unblocked hits become Corruption Points. (No Grit reroll on the D6.)"
+        title="Dark Stone check"
+        subtitle="After the adventure, roll a D6 per Dark Stone. Each 1–3 causes a Corruption Hit. Save with Willpower per hit. No Grit rerolls on the D6."
       >
         {heroes.length === 0 && <p className="text-sm text-gray-500">No active heroes.</p>}
         <div className="space-y-2">
@@ -221,7 +223,7 @@ export default function DMUpkeepPanel() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <select
             className="select select-bordered"
-            value={koHeroId}
+            aria-label="Recovering hero" value={koHeroId}
             onChange={(e) => { setKoHeroId(e.target.value); setKoPool(null); }}
           >
             <option value="">Select Hero</option>
@@ -233,7 +235,7 @@ export default function DMUpkeepPanel() {
           </select>
           <select
             className="select select-bordered"
-            value={koKind}
+            aria-label="Knockout cause" value={koKind}
             onChange={(e) => setKoKind(e.target.value)}
           >
             <option value="Health">Health hit 0 → Injury</option>
@@ -257,7 +259,7 @@ export default function DMUpkeepPanel() {
                 <div className="flex items-center gap-2 mt-1">
                   <label className="text-xs">To Health</label>
                   <input
-                    type="range"
+                    type="range" aria-label="Healing assigned to Health"
                     min={0}
                     max={koPool.total}
                     value={koPool.toHealth}

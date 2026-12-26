@@ -72,9 +72,14 @@ export default function TownVisitPanel({ posse = [], onEndDay }) {
   const allDone = posse.length > 0 && posse.every(h => doneForDay[visitId(h)]);
   return (
     <div className="town-visits space-y-2">
-      <h2 className="text-xl font-bold">Hero visits</h2>
+      <div className="town-row">
+        <h2>Hero visits</h2>
+        <strong role="status">{posse.filter(h=>doneForDay[visitId(h)]).length} / {posse.length} done</strong>
+      </div>
+      {!posse.length && <p>No heroes in the posse.</p>}
+      {!!posse.length && <p className="town-hint">Choosing a location marks the visit done on this device.</p>}
       {posse.map(hero => (
-        <div key={visitId(hero)} className="p-2 border rounded bg-gray-50 flex items-center gap-2 flex-wrap">
+        <div key={visitId(hero)} className="town-visit border">
           <span className="font-semibold">{hero.name}</span>
           <select aria-label={'Location for '+hero.name}
             value={locations[visitId(hero)] || ''}
@@ -82,21 +87,22 @@ export default function TownVisitPanel({ posse = [], onEndDay }) {
             className="border p-1 rounded ml-2"
             disabled={doneForDay[visitId(hero)]}
           >
-            <option value="">-- Choose Location --</option>
+            <option value="">Choose location</option>
             {TOWN_LOCATIONS.map(loc => (
               <option value={loc} key={loc} disabled={!!town.closed(shopIdOf(loc))}>{loc}{town.closed(shopIdOf(loc)) ? ' (closed)' : ''}</option>
             ))}
           </select>
           <button
             className={`btn btn-sm ml-2 ${doneForDay[visitId(hero)] ? 'btn-success' : 'btn-outline'}`}
+            aria-label={(doneForDay[visitId(hero)] ? 'Reopen visit for ' : 'Mark done for ')+hero.name}
             onClick={() => toggleDone(visitId(hero))}
           >
-            {doneForDay[visitId(hero)] ? 'Done for Day' : 'Mark Done'}
+            {doneForDay[visitId(hero)] ? '✓ Reopen' : 'Mark done'}
           </button>
         </div>
       ))}
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="town-daily-actions">
         <button onClick={drawEvent} className="btn btn-success">Draw Town Daily Event</button>
         <button onClick={reshuffle} className="btn btn-warning">Reshuffle</button>
         {allDone && (
@@ -105,7 +111,7 @@ export default function TownVisitPanel({ posse = [], onEndDay }) {
       </div>
 
       {currentEvent && (
-        <div className="mt-4 p-2 border rounded bg-gray-100">
+        <div className="town-box">
           <p><strong>{currentEvent.name}</strong></p>
           {currentEvent.flavor && <p className="italic text-stone-800 text-base leading-snug my-2">{currentEvent.flavor}</p>}
           <p>{currentEvent.effect}</p>

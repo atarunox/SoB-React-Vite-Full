@@ -4,11 +4,13 @@ import { travelHazardChart } from '../../data/charts/travelHazardChart';
 import { wastelandTravelHazardChart } from '../../data/charts/wastelandTravelHazardChart';
 import { useWorld } from '../../context/WorldContext';
 import { townTraitsChart } from '../../data/charts/townTraitsChart';
+import '../TownTab/Town.css';
 import './TownPhase.css';
 import TownStayManager from './TownStayManager';
 import TownTypePanel from './TownTypePanel';
 
 export default function TownPhaseTab({ posse = [], updateHero }) {
+  const travel = React.useRef(null);
   const [hazardRolled, setHazardRolled] = useState(null);
   const [traitRolled, setTraitRolled] = useState(null);
 
@@ -26,19 +28,22 @@ export default function TownPhaseTab({ posse = [], updateHero }) {
   };
 
   return (
-    <div className="dm-town space-y-3">
-      <h2 className="text-xl font-bold">Town Phase</h2>
+    <div className="dm-town">
+      <TownStayManager posse={posse} updateHero={updateHero} travel={travel}>
+        <TownTypePanel />
+      </TownStayManager>
 
-      {/* Travel Hazard / Town Trait rolls */}
-      <div className="flex gap-2 flex-wrap">
-        <button className="btn btn-primary" onClick={rollHazard}>Roll Travel Hazard</button>
-        <button className="btn btn-secondary" onClick={rollTrait}>Roll Town Trait</button>
-      </div>
+      <section className="town-box town-travel" ref={travel} tabIndex={-1}>
+      <h3>Travel &amp; town traits</h3>
       <div className="flex gap-2 flex-wrap" role="group" aria-label="Travel Hazard chart">
         {[[false, 'Frontier chart'], [true, 'Wasteland chart']].map(([v, label]) => <button key={label} aria-pressed={wastes === v}
           className={'btn min-h-[44px]' + (wastes === v ? ' btn-primary' : '')} onClick={() => setPicked(v)}>{wastes === v ? '✓ ' : ''}{label}</button>)}
       </div>
       {!wastes && <p className="text-sm">The app only has 2 sample Frontier Travel Hazards. Use your printed chart until it is added.</p>}
+      <div className="town-pair">
+        <button className="btn btn-primary" onClick={rollHazard}>Roll Travel Hazard</button>
+        <button className="btn btn-secondary" onClick={rollTrait}>Roll Town Trait</button>
+      </div>
       {hazardRolled && (
         <div className="mt-2 p-2 bg-yellow-50 border rounded">
           <strong>Travel Hazard:</strong> {hazardRolled.name} — <span className="italic">{hazardRolled.effect}</span>
@@ -52,10 +57,7 @@ export default function TownPhaseTab({ posse = [], updateHero }) {
         </div>
       )}
 
-      <TownTypePanel />
-
-      {/* Town Stay Manager (day counter, darkness, debug mode) */}
-      <TownStayManager posse={posse} updateHero={updateHero} />
+      </section>
     </div>
   );
 }

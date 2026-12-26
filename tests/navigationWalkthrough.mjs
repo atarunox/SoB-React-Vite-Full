@@ -48,6 +48,49 @@ export async function navigation(page, click) {
       await click(page,phase);
       await page.locator('main[aria-hidden=false] nav button[aria-current=page]').waitFor();
       await measure();
+      if (phase==='Town') {
+        const checkTown = async () => {
+          const bad = await visiblePane.evaluate(root=>{
+            const issues = root.scrollWidth>root.clientWidth+1 ? ['Town page overflow'] : [];
+            for (const el of root.querySelectorAll('.dm-town, .hero-town')) {
+              for (const target of el.querySelectorAll('button,select,summary,input[type=search],.lodging-choice label')) {
+                const r=target.getBoundingClientRect();
+                if (r.width && (r.width<44 || r.height<44 || r.left<0 || r.right>390.1))
+                  issues.push(target.outerHTML.slice(0,110));
+              }
+            }
+            return issues;
+          });
+          assert.deepEqual(bad,[]);
+        };
+        await visiblePane.getByRole('combobox',{name:'Town type'}).waitFor();
+        await checkTown();
+        await click(page,'Travel');
+        assert.equal(await page.evaluate(()=>document.activeElement.classList.contains('town-travel')),true);
+        await click(page,'End Day 1');
+        const lodging = page.getByRole('dialog',{name:'Choose lodging'});
+        const hotels = await lodging.getByRole('radio',{name:/Hotel/}).count();
+        assert.ok(hotels>0);
+        await lodging.getByRole('radio',{name:/Camp/}).first().check();
+        await lodging.getByText('Hotel total · $'+(hotels-1)*10,{exact:true}).waitFor();
+        await checkTown();
+        await lodging.getByRole('button',{name:'Cancel'}).click();
+        await visiblePane.getByRole('button',{name:'End Day 1'}).waitFor();
+        await click(page,'Upkeep');
+        await visiblePane.getByLabel('Recovering hero').waitFor();
+        await checkTown();
+        await click(page,'Town Phase');
+        await swap('Hero');
+        await click(page,'Play');
+        const find = visiblePane.getByLabel('Find a location');
+        await find.fill('church');
+        const shops = visiblePane.locator('.town-locations button');
+        assert.equal(await shops.count(),1);
+        await checkTown();
+        await find.fill('');
+        await page.getByRole('navigation',{name:'Player navigation'}).getByRole('button',{name:'Hero',exact:true}).click();
+        await swap('DM');
+      }
       if (phase==='Tools') {
         const hero = visiblePane.locator('.player-overview').first();
         for (const value of await visiblePane.locator('.player-values b').allTextContents()) {
@@ -130,7 +173,7 @@ export async function navigation(page, click) {
         await click(page,'Players');
       }
     }
-    console.log('390px viewport · '+size+' text · DM Tools, 44px navigation targets and pinned footer verified');
+    console.log('390px viewport · '+size+' text · Town, DM Tools, 44px navigation targets and pinned footer verified');
   }
   await click(page,'Enemies');
   // A second group makes the current enemy selection distinguishable.

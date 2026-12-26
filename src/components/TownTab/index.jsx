@@ -1,4 +1,4 @@
-// src/components/TownTab/index.jsx
+import './Town.css';
 import TownTypeGoods from './TownTypeGoods';
 import { townRules } from '../../utils/townTypes';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -166,13 +166,12 @@ function TownStatusTracker({ state }) {
   }
 
   return (
-    <div className="border rounded p-2 mb-2 bg-gray-50 space-y-1.5">
+    <div className="town-box town-status space-y-1.5">
       {/* Darkness / Town Event Track */}
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-xs font-bold text-gray-700">Town Event Track:</span>
-        <div className="flex gap-0.5">{pips}</div>
-        <span className="text-xs text-gray-500">
-          (D6 ≤ {track} = Town Event)
+        <strong>Day {state.day || 1} · {state.townStayActive === false ? 'Stay ended' : 'Town event'}</strong>
+        <div className="town-pips">{pips}</div>
+        <span className="town-hint">D6 ≤ {track} triggers a Town Event
         </span>
       </div>
 
@@ -199,10 +198,7 @@ function TownStatusTracker({ state }) {
         </div>
       )}
 
-      {/* Day info */}
-      <div className="text-xs text-gray-500">
-        Day {state.day || 1} — Town Stay {state.townStayActive === false ? 'Ended' : 'Active'}
-      </div>
+
     </div>
   );
 }
@@ -754,6 +750,18 @@ const foWorldArtifactOffer =
 
   // UI state
   const [openLocationId, setOpenLocationId] = useState(null);
+  const [locationQuery, setLocationQuery] = useState('');
+  const locationPanel = useRef(null);
+  const directory = useRef(null);
+  const requestedLocation = useRef(false);
+  useEffect(() => {
+    if (requestedLocation.current && openLocationId) {
+      locationPanel.current?.focus({ preventScroll: true });
+      locationPanel.current?.scrollIntoView({ block:'start' });
+      requestedLocation.current = false;
+    }
+  }, [openLocationId]);
+  useEffect(() => setLocationQuery(''), [resolvedHeroId, state?.day, state?.startedAt, hero?.lodging]);
   const [openSubshopId, setOpenSubshopId] = useState(null);
   const [openSubcatId, setOpenSubcatId] = useState(null);
   const [visitPurchases, setVisitPurchases] = useState({});
@@ -2968,6 +2976,8 @@ const foWorldArtifactOffer =
     if (hero.lodging === 'Camp') return CAMP_SHOPS.includes(id);
     return true;
   });
+  const visibleShops = allowedShops.filter(([,s]) =>
+    !locationQuery.trim() || (s.name || '').toLowerCase().includes(locationQuery.trim().toLowerCase()));
 
   // derive subshop + categories
   const shop = openLocationId
@@ -3024,8 +3034,8 @@ const foWorldArtifactOffer =
   };
 
   return (
-    <div className="p-4 space-y-4">
-      <div className="flex items-center justify-between">
+    <div className="hero-town">
+      <div className="town-row">
         <h2 className="text-xl font-bold">
           {townLabel}
         </h2>
@@ -3056,55 +3066,18 @@ const foWorldArtifactOffer =
           )}
         </div>
       )}
-      <p className="italic text-sm mb-2">
-        {hero.name
-          ? `Welcome, ${hero.name}. `
-          : null}
-        Staying at:{' '}
-        <strong>
-          {hero.lodging || 'Undecided'}
-        </strong>
-        {ejected && (
-          <span className="text-red-600 font-bold"> | ⚠️ EJECTED FROM TOWN</span>
-        )}
-        {hero.gold !== undefined && (
-          <span> | Gold: ${hero.gold}</span>
-        )}
-        {hero.darkStone !== undefined && (
-          <span>
-            {' '}
-            | Dark Stone: {hero.darkStone}
-          </span>
-        )}
-        {hero.scrap !== undefined && (
-          <span> | Scrap: {hero.scrap}</span>
-        )}
-        {hero.tech !== undefined && (
-          <span> | Tech: {hero.tech}</span>
-        )}
-        {(hero.currentGrit != null ||
-          hero.grit != null ||
-          hero.stats?.Grit != null) && (
-          <span>
-            {' '}
-            | Grit:{' '}
-            {hero.currentGrit ??
-              hero.grit ??
-              hero.stats?.Grit ??
-              hero.derived?.Grit ??
-              0}
-          </span>
-        )}
-        {(hero.unwantedAttention != null ||
-          hero.unwanted != null) && (
-          <span>
-            {' '}
-            | Unwanted:{' '}
-            {hero.unwantedAttention ??
-              hero.unwanted}
-          </span>
-        )}
-      </p>
+      <div className="town-wallet">
+        <strong>{hero.lodging || 'No lodging yet'}</strong>
+        {ejected && <strong role="alert">Ejected from town</strong>}
+        {hero.gold != null && <span>Gold <b>${hero.gold}</b></span>}
+        {hero.darkStone != null && <span>Dark Stone <b>{hero.darkStone}</b></span>}
+        {hero.scrap != null && <span>Scrap <b>{hero.scrap}</b></span>}
+        {hero.tech != null && <span>Tech <b>{hero.tech}</b></span>}
+        {(hero.currentGrit ?? hero.grit ?? hero.stats?.Grit) != null &&
+          <span>Grit <b>{hero.currentGrit ?? hero.grit ?? hero.stats?.Grit}</b></span>}
+        {(hero.unwantedAttention ?? hero.unwanted) != null &&
+          <span>Unwanted <b>{hero.unwantedAttention ?? hero.unwanted}</b></span>}
+      </div>
 
       {/* ====== TOWN STATUS TRACKER ====== */}
       <TownStatusTracker state={state} />
@@ -3118,19 +3091,10 @@ const foWorldArtifactOffer =
 
       {/* Lodging selection */}
       {!hero.lodging && (
-        <div className="border p-3 rounded bg-yellow-50 shadow mb-3">
-          <h3 className="font-bold mb-2">
-            Choose Lodging for the Day
-          </h3>
-          <p className="text-sm mb-2">
-            <b>Hotel</b>: Visit any Town
-            location.
-            <br />
-            <b>Camp</b>: Next day you're
-            limited to the Camp Site, but
-            you'll roll Camp Events.
-          </p>
-          <div className="flex gap-2">
+        <div className="town-box">
+          <h3>Choose lodging</h3>
+          <p>The Hotel allows any location. Camping limits your next day to the Camp Site and its events.</p>
+          <div className="town-pair">
             <button
               className="btn btn-primary"
               onClick={() => {
@@ -3164,8 +3128,17 @@ const foWorldArtifactOffer =
       )}
 
       {/* Locations */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-        {allowedShops.map(([sid, s]) => {
+      <section className="town-directory" ref={directory} tabIndex={-1}>
+        <div className="town-row">
+          <h3>Locations</h3>
+          {hero.chosenLocation && shopDataById[hero.chosenLocation] &&
+            <span>Visited · {shopDataById[hero.chosenLocation].name}</span>}
+        </div>
+        {allowedShops.length > 4 && <input type="search" aria-label="Find a location"
+          placeholder="Find a location" value={locationQuery} onChange={e=>setLocationQuery(e.target.value)}/>}
+        {!visibleShops.length && locationQuery && <button className="btn" onClick={()=>setLocationQuery('')}>Show all locations</button>}
+        <div className="town-locations">
+        {visibleShops.map(([sid, s]) => {
           const isVisited = hero.chosenLocation === sid;
           const isSmugglers = sid === 'smugglersDen';
           const lawWarning = isSmugglers && hasKeyword(hero, 'Law');
@@ -3183,7 +3156,15 @@ const foWorldArtifactOffer =
                   ? 'btn-outline border-red-400 text-red-700'
                   : 'btn-outline'
               }`}
-              onClick={() => handleOpenLocation(sid)}
+              aria-expanded={openLocationId===sid}
+              onClick={() => {
+                if (openLocationId === sid) {
+                  locationPanel.current?.scrollIntoView({block:'start'});
+                  return;
+                }
+                requestedLocation.current = true;
+                handleOpenLocation(sid);
+              }}
               title={
                 isDestroyed
                   ? 'This location is destroyed and cannot be visited this town stay.'
@@ -3206,13 +3187,13 @@ const foWorldArtifactOffer =
             </button>
           );
         })}
-      </div>
+        </div>
+      </section>
 
       {/* Location panel */}
       {openLocationId && (
-        <div className="border rounded p-3 bg-white shadow">
-          {/* Header */}
-          <div className="flex items-start justify-between gap-2">
+        <div className="town-box town-shop" ref={locationPanel} tabIndex={-1}>
+          <div className="town-row town-shop-head">
             <div>
               <h3 className="font-bold text-lg">
                 {safeText(
@@ -3231,7 +3212,11 @@ const foWorldArtifactOffer =
             <div className="flex gap-2">
               <button
                 className="btn btn-secondary"
-                onClick={handleCloseLocation}
+                onClick={() => {
+                  handleCloseLocation();
+                  directory.current?.focus({preventScroll:true});
+                  directory.current?.scrollIntoView({block:'start'});
+                }}
               >
                 Close
               </button>
@@ -3251,7 +3236,7 @@ const foWorldArtifactOffer =
               )}
             </div>
           </div>
-
+          {!hero.lodging && <p className="town-hint">Choose lodging above to visit this location.</p>}
           {/* Description / rules */}
           {shop?.description && (
             <p className="italic text-sm mb-2 mt-2">
