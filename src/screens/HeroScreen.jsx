@@ -164,7 +164,8 @@ export default function HeroScreen({startDM=false}) {
         )}
 
         {selectedTab === 'Town' && (
-          <TownTab heroId={resolvedHeroId} />
+          <TownTab heroId={resolvedHeroId} diceMode={diceMode}
+            changeDice={v=>{setDiceMode(v);remember('sob_rollMode',v);}} />
         )}
 
         {selectedTab === 'Upgrade' && (

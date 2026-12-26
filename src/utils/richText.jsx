@@ -6,7 +6,11 @@
 import React from 'react';
 
 export function RichText({ text, className }) {
-  const s = String(text ?? '');
+  // Legacy Town handlers use emphasis tags. Translate only these markers and
+  // leave all other markup as ordinary React text.
+  const s = String(text ?? '')
+    .replace(/<\/?(?:b|strong)>/gi, '**')
+    .replace(/<\/?(?:i|em)>/gi, '*');
   if (!s) return null;
   // Split, keeping the **bold** / *italic* delimiters as their own chunks.
   const parts = s.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);

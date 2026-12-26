@@ -299,7 +299,7 @@ export default function TownStayManager({ posse = [], updateHero, travel, childr
         </div>
       )}
 
-      {children}
+      <React.Fragment key={JSON.stringify(["type",ts.arrivalId,ts.startedAt,ts.day])}>{children}</React.Fragment>
       {active && <TownVisitPanel key={JSON.stringify([ts.arrivalId,ts.startedAt,ts.day])} onEndDay={handleEndDay} posse={posse} />}
 
       {/* ====== TOWN EVENT TRACK ====== */}

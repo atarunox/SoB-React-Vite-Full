@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import TownEvents from '../TownTab/TownEvents';
+import { useTownPrompt } from '../TownTab/TownPrompt';
 import CardActions from './CardActions';
 import { TOWN_TYPES, plagueResult } from '../../data/townTypes';
 import { noTown, townRules } from '../../utils/townTypes';
@@ -19,6 +21,7 @@ const label = (id) => shopDataById[id]?.name || id;
 export default function TownTypePanel() {
   const { state, updateAdventure } = useAdventure();
   const { posse, updateHero, getLatestHero } = usePosse();
+  const [ask, sheet] = useTownPrompt(state.townType);
   const registry = useDeckRegistry();
   const [event, setEvent] = useState(null);
   const [plague, setPlague] = useState(null);
@@ -27,6 +30,8 @@ export default function TownTypePanel() {
   const { type } = rules;
   const heroes = (posse || []).filter((h) => (h.rosterStatus ?? 'active') === 'active');
   const offers = state.townOffers || [];
+  const latestOffers = React.useRef(offers);
+  latestOffers.current = offers;
   const standing = FRONTIER_TOWN_IDS.filter((id) => !rules.closed(id));
 
   const pick = (id) => { setEvent(null); setPlague(null); setLog(''); updateAdventure({ ...noTown, townDaily: state.townDaily ?? null, townType: id || null }); };
@@ -70,11 +75,17 @@ export default function TownTypePanel() {
     setOffers([...offers.filter((o) => o.kind !== 'market'), ...rolls.map((r) => (r <= 3 ? gearOffer : artifactOffer)({ kind: 'market', die: d6() })).filter(Boolean)]);
   }
   async function sell(o, id) {
-    const hero = getLatestHero(id), price = priceOf(o);
+    const buyer = getLatestHero(id), price = priceOf(o);
+    if (!buyer || (Number(buyer.gold) || 0) < price) return;
+    if (!await ask({title:o.item.name, message:buyer.name+" · $"+buyer.gold+" available", action:"Buy for $"+price})) return;
+    if (!latestOffers.current.some(current=>current.key===o.key && priceOf(current)===price)) {
+      setLog('Stock or price changed. Check the current offers.');
+      return;
+    }
+    const hero = getLatestHero(id);
     if (!hero || (Number(hero.gold) || 0) < price) return;
-    if (!window.confirm(`${hero.name} buys ${o.item.name} for $${price}?`)) return;
     await updateHero({ id, gold: (Number(hero.gold) || 0) - price, inventory: [...(hero.inventory || []), newItem(o.item)] });
-    setOffers(offers.filter((x) => x.key !== o.key));
+    setOffers(latestOffers.current.filter((x) => x.key !== o.key));
     setLog(`${hero.name} bought ${o.item.name} for $${price}.`);
   }
 
@@ -83,10 +94,14 @@ export default function TownTypePanel() {
   const day = loadTownState().day || 1;
 
   return <section aria-label="Town type" className="town-box town-kind space-y-2">
+    {sheet}
     <h3>Town type</h3>
     <div className="flex flex-wrap gap-2">
       <select aria-label="Town type" className="min-h-[44px] min-w-0 flex-1 rounded border px-2" value={state.townType || ''}
-        onChange={(e) => { if (!type || window.confirm('Change the Town type? Its events, destroyed Locations and offers are cleared.')) pick(e.target.value); }}>
+        onChange={async e=>{
+          const id = e.target.value;
+          if (!type || await ask({title:'Change Town type?',message:'This clears the current Town events, destroyed locations and offers.',action:'Change Town'})) pick(id);
+        }}>
         <option value="">Ordinary Frontier Town</option>
         {Object.entries(TOWN_TYPES).map(([id, t]) => <option key={id} value={id}>{t.name}</option>)}
       </select>
@@ -98,13 +113,17 @@ export default function TownTypePanel() {
         <ul className="list-disc pl-5 space-y-1">{type.special.map((s) => <li key={s}>{s}</li>)}</ul>
       </details>
       {type.name === 'River Town' && <p className="text-sm">Shop prices already include the +$10. Add it yourself for services, and for Gold from gambling or selling.</p>}
-      {(state.townLasting || []).length > 0 && <p className="text-sm"><strong>All Town Stay:</strong> {state.townLasting.join(', ')}</p>}
+      <TownEvents adventure={state} type={type} showDaily={false}/>
 
       {type.arrive && <div><p className="font-semibold">When you enter Town: {type.arrive.name}</p><CardActions card={type.arrive} /></div>}
       {dayCard && <div><p className="font-semibold">Start of each Day: {dayCard.name}</p><CardActions key={`${day}-${rules.corruptionPerDay}`} card={dayCard} /></div>}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="town-special-actions">
         <button type="button" className={btn + ' btn-primary'} onClick={() => rollDaily()}>Roll {type.name} event</button>
+        <button type="button" className={btn} onClick={async ()=>{
+          const index = await ask({title:'Enter event roll',message:type.name+' · D6',options:[1,2,3,4,5,6],faces:true});
+          if (index!=null) rollDaily(index+1);
+        }}>Enter event roll</button>
         {type.plague && !rules.noPlague && <button type="button" className={btn} onClick={rollPlague}>Rolled a 7: The Plague</button>}
         {type.ruined && !rules.destroyed.length && <button type="button" className={btn} onClick={ruin}>Rubble and Ruin</button>}
         {type.supplies && <button type="button" className={btn} onClick={supplies}>Draw Fresh Supplies</button>}
@@ -132,13 +151,13 @@ export default function TownTypePanel() {
       </div>}
       {log && <p role="status" className="rounded border bg-white p-2">{log}</p>}
 
-      {offers.length > 0 && <div className="space-y-2"><p className="font-semibold">For sale</p>
+      {offers.length > 0 && <div className="town-offers"><h3>For sale · {offers.length}</h3>
         {offers.map((o) => {
           const buyers = o.hero ? heroes.filter((h) => idOf(h) === o.hero) : heroes, price = priceOf(o);
-          return <div key={o.key} className="rounded border p-2 space-y-2">
+          return <div key={o.key} className="town-offer">
             <p><strong>{o.item.name}</strong> · ${price}{o.world ? ` · ${o.world}` : ''}{o.kind === 'market' ? ' · Street Market' : ''}</p>
             <p className="text-sm">{[].concat(o.item.effects || []).filter((t) => typeof t === 'string').join(' ')}</p>
-            <div className="flex flex-wrap gap-2">{buyers.map((h) => <button key={idOf(h)} type="button" className={btn} disabled={(Number(h.gold) || 0) < price} onClick={() => sell(o, idOf(h))}>{h.name} buys</button>)}
+            <div className="town-buyers">{buyers.map((h) => <button key={idOf(h)} type="button" className={btn} disabled={(Number(h.gold) || 0) < price} onClick={() => sell(o, idOf(h))}>{h.name} · ${Number(h.gold)||0}{Number(h.gold||0)<price ? " · Short $"+(price-Number(h.gold||0)) : " · Buy"}</button>)}
               <button type="button" className={btn} onClick={() => { release([o]); setOffers(offers.filter((x) => x.key !== o.key)); }}>Discard</button></div>
           </div>;
         })}

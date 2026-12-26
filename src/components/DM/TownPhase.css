@@ -13,6 +13,12 @@
 
 
 .town-day-title {font:700 1.4rem var(--display)}
+.town-special-actions,.town-offers,.town-offer,.town-buyers {display:grid;gap:8px}
+.town-offer {border:1px solid var(--rule);border-radius:8px;padding:10px;background:#fffdf6}
+.town-buyers {grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr))}
+.town-buyers button:disabled {color:#594030;background:#f0e6d6;opacity:1;text-shadow:none}
+.town-kind .town-events {background:#faedcf;padding-block:4px}
+.town-kind .town-events details+details {border-top:1px solid var(--rule)}
 .town-day>header>div {flex:1 1 auto}
 .town-day>header button {font-size:.95rem;padding-inline:10px}
 .dm-town .town-kind select {flex:1 1 11rem;white-space:nowrap}

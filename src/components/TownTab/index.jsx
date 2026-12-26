@@ -1,4 +1,6 @@
 import './Town.css';
+import { useTownPrompt } from './TownPrompt';
+import TownEvents from './TownEvents';
 import TownTypeGoods from './TownTypeGoods';
 import { townRules } from '../../utils/townTypes';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -426,7 +428,7 @@ function FrontierOutpostArtifactOfferPanel({ townStateApi, posseApi, uiApi }) {
       if (uiApi?.toast) {
         uiApi.toast('Visit the Frontier Outpost before purchasing the Trading Post artifact.');
       } else if (typeof window !== 'undefined') {
-        window.alert('Visit the Frontier Outpost before purchasing this artifact.');
+        uiApi.notice('Visit the Frontier Outpost before purchasing this artifact.');
       }
       return;
     }
@@ -435,7 +437,7 @@ function FrontierOutpostArtifactOfferPanel({ townStateApi, posseApi, uiApi }) {
       if (uiApi?.toast) {
         uiApi.toast('Not enough gold to purchase this artifact.');
       } else if (typeof window !== 'undefined') {
-        window.alert('Not enough gold to purchase this artifact.');
+        uiApi.notice('Not enough gold to purchase this artifact.');
       }
       return;
     }
@@ -616,23 +618,25 @@ function FrontierOutpostArtifactOfferPanel({ townStateApi, posseApi, uiApi }) {
 }
 
 
-export default function TownTab({ heroId }) {
+export default function TownTab({ heroId, diceMode, changeDice }) {
+
+  const hexServicesOn = useHouseRules().hexEnabled;
+  const confirmTown = async (message, action='Continue') =>
+    !!(await askTown({ title:'Confirm', message, action }));
+  const notice = message => askTown({ kind:'notice', title:'Town', message });
   const { posse, activeHeroId, updateHero, getLatestHero } = usePosse();
   const { state: adventure, updateAdventure } = useAdventure() || {};
   const townType = townRules(adventure);
   const { world } = useWorld();
   const resolvedHeroId = heroId ?? activeHeroId;
-
   // Determine which town to show based on the current world
   const isBlastedWastesTown = world === 'Blasted Wastes' || world === 'Canyons' || world === 'The Canyons';
   const activeTownIds = isBlastedWastesTown ? BLASTED_WASTES_TOWN_IDS : FRONTIER_TOWN_IDS;
   const townLabel = isBlastedWastesTown ? 'Blasted Wastes Town' : 'Frontier Town';
 
-  // Roll mode: 'auto' (digital dice) or 'manual' (physical dice, enter results)
-  // Persisted in localStorage so the player's preference sticks across sessions.
-  const rollModeRef = useRef(
-    (() => { try { return localStorage.getItem('sob_rollMode') || null; } catch { return null; } })()
-  );
+  const readMode = () => {
+    try { return localStorage.getItem('sob_rollMode') || null; } catch { return diceMode; }
+  };
 
   const hero = useMemo(
     () =>
@@ -752,6 +756,10 @@ const foWorldArtifactOffer =
 
   // UI state
   const [openLocationId, setOpenLocationId] = useState(null);
+  const promptScope = JSON.stringify([resolvedHeroId,state.startedAt,state.day,state.arrivalId,openLocationId]);
+  const [askTown, townSheet] = useTownPrompt(promptScope);
+  const currentScope = useRef(promptScope);
+  currentScope.current = promptScope;
   const [locationQuery, setLocationQuery] = useState('');
   const locationPanel = useRef(null);
   const directory = useRef(null);
@@ -771,6 +779,7 @@ const foWorldArtifactOffer =
   const [visitPurchases, setVisitPurchases] = useState({});
   const [eventNonce, setEventNonce] = useState(0);
   const [serviceUi, showServiceUi] = useState(null);
+  useEffect(()=>showServiceUi(null), [resolvedHeroId]);
   const lastServiceUi = useRef(null);
   const bmDiceRef = useRef({});
   const performingRef = useRef(false);
@@ -778,7 +787,7 @@ const foWorldArtifactOffer =
     // Handler notes such as "[Surgery] Healed" show without the tag.
     const ui = result && { ...result, outcome: [result.outcome ?? result.body ?? result.log ?? []].flat().map((x) => (typeof x === 'string' ? x.replace(/^\[[A-Za-z' ]+\]\s*/, '') : x)) };
     lastServiceUi.current = ui;
-    showServiceUi(ui);
+    if (currentScope.current===promptScope) showServiceUi(ui);
   };
 
   // Opening Town must preserve the current stay, even across calendar days.
@@ -840,18 +849,18 @@ const foWorldArtifactOffer =
 
     const shut = townType.closed(shopId);
     if (shut) {
-      window.alert(shut);
+      notice(shut);
       return;
     }
     // Destroyed locations cannot be visited
     if (isLocationDestroyed(shopId)) {
-      window.alert('This location has been destroyed and cannot be visited this town stay.');
+      notice('This location has been destroyed and cannot be visited this town stay.');
       return;
     }
 
     const blocked = visitBlock(hero, shopId, { posse, day: state?.day, churchOpen: !isLocationDestroyed('church') && !townType.closed('church') });
     if (blocked) {
-      window.alert(blocked);
+      notice(blocked);
       return;
     }
 
@@ -864,7 +873,7 @@ const foWorldArtifactOffer =
 
     // Smuggler's Den: Law heroes get a warning but can still visit (look only)
     if (shopId === 'smugglersDen' && hasKeyword(hero, 'Law')) {
-      window.alert(
+      notice(
         "Law heroes are not welcome in the Smuggler's Den.\n\nYou may look around, but you cannot buy anything or use its services."
       );
     }
@@ -872,7 +881,7 @@ const foWorldArtifactOffer =
     // Saloon: Conversion check — D6 roll, on 1-2 lose the blessing
     const heroId = hero.id || hero.localId;
     if (shopId === 'saloon' && cardIdOf(hero.gear?.['Blessing']) === 'ch_conversion') {
-      const goAhead = window.confirm(
+      const goAhead = await confirmTown(
         'You have been Converted (Holy).\n\n' +
         'Visiting the Saloon means rolling a D6 — on a 1 or 2 you lose\n' +
         'your Conversion bonus (+1 Spirit and the Holy keyword).\n\n' +
@@ -887,13 +896,13 @@ const foWorldArtifactOffer =
         delete gear['Blessing'];
         const keywords = removeKeyword(hero, 'Holy');
         updateHero({ id: heroId, gear, keywords });
-        window.alert(
+        notice(
           `Saloon Conversion Check: Rolled ${roll}\n\n` +
           `You have lost your Conversion!\n` +
           `-1 Spirit and the Holy keyword removed.`
         );
       } else {
-        window.alert(
+        notice(
           `Saloon Conversion Check: Rolled ${roll}\n\n` +
           `Your faith holds. You keep your Conversion blessing.`
         );
@@ -947,7 +956,7 @@ const foWorldArtifactOffer =
       }
 
       if (lines.length > 1) {
-        window.alert(lines.join('\n'));
+        await askTown({kind:'notice',title:lines[0],message:lines.slice(1).join('\n').trim()});
       }
     } catch (e) {
       console.error('[TownTab] Error showing Location Event popup', e);
@@ -1055,13 +1064,16 @@ const foWorldArtifactOffer =
     label,
     { min = 0, max = 9999, step = 1, initial = 0 } = {}
   ) => {
-    const raw = window.prompt(label, String(initial));
+    const raw = await askTown({kind:'number', title:'Choose an amount', message:label, min,max,step,initial});
     if (raw == null) return 0;
     const v = Number(raw);
     if (Number.isNaN(v)) return 0;
     return Math.max(min, Math.min(max, Math.round(v / step) * step));
   };
 
+  // A dismissed service must not supply an empty array to handlers that
+  // substitute random dice when an incomplete roll is returned.
+  const interrupted = useRef(Symbol('interrupted Town service'));
   const promptRoll = async (n, sides, label) => {
     const auto = () =>
       Array.from(
@@ -1069,63 +1081,23 @@ const foWorldArtifactOffer =
         () => Math.floor(Math.random() * sides) + 1
       );
 
-    // On the very first roll, ask the player how they want to handle dice
-    if (!rollModeRef.current) {
-      const pick = window.prompt(
-        'How would you like to handle dice rolls?\n\n' +
-          '1. Auto-roll — app rolls digital dice automatically\n' +
-          '2. Manual — roll physical dice and enter the results\n\n' +
-          'Enter 1 or 2:',
-        '1'
-      );
-      const mode = String(pick).trim() === '2' ? 'manual' : 'auto';
-      rollModeRef.current = mode;
-      try { localStorage.setItem('sob_rollMode', mode); } catch {}
+    let mode = readMode();
+    if (!mode) {
+      const choice = await askTown({title:'Dice mode', message:'How would you like to roll?',
+        options:['Roll digitally','Enter physical dice']});
+      if (choice == null && performingRef.current) throw interrupted.current;
+      mode = choice===1 ? 'manual' : 'auto';
+      changeDice(mode);
     }
-
-    // Auto mode: roll digitally, no prompt
-    if (rollModeRef.current === 'auto') {
-      return auto();
-    }
-
-    // Manual mode: describe the roll, let the player enter their physical dice results
-    const choice = window.prompt(
-      `${label || 'Roll'}:\n\n` +
-        `Roll ${n}d${sides} with your dice.\n` +
-        `Enter ${n} value${n > 1 ? 's' : ''} (1–${sides}, comma-separated):`,
-      ''
-    );
-
-    if (!choice) return auto();
-
-    const rawParts = choice
-      .split(',')
-      .map((s) => String(s).trim())
-      .filter(Boolean);
-
-    const parsed = rawParts.map((tok) => {
-      const lower = tok.toLowerCase();
-      if (/^\d*d\d+$/.test(lower)) return NaN;
-      const m = tok.match(/(\d+)/);
-      if (!m) return NaN;
-      const v = Number(m[1]);
-      return Number.isFinite(v) ? v : NaN;
-    });
-
-    const out = [];
-    for (let i = 0; i < n; i++) {
-      const v = parsed[i];
-      if (Number.isFinite(v) && v >= 1 && v <= sides) {
-        out.push(Math.floor(v));
-      } else {
-        out.push(Math.floor(Math.random() * sides) + 1);
-      }
-    }
-    return out;
+    if (mode==='auto' || !n) return auto();
+    const dice = await askTown({kind:'dice', title:'Manual roll', message:label, count:Number(n),
+      sides:Number(sides), action:'Use dice'});
+    if (dice == null && performingRef.current) throw interrupted.current;
+    return dice==='auto' ? auto() : dice || [];
   };
 
   const promptPay = async (_h, amount, label = 'Pay') =>
-    !!window.confirm(`${label}\nHero pays $${amount}. Continue?`);
+    confirmTown(label, 'Pay $'+amount);
 
   // Pay and receive in one save that starts from the stored hero, so loot the DM
   // hands out while a shop dialog is open is kept.
@@ -1207,56 +1179,32 @@ const foWorldArtifactOffer =
   }
 
   const uiApi = {
+    notice,
     roll: (n, sides, label) => promptRoll(n, sides, label),
     rollPeril: async () => {
       const r = await promptRoll(1, 6, 'Peril die');
       return Array.isArray(r) ? r[0] : r;
     },
-    promptChoice: async (title, options) => {
-      // Single-option prompts: just show an alert (no number entry)
-      if (Array.isArray(options) && options.length === 1) {
-        const only = options[0];
-        const label = (only && (only.label || only)) || 'Continue';
-        try { window.alert(`${title}\n\n${label}`); } catch {}
+    promptChoice: async (message, options) => {
+      if (!options?.length) return -1;
+      if (options.length===1) {
+        await askTown({kind:'notice',title:'Town event',message,action:options[0]?.label || options[0] || 'Continue'});
         return 0;
       }
-      const msg =
-        `${title}\n\n${options
-          .map((o, i) => `${i + 1}. ${o.label || o}`)
-          .join('\n')}\n\nEnter a number:`;
-      const pick = window.prompt(msg, '1');
-      if (pick == null) return -1;
-      const idx = Number.parseInt(pick, 10) - 1;
-      if (!Number.isFinite(idx) || idx < 0 || idx >= options.length)
-        return -1;
-      return idx;
+      return (await askTown({title:'Choose an option',message,options})) ?? -1;
     },
-    promptNumber: ({ title, message, min, max, defaultValue }) =>
-      promptNumber(title || message || 'Enter a number', {
-        min,
-        max,
-        initial: defaultValue,
+    promptNumber: (spec, opts) => typeof spec==='string' ? promptNumber(spec,opts)
+      : promptNumber(spec.title || spec.message || 'Enter a number', {
+        min:spec.min, max:spec.max, initial:spec.defaultValue,
       }),
-    promptYesNo: async (ask) =>
-      !!window.confirm((typeof ask === 'string' ? ask : ask?.message) || 'Are you sure?'),
-    promptText: async ({ message, defaultValue }) => {
-      const v = window.prompt(
-        message || 'Enter text',
-        defaultValue ?? ''
-      );
-      return v == null ? '' : String(v);
-    },
-    chooseRerollFlex: ({ result, dieSides, target, allowed }) => {
-      const msg =
-        `You may nudge the rerolled die by ±1\n\n` +
-        `Result: ${result}/${dieSides}${
-          target ? `  (target: ${target})` : ''
-        }\n` +
-        `Allowed: ${allowed.join(', ')}\n\nEnter -1, 0, or 1:`;
-      const raw = window.prompt(msg, '0');
-      if (raw == null) return 0;
-      const n = Number(raw);
-      return allowed.includes(n) ? n : 0;
+    promptYesNo: request => confirmTown((typeof request==='string' ? request : request?.message) || 'Are you sure?', 'Yes'),
+    promptText: async ({message, defaultValue}) => (await askTown({
+      kind:'text', title:'Enter text', message, initial:defaultValue,
+    })) ?? '',
+    chooseRerollFlex: async ({result, dieSides, target, allowed}) => {
+      const index = await askTown({title:'Adjust reroll',message:'Result '+result+'/'+dieSides+(target?' · Target '+target:''),
+        options:allowed.map(n=>n>0?'+'+n:String(n)),faces:true});
+      return allowed[index] ?? 0;
     },
     toast: (msg) => {
       try {
@@ -1420,7 +1368,7 @@ const foWorldArtifactOffer =
   const handlePerform = async (shopId, svc, idx = 0) => {
     if (hero.chosenLocation !== shopId || !svc || performingRef.current) return;
     if (isLocationDestroyed(shopId) || townType.closed(shopId)) {
-      window.alert('This location has been destroyed. Its services are closed for the rest of this Town Stay.');
+      notice('This location has been destroyed. Its services are closed for the rest of this Town Stay.');
       return;
     }
     const id = hero.id || hero.localId;
@@ -1432,10 +1380,18 @@ const foWorldArtifactOffer =
     const key = limit && serviceLimitKey(svc, limit, id, town.day);
     const used = Number(town.flags?.[key]) || 0;
     if (limit && used >= limit.times && !isDebugMode(town) &&
-      !window.confirm(`${svc.name}: limit ${limit.times} per ${limit.scope === 'visit' ? 'Visit' : 'Town Stay'}${limit.shared ? ' for the whole Posse' : ''}, already used. Do it again anyway?`)) return;
+      !await confirmTown(svc.name+' · Already used '+limit.times+' per '+(limit.scope==='visit'?'visit':'Town stay')+
+        (limit.shared?' for the whole posse.':'.'),'Use again')) return;
     lastServiceUi.current = null;
     performingRef.current = true;
-    try { await performService(shopId, svc, idx); } finally { performingRef.current = false; }
+    try {
+      await performService(shopId, svc, idx);
+    } catch (error) {
+      if (error === interrupted.current) return;
+      throw error;
+    } finally {
+      performingRef.current = false;
+    }
     const result = lastServiceUi.current;
     if (limit && result && result.used !== false && !/cancel|not enough|insufficient|declined|no shards|you have no |requires at least/i.test([result.outcome].flat().join(' '))) {
       const ts = loadTownState();
@@ -1461,7 +1417,7 @@ const foWorldArtifactOffer =
       if (
         svc.requiresKeyword &&
         !hasKeyword(hero, svc.requiresKeyword) &&
-        !window.confirm(
+        !await confirmTown(
           `${svc.name} is for ${svc.requiresKeyword} Heroes only, and ${hero.name || 'this Hero'} is not marked ${svc.requiresKeyword}. Continue anyway?`
         )
       ) {
@@ -1491,7 +1447,7 @@ const foWorldArtifactOffer =
         updateHero: (id, fn) => updateHero(id, fn),
         roll: (n, sides, label) => promptRoll(n, sides, label),
         promptChoice: uiApi.promptChoice,
-        promptText: async (message) => window.prompt(message, ''),
+        promptText: message => askTown({kind:'text',title:'Enter text',message}),
         stat: (name, id) =>
           getStatTotal(
             getLatestHero(id || hid) || hero,
@@ -1676,7 +1632,7 @@ const foWorldArtifactOffer =
     if (shopId === 'mutantQuarter') {
       const mqUi = {
         ...uiApi,
-        promptInjuryOrMutation: (h) => {
+        promptInjuryOrMutation: async (h) => {
           const rawInj =
             getInjuryList(h) ??
             h?.injuries ??
@@ -1725,7 +1681,7 @@ const foWorldArtifactOffer =
             const lockedOnly =
               injuriesAll.length + mutationsAll.length > 0 &&
               injuries.length + mutations.length === 0;
-            alert(
+            notice(
               lockedOnly
                 ? 'All current Injuries/Mutations are "Too Far Gone". None can be operated on.'
                 : 'No Injuries or Mutations found on this hero.'
@@ -1735,21 +1691,8 @@ const foWorldArtifactOffer =
 
           if (options.length === 1) return options[0];
 
-          const promptMsg =
-            'Choose a condition to operate on (enter a number):\n\n' +
-            options
-              .map((o, i) => `${i + 1}. ${o.label}`)
-              .join('\n');
-          const raw = window.prompt(promptMsg, '1');
-          if (raw == null) return null;
-          const idxPick = Number.parseInt(raw, 10) - 1;
-          if (
-            !Number.isFinite(idxPick) ||
-            idxPick < 0 ||
-            idxPick >= options.length
-          )
-            return null;
-          return options[idxPick];
+          const choice = await askTown({title:'Choose a condition',message:'Which condition should the surgeon treat?',options});
+          return options[choice] ?? null;
         },
       };
 
@@ -1850,7 +1793,7 @@ const foWorldArtifactOffer =
         pay: (amount, label) => promptPay(hero, amount, label),
         promptNumber: (label, opts) =>
           promptNumber(label, opts),
-        promptInjuryOrMutation: (h) => {
+        promptInjuryOrMutation: async (h) => {
           const rawInj =
             getInjuryList(h) ??
             h?.injuries ??
@@ -1899,7 +1842,7 @@ const foWorldArtifactOffer =
             const lockedOnly =
               injuriesAll.length + mutationsAll.length > 0 &&
               injuries.length + mutations.length === 0;
-            alert(
+            notice(
               lockedOnly
                 ? 'All current Injuries/Mutations are marked as "Too Far Gone" (surgeryLocked). None can be operated on.'
                 : 'No Injuries or Mutations found on this hero.'
@@ -1909,24 +1852,11 @@ const foWorldArtifactOffer =
 
           if (options.length === 1) return options[0];
 
-          const promptMsg =
-            'Choose a condition to operate on (enter a number):\n\n' +
-            options
-              .map((o, i) => `${i + 1}. ${o.label}`)
-              .join('\n');
-          const raw = window.prompt(promptMsg, '1');
-          if (raw == null) return null;
-          const idxPick = Number.parseInt(raw, 10) - 1;
-          if (
-            !Number.isFinite(idxPick) ||
-            idxPick < 0 ||
-            idxPick >= options.length
-          )
-            return null;
-          return options[idxPick];
+          const choice = await askTown({title:'Choose a condition',message:'Which condition should the surgeon treat?',options});
+          return options[choice] ?? null;
         },
         notify: (msg) => console.log('[Doc]', msg),
-        alert: (msg) => window.alert(msg),
+        alert: (msg) => notice(msg),
       };
 
       if (svc?.id === 'doc_surgery') {
@@ -1956,7 +1886,7 @@ const foWorldArtifactOffer =
         );
         const max = Math.min(maxByCor, maxByGold);
         if (max <= 0) {
-          alert(
+          notice(
             'You either have no Corruption to remove or not enough gold ($100 per point).'
           );
           return;
@@ -1975,14 +1905,8 @@ const foWorldArtifactOffer =
                 `How many Corruption to remove? (0–${max})\n` +
                 `Cost: $100 each (you can afford up to ${maxByGold})\n` +
                 `Current: ${maxByCor}`;
-              const raw = window.prompt(
-                msg,
-                String(defaultValue)
-              );
-              const n = Math.floor(Number(raw));
-              return Number.isFinite(n)
-                ? Math.max(0, Math.min(max, n))
-                : 0;
+              return Math.floor((await askTown({kind:'number',title:'Treat Corruption',message:msg, min:0,max,initial:defaultValue,
+                action:'Continue'})) ?? 0);
             },
           },
         });
@@ -2155,7 +2079,7 @@ const foWorldArtifactOffer =
     if (shopId === 'smugglersDen') {
       // Heroes without access may look, but cannot use services
       if (hasKeyword(hero, 'Law')) {
-        alert(
+        notice(
           "Law heroes may not make deals in the Smuggler's Den. You can look around, but cannot use these services."
         );
         return;
@@ -2166,7 +2090,7 @@ const foWorldArtifactOffer =
         pay: (amount, label) => promptPay(hero, amount, label),
         promptNumber: (label, opts) =>
           promptNumber(label, opts),
-        promptInjuryOrMutation: (h) => {
+        promptInjuryOrMutation: async (h) => {
           const rawInj =
             getInjuryList(h) ??
             h?.injuries ??
@@ -2215,7 +2139,7 @@ const foWorldArtifactOffer =
             const lockedOnly =
               injuriesAll.length + mutationsAll.length > 0 &&
               injuries.length + mutations.length === 0;
-            alert(
+            notice(
               lockedOnly
                 ? 'All current Injuries/Mutations are "Too Far Gone". None can be operated on.'
                 : 'No Injuries or Mutations found on this hero.'
@@ -2225,21 +2149,8 @@ const foWorldArtifactOffer =
 
           if (options.length === 1) return options[0];
 
-          const promptMsg =
-            'Choose a condition to operate on (enter a number):\n\n' +
-            options
-              .map((o, i) => `${i + 1}. ${o.label}`)
-              .join('\n');
-          const raw = window.prompt(promptMsg, '1');
-          if (raw == null) return null;
-          const idxPick = Number.parseInt(raw, 10) - 1;
-          if (
-            !Number.isFinite(idxPick) ||
-            idxPick < 0 ||
-            idxPick >= options.length
-          )
-            return null;
-          return options[idxPick];
+          const choice = await askTown({title:'Choose a condition',message:'Which condition should the surgeon treat?',options});
+          return options[choice] ?? null;
         },
         promptYesNo: uiApi.promptYesNo,
         notify: (msg) => console.log('[Smugglers]', msg),
@@ -2427,20 +2338,8 @@ const foWorldArtifactOffer =
         promptChoice: uiApi.promptChoice,
 
         // simple numeric prompt helper, matches ctx.promptNumber(msg, key?)
-        promptNumber: async (message /*, key */) => {
-          const raw = window.prompt(message, '');
-          if (raw == null) return null;
-          const n = Number(raw);
-          return Number.isFinite(n) ? n : null;
-        },
-
-        // yes/no prompt (used for "Did you win" / jackpot questions)
-        promptYesNo: async ({ message, defaultValue }) => {
-          const res = window.confirm(
-            message || (defaultValue ? 'OK?' : 'Are you sure?')
-          );
-          return res;
-        },
+        promptNumber: message => askTown({kind:'number', title:'Enter a number', message}),
+        promptYesNo: ({message,defaultValue}) => confirmTown(message || (defaultValue?'OK?':'Are you sure?'),'Yes'),
 
         // skill check — roll dice equal to the hero's stat value
         doSkillCheck: async (_heroId, { stat, target = 4, message = '', returnDetails = false } = {}) => {
@@ -2618,7 +2517,7 @@ const foWorldArtifactOffer =
       if (workIds.includes(svc.id)) {
         const usedAny = workIds.some((wid) => (getVisitCount(wid) || 0) > 0);
         if (usedAny) {
-          alert('You may only do 1 of the 3 "Work Down in the Tunnels" services per visit.');
+          notice('You may only do 1 of the 3 "Work Down in the Tunnels" services per visit.');
           return;
         }
       }
@@ -2704,7 +2603,7 @@ const foWorldArtifactOffer =
 
     // Smuggler's Den — heroes without access may look but cannot buy
     if (shopId === 'smugglersDen' && hasKeyword(hero, 'Law')) {
-      alert(
+      notice(
         "Law heroes may not buy from the Smuggler's Den. You can look around, but cannot purchase anything here."
       );
       return;
@@ -2719,7 +2618,7 @@ const foWorldArtifactOffer =
             String(k).toLowerCase() === 'restricted:tribalorscout'
         );
       if (restricted && !canUseTribalTent(hero)) {
-        alert(
+        notice(
           'Only Tribal or Scout heroes may purchase from the Tribal Tent.'
         );
         return;
@@ -2734,7 +2633,7 @@ const foWorldArtifactOffer =
         promptNumber: (label, opts) =>
           promptNumber(label, opts),
         notify: (msg) => console.log('[Doc]', msg),
-        alert: (msg) => window.alert(msg),
+        alert: (msg) => notice(msg),
       };
 
       if (isInjection(item)) {
@@ -2780,7 +2679,7 @@ const foWorldArtifactOffer =
         hero?.heroClass || hero?.class || hero?.name || ''
       );
       if (!allowed.includes(heroClass)) {
-        alert(`Only ${allowed.join('/')} may purchase this.`);
+        notice(`Only ${allowed.join('/')} may purchase this.`);
         return;
       }
     }
@@ -2800,7 +2699,7 @@ const foWorldArtifactOffer =
             it?.tags?.includes('Mount'))
       );
     if (isMount && heroHasMount) {
-      alert(
+      notice(
         'You already have a Mount. A hero can only own one Mount at a time.'
       );
       return;
@@ -2818,10 +2717,10 @@ const foWorldArtifactOffer =
           /black\s*market/i.test(String(t))
         );
       if (isBlackMarket) {
-        const raw = window.prompt(
-          'Black Market price die (D6)? Enter 1–6 or blank for auto-roll:',
-          ''
-        );
+        const picked = await askTown({title:'Black Market price die',message:'Choose your D6 result or roll digitally.',
+          options:[1,2,3,4,5,6,'Roll digitally'],faces:true});
+        if (picked==null) return;
+        const raw = picked+1;
         const die = (() => {
           const n = Math.floor(Number(raw));
           if (!Number.isFinite(n) || n < 1 || n > 6)
@@ -2838,7 +2737,7 @@ const foWorldArtifactOffer =
     }
 
     if (!canAfford(costObj)) {
-      alert('Cannot afford.');
+      notice('Cannot afford.');
       return;
     }
 
@@ -2846,14 +2745,14 @@ const foWorldArtifactOffer =
     if (isTransportItem(item)) {
       if (isStageCoach(item)) {
         if (posseHasStageCoach(posse)) {
-          alert(
+          notice(
             'Your posse already owns a Stage Coach (limit 1 per posse).'
           );
           return;
         }
       } else {
         if (heroHasTransport(hero)) {
-          alert(
+          notice(
             'You already own a Transport. A hero can only own one Transport at a time.'
           );
           return;
@@ -2869,7 +2768,7 @@ const foWorldArtifactOffer =
       const cap = getCarryCapacityLikeGearTab(hero);
       const cur = getTotalLoad(hero);
       const w = getItemWeight(item);
-      alert(
+      notice(
         `Too heavy to carry. Capacity ${cur}/${cap}. Item weighs ${w}. Make room first.`
       );
       return;
@@ -2884,7 +2783,7 @@ const foWorldArtifactOffer =
       if (perVisitLimit) {
         const used = getVisitCount(itemId);
         if (used >= perVisitLimit) {
-          alert(
+          notice(
             'You are at the per-visit limit for this token.'
           );
           return;
@@ -2907,7 +2806,7 @@ const foWorldArtifactOffer =
     // Conversion is a blessing on the Hero, not something to carry.
     if (item.id === 'ch_conversion') {
       if (hasKeyword(hero, 'Holy')) {
-        alert('Holy Heroes cannot be Converted.');
+        notice('Holy Heroes cannot be Converted.');
         return;
       }
       const blessing = newItem({ ...item, name: 'Conversion', slot: 'Blessing', mods: { Spirit: 1 } });
@@ -2939,7 +2838,7 @@ const foWorldArtifactOffer =
   };
   const handleBuyRareFind = (shopId) => {
     if (hero.chosenLocation !== shopId) {
-      alert('Visit this location first.');
+      notice('Visit this location first.');
       return;
     }
     const rf = readRareFind(shopId);
@@ -2948,7 +2847,7 @@ const foWorldArtifactOffer =
     const priceDS = Number(rf.priceDS || 0);
     const dsOnHero = Number(hero.darkStone ?? 0);
     if (dsOnHero < priceDS) {
-      alert(`Not enough Dark Stone (need ${priceDS}).`);
+      notice(`Not enough Dark Stone (need ${priceDS}).`);
       return;
     }
 
@@ -2958,7 +2857,7 @@ const foWorldArtifactOffer =
       const cap = getCarryCapacityLikeGearTab(hero);
       const cur = getTotalLoad(hero);
       const w = getItemWeight(rf.artifact);
-      alert(
+      notice(
         `Too heavy to carry. Capacity ${cur}/${cap}. Artifact weighs ${w}. Make room first.`
       );
       return;
@@ -2968,7 +2867,7 @@ const foWorldArtifactOffer =
     buy(hero.id || hero.localId, { darkStone: priceDS }, (h) => ({ inventory: [...(h.inventory || []), bought] }));
 
     clearRareFind(shopId);
-    alert(
+    notice(
       `Purchased Artifact: ${rf.artifact.name} for ${priceDS} Dark Stone.`
     );
   };
@@ -3009,7 +2908,7 @@ const foWorldArtifactOffer =
       ? shop
       : { ...shop, id: openLocationId }
     : null;
-  const hexServicesOn = useHouseRules().hexEnabled;
+
   const categories = buildCategoriesForShop(
     shopForCategories,
     tabsByShop
@@ -3053,10 +2952,15 @@ const foWorldArtifactOffer =
 
   return (
     <div className="hero-town">
+      {townSheet}
       <div className="town-row">
         <h2 className="text-xl font-bold">
           {townLabel}
         </h2>
+        <select aria-label="Town dice mode" value={diceMode} onChange={e=>changeDice(e.target.value)}>
+          <option value="auto">Dice · Auto</option>
+          <option value="manual">Dice · Manual</option>
+        </select>
         {debugMode && (
           <button
             onClick={handleDebugResetDay}
@@ -3076,7 +2980,7 @@ const foWorldArtifactOffer =
               <button
                 type="button"
                 className="btn mt-2 min-h-[44px]"
-                onClick={() => window.confirm(`Did the Posse rescue ${hero.name || 'this Hero'} in Hanging High?`) && posseApi.updateHero(resolvedHeroId, (h) => revivePatch(h, 1))}
+                onClick={async () => await confirmTown('Did the Posse rescue '+hero.name+' in Hanging High?') && posseApi.updateHero(resolvedHeroId, (h) => revivePatch(h, 1))}
               >
                 Rescued in Hanging High
               </button>
@@ -3099,6 +3003,7 @@ const foWorldArtifactOffer =
 
       {/* ====== TOWN STATUS TRACKER ====== */}
       <TownStatusTracker state={state} />
+      <TownEvents adventure={adventure} type={townType.type}/>
       {townType.type && (
         <details className="border p-3 rounded bg-yellow-50 mb-3 text-base">
           <summary className="min-h-[44px] cursor-pointer py-2 font-bold">{townType.type.name}</summary>
@@ -3282,7 +3187,7 @@ const foWorldArtifactOffer =
                            {/* Event Card */}
                    <TownEventCard
             key={`${openLocationId}-${eventNonce}`}
-            shopId={openLocationId}
+            shopId={openLocationId} askTown={askTown}
             onSetRoll={(n) => {
               setLocEventRoll(openLocationId, n);
               setState(loadTownState());
@@ -3967,20 +3872,20 @@ const foWorldArtifactOffer =
   // --- Black Market panel buy helper ---
   function handleBuyBlackMarketItem(shopId, item, totalCost) {
     if (!hero || hero.chosenLocation !== shopId) {
-      alert('Visit this location first.');
+      notice('Visit this location first.');
       return;
     }
 
     // Smuggler's Den: Law heroes may look but cannot buy
     if (shopId === 'smugglersDen' && hasKeyword(hero, 'Law')) {
-      alert(
+      notice(
         "Law heroes may not buy from the Smuggler's Den. You can look around, but cannot purchase anything here."
       );
       return;
     }
 
     if ((hero.gold ?? 0) < totalCost) {
-      alert('Cannot afford.');
+      notice('Cannot afford.');
       return;
     }
 
@@ -4009,6 +3914,6 @@ const foWorldArtifactOffer =
     saveTownState(s);
 
     setState(loadTownState());
-    alert(`Purchased: ${item.name} for $${totalCost}.`);
+    notice(`Purchased: ${item.name} for $${totalCost}.`);
   }
 }

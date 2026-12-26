@@ -1,0 +1,26 @@
+.town-prompt {
+  position:fixed;inset:0;max-width:100%;width:min(100%,32rem);margin:auto auto 0;
+  max-height:90dvh;border:1px solid var(--rule);border-radius:16px 16px 0 0;
+  color:var(--ink);background:#fff8e8;padding:0;overflow:hidden;overflow-wrap:anywhere;
+}
+.town-prompt::backdrop {background:#21150dbc}
+.town-prompt form {display:flex;flex-direction:column;max-height:89dvh}
+.town-prompt h3 {padding:15px;font:700 1.15rem/1.25 var(--display);border-bottom:1px solid var(--rule)}
+.town-prompt-body {display:grid;gap:10px;overflow:auto;overscroll-behavior:contain;padding:14px;white-space:pre-line}
+.town-prompt-actions {display:flex;gap:8px;padding:12px 14px max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--rule)}
+.town-prompt-actions button {flex:1}
+.town-prompt :is(button,input) {
+  min-height:46px;height:auto;min-width:44px;padding:8px;border:1px solid #906f52;
+  color:var(--ink);background:#faebcb;border-radius:8px;font-size:1rem;font-weight:650;
+  line-height:1.3;white-space:normal;
+}
+.town-choices,.town-faces {display:grid;gap:8px}
+.town-choices button {text-align:left}
+.town-faces {grid-template-columns:repeat(3,minmax(0,1fr))}
+.town-prompt input {background:white;width:100%;text-align:center}
+.town-prompt button[type=submit] {background:var(--wine);color:white}
+.town-prompt button:disabled {color:#695340;background:#e7ddcc;opacity:1}
+.town-stepper {display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:10px}
+.town-dice-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(4.5em,1fr));gap:8px}
+.town-dice-fields label {display:grid;gap:4px;font-weight:650}
+@media(min-width:640px){.town-prompt{margin:auto;border-radius:15px}}

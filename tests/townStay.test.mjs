@@ -94,4 +94,37 @@ test('a new stay closes the open Location and forgets its event once', async () 
   assert.equal(await eventCard().innerText(), 'Pending');
 });
 
+test('an interrupted Poker roll can be retried without random dice or raw formatting', async () => {
+  await page.evaluate(async () => {
+    for (const {id} of window.roster.posse)
+      await window.roster.updateHero({id, lodging:'Hotel', chosenLocation:'saloon', isDone:false, gold:500});
+  });
+  await page.getByLabel('Town dice mode').selectOption('manual');
+  const sheet = page.getByRole('dialog',{name:'Manual roll'});
+  async function play() {
+    await page.getByLabel('Shop category').selectOption({label:'Entertainment'});
+    await page.locator('article.shop-offer').filter({hasText:'Casual Poker'}).getByRole('button',{name:'Perform'}).click();
+    await sheet.waitFor();
+  }
+  await play();
+  await page.evaluate(async () => {
+    const T = await import('/src/utils/townState.js');
+    T.saveTownState({...T.loadTownState(), day:2});
+  });
+  await sheet.waitFor({state:'detached'});
+  await saloon().click();
+  await play();
+  assert.deepEqual(await page.evaluate(()=>window.roster.posse.map(h=>h.gold)),[500,500,500]);
+  const dice = sheet.locator('input');
+  await dice.first().fill('7');
+  const submit = sheet.getByRole('button',{name:'Use dice'});
+  assert.ok(await submit.isDisabled());
+  for (const die of await dice.all()) await die.fill('5');
+  await submit.click();
+  const result = page.getByRole('dialog',{name:'Service result'});
+  await result.waitFor();
+  assert.doesNotMatch(await result.innerText(), /<\/?b>/);
+  assert.match(await result.locator('strong').first().innerText(), /^5(, 5)*$/);
+});
+
 test('no page errors', () => assert.deepEqual(errors, []));

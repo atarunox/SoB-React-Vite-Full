@@ -11,7 +11,7 @@ const readEvent = (shopId) => {
   return _getLocEventState(shopId) || ensureEventRolled(shopId);
 };
 
-export default function TownEventCard({ shopId, onSetRoll, onResolve, extraContent }) {
+export default function TownEventCard({ shopId, askTown, onSetRoll, onResolve, extraContent }) {
   const [resolving, setResolving] = React.useState(false);
   const [tick, setTick] = React.useState(0); // bump when engine announces changes
 
@@ -30,16 +30,10 @@ export default function TownEventCard({ shopId, onSetRoll, onResolve, extraConte
   const effect = ev?.effect || '';
   const resolved = !!ev?.resolved;
 
-  const handleSetRoll = () => {
-    const current = ev?.roll ?? 7;
-    const val = window.prompt('Enter total (2–12):', String(current));
-    if (val == null) return;
-    const n = Number(val);
-    if (!Number.isFinite(n) || n < 2 || n > 12) {
-      alert('Enter a number between 2 and 12.');
-      return;
-    }
-    onSetRoll?.(n); // parent will set and (optionally) bump its own nonce
+  const handleSetRoll = async () => {
+    const index = await askTown({title:'Location event roll',message:'Choose the total of your two dice.',
+      options:Array.from({length:11},(_,i)=>i+2),faces:true});
+    if (index!=null) onSetRoll?.(index+2);
   };
 
   const handleResolve = async () => {

@@ -65,6 +65,20 @@ export async function navigation(page, click) {
         };
         await visiblePane.getByRole('combobox',{name:'Town type'}).waitFor();
         await checkTown();
+        const type = visiblePane.getByRole('combobox',{name:'Town type'});
+        await type.selectOption('mining');
+        await click(page,'Enter event roll');
+        const eventRoll = page.getByRole('dialog',{name:'Enter event roll'});
+        await checkTown();
+        await eventRoll.getByRole('button',{name:'5',exact:true}).click();
+        await visiblePane.getByText('Today · Dust',{exact:true}).waitFor();
+        await type.selectOption('');
+        const confirm = page.getByRole('dialog',{name:'Change Town type?'});
+        await confirm.getByRole('button',{name:'Cancel'}).click();
+        assert.equal(await type.inputValue(),'mining');
+        await type.selectOption('');
+        await confirm.getByRole('button',{name:'Change Town',exact:true}).click();
+        await page.waitForFunction(()=>document.querySelector('select[aria-label="Town type"]')?.value==='');
         await click(page,'Travel');
         assert.equal(await page.evaluate(()=>document.activeElement.classList.contains('town-travel')),true);
         await click(page,'End Day 1');
@@ -97,14 +111,18 @@ export async function navigation(page, click) {
         await ritual.locator('summary').click();
         await checkTown();
         await closeShop();
-        await find.fill('general store');
-        // Force a Cost Increase, then replace it with a Fire Sale on the next pass.
-        await page.evaluate(async roll=>{
+        // The second font-size pass needs a fresh unresolved card.
+        if (size==='Large') await page.evaluate(async()=>{
           const engine = await import('/src/utils/locationEventsEngine.js');
-          engine.forceEventRoll('generalStore', roll);
-        },size==='Normal'?5:9);
+          engine.resetAllEvents();
+        });
+        await find.fill('general store');
         await shops.first().click();
+        await shop.getByRole('button',{name:'Set roll…'}).click();
+        const rollDialog = page.getByRole('dialog',{name:'Location event roll'});
+        await rollDialog.getByRole('button',{name:size==='Normal'?'5':'9',exact:true}).click();
         await shop.getByRole('button',{name:'Resolve',exact:true}).click();
+        await page.getByRole('dialog',{name:'Town event',exact:true}).getByRole('button',{name:'Continue'}).click();
         await shop.getByText('Resolved',{exact:true}).waitFor();
         const search = shop.getByLabel('Search this category');
         await search.fill('bandages');
