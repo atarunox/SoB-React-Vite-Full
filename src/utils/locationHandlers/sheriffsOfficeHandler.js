@@ -1,3 +1,4 @@
+import { hasKeyword } from '../keywords.js';
 import { maxGritOf } from '../heroConditions.js';
 import { loadTownState, saveTownState } from '../../utils/townState';
 import { d6 } from '../../utils/diceHelpers';
@@ -143,8 +144,7 @@ async function apply(roll, ctx) {
   // 3: Corrupt Sheriff — Law Heroes must Flee or challenge (Spirit 5+)
   if (roll === 3) {
     const hero = ctx.getHeroById?.(id) || ctx.getActiveHero?.() || {};
-    const heroKeywords = Array.isArray(hero.keywords) ? hero.keywords : [];
-    const isLaw = heroKeywords.includes('Law');
+    const isLaw = hasKeyword(hero, 'Law');
 
     const lore3 = `CORRUPT SHERIFF\n${info.lore}\nThe sheriff has grown drunk on power, shaking down travelers and pocketing the town's gold.`;
 
@@ -354,8 +354,8 @@ async function apply(roll, ctx) {
     for (const hid of heroIds) {
       const h = ctx.getHeroById?.(hid) || {};
       const heroKw = Array.isArray(h.keywords) ? h.keywords : [];
-      const isLaw = heroKw.includes('Law');
-      const isHoly = heroKw.includes('Holy');
+      const isLaw = hasKeyword(h, 'Law');
+      const isHoly = hasKeyword(h, 'Holy');
       if (!isLaw && !isHoly) {
         // Grant full Become Deputized bonus: Law keyword + Cunning +1 condition
         const kw = [...heroKw];

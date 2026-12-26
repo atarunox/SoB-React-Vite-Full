@@ -44,6 +44,7 @@ export const WEAPONS = {
   the_grave_digger: { kind: 'gun', range: 3, shots: 2, ...D8_GUN },
   long_arm_of_the_law: { kind: 'shotgun', range: 8, shots: 2, ...D8_GUN, note: 'Once per Turn when you kill an Enemy with this Shotgun, you gain +1 Shot.' },
   // Mine Artifacts
+  mine_void_scroll: { kind: 'scroll', range: 12, shots: 2, allCrit: true, free: 'fight', note: 'Discard it after this attack. Any Hit counts as a Critical Hit.' },
   mine_dead_man_s_iron: { kind: 'pistol', range: 6, shots: 3 },
   mine_lost_army_hell_musket: { kind: 'rifle', range: 10, shots: 1, damage: 1, damageDie: 8 },
   mine_masterclass_revolver: { kind: 'pistol', range: 8, shots: 2, offHand: { shots: 1, damage: 1, ignoresArmor: true } },

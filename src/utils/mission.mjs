@@ -25,11 +25,13 @@ export function journeyChange({state, updateAdventure}, changes, track = {}) {
 export function drawCard(deck, history, world) {
   const seen = history.filter(row => row.world === world);
   let cycle = seen.at(-1)?.cycle ?? 0;
-  const used = new Set(seen.filter(row => row.cycle === cycle).map(row => row.key));
+  const used = new Map();
+  for (const row of seen) if (row.cycle === cycle) used.set(row.key, (used.get(row.key) || 0) + 1);
   const key = c => String(c.id || c.name);
-  let pool = deck.filter(c => !used.has(key(c)));
+  // A card the printed deck holds twice can come up twice before the reshuffle.
+  let pool = deck.flatMap(c => Array(Math.max(0, (c.copies || 1) - (used.get(key(c)) || 0))).fill(c));
   if (!pool.length) {
-    pool = deck;
+    pool = deck.flatMap(c => Array(c.copies || 1).fill(c));
     cycle++;
   }
   const card = pool[Math.floor(Math.random() * pool.length)];

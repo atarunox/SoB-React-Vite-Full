@@ -114,7 +114,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
   function explore() {
     const {card:tile,entry} = drawCard(tiles,m.tiles,region);
     const depth = Math.min(state.depth + 1,state.trackLength);
-    const row = {...entry,depth,image:tile.image || '',advanced:tile.advancedEncounter?.name || ''};
+    const row = {...entry,depth,image:tile.image || '',advanced:tile.advancedEncounter?.name || '',...(tile.note ? {note:tile.note} : {})};
     save({tiles:[...m.tiles,row],pending:{world:region}}, {depth});
   }
   function encounter(deck = encounters) {
@@ -174,6 +174,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
         </span>
       </summary>
       {last.image && <img className="w-full max-h-80 object-contain" src={last.image} alt={last.name} />}
+      {last.note && <p>{last.note}</p>}
     </details>}
     {inPlay.map(e => <details key={e.tile}>
       <summary className="cursor-pointer">In play · {e.name} (tile {e.tile})</summary>
@@ -190,7 +191,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
       p ? <>
         {!card && <div>
 
-          {last.advanced && <details key={last.key}><summary>Reveal advanced encounter</summary>
+          {last.advanced && <details key={last.key + m.tiles.length}><summary>Reveal advanced encounter</summary>
             {advanced ? <>
               {(advanced.flavor || advanced.flavorText) && <p className="italic text-base leading-snug my-2">{advanced.flavor || advanced.flavorText}</p>}
               <button className={button} onClick={() => encounter([advanced])}>Play {last.advanced}</button>

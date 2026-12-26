@@ -22,7 +22,7 @@
 // ({ grit, darkStone, corruptionHits, fury, wounds }), and lists rollShots.
 import { calculateCurrentStats } from './calculateStats.js';
 import { getConditionRules } from './conditionRules.js';
-import { getKeywords } from './keywords.js';
+import { activeKeywords } from './keywords.js';
 import { cardIdOf, equippedItems, HANDS } from './items.js';
 import { WEAPONS } from '../data/items/weaponProfiles.js';
 import { ITEM_EFFECTS, UPGRADE_EFFECTS, SKILL_EFFECTS, CLASS_CARD_EFFECTS } from '../data/attackEffects.js';
@@ -63,7 +63,7 @@ export function weaponProfile(item) {
 function applies(effect, type, kind) {
   if (!effect.on || effect.on === type) return true;
   if (type !== 'ranged') return false;
-  return effect.on === kind || (effect.on === 'gun' && !['bow', 'crossbow'].includes(kind));
+  return effect.on === kind || (effect.on === 'gun' && !['bow', 'crossbow', 'scroll'].includes(kind));
 }
 
 // Create Hero saves the picked card as selectedClassCard; older heroes use classCard.
@@ -134,7 +134,7 @@ export function getAttackOptions(hero, target = null) {
   }) });
   const ctx = {
     hero, gear: gear.map((g) => g.item), meleeItems: melee.map((g) => g.item),
-    keywords: words(getKeywords(hero)), target: targetWords,
+    keywords: words(activeKeywords(hero)), target: targetWords,
     targetDefense: Number(enemy.defense) || 0,
     mutations: (Array.isArray(hero.mutations) ? hero.mutations : []).filter((m) => m && !m.removed).length,
   };
@@ -153,7 +153,7 @@ export function getAttackOptions(hero, target = null) {
         weaponId: w?.item.id ?? null, name: w?.item.name ?? 'Unarmed', hand: w?.slot ?? null,
         dice: type === 'melee' ? p.combat ?? (Number(stats.Combat) || 0) : p.shots === 'Spirit' ? Number(stats.Spirit) || 0 : p.shots,
         toHit: threshold(stats[type === 'melee' ? 'Melee To-Hit' : 'Ranged To-Hit']),
-        hitDie: p.hitDie || 6, critOn: p.critOn || 6, canCrit: !p.noCrit, range: type === 'ranged' ? p.range : null,
+        hitDie: p.hitDie || 6, critOn: p.allCrit ? threshold(stats['Ranged To-Hit']) : p.critOn || 6, canCrit: !p.noCrit, range: type === 'ranged' ? p.range : null,
         damageDie: p.damageDie || 6, damage: p.damage || 0, damageDice: [],
         critDamage: Number(rules.critDamageDelta) || 0, critDamageDice: [], sixDamage: 0,
         ignoresDefense: !!p.ignoresDefense, ignoresArmor: !!p.ignoresArmor, ignoresTough: false, critOnOnes: false,
@@ -175,7 +175,7 @@ export function getAttackOptions(hero, target = null) {
         if (off && !classCardsOf(hero).some((x) => x.name === 'Twin Guns')) { part.toHit = Math.min(6, part.toHit + 1); part.why.push({ label: 'Off-hand gun', change: 'needs 1 higher to hit' }); }
       }
       if (rules.noCrit.all || rules.noCrit[type]) { part.canCrit = false; part.why.push({ label: 'Injury or Mutation', change: 'no Critical Hits' }); }
-      if (type === 'ranged' && kind !== 'bow' && kind !== 'crossbow') {
+      if (type === 'ranged' && kind !== 'bow' && kind !== 'crossbow' && kind !== 'scroll') {
         const artifact = w.item.isArtifact || w.item.artifact || words(w.item.tags).has('artifact');
         if (rules.noGuns) option.blocked = 'Your injuries or Mutations stop you using guns.';
         else if (rules.noGunsUnlessArtifact && !artifact) option.blocked = 'Your Mutation only lets you use Artifact guns.';

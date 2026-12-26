@@ -3,6 +3,20 @@
 // heroes keep their items.
 //   weight = anvils, darkStone = Dark Stone icons, upgradeSlots = printed circles.
 
+/** What changed on each corrected card, by card id. Heroes own copies, so utils/ownedItems.js uses this to update them. */
+export const CORRECTED = new Map();
+export const CARD_REV = 1;
+function correct(it, fix) {
+  const before = { ...it };
+  Object.assign(it, fix);
+  if (it.world === 'Derelict Ship' && it.rules) { it.effects = it.rules; delete it.rules; }
+  const change = {};
+  for (const k of new Set([...Object.keys(before), ...Object.keys(it)])) if (JSON.stringify(before[k]) !== JSON.stringify(it[k])) change[k] = it[k];
+  if (!Object.keys(change).length || !it.id) return;
+  CORRECTED.set(it.id, change);
+  it.cardRev = CARD_REV;
+}
+
 const none = { weight: 0 };
 
 export const GEAR_FIXES = {
@@ -54,7 +68,7 @@ export function fixMineArtifacts(list) {
   const straight = (s) => s.replace(/[’‘]/g, "'");
   for (const it of list) {
     const n = straight(it.name).replace(/ \(.*\)$/, '');
-    Object.assign(it, { upgradeSlots: MINE_SLOTS[n] ?? 0, darkStone: MINE_STONE[n] ?? false, weight: MINE_LIGHT.includes(n) ? 0 : 1 }, MINE_FIXES[n]);
+    correct(it, { upgradeSlots: MINE_SLOTS[n] ?? 0, darkStone: MINE_STONE[n] ?? false, weight: MINE_LIGHT.includes(n) ? 0 : 1, ...MINE_FIXES[n] });
   }
   return list;
 }
@@ -99,9 +113,8 @@ const PLACEHOLDERS = ['Swampheart Idol', 'Cryo-Node of the Ancients', 'Embercore
 export function fixOtherWorldArtifacts(list) {
   for (const it of list) {
     const fix = it.world === 'Derelict Ship' ? SHIP[it.name] : it.world === 'Blasted Wastes' ? WASTES[it.name] : null;
-    if (fix) Object.assign(it, fix);
     // The hero sheet reads bonuses from "effects", so "+2 Sanity" on a Ship card did nothing.
-    if (it.world === 'Derelict Ship' && it.rules) { it.effects = it.rules; delete it.rules; }
+    if (fix || (it.world === 'Derelict Ship' && it.rules)) correct(it, fix || {});
     if (PLACEHOLDERS.includes(it.name)) it.noDraw = true;
   }
   list.push(...NEW_WASTES.filter((n) => !list.some((it) => it.id === n.id)));
@@ -109,7 +122,7 @@ export function fixOtherWorldArtifacts(list) {
 }
 
 export function fixGear(list) {
-  for (const it of list) if (GEAR_FIXES[it.name] && it.source !== 'Hexcrawl') Object.assign(it, GEAR_FIXES[it.name]);
+  for (const it of list) if (GEAR_FIXES[it.name] && it.source !== 'Hexcrawl') correct(it, GEAR_FIXES[it.name]);
   for (const n of NEW_GEAR) if (!list.some((it) => it.id === n.id)) list.push({ ...n, ...(n.townOnly ? { noDraw: true } : {}) });
   return list;
 }

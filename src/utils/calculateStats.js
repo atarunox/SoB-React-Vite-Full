@@ -223,6 +223,10 @@ export function collectGearMods(gearObj = {}) {
       // bonuses and never duplicate an explicit modifier on the same card.
       // Combat printed on a Free Attack is for that attack, not for the Hero.
       const free = it.effects.some(line => /^\s*free attack/i.test(line));
+      for (const line of it.effects) {
+        const armor = typeof line === 'string' && line.match(/^\s*((?:Spirit )?Armor) ([2-6]\+)\s*\.?\s*$/i);
+        if (armor && !Object.keys(it.mods || {}).some(key => canonStatKey(key) === canonStatKey(armor[1]))) addMod(bucket, armor[1], armor[2]);
+      }
       const lines = it.effects.filter(line => !(free && /^\s*\+\d+\s+Combat\s*\.?\s*$/i.test(line)));
       const eff = parseEffectsList(lines.map(line => typeof line === 'string' ? printedLine(line) : line));
       for (const [k, v] of Object.entries(eff)) {

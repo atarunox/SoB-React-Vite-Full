@@ -295,7 +295,8 @@ try {
     const deck = (await import('/src/data/maps/index.js')).MAP_DECKS['Caverns of Cynder'];
     const index = deck.findIndex(c=>c.name==='Statue Chamber');
     window.savedRandom = Math.random;
-    Math.random = () => (index + 0.5) / deck.length;
+    const n = (list) => list.reduce((sum, c) => sum + (c.copies || 1), 0);
+    Math.random = () => (n(deck.slice(0, index)) + 0.5) / n(deck);
   });
   try { await click(local,'Explore →'); }
   finally { await local.evaluate(()=>{Math.random=window.savedRandom;}); }

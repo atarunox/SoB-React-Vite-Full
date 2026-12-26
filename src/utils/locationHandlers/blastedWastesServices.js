@@ -5,6 +5,7 @@
 //         promptChoice(title, options) -> index or -1, promptNumber(label, { min, max, initial }),
 //         gritReroll(rolls) -> rolls, forced (no way to back out), drawArtifact() -> { artifact, world } | null, endVisit(), flags }
 // Returns { used, log }. `used` is false when nothing was paid or rolled.
+import { hasKeyword } from '../keywords.js';
 import { applyAction } from '../cardEffects.js';
 import { ailments, killPatch, maxGritOf, owePatch, removeCondition, skillOf, skillTest } from '../heroConditions.js';
 import { appendPermanent, appendTemporary, normalizeConditionsObject } from '../mergeConditions.js';
@@ -166,7 +167,7 @@ const RESEARCH = {
 async function research(ctx, id) {
   const { hero, gain, test } = wastesTools(ctx);
   const r = RESEARCH[id];
-  const medical = (hero().keywords || []).some((k) => /^medical$/i.test(k));
+  const medical = hasKeyword(hero(), 'Medical');
   if (!medical && skillOf(hero(), 'Cunning') < 4) return stop('Medical Heroes, or Heroes with Cunning 4 or higher, only.');
   const log = [];
   if (await test(log, 'Cunning', r.target)) {

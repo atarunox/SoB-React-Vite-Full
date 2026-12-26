@@ -47,3 +47,10 @@ test('every Mine Encounter has a name, an id of its own and something to do', ()
   }
   assert.equal(mineEncounters.length,92);
 });
+
+test('map cards come up as often as the printed deck holds them', async () => {
+  const deck = [{ id: 'a', copies: 2 }, { id: 'b' }];
+  const history = [];
+  for (let i = 0; i < 6; i++) history.push(drawCard(deck, history, 'Mines').entry);
+  for (const cycle of [0, 1]) assert.deepEqual(history.filter(r => r.cycle === cycle).map(r => r.key).sort(), ['a', 'a', 'b']);
+});
