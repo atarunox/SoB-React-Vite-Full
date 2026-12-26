@@ -56,7 +56,8 @@ const LOCATION_IDS = [
 
 export default function TownStayManager({ posse = [], updateHero }) {
   const {state:adventure, updateAdventure} = useAdventure();
-  const clearDaily = () => updateAdventure(newTownDay);
+  // Rail Town's Fresh Supplies are discarded if nobody bought them that day.
+  const clearDaily = () => updateAdventure(s => ({...s, ...newTownDay, townOffers:(s.townOffers || []).filter(o => o.kind !== 'supplies')}));
   const eventDice = townRules(adventure).eventDice;
   const [ts, setTs] = useState(loadTownState);
   const [lastDarknessRoll, setLastDarknessRoll] = useState(null);

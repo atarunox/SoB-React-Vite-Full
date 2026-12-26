@@ -88,7 +88,12 @@ export function buildThreatGroups(card,world,ENEMY_CARDS,posse) {
 }
 
 export function startThreat(world, level, sheets, posse) {
-  const card = drawThreat(world, level, sheets, posse.length, getEliteAndBrutal(posse).brutal);
+  const brutal = getEliteAndBrutal(posse).brutal;
+  let card = drawThreat(world, level, sheets, posse.length, brutal);
+  // An Epic deck whose Enemies have no sheet yet would leave the DM with nothing.
+  const instead = !card && level === 'epic';
+  if (instead) card = drawThreat(world, 'high', sheets, posse.length, brutal);
   const groups = card && buildThreatGroups(card, world, sheets, posse);
+  if (instead && groups?.length) groups[0].threatNotes = ['No Epic card for this World has an enemy sheet in the app, so this is a normal Threat.', ...groups[0].threatNotes];
   return groups?.length ? {card, groups} : null;
 }

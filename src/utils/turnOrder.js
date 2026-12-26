@@ -10,6 +10,33 @@ export function getHeroInitiative(hero, round) {
   return roundBonus ? Math.max(1, initiative + roundBonus) : initiative;
 }
 
+// Dice that come out the same on every phone and after a reload: they depend
+// only on the Enemy group and the round, so nothing extra has to be saved.
+function sharedDice(seed, count) {
+  let h = 2166136261;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return Array.from({ length: count }, () => {
+    h = (h + 0x6d2b79f5) | 0;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return 1 + ((t ^ (t >>> 14)) >>> 0) % 6;
+  });
+}
+const PERIL = [3, 3, 4, 4, 5, 6];
+
+/** Enemies whose sheet rolls for Initiative: [{ value, heals }], highest first, or null. */
+export function rolledInitiative(group, round = 1) {
+  if (group.baseStats?.initiative != null) return null;
+  const text = [...(group.baseStats?.abilities || []), ...(group.eliteAbilityList || []).map(a => a?.text ?? a)].join(' ');
+  const bonus = Number(group.modifiedStats?.initiative) || 0;
+  const seed = group.id + ':' + round;
+  if (/Initiative – Peril Die/.test(text)) return [{ value: PERIL[sharedDice(seed, 1)[0] - 1] + bonus }];
+  const several = /roll (\d) dice for Initiative/i.exec(text);
+  if (!several) return null;
+  const dice = sharedDice(seed, /Now rolls 4 dice for Initiative/.test(text) ? 4 : Number(several[1]));
+  return [...new Set(dice)].sort((a, b) => b - a).map(v => ({ value: v + bonus, heals: v * (dice.filter(d => d === v).length - 1) }));
+}
+
 export function buildTurnOrder(posse, combatGroups, excluded, round) {
   const entries = [];
 
@@ -28,6 +55,15 @@ export function buildTurnOrder(posse, combatGroups, excluded, round) {
   for (const group of combatGroups) {
     const living = survivors(group).length;
     if (!living || excluded[group.id]) continue;
+    const rolled = rolledInitiative(group, round);
+    if (rolled) {
+      const healed = rolled.reduce((n, r) => n + (r.heals || 0), 0);
+      rolled.forEach((r, i) => entries.push({
+        type: 'enemy', id: group.id + (i ? ':again' + i : ''), group, initiative: r.value, fear: activationHorror(group),
+        name: `${group.name} (×${living})${i ? ' · again' : healed ? ` · doubles: Heals ${healed}, Cover 3+` : ''}`,
+      }));
+      continue;
+    }
     const init = group.modifiedStats?.initiative ?? group.baseStats?.initiative ?? 0;
     entries.push({
       type: 'enemy',
