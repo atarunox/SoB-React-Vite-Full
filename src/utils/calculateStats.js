@@ -193,7 +193,17 @@ function withUpgradeMods(item) {
   return { ...total, ...text };
 }
 
-function collectGearMods(gearObj = {}) {
+// Whole-line bonuses as cards print them, such as "+2 Move" or "+1 Max Grit."
+const PRINTED = /^\s*([+-]\d+)\s+(Move|Escape|Combat|Initiative|Strength|Agility|Spirit|Luck|Lore|Cunning|Defense|Willpower|Health|Sanity|Max Grit|Corruption Resistance)\s*\.?\s*$/i;
+const PRINTED_KEY = { 'max grit': 'Grit', 'corruption resistance': 'Max Corruption' };
+const CAPACITY = /^\s*(?:While equipped, )?your Corruption Resistance is (increased|reduced) by (\d+)\s*\.?\s*$/i;
+function printedLine(line) {
+  const capacity = line.match(CAPACITY);
+  if (capacity) return `Max Corruption ${/^i/i.test(capacity[1]) ? '+' : '-'}${capacity[2]}`;
+  return line.replace(PRINTED, (_, n, stat) => `${PRINTED_KEY[stat.toLowerCase()] || stat} ${n}`);
+}
+
+export function collectGearMods(gearObj = {}) {
   const bucket = {};
   // A two-handed item sits in both hands but only counts once.
   for (const { item } of equippedItems(gearObj)) {
@@ -214,9 +224,7 @@ function collectGearMods(gearObj = {}) {
       // Combat printed on a Free Attack is for that attack, not for the Hero.
       const free = it.effects.some(line => /^\s*free attack/i.test(line));
       const lines = it.effects.filter(line => !(free && /^\s*\+\d+\s+Combat\s*\.?\s*$/i.test(line)));
-      const eff = parseEffectsList(lines.map(line => typeof line === 'string'
-        ? line.replace(/^\s*([+-]\d+)\s+(Move|Escape|Combat|Initiative|Strength|Agility|Spirit|Luck|Lore|Cunning)\s*\.?\s*$/i, '$2 $1')
-        : line));
+      const eff = parseEffectsList(lines.map(line => typeof line === 'string' ? printedLine(line) : line));
       for (const [k, v] of Object.entries(eff)) {
         if (Object.keys(it.mods || {}).some(key => canonStatKey(key) === k)) continue;
         addMod(bucket, k, v);
@@ -231,6 +239,12 @@ function collectGearMods(gearObj = {}) {
     }
   }
   return bucket;
+}
+
+/** Max Health and Sanity from worn gear. applyConditionMax saves it into the hero and notes it in `gearPools`. */
+export function gearPools(hero) {
+  const mods = collectGearMods(hero?.gear || {});
+  return { Health: toNumber(mods.Health), Sanity: toNumber(mods.Sanity) };
 }
 
 function collectSkillMods(hero = {}) {
@@ -402,6 +416,11 @@ function applyDeltas(base, { gear = {}, skills = {}, conditions = {} }) {
 export function calculateCurrentStats(hero = {}) {
   const base = mergeBaseStats(hero);
   const gear = collectGearMods(hero.gear || {});
+  // The part already saved in maxHealth and maxSanity must not count twice.
+  for (const pool of ['Health', 'Sanity']) {
+    const left = toNumber(gear[pool]) - toNumber(hero.gearPools?.[pool]);
+    if (left) gear[pool] = left; else delete gear[pool];
+  }
   const skills = collectSkillMods(hero);
   const conditions = collectConditionMods(hero);
 

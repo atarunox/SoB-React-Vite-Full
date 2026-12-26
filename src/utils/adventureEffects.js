@@ -18,7 +18,7 @@ const untilEnd = (c) => c?.adventure === true || c?.adventuresLeft === 1 || /unt
 export function withPools(hero, patch) {
   const next = applyConditionMax(hero, { ...hero, ...patch });
   const out = { ...patch };
-  for (const k of ['maxHealth', 'currentHealth', 'maxSanity', 'currentSanity', 'sidebags'])
+  for (const k of ['maxHealth', 'currentHealth', 'maxSanity', 'currentSanity', 'gearPools', 'sidebags'])
     if (next[k] !== undefined && next[k] !== hero[k]) out[k] = next[k];
   return out;
 }

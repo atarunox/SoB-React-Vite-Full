@@ -2,7 +2,7 @@
 // Saved entries come in several shapes and older ones have no effects, so
 // anything named on a chart takes its effects and rules from the chart.
 import { normalizeConditionsObject, withConditionAppended } from './mergeConditions.js';
-import { calculateCurrentStats } from './calculateStats.js';
+import { calculateCurrentStats, gearPools } from './calculateStats.js';
 import { getConditionRules } from './conditionRules.js';
 import { equippedItems, darkStoneCarried } from './items.js';
 import { activeConditions, CHARTS, chartEntry, conditionMax } from './conditionList.js';
@@ -195,15 +195,25 @@ export function applyConditionMax(before, after) {
   }
   const was = conditionMax(before), now = conditionMax(after);
   const out = { ...after };
+  // `gearPools` is the gear bonus already inside maxHealth and maxSanity. Heroes
+  // saved before that existed get theirs added once, without healing them.
+  const worn = gearPools(after), wornBefore = gearPools(before), saved = after.gearPools;
+  if (!saved || worn.Health !== saved.Health || worn.Sanity !== saved.Sanity) out.gearPools = worn;
   for (const pool of ['Health', 'Sanity']) {
-    const change = now[pool] - was[pool];
+    const condition = now[pool] - was[pool];
+    const gear = worn[pool] - (Number(saved?.[pool]) || 0);
+    const change = condition + gear;
     if (!change) continue;
     // A hero that was never saved only has `health` and `sanity`, like sanitizeHero reads.
     const base = Number(after['max' + pool] ?? after[pool.toLowerCase()] ?? 10);
     const max = Math.max(1, base + change);
     const current = Number(after['current' + pool] ?? after[pool.toLowerCase()] ?? base);
     out['max' + pool] = max;
-    out['current' + pool] = Math.min(max, current + (change > 0 && current > 0 ? change : 0));
+    // Wounds stay as they are when gear comes off, so it lowers current Health too.
+    // Taking off gear never knocks a hero out by itself.
+    const swap = saved ? gear : worn[pool] - wornBefore[pool];
+    const shift = (condition > 0 ? condition : 0) + swap;
+    out['current' + pool] = Math.min(max, current > 0 ? Math.max(1, current + shift) : current);
   }
   const bag = now['Side Bag'] - was['Side Bag'];
   if (bag && after.sidebags === before?.sidebags) {
