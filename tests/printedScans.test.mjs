@@ -46,3 +46,8 @@ test('Adventure Heroes start with their printed keywords and items', () => {
     assert.ok(getAttackOptions({ ...hero, ...given }).length);
   }
 });
+
+test('every encounter in every world has its story text', () => {
+  for (const [world, deck] of Object.entries(ENCOUNTER_DECKS))
+    for (const c of deck) assert.ok(c.flavor?.length > 20, `${world}: ${c.name}`);
+});

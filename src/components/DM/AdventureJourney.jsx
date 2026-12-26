@@ -174,7 +174,10 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
         {!card && <div>
 
           {last.advanced && <details key={last.key}><summary>Reveal advanced encounter</summary>
-            {advanced ? <button className={button} onClick={() => encounter([advanced])}>Play {last.advanced}</button>
+            {advanced ? <>
+              {(advanced.flavor || advanced.flavorText) && <p className="italic text-base leading-snug my-2">{advanced.flavor || advanced.flavorText}</p>}
+              <button className={button} onClick={() => encounter([advanced])}>Play {last.advanced}</button>
+            </>
               : <p>{last.advanced} (resolve manually)</p>}
           </details>}
           <div className="flex gap-2 flex-wrap">

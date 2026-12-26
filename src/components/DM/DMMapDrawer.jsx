@@ -4,7 +4,7 @@ import DrawerOverlay from './DrawerOverlay';
 import DrawnMapTilesRow from './DrawnMapTilesRow';
 import { mineCards } from '../../data/maps/mineCards';
 import { MAP_DECKS as WORLD_TO_MAP_CARDS } from '../../data/maps';
-import { ENCOUNTER_DECKS } from '../../data/encounters';
+import { ENCOUNTER_DECKS, advancedEncounter } from '../../data/encounters';
 import { useScannedCards } from '../../hooks/useScannedCards';
 
 function shuffle(arr) {
@@ -97,7 +97,7 @@ export default function DMMapDrawer({ world = 'Mines' }) {
   // Attach encounter to each tile (derived; not persisted)
   const drawnWithEncounters = drawn.map(tile => {
     const matchingEncounter = tile.advancedEncounter
-      ? encounters.find(e => e.name.trim() === tile.advancedEncounter.name.trim())
+      ? advancedEncounter(tile.advancedEncounter.name, encounters)
       : null;
     return { ...tile, encounter: matchingEncounter };
   });
@@ -161,8 +161,8 @@ export default function DMMapDrawer({ world = 'Mines' }) {
                 <h3 className="text-lg font-bold mb-2 text-yellow-900 drop-shadow">
                   Advanced Encounter: {enlarged.encounter.name}
                 </h3>
-                {enlarged.encounter.flavor && (
-                  <p className="italic text-gray-700 mb-2 text-sm">{enlarged.encounter.flavor}</p>
+                {(enlarged.encounter.flavor || enlarged.encounter.flavorText) && (
+                  <p className="italic text-gray-700 mb-2 text-sm">{enlarged.encounter.flavor || enlarged.encounter.flavorText}</p>
                 )}
                 {enlarged.encounter.test && typeof enlarged.encounter.test === 'object' ? (
                   <div className="mb-2 p-2 bg-white/60 rounded border border-gray-200">

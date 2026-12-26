@@ -5,17 +5,18 @@ import { canyonEncounters } from './canyonEncounters.js';
 import { targaEncounters } from './targaEncounters.js';
 import { derelictShipEncounters } from './derelictShipEncounters.js';
 
+import { withFlavor } from './encounterFlavor.js';
 import { cynderEncounters } from './cynderEncounters.js';
 import { jargonoEncounters } from './jargonoEncounters.js';
 
 export const ENCOUNTER_DECKS = {
-  'Caverns of Cynder': cynderEncounters,
-  Jargono: jargonoEncounters,
+  'Caverns of Cynder': withFlavor('Caverns of Cynder', cynderEncounters),
+  Jargono: withFlavor('Jargono', jargonoEncounters),
   Mines: mineEncounters,
   'Blasted Wastes': blastedWastesEncounters,
   'The Canyons': canyonEncounters,
-  'Targa Plateau': targaEncounters,
-  'Derelict Ship': derelictShipEncounters,
+  'Targa Plateau': withFlavor('Targa Plateau', targaEncounters),
+  'Derelict Ship': withFlavor('Derelict Ship', derelictShipEncounters),
 };
 
 // Some OtherWorld tiles explicitly reference an encounter from the Mine deck.
