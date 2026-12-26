@@ -1,3 +1,4 @@
+import { withScans } from '../../utils/printedDecks.js';
 import CardActions from './CardActions';
 import React, { useState, useEffect } from 'react';
 import { ENCOUNTER_DECKS } from '../../data/encounters';
@@ -187,7 +188,7 @@ export default function DMEncounterDrawer({ world = 'Mines' }) {
   const [inPlay, setInPlay] = useState([]);
 
   useEffect(() => {
-    const cards = [...(ENCOUNTER_DECKS[world] || ENCOUNTER_DECKS.Mines), ...scanned];
+    const cards = withScans(ENCOUNTER_DECKS[world] || ENCOUNTER_DECKS.Mines, scanned);
     setDeck(shuffle([...cards]));
     setCurrent(null);
     setDiscard([]);
@@ -228,7 +229,7 @@ export default function DMEncounterDrawer({ world = 'Mines' }) {
   };
 
   const reset = () => {
-    const cards = [...(ENCOUNTER_DECKS[world] || ENCOUNTER_DECKS.Mines), ...scanned];
+    const cards = withScans(ENCOUNTER_DECKS[world] || ENCOUNTER_DECKS.Mines, scanned);
     setDeck(shuffle([...cards]));
     setCurrent(null);
     setDiscard([]);

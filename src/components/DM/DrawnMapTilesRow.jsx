@@ -2,6 +2,9 @@
 
 import React, { useState, useCallback } from "react";
 
+import { advancedEncounter } from '../../data/encounters';
+import { EncounterCard } from './DMEncounterDrawer';
+
 // Swipe hook: left/right navigation and down-to-close
 function useSwipe({ onLeft, onRight, onDown }) {
   const [startX, setStartX] = useState(null);
@@ -31,13 +34,6 @@ function useSwipe({ onLeft, onRight, onDown }) {
   return { onTouchStart, onTouchEnd };
 }
 
-// Find the matching encounter object by name
-function findEncounter(encounters, name) {
-  if (!encounters || !name) return null;
-  return encounters.find(
-    enc => enc.name.trim().toLowerCase() === name.trim().toLowerCase()
-  );
-}
 
 /**
  * Props:
@@ -55,7 +51,7 @@ export default function DrawnMapTilesRow({ tiles, encounters }) {
 
   const tile = tiles[enlargedIdx];
   const advanced = tile?.advancedEncounter?.name
-    ? findEncounter(encounters, tile.advancedEncounter.name)
+    ? advancedEncounter(tile.advancedEncounter.name, encounters || [])
     : null;
 
   return (
@@ -135,39 +131,11 @@ export default function DrawnMapTilesRow({ tiles, encounters }) {
             <div className="font-bold text-lg mb-2">{tile.name}</div>
 
             {/* Advanced encounter details */}
-            {advanced && (
-  <div
-    className="w-full max-w-[480px] border-2 border-yellow-300 bg-yellow-100/90 shadow-lg rounded-xl p-4 mb-4 relative"
-    style={{
-      backgroundImage: "url(/assets/parchment-texture.png), linear-gradient(180deg,#fffbe6 70%,#f8e9b7 100%)",
-      backgroundBlendMode: "multiply",
-      backgroundSize: "cover",
-      backgroundRepeat: "repeat",
-      borderColor: "#f4d774"
-    }}
-  >
-    <div className="font-bold mb-1 text-yellow-800 drop-shadow">Advanced Encounter: {advanced.name}</div>
-    <div className="text-sm whitespace-pre-line mb-2 text-gray-900">{advanced.effect}</div>
-    {advanced.skillChecks && (
-      <div className="text-xs text-gray-700 mb-1">
-        <b>Skill Checks:</b>{" "}
-        {advanced.skillChecks.map((sc, i) =>
-          `${sc.stat} ${sc.value}${i < advanced.skillChecks.length - 1 ? ", " : ""}`
-        )}
-      </div>
-    )}
-    {advanced.tags && (
-      <div className="text-xs text-gray-500">
-        <b>Tags:</b> {advanced.tags.join(", ")}
-      </div>
-    )}
-    {tile.advancedEncounter.note && (
-      <div className="text-xs text-gray-600 italic mt-1">
-        {tile.advancedEncounter.note}
-      </div>
-    )}
-  </div>
-)}
+            {advanced && <details key={tile.id} className="w-full max-w-[480px] text-stone-900 bg-amber-50 p-2">
+              <summary className="min-h-[44px] cursor-pointer">Reveal advanced encounter</summary>
+              <EncounterCard card={advanced} />
+              {tile.advancedEncounter.note && <p>{tile.advancedEncounter.note}</p>}
+            </details>}
 
           </div>
         </>

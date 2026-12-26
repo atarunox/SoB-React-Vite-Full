@@ -10,7 +10,7 @@ import churchBlessedAuras from '../data/townLocations/FrontierTown/Church/church
 import { cardIdOf, darkStoneCarried, equipItem, fitsSlot, itemDarkStone, separateCopies, newItem } from '../utils/items.js';
 import { weaponProfile } from '../utils/attackOptions.js';
 import { attachUpgrade, canAttach, isUpgrade } from '../utils/upgradeSlots.js';
-import { grantStartingGear, missingStartingGear, startingGearFor } from '../data/items/startingGear.js';
+import { grantStartingGear, missingStartingGear, startingGearFor, printedStarters } from '../data/items/startingGear.js';
 
 // --------------------------------- helpers ---------------------------------
 const baseGearSlots = [
@@ -897,6 +897,17 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
             )}
           </div>
 
+          <label className="block text-sm font-semibold">
+            Printed starting gear
+            <select className="mt-1 block min-h-[44px] w-full rounded border bg-white px-2 text-base"
+              value="" onChange={e => {
+                const card = printedStarters.find(c => c.id === e.target.value);
+                if (card) change(h => ({inventory:[...(h.inventory || []),newItem(card)]}));
+              }}>
+              <option value="">Add a starting item…</option>
+              {printedStarters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
           <label className="block text-sm">
             <span className="font-semibold">Personal Item</span> (every new Hero draws 1 at random)
             <select

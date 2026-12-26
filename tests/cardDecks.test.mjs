@@ -17,7 +17,7 @@ test('every encounter deck is filed under a real World card name', () => {
 test('scanned decks are complete, unique and readable', () => {
   assert.equal(ENCOUNTER_DECKS['Derelict Ship'].length, 26);
   assert.equal(ENCOUNTER_DECKS['Targa Plateau'].length, 28);
-  assert.equal(GROWING_DREAD_CARDS.length, 18);
+  assert.equal(GROWING_DREAD_CARDS.length, 21);
   assert.equal(otherWorldArtifacts.filter(a => a.id.startsWith('canyon_')).length, 25);
   for (const deck of [ENCOUNTER_DECKS['Derelict Ship'], ENCOUNTER_DECKS['Targa Plateau'], GROWING_DREAD_CARDS, otherWorldArtifacts]) {
     unique(deck);

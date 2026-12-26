@@ -9,15 +9,8 @@ const idOf = (h) => h.id || h.localId;
 const autoUI = { roll: rollND, peril: rollPeril, promptChoice: (message) => (window.confirm(message) ? 0 : 1) };
 
 // Tap an effect to apply it to the ticked heroes. Rules that stay in play are the DM's.
-export default function CardActions({ card, journeyTest, journeyRolls = [], receiptKey, manual = false }) {
+export default function CardActions({ card, journeyTest, journeyRolls = [], receipts = [], saveEffects, manual = false }) {
   const ui = manual ? { ...autoUI, roll:manualRoll, peril:()=>manualRoll(1,6,'Peril',3)[0] } : autoUI;
-  const [receipts,setReceipts] = useState(() => {
-    try {
-      const saved = receiptKey && JSON.parse(sessionStorage.getItem('sob_explore_effects'));
-      if (saved?.key === receiptKey && Array.isArray(saved.entries)) return saved.entries;
-    } catch { /* session storage unavailable */ }
-    return [];
-  });
   const { posse, updateHero, getLatestHero } = usePosse();
   const heroes = (posse || []).filter((h) => (h.rosterStatus ?? 'active') === 'active');
   const { state, advanceDarkness } = useAdventure();
@@ -51,25 +44,52 @@ export default function CardActions({ card, journeyTest, journeyRolls = [], rece
     }
     finally { setLog(lines); setBusy(false); }
   }
-  const apply = (action) => {
+  async function apply(action) {
+    if (busy) return;
     const label = actionLabel(action);
-    if (receiptKey && receipts.some(r=>r.label===label && picked.some(h=>idOf(h)===r.id)) &&
-      !window.confirm('You already applied this effect to a selected hero in this tab. Apply it again?')) return;
-    const entries = [...receipts];
-    return run(async (hero) => {
-      const count = perSuccess && last ? last.count[idOf(hero)] || 0 : times;
-      if (!count) return [`${hero.name}: no successes`];
-      const { patch, log: lines } = await applyAction({ hero, action, times: count, ui });
-      await updateHero({ id: idOf(hero), ...patch });
-      if (receiptKey) {
-        entries.push({id:idOf(hero),name:hero.name,label,count});
-        setReceipts([...entries]);
-        try { sessionStorage.setItem('sob_explore_effects',JSON.stringify({key:receiptKey,entries})); }
-        catch { /* The current view still has the receipt. */ }
+    const targets = picked.map(h => ({
+      hero:getLatestHero(idOf(h)) || h,
+      count:perSuccess && last ? last.count[idOf(h)] || 0 : Number(times),
+    })).filter(t => t.count > 0);
+    const repeated = targets.filter(({hero}) => receipts.some(r => r.id===idOf(hero) && r.label===label));
+    if (repeated.length && !window.confirm(label+' already applied to '+repeated.map(t=>t.hero.name).join(', ')+
+      '. Apply again to all selected heroes?')) return;
+    if (!targets.length) { setLog(['No affected heroes.']); return; }
+    setBusy(true);
+    const entries = [], patches = [], lines = [];
+    try {
+      for (const {hero,count} of targets) {
+        const result = await applyAction({hero,action,times:count,ui});
+        patches.push({id:idOf(hero),...result.patch});
+        entries.push({id:idOf(hero),name:hero.name || 'Hero',label,count});
+        lines.push(...result.log);
       }
-      return lines;
-    });
-  };
+      if (saveEffects) {
+        if (!await saveEffects(entries,patches)) return setLog(['Not saved. Review the shared effects before retrying.']);
+      } else {
+        for (const patch of patches) await updateHero(patch);
+      }
+      setLog(lines);
+    } catch (err) {
+      setLog([err.name==='AbortError' ? 'Cancelled.' : 'Could not finish. Check hero values before retrying.']);
+    } finally { setBusy(false); }
+  }
+
+  async function moveDarkness() {
+    if (busy || (receipts.some(r=>r.kind==='darkness') &&
+      !window.confirm('Darkness already moved for this card. Move it again?'))) return;
+    setBusy(true);
+    try {
+      const n = darkness === 'D3' ? (manual ? manualRoll(1,3,'Darkness')[0] : Math.ceil(rollND(1)[0]/2)) : Number(darkness);
+      if (saveEffects) {
+        if (!await saveEffects([{kind:'darkness',label:'Darkness',count:n}],[],n)) return setLog(['Darkness was not saved.']);
+      } else await advanceDarkness(n);
+      setLog(['Darkness moved '+n+' forward.']);
+    } catch (err) {
+      setLog([err.name==='AbortError' ? 'Cancelled.' : 'Could not move Darkness.']);
+    } finally { setBusy(false); }
+  }
+
   async function test(t) {
     const passed = [], failed = [], count = {};
     await run(async (hero) => {
@@ -85,9 +105,6 @@ export default function CardActions({ card, journeyTest, journeyRolls = [], rece
   return <details className="mt-3 rounded border border-amber-700 bg-amber-50 p-3 text-stone-900" open={!!(tests.length || actions.length || darkness) || undefined}>
     <summary className="min-h-[44px] cursor-pointer py-2 font-semibold">Apply this card to heroes</summary>
     <fieldset disabled={busy} className="min-w-0 space-y-3 text-sm">
-      {receipts.length>0 && <div><strong>Applied in this tab</strong>
-        {receipts.map((r,i)=><p key={i}>{r.name} · {r.label} × {r.count}</p>)}
-      </div>}
       <div className="flex flex-wrap gap-x-4">
         {heroes.map((h) => <label key={idOf(h)} className="flex min-h-[44px] items-center gap-2">
           <input type="checkbox" checked={!off.includes(idOf(h))} onChange={(e) => setOff(e.target.checked ? off.filter((x) => x !== idOf(h)) : [...off, idOf(h)])} />
@@ -105,14 +122,7 @@ export default function CardActions({ card, journeyTest, journeyRolls = [], rece
         <input type="number" min="1" max="99" value={times} onChange={(e) => setTimes(e.target.value)} className="min-h-[44px] w-16 rounded border px-2" /></label>
       {last && <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" checked={perSuccess} onChange={(e) => setPerSuccess(e.target.checked)} />
         Once for each success instead</label>}
-      {darkness && state.active && <button type="button" className="btn btn-primary min-h-[44px]" onClick={() => {
-        let n = Number(darkness);
-        if (darkness === 'D3') {
-          try { n = manual ? manualRoll(1,3,'Darkness')[0] : Math.ceil(rollND(1)[0] / 2); }
-          catch (err) { if (err.name==='AbortError') return; throw err; }
-        }
-        advanceDarkness(n); setLog([`Darkness moved ${n} forward.`]);
-      }}>Move Darkness {darkness}</button>}
+      {darkness && state.active && <button type="button" className="btn btn-primary min-h-[44px]" onClick={moveDarkness}>Move Darkness {darkness}</button>}
       {actions.length > 0 && <div className="flex flex-wrap gap-2">{actions.map((a, i) => <button key={i} type="button" className="btn btn-primary min-h-[44px]"
         disabled={!picked.length} onClick={() => apply(a)}>{actionLabel(a)}</button>)}</div>}
       <div className="flex flex-wrap items-center gap-2">

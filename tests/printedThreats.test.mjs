@@ -66,8 +66,8 @@ test('targeted health and attacks use the correct sheet side without mutating th
   assert.equal(attackProfile(jeb.baseStats,'ranged').shots,4);
 });
 
-test('all 252 scans resolve atomically or skip, for each band and side', () => {
-  assert.equal(printedThreats.length,252);
+test('all 274 scans resolve atomically or skip, for each band and side', () => {
+  assert.equal(printedThreats.length,274);
   const before = JSON.stringify(officialEnemies);
   for (const card of printedThreats) for (const size of [1,3,5]) for (const brutal of [true,false]) {
     for (const group of spawn(card,size,brutal)) {

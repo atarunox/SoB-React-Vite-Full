@@ -12,8 +12,7 @@ import { DARKNESS_CARDS } from '../../data/darknessCards';
 import { GROWING_DREAD_CARDS } from '../../data/growingDreadCards';
 import { LOOT_DECKS } from '../../data/lootDecks';
 import { ENCOUNTER_DECKS } from '../../data/encounters';
-import { mineCards } from '../../data/maps/mineCards';
-import { blastedWastesCards } from '../../data/maps/blastedWastesCards';
+import { MAP_DECKS } from '../../data/maps';
 import { ruinousNightmares } from '../../data/ruinousNightmares';
 import { useScannedCards } from '../../hooks/useScannedCards';
 import { deleteScannedCard, updateScannedCard } from '../../firebase/scannedCardsStore';
@@ -160,7 +159,7 @@ export default function DMCardLibrary() {
         cards: [...Object.entries(ENCOUNTER_DECKS).flatMap(([w, a]) => flatten(a, w)), ...sEnc],
         detail: (c) => [c.__world, textOf(c)].filter(Boolean).join(' · ') },
       { id: 'map', label: 'Maps',
-        cards: [...flatten(mineCards, 'Mines'), ...flatten(blastedWastesCards, 'Blasted Wastes'), ...sMap],
+        cards: [...Object.entries(MAP_DECKS).flatMap(([w, a]) => flatten(a, w)), ...sMap],
         detail: (c) => c.__world || '' },
       { id: 'depthEvent', label: 'Depth Events', cards: [...sDepth], detail: (c) => [String(c.depth ?? 'any'), textOf(c)].filter(Boolean).join(' · ') },
       { id: 'nightmare', label: 'Ruinous Nightmares', cards: [...ruinousNightmares], detail: textOf },

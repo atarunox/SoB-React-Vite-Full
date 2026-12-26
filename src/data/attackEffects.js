@@ -26,6 +26,10 @@ const hasBlade = (c) => c.meleeItems.some((i) => (i.tags || []).includes('Blade'
 const hasShield = (c) => c.gear.some((i) => /shield/i.test(i.name || ''));
 
 export const ITEM_EFFECTS = {
+  mine_bloodborn_pistol: [{ self:true, ask:'Blood Spatter spaces passed (+1 Damage each)', damage:1, max:3 }],
+  jargono_dark_stone_club: [{ on:'melee', ask:'Spend 1 Grit for +2 Damage on one Combat Hit', damage:2, perHit:true, cost:{grit:1} }],
+  personal_legacy_bullets: [{ on:'gun', ask:'Add Peril Die Damage to one Gun Hit', damageDice:'Peril', perHit:true, limit:'adventure' }],
+  personal_raptor_tooth_necklace: [{ note:'Once per turn one Hit may ignore Tough, Endurance or Armor.' }],
   // Guns
   vampire_hunters_shotgun: [{ self: true, vs: ['Undead', 'Beast'], damage: (c) => (c.keywords.has('holy') ? 2 : 1) }],
   relic_crossbow: [{ self: true, ...undead(2) }],
@@ -246,6 +250,11 @@ export const SKILL_EFFECTS = {
 // Starting class cards and Trederran factions. Kept apart because some share a
 // name with a skill.
 export const CLASS_CARD_EFFECTS = {
+  'Dirty Fightin’': [{ damage: 1 }],
+  'Knockout Punch': [{ note: 'Once per Hit, spend 1 Grit to double the Damage roll.' }],
+  'Savage Attack': [{ on: 'melee', ask: 'Spend 1 Grit for +2 Combat until turn end', dice:2, cost:{grit:1}, limit:'turn' }],
+  'Frontier Justice': [{ ask: 'Spend 1 Grit for +3 Damage to one Hit', damage:3, perHit:true, cost:{grit:1} }],
+  'Treetop Hunter': [{ note: 'Once per turn a Bow kill grants another Shot with that Bow.' }],
   Daredevil: [{ size: 'Large', ask: 'You are adjacent to it', damage: 1 }],
   'Trick Shooting': [{ on: 'gun', note: 'After a Hit, use 1 Grit to also Hit D3 other Enemies in a chain.' }],
   Gunfighter: [{ on: 'pistol', note: 'Each To Hit roll of 6+ gives +1 Shot (max +3).' }],

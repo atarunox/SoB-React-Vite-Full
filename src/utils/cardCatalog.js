@@ -9,8 +9,7 @@ import { DARKNESS_CARDS } from '../data/darknessCards';
 import { GROWING_DREAD_CARDS } from '../data/growingDreadCards';
 import { LOOT_DECKS } from '../data/lootDecks';
 import { ENCOUNTER_DECKS } from '../data/encounters';
-import { mineCards } from '../data/maps/mineCards';
-import { blastedWastesCards } from '../data/maps/blastedWastesCards';
+import { MAP_DECKS } from '../data/maps';
 
 export const cardName = (c) => String(c?.name || c?.title || '').trim();
 const norm = (n) => String(n || '').trim().toLowerCase();
@@ -26,7 +25,7 @@ function builtInCards(type) {
     case 'darkness': return DARKNESS_CARDS;
     case 'growingDread': return GROWING_DREAD_CARDS;
     case 'encounter': return fromMap(ENCOUNTER_DECKS);
-    case 'map': return [...flat(mineCards), ...flat(blastedWastesCards)];
+    case 'map': return fromMap(MAP_DECKS);
     case 'depthEvent': return [];
     default: return [];
   }

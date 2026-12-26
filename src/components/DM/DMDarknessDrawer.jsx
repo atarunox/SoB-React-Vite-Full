@@ -1,3 +1,4 @@
+import { withScans } from '../../utils/printedDecks.js';
 import CardActions from './CardActions';
 import React, { useState } from "react";
 import { DARKNESS_CARDS } from "../../data/darknessCards";
@@ -130,7 +131,7 @@ export default function DMDarknessDrawer({ world = "Mines" }) {
   };
 
   const reshuffle = () => {
-    setDarknessDeck(shuffleFY([...DARKNESS_CARDS, ...scanned]));
+    setDarknessDeck(shuffleFY(withScans(DARKNESS_CARDS, scanned)));
     setCurrent(null);
     setDrawQueue([]);
   };

@@ -12,6 +12,9 @@ export const GROWING_DREAD_CARDS = [ { id: "shadows_out_of_time", name: "Shadows
   { id: "no_way_out", name: "No Way Out!", effect: "Any Heroes that voluntarily Flee from this Adventure are considered to be KO'd, and must roll on the Injury Table."},
   { id: "stench_beyond_reason", name: "Stench Beyond Reason", effect: "Every Hero takes 2 Horror Hits. For each Willpower Save failed, the Hero also takes D6 Wounds with no Defense as they vomit uncontrollably!"},
   { id: "threshold_of_the_abyss", name: "Threshold of the Abyss", effect: "For every Blood Spatter and Growing Dread space the Darkness has passed on the Depth Track (not including its current space), each Hero takes 1 Wound, ignoring Defense."},
+  { id:'falling_into_shadow', name:'Falling into Shadow', effect:'Move the Hero Party marker D3 spaces forward on the Depth Track. If it lands on Blood Spatter or Growing Dread each Hero also takes D6 Horror Hits.' },
+  { id:'a_grim_warning', name:'A Grim Warning', effect:'Each Hero gains 25 XP. For the rest of this Adventure all Enemies gain 2 free Elite abilities.' },
+  { id:'the_road_to_hell', name:'The Road to Hell', effect:'Each Hero must make a Spirit 5+ test. On failure permanently lose 1 Corruption Resistance.' },
 ];
 
 export default function Placeholder() { return null; }

@@ -1,4 +1,38 @@
 export const HERO_CLASS_CARDS = {
+  'Indian Scout': { classCards: [
+    {"id":"heightened_senses","name":"Heightened Senses","description":"Once per turn reroll one To Hit or Defense die.","effects":{}},
+    {"id":"savage_attack","name":"Savage Attack","description":"Once per turn spend 1 Grit for +2 Combat until turn end.","effects":{}},
+    {"id":"cavalry_scout","name":"Cavalry Scout","description":"Roll 2 dice for Move each turn and choose one.","effects":{}},
+  ] },
+  'Jargono Native': { classCards: [
+    {"id":"pit_fighter","name":"Pit Fighter","description":"If starting an activation adjacent to an Enemy recover a Grit on D6 5+. Once per turn with a Shield equipped force a reroll of one just-rolled Enemy Hit against you.","effects":{}},
+    {"id":"treetop_hunter","name":"Treetop Hunter","description":"Ranged To Hit 4+. Once per turn when you kill with a Bow gain +1 Shot with that Bow. Start with Jargono Bow instead of Tribal Shield.","effects":{"Ranged To-Hit":"4+"},"startingItems":["Jargono Bow"]},
+  ] },
+  'Law Man': { classCards: [
+    {"id":"frontier_justice","name":"Frontier Justice","description":"Spend 1 Grit for +3 Damage to one Hit, once per Hit.","effects":{}},
+    {"id":"iron_will","name":"Iron Will","description":"Once per turn spend 1 Grit to cancel Darkness on D6 4+.","effects":{}},
+    {"id":"strong_leadership","name":"Strong Leadership","description":"Spend 1 Grit to heal 1 Health and 1 Sanity from yourself and each other Hero here. Gain 5 XP per Wound or Sanity healed from others.","effects":{}},
+  ] },
+  'Preacher': { classCards: [
+    {"id":"firebrand","name":"Firebrand","description":"Once per turn reroll one casting die for a Judgement Sermon.","effects":{}},
+    {"id":"missionary","name":"Missionary","description":"Once per turn reroll one casting die for a Blessing Sermon.","effects":{}},
+    {"id":"redemptionist","name":"Redemptionist","description":"May use two-handed Guns. Start with Shotgun instead of Holy Book.","effects":{},"startingItems":["Shotgun"]},
+  ] },
+  'Rancher': { classCards: [
+    {"id":"home_remedies","name":"Home Remedies","description":"Spend 1 Grit to heal D6 Wounds from yourself or another adjacent Hero. Gain 5 XP per Wound healed from another Hero.","effects":{}},
+    {"id":"swinging_rifle","name":"Swinging Rifle","description":"With a two-handed Gun spend 1 Grit during your activation for one automatic Combat Hit against each adjacent Enemy. This does not count as your Attack.","effects":{}},
+    {"id":"farmstead_defender","name":"Farmstead Defender","description":"Without adjacent Enemies reroll one missed To Hit die per turn.","effects":{}},
+  ] },
+  'Saloon Girl': { classCards: [
+    {"id":"knockout_punch","name":"Knockout Punch","description":"Spend 1 Grit to double the amount just rolled on one Damage roll. Once per Hit.","effects":{}},
+    {"id":"dirty_fightin","name":"Dirty Fightin’","description":"All your Attacks do +1 Damage.","effects":{}},
+    {"id":"acrobatic_dodge","name":"Acrobatic Dodge","description":"Move through other models. Once per turn reroll one failed Defense roll.","effects":{}},
+  ] },
+  'US Marshal': { classCards: [
+    {"id":"cleaning_up_the_west","name":"Cleaning up the West","description":"On killing an Enemy you may heal 1 Wound and 1 Sanity and gain 10 XP.","effects":{}},
+    {"id":"rolling_thunder","name":"Rolling Thunder","description":"On killing an Enemy you may recover a Grit on D6 4+.","effects":{}},
+    {"id":"hardened_resolve","name":"Hardened Resolve","description":"+2 Sanity. Spend 1 Grit to heal 3 Wounds or 3 Sanity from yourself or another Hero here. Gain 5 XP per Wound or Sanity healed from another Hero.","effects":{},"extraSanity":2},
+  ] },
   Cowboy: {
     classCards: [
       {
@@ -77,7 +111,7 @@ export const HERO_CLASS_CARDS = {
       {
         id: 'explosives_expert',
         name: 'Explosives Expert',
-        description: 'Use 2 Grit to gain a Dynamite Token.',
+        description: 'Use 2 Grit to gain a Dynamite Token. Start with a Dynamite Satchel containing 2 Dynamite Tokens.',
         effects: {},
         startingItems: ['Dynamite Satchel']
       },
@@ -90,7 +124,7 @@ export const HERO_CLASS_CARDS = {
       {
         id: 'twin_guns',
         name: 'Twin Guns',
-        description: 'You may fire two Guns per turn with no penalty for the off-hand Gun.',
+        description: 'You may fire two one-handed Guns per turn with no penalty for the off-hand Gun.',
         effects: {},
         startingItems: ['Pistol']
       }
@@ -139,7 +173,7 @@ export const HERO_CLASS_CARDS = {
       {
         id: 'side_bet',
         name: 'Side Bet',
-        description: '+1 Luck. On three of a kind during Skill test, recover 1 Fortune. On three 1s, lose D3 Fortune.',
+        description: '+1 Luck. On three of a kind during Skill test, recover 1 Fortune. On three 1s, instead lose D3 Fortune.',
         effects: { Luck: 1 },
       }
     ]
@@ -150,7 +184,7 @@ export const HERO_CLASS_CARDS = {
       {
         id: 'pistol_fanning',
         name: 'Pistol Fanning',
-        description: 'Use 1 Grit to double Shots with a Gun (once/turn). Requires a free hand.',
+        description: 'Use 1 Grit to double Shots with a one-handed Gun (once/turn). Requires a free hand.',
         effects: {},
       },
       {

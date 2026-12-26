@@ -185,6 +185,7 @@ export function getAttackOptions(hero, target = null) {
       for (const [k, v] of Object.entries(p.cost || {})) option.cost[k] = (option.cost[k] || 0) + v;
       if (p.free) { option.limit = p.free; option.free = true; }
       if (p.unknown) option.blocked = 'Card stats not entered yet. Use Manual entry.';
+      if (p.manual) option.blocked = p.manual;
       if (p.noCrit && !p.critWhen) part.why.push({ label: part.name, change: 'no Critical Hits' });
 
       const c = { ...ctx, weapon: w?.item };

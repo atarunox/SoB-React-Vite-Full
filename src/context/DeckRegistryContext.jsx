@@ -1,3 +1,4 @@
+import { worldTag, additionalCards } from '../utils/printedDecks.js';
 // src/context/DeckRegistryContext.js
 import React, { createContext, useContext, useMemo, useRef, useEffect } from "react";
 import { gearCards } from "../data/items/gearCards";
@@ -48,7 +49,7 @@ export function DeckRegistryProvider({ children }) {
       it?.id || `${prefix}_${String(it?.name || "card").replace(/\s+/g, "_").toLowerCase()}`;
 
     // GEAR (static + scanned)
-    [...gearCards, ...scannedGear].forEach((raw) => {
+    [...gearCards, ...additionalCards(gearCards, scannedGear)].forEach((raw) => {
       const it = raw?.id ? raw : { ...raw, id: ensureId(raw, "scangear") };
       if (!it?.id) return;
       gearMap.set(it.id, it);
@@ -71,14 +72,26 @@ export function DeckRegistryProvider({ children }) {
       const tag = Array.isArray(it.tags)
         ? it.tags.find((t) => OW_TAGS.has(t))
         : null;
-      idIndex.set(it.id, { deck: "OW", tag: tag || null });
+      idIndex.set(it.id, { deck: "OW", tag: worldTag(tag) || null });
     });
 
     // SCANNED ARTIFACTS — route to Mine or OtherWorld by their saved _world tag
+    const pool = new Map();
+    for (const [id, meta] of idIndex) {
+      if (meta.deck === 'OW' || meta.deck === 'MINE') {
+        const tag = meta.tag || 'Mines';
+        if (!pool.has(tag)) pool.set(tag, []);
+        pool.get(tag).push(owMap.get(id) || mineMap.get(id));
+      }
+    }
     scannedArtifacts.forEach((raw) => {
       const it = raw?.id ? raw : { ...raw, id: ensureId(raw, "scanart") };
       if (!it?.id) return;
-      const w = String(it._world || "").trim();
+      const w = worldTag(String(it._world || "").trim());
+      const tag = OW_TAGS.has(w) ? w : 'Mines';
+      if (!pool.has(tag)) pool.set(tag, []);
+      if (!additionalCards(pool.get(tag), [it]).length) return;
+      pool.get(tag).push(it);
       if (w && OW_TAGS.has(w)) {
         owMap.set(it.id, it);
         idIndex.set(it.id, { deck: "OW", tag: w });
@@ -143,7 +156,7 @@ export function DeckRegistryProvider({ children }) {
   };
 
   const drawOtherWorldArtifact = (tag) => {
-    const key = tag || "__ANY__";
+    const key = worldTag(tag) || "__ANY__";
     let pool = owAvailRef.current.get(key);
 
     // strict tag first; then fallback to any OW

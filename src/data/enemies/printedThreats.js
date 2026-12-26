@@ -8,6 +8,7 @@
 // enemies[].keepName: uses that sheet, but keeps the name printed on the card.
 // extras: other things the card adds, such as more Threat cards.
 
+import { otherWorldThreats } from './otherWorldThreats.js';
 export const printedThreats = [
   {"name":"1 Serpentmen Shaman and Peril Die Serpentmen Warriors","world":"Mines","level":"high","enemies":[{"heroes":"all","name":"Serpentmen Shaman","quantity":"1","sheet":"Serpentmen Shaman"},{"heroes":"all","name":"Serpentmen Warriors","quantity":"Peril","sheet":"Serpentmen Warriors"}]},
   {"name":"6 Infamous Bandits","world":"Mines","level":"high","enemies":[{"heroes":"all","name":"Infamous Bandits","quantity":"6","sheet":"Bandits","keepName":true}],"rules":"Draw an Infamous Bandit Gangs card to determine which gang this is."},
@@ -264,4 +265,5 @@ export const printedThreats = [
   {"name":"1 Dark Stone Hydra","world":"Mines","level":"medium","enemies":[{"heroes":"all","name":"Dark Stone Hydra","quantity":"1","sheet":"Dark Stone Hydra"}],"copies":4},
   {"name":"3 Custodians of Targa and 1 Targa Pylon","world":"Mines","level":"medium","enemies":[{"heroes":"all","name":"Custodians of Targa","quantity":"3","sheet":"Custodians of Targa"},{"heroes":"all","name":"Targa Pylon","quantity":"1","sheet":"Targa Pylons"}],"copies":2},
   {"name":"Peril Die+3 Void Swarms and D3 Void Hives","world":"Mines","level":"medium","enemies":[{"heroes":"all","name":"Void Swarms","quantity":"Peril+3","sheet":"Void Swarms"},{"heroes":"all","name":"Void Hives","quantity":"D3","sheet":"Void Hive"}],"copies":2},
+  ...otherWorldThreats,
 ];

@@ -2,8 +2,10 @@
 // Export as a flat array; each item includes a `world` so services can group/pick randomly.
 
 import { canyonArtifacts } from './canyonArtifacts.js';
+import { printedArtifacts } from './printedArtifacts.js';
 
 export const otherWorldArtifacts = [
+  ...printedArtifacts,
   // JARGONO (Swamps of Jargono)
   {
     id: 'jargono_artifact001',
@@ -361,27 +363,6 @@ export const otherWorldArtifacts = [
     value: 0,
   },
   // Read off the physical cards, May and June 2026
-  {
-    "id": "dark_stone_blade",
-    "name": "Dark Stone Blade",
-    "world": "Jargono",
-    "slot": "Hand Weapon",
-    "effects": [
-      "Your Combat Hits are Critical Hits on rolls of 5 or 6 (instead of only on 6)."
-    ],
-    "tags": [
-      "Other World",
-      "Jargono",
-      "Artifact",
-      "Dark Stone",
-      "Hand Weapon"
-    ],
-    "weight": 1,
-    "twoHanded": false,
-    "darkStone": true,
-    "upgradeSlots": 0,
-    "value": 475
-  },
   {
     "id": "swamp_raptor_claw",
     "name": "Swamp Raptor Claw",

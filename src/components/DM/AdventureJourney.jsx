@@ -1,3 +1,6 @@
+import { withScans } from '../../utils/printedDecks.js';
+import { usePosse } from '../../context/PosseContext';
+import { encounterKey, planAwards, recordEncounter } from '../../utils/encounterReceipts.mjs';
 import { exploreDice } from './exploreDice';
 import CardActions from './CardActions';
 import ConditionReminders from './ConditionReminders';
@@ -7,8 +10,8 @@ import { emptyField } from '../../hooks/useBattlefield';
 import { useScannedCards } from '../../hooks/useScannedCards';
 import { useEnemyCards } from '../../hooks/useEnemyCards';
 import { mineCards } from '../../data/maps/mineCards';
-import { blastedWastesCards } from '../../data/maps/blastedWastesCards';
-import { ENCOUNTER_DECKS } from '../../data/encounters';
+import { MAP_DECKS as maps } from '../../data/maps';
+import { ENCOUNTER_DECKS, advancedEncounter } from '../../data/encounters';
 import { threatPool } from '../../utils/threatDraw';
 import { startThreat } from '../../utils/threatGroups';
 import { calculateCurrentStats } from '../../utils/calculateStats';
@@ -19,7 +22,6 @@ import { EncounterCard } from './DMEncounterDrawer';
 
 const idOf = h => h.id || h.localId;
 const decks = ENCOUNTER_DECKS;
-const maps = { Mines:mineCards, 'Blasted Wastes':blastedWastesCards };
 const button = 'btn btn-sm btn-outline min-h-[44px]';
 const primary = 'btn btn-sm btn-primary min-h-[44px]';
 
@@ -47,13 +49,13 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
   const m = state.mission;
   const p = m.pending;
   const region = p?.world || world || 'Mines';
-  const tiles = [...(maps[region] || mineCards), ...useScannedCards('map',region)];
-  const encounters = [...(decks[region] || decks.Mines), ...useScannedCards('encounter',region)];
+  const tiles = withScans(maps[region] || mineCards, useScannedCards('map',region));
+  const encounters = withScans(decks[region] || decks.Mines, useScannedCards('encounter',region));
   const enemies = useEnemyCards();
-  const difficultyKey = 'sob_explore_difficulty:'+m.id;
-  const [override, setOverride] = useState(() => {
-    try { return sessionStorage.getItem(difficultyKey) || ''; } catch { return ''; }
-  });
+  const {posse:roster} = usePosse();
+  const receiptKey = encounterKey(m);
+  const receipt = field.encounterJournal?.[receiptKey] || {};
+  const override = p?.difficulty || '';
   const levels = ['low','medium','high','epic'];
   const autoLevel = levels[Math.min(3,Math.max(0,Math.ceil(posse.length/2)-1))];
   const level = override || autoLevel;
@@ -64,6 +66,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
   const check = branch && skillTest(branch);
   const inPlay = m.encounters.filter(e => e.activeCard);
   const last = m.tiles.at(-1);
+  const advanced = advancedEncounter(last?.advanced, encounters);
   const fighting = !!field.groups.length;
   const loot = field.loot.some(c => !c.claimedBy);
   const failed = state.darkness <= 0;
@@ -71,16 +74,26 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
   const rolls = p?.rolls || [];
   const attack = rolls.some(r => r.attack) || branch?.effects?.includes('Attack! Draw a Threat card') ||
     table?.effect === 'Attack! Draw a Threat card';
+  const awards = planAwards(rolls,roster,receipt.paid);
   const [busy,setBusy] = useState(false);
 
-  async function save(changes, track = {}, patches = [], groups = null) {
+  async function save(changes, track = {}, patches = [], groups = null, record = null) {
     setBusy(true);
     const fightId = groups && (globalThis.crypto?.randomUUID?.() || String(Date.now()));
     try {
-      await commit(f => groups
-        ? !f.groups.length && {...emptyField(), fightId, loot:f.loot, groups}
-        : f, patches, false, journeyChange(adventure, changes, track));
+      return await commit(f => {
+        if (groups && f.groups.length) return false;
+        const next = groups ? {...emptyField(), fightId, loot:f.loot, groups} : f;
+        if (!record) return next;
+        return recordEncounter({...next,encounterJournal:f.encounterJournal}, receiptKey, record);
+      }, patches, false, journeyChange(adventure, changes, track));
     } finally { setBusy(false); }
+  }
+
+  function saveEffects(entries, patches, move = 0) {
+    const effects = [...(receipt.effects || []), ...entries];
+    const track = move ? {darkness:Math.max(0,state.darkness-move)} : {};
+    return save({},track,patches,null,{effects});
   }
 
   function explore() {
@@ -89,9 +102,9 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     const row = {...entry,depth,image:tile.image || '',advanced:tile.advancedEncounter?.name || ''};
     save({tiles:[...m.tiles,row],pending:{world:region}}, {depth});
   }
-  function encounter() {
-    const {card,entry} = drawCard(encounters,m.encounters,region);
-    save({pending:{...p,entry,card:JSON.stringify(card),rolls:[]}});
+  function encounter(deck = encounters) {
+    const {card,entry} = drawCard(deck,m.encounters,region);
+    save({pending:{...p,entry,drawId:globalThis.crypto?.randomUUID?.() || String(Date.now()),card:JSON.stringify(card),rolls:[]}});
   }
   function test(hero) {
     const n = Number(calculateCurrentStats(hero).stats[check.stat]);
@@ -111,18 +124,15 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     if (card) {
       changes.encounters = [...m.encounters,{...p.entry,rolls,tile:m.tiles.length,
         activeCard:card.remainsInPlay ? p.card : null, choice:p.choice ?? null, die:p.die ?? null}];
-      for (const r of rolls.filter(r => r.xp)) {
-        const hero = posse.find(h => idOf(h) === r.id);
-        if (!hero) return window.alert('Restore the hero to the active posse before awarding XP.');
-        patches.push({id:r.id,xp:Number(hero.xp || 0)+r.xp});
-      }
+      if (awards.missing.length) return window.alert('Restore the missing hero before awarding XP.');
+      patches.push(...awards.patches);
     }
     const fight = spawn && startThreat(region, level, enemies, posse);
     if (spawn && !fight) return window.alert('No playable Threat with complete enemy stats.');
     const {card:drawn, groups} = fight || {};
     const outcome = [card?.name, drawn?.name].filter(Boolean).join(' · ') || 'Clear';
     changes.tiles = [...m.tiles.slice(0,-1),{...last,outcome}];
-    save(changes,{},patches,groups);
+    save(changes,{},patches,groups,card && patches.length ? {paid:awards.payments} : null);
   }
   function arrive() {
     const result = failed ? 'Darkness prevailed' : ready ? 'Completed' : 'Withdrew';
@@ -163,10 +173,13 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
       p ? <>
         {!card && <div>
 
-          {last.advanced && <details><summary>Reveal advanced encounter</summary><p>{last.advanced} (resolve manually)</p></details>}
+          {last.advanced && <details key={last.key}><summary>Reveal advanced encounter</summary>
+            {advanced ? <button className={button} onClick={() => encounter([advanced])}>Play {last.advanced}</button>
+              : <p>{last.advanced} (resolve manually)</p>}
+          </details>}
           <div className="flex gap-2 flex-wrap">
             <button className={button} onClick={() => resolve(false)}>Clear passage</button>
-            <button className={primary} onClick={encounter}>Draw encounter{!decks[region] && ' (Mines)'}</button>
+            <button className={primary} onClick={() => encounter()}>Draw encounter{!decks[region] && ' (Mines)'}</button>
           </div>
         </div>}
         {card && <>
@@ -183,22 +196,24 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
               onClick={() => test(h)}>Test {h.name || h.heroName} · {check.stat}</button>)}
           </div>}
           {rolls.map(r => <p key={r.id} className="text-sm font-semibold">{r.name} [{r.dice.join(', ')}] · {r.successes ? 'Pass' : 'Fail'}
-            {r.xp > 0 && ' · +' + r.xp + ' XP pending'}{r.attack && ' · Attack!'} {r.manual.join(' · ')}</p>)}
+            {r.xp > 0 && (receipt.paid?.[r.id] ? ' · '+receipt.paid[r.id]+' XP already paid' :
+              ' · +'+r.xp+' XP pending'+(posse.some(h=>idOf(h)===r.id)?'':' (benched)'))}{r.attack && ' · Attack!'} {r.manual.join(' · ')}</p>)}
           {check && <p>Test each affected hero once. Pending XP is awarded on resolution.</p>}
+          {receipt.effects?.length > 0 && <section className="explore-box" aria-label="Applied effects">
+            <strong>Already applied</strong>
+            {receipt.effects.map((r,i)=><p key={i}>{r.name && r.name+' · '}{r.label} × {r.count}</p>)}
+          </section>}
           <details className="explore-box" key={'effects-'+m.tiles.length}>
             <summary>Additional effects</summary>
-            <p>These changes apply immediately. Check the hero before repeating an effect on another device.</p>
+            <p>Effects apply immediately to the selected heroes.</p>
             <CardActions key={card.id || card.name} card={card} manual={manual} journeyTest={check}
-              journeyRolls={rolls} receiptKey={JSON.stringify([m.id,m.tiles.length,p.entry?.key])} />
+              journeyRolls={rolls} receipts={receipt.effects || []} saveEffects={saveEffects} />
           </details>
           {attack && <p className="font-semibold">Threat required · Resolve &amp; spawn to start the fight.</p>}
           {!attack && <button className={primary} onClick={() => resolve(false)}>Resolve encounter</button>}
         </>}
         <div className="flex flex-wrap gap-2 items-center">
-          <select className="select select-bordered" aria-label="Threat difficulty" value={override} onChange={e => {
-            setOverride(e.target.value);
-            try { sessionStorage.setItem(difficultyKey,e.target.value); } catch { /* tab storage unavailable */ }
-          }}>
+          <select className="select select-bordered" aria-label="Threat difficulty" value={override} onChange={e=>save({pending:{...p,difficulty:e.target.value}})}>
             <option value="">Auto · {autoLevel}</option>
             {levels.map(l => <option key={l}>{l}</option>)}
           </select>

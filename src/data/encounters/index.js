@@ -5,10 +5,23 @@ import { canyonEncounters } from './canyonEncounters.js';
 import { targaEncounters } from './targaEncounters.js';
 import { derelictShipEncounters } from './derelictShipEncounters.js';
 
+import { cynderEncounters } from './cynderEncounters.js';
+import { jargonoEncounters } from './jargonoEncounters.js';
+
 export const ENCOUNTER_DECKS = {
+  'Caverns of Cynder': cynderEncounters,
+  Jargono: jargonoEncounters,
   Mines: mineEncounters,
   'Blasted Wastes': blastedWastesEncounters,
   'The Canyons': canyonEncounters,
   'Targa Plateau': targaEncounters,
   'Derelict Ship': derelictShipEncounters,
 };
+
+// Some OtherWorld tiles explicitly reference an encounter from the Mine deck.
+export function advancedEncounter(name, deck) {
+  if (!name) return null;
+  const mine = name.endsWith(' (Mine)');
+  const title = name.replace(/ \(Mine\)$/, '').trim().toLowerCase();
+  return (mine ? mineEncounters : deck).find(c => c.name?.trim().toLowerCase() === title) || null;
+}

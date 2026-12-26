@@ -12,7 +12,7 @@ export const townDailyEvents = [
   },
   {
     name: "Killer on the Loose",
-    effect: "At the end of each Day in Town, roll 3 dice. If any doubles are rolled, each Hero takes 2 Horror Hits (2 Sanity Damage each) and move the Darkness marker forward. One random Hero is KO’d (1 Wound, ignoring Defense). Heroes may hunt the killer with Cunning tests (6+). Place a Wound marker for each success. At 5+ Wounds, the killer is caught, discard this card, and each contributing Hero gains 40 XP.",
+    effect: "At the start of each Town day any Hero may hunt the killer with Cunning 6+. Each success gains 10 XP and adds 1 Wound here. At 5 or more Wounds discard this card and award each contributor 40 XP. At day end roll 3 dice plus 1 per Wound here. Doubles give every Hero in Town 2 Horror Hits for 2 Sanity Damage each and advance Darkness 1 space on the Town Event Track. Triples instead deal 2D6 Wounds ignoring Defense to a random Hero in Town. If KO’d this way the Hero is killed.",
     type: "Town Daily Event"
   },
   {
