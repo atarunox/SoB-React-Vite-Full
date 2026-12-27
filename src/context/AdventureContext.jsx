@@ -105,7 +105,7 @@ export function AdventureProvider({ children }) {
     // A cached map can predate another phone's moves. Never send that whole
     // track as the first write when tapping a position or tile link on reload.
     if (!isLocal && !hasRemote.current && !replace && patch && typeof patch === 'object' &&
-        Object.keys(patch).some(k=>k.startsWith('at:') || k.startsWith('link:'))) {
+        Object.keys(patch).some(k=>k.startsWith('at:') || k.startsWith('link:') || k.startsWith('fit:'))) {
       setSyncError('Wait for the shared map to load, then move again.');
       return;
     }

@@ -6,8 +6,8 @@ export async function checkTileMoves(a,b) {
   await b.getByRole('group',{name:'Switch view'}).getByRole('button',{name:'Hero',exact:true}).click();
   await a.evaluate(()=>game.adventure.updateAdventure({
     active:true,turn:1,darkness:12,depth:3,trackLength:12,lanternBearerId:'keyword-test',
-    mission:{id:'tile-test',goal:'free',rev:3,encounters:[],tiles:[{name:'Entrance'},{name:'Passage'},{name:'Chamber'}]},
-    'link:3':[1,2],
+    mission:{id:'tile-test',goal:'free',rev:3,encounters:[],tiles:[{name:'Cross Passage',world:'Mines',key:'cross_passage'},{name:'Long Passage',world:'Mines',key:'long_passage'},{name:'Short Passage',world:'Mines',key:'short_passage'}]},
+    'link:3':[2],
   },true));
   const map=p=>p.getByRole('region',{name:'Your Map Tile'});
   const check=async (p,scout,marshal)=>{
@@ -21,13 +21,42 @@ export async function checkTileMoves(a,b) {
     await p.waitForFunction(()=>game.adventure.state.mission?.id==='tile-test');
     await p.getByRole('navigation',{name:'Player navigation'}).getByRole('button',{name:'Play'}).click();
     await check(p,3,3);
+    assert.equal(await map(p).locator('svg image').count(),3);
   }));
+  await map(a).getByRole('button',{name:'Show all 3 tiles'}).click();
   await Promise.all([a,b].map((p,i)=>map(p).getByRole('button',{name:'Move to '+(i+1),exact:true}).click()));
   await Promise.all(players.map(p=>check(p,1,2)));
   await Promise.all(players.map(async p=>{
     await p.reload();
     await check(p,1,2);
-    assert.deepEqual(await p.evaluate(()=>game.adventure.state['link:3']),[1,2]);
+    assert.deepEqual(await p.evaluate(()=>game.adventure.state['link:3']),[2]);
   }));
+  const tile=p=>p.locator('main[aria-hidden=false] .tile-board:visible .board-tile').nth(2).locator('image').locator('..');
+  const before=await tile(a).getAttribute('transform');
+  await b.getByRole('group',{name:'Switch view'}).getByRole('button',{name:'DM',exact:true}).click();
+  await b.getByRole('navigation',{name:'DM navigation'}).getByRole('button',{name:'Explore'}).click();
+  const toggle=b.getByText('Map · who is where',{exact:true});
+  await toggle.click();
+  await b.getByRole('button',{name:'Fix how tiles fit'}).click();
+  await Promise.all([
+    b.getByRole('button',{name:/Attach to tile 1,/}).first().click(),
+    map(a).getByRole('button',{name:'Move to 2',exact:true}).click()
+  ]);
+  await b.locator('.tile-fit:visible').getByRole('button',{name:'Done'}).click();
+  const verify=async p=>{
+    await p.waitForFunction(()=>{
+      const state=game.adventure.state;
+      return state['fit:3']?.from===1 && state['at:keyword-test']?.[0]===2 && state['at:marshal']?.[0]===2;
+    });
+    assert.deepEqual(await p.evaluate(()=>game.adventure.state['link:3']),[1]);
+    const after=await tile(p).getAttribute('transform');
+    assert.notEqual(after,before);
+    return after;
+  };
+  assert.equal(await verify(a),await verify(b));
+  await Promise.all(players.map(p=>p.reload()));
+  await toggle.click();
+  assert.equal(await verify(a),await verify(b));
+  console.log('Tile reattachment and simultaneous hero movement survived reload');
   console.log('Two simultaneous player moves preserved both heroes and tile links across reload');
 }
