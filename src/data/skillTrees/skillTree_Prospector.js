@@ -2,7 +2,7 @@ const prospectorUpgradeChart = [
   [
     {
       name: "Impressive Facial Hair",
-      description: "Once per Adventure, you may tug at your facial hair to Recover Grit up to your Grit."
+      description: "Once per Adventure, you may tug at your facial hair to Recover Grit up to your Max Grit."
     },
     {
       name: "Every Rock",

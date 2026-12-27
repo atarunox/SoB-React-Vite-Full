@@ -38,12 +38,15 @@ export const SCAVENGE_TIMES = {
  * Scavenged markers on tile n: { done, max }. The revised rulebook (page 14) allows
  * 1 for 1-2 Heroes, 2 for 3-4 and 3 for 5-6, unless a card on the tile says more.
  */
-export function scavenged(state, n, heroes = 1) {
+export function scavenged(state, n, heroes = 1, extra = 0) {
   const usual = Math.min(3, Math.max(1, Math.ceil(heroes / 2)));
   const times = tileMarks(state, n).filter((m) => m.status === 'play').map((m) => SCAVENGE_TIMES[m.name.replace(/ \(Mine\)$/, '')]).filter(Boolean);
   const most = Math.max(usual, ...times.filter((t) => typeof t === 'number'));
-  return { done: Math.max(0, Number(state?.[`fit:${n}`]?.scav) || 0), max: most + times.filter((t) => typeof t === 'string').reduce((a, t) => a + Number(t), 0) };
+  return { done: Math.max(0, Number(state?.[`fit:${n}`]?.scav) || 0), max: most + times.filter((t) => typeof t === 'string').reduce((a, t) => a + Number(t), extra) };
 }
+
+/** A Prospector with Eagle Eye may Scavenge each tile once more: 1 or 0. */
+export const eagleEye = (posse = []) => (posse.some((h) => (h.selectedClassCard || h.classCard)?.id === 'eagle_eye') ? 1 : 0);
 
 /**
  * Encounters that belong to tile n: [{ name, card, status, advanced }].

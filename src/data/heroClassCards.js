@@ -52,7 +52,30 @@ export const HERO_CLASS_CARDS = {
         name: 'Watchman',
         description: 'You always Activate before Enemies at your Initiative level. Also, all Heroes in your Posse gain +2 Initiative during the first turn of an Ambush Attack.',
         effects: { preemptiveActivation: true, posseInitiativeBonusAmbush: 2 },
-        startingItems: ["Rider's Rifle"]
+        startingItems: ["Rider's Rifle"], replaces: ['Pistol']
+      }
+    ]
+  },
+
+  Prospector: {
+    classCards: [
+      {
+        id: 'blast_miner',
+        name: 'Blast Miner',
+        description: 'Start every Adventure with 1 free Dynamite Token in your Side Bag. You also gain: Free Attack (once per Fight), Throw Dynamite.',
+        effects: {},
+      },
+      {
+        id: 'eagle_eye',
+        name: 'Eagle Eye',
+        description: 'You may Scavenge a Map Tile even if it already has a Scavenged marker on it (limit one extra Scavenge per Map Tile). Roll one extra die when Scavenging.',
+        effects: {},
+      },
+      {
+        id: 'speed_of_greed',
+        name: 'Speed of Greed',
+        description: 'Once per turn, use 1 Grit to double your Initiative and Move, as well as allowing you to automatically pass all Escape tests. Also, your Combat Hits are +1 Damage until the end of that turn.',
+        effects: {},
       }
     ]
   },
@@ -259,16 +282,19 @@ export const HERO_CLASS_CARDS = {
       effects: { "Max Grit": 1, mutationRollBonus: true, startsWithMutation: true }
     },
     {
-      id: 'veteran_reflexes',
-      name: 'Veteran Reflexes',
-      description: 'Once per turn, re-roll a Defense roll or To Hit roll.',
-      effects: { rerollDefenseOrHitOncePerTurn: true }
+      id: 'from_the_front_lines',
+      name: 'From the Front Lines',
+      description: 'Start every Adventure with D3 free Shatter Grenade Tokens in your Side Bag. You also gain: Free Attack (once per Fight), Throw Shatter Grenade.',
+      effects: {},
+      startingItems: ['Old Dark Stone Carbine'],
+      replaces: ['Trusty Trench Pistol']
     },
     {
-      id: 'battle_hardened',
-      name: 'Battle Hardened',
-      description: '+1 Armor. Immune to Terror.',
-      effects: { Armor: '1+', immuneToTerror: true }
+      id: 'field_officer',
+      name: 'Field Officer',
+      description: 'At the start of every Fight, all Heroes may Recover a Grit on the D6 roll of 5+ each (or 4+ each if you are Hero Level 4 or higher).',
+      effects: {},
+      startingItems: ["Officer's Sabre"]
     }
   ],
     factions: [

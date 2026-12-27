@@ -173,3 +173,9 @@
   .phase-nav button {flex-direction:row;min-height:44px}
   .phase-nav svg {width:19px;height:19px}
 }
+
+.card-check { display: grid; gap: 8px; margin-bottom: 12px; padding: 12px; border: 2px solid #b45309; border-radius: 8px; background: #fffbeb; color: #1c1917; }
+.card-check h2 { font-size: 17px; font-weight: 700; }
+.card-check ul { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 15px; }
+.card-check-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.card-check .btn { min-height: 44px; }

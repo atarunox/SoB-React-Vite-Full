@@ -3,7 +3,7 @@ const drifterUpgradeChart = [
     { name: "Jaded", description: "You gain the Keyword Outlaw and may roll an extra die for movement each round, then choose which to use.", bonus: "+2 Grit" },
     { name: "Sage Advice", description: "Each other Hero that Activates before you during the turn may Re-roll one of their dice just rolled, of your choice.", bonus: "+1 Agility" },
     { name: "Squint", description: "While there are no other Heroes adjacent to you, you are: Defense 3+" },
-    { name: "Bitter Enemies", description: "Choose one – Undead, Demon, Mutant, or Beast – Your Hits are now +2 Damage vs those Enemies and when gaining XP from them, gain an extra 10 XP.", bonus: "+1 Grit" }
+    { name: "Bitter Enemies", description: "Choose one – Undead, Demon, Mutant, or Beast – Your Hits are now +2 Damage vs those Enemies and when gaining XP from them, gain an extra 10 XP." }
   ],
   [
     { name: "Infamous", description: "All XP you gain while Traveling, in Town, or from Mission Rewards, is doubled.", bonus: "+1 Initiative" },

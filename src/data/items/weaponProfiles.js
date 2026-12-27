@@ -29,6 +29,7 @@ export const WEAPONS = {
   sawed_off_shotgun: { kind: 'shotgun', range: 3, shots: 1, ...D8_GUN, note: 'Critical Hits also do 1 Wound to every Enemy adjacent to the target, ignoring Defense.' },
   vampire_hunters_shotgun: { kind: 'shotgun', range: 6, shots: 2, ...D8_GUN },
   pistol: { kind: 'pistol', range: 6, shots: 2 },
+  trusty_pistol: { kind: 'pistol', range: 6, shots: 'Agility' },
   pistol_standard: { kind: 'pistol', range: 6, shots: 2 },
   relic_crossbow: { kind: 'crossbow', range: 5, shots: 1, ignoresArmor: true },
   riders_rifle: { kind: 'rifle', range: 10, shots: 2 },

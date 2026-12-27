@@ -10,7 +10,7 @@ const sheet = name => officialEnemies.find(e => e.name === name);
 const names = new Set(officialEnemies.map(e => e.name));
 
 test('every sheet yields trackable health, XP and a six-result Elite chart on both sides', () => {
-  assert.equal(names.size,104);
+  assert.equal(names.size,106);
   assert.doesNotMatch(JSON.stringify(officialEnemies),/UNREADABLE|\[P\]|icon\]/);
   for (const raw of officialEnemies) for (const brutal of [false,true]) {
     const s = normalizeEnemyData(raw,brutal,4);
@@ -53,4 +53,12 @@ test('threat cards only name enemies that exist', () => {
   }
   assert.equal(printedThreats.length,274);
   for (const card of printedThreats) for (const e of card.enemies) assert.ok(e.sheet === null || names.has(e.sheet), e.name);
+});
+
+test('the sheets scanned in December are used by their Threat cards', () => {
+  const heavy = [false, true].map((b) => normalizeEnemyData(sheet('Wasteland Scavenger Heavy'), b));
+  assert.deepEqual(heavy.map((s) => [s.health, s.damage, s.ranged?.shots ?? s.shots]).map((r) => r.slice(0, 2)), [[14, 6], [22, 8]]);
+  const kin = [false, true].map((b) => normalizeEnemyData(sheet('Werewolf Feral Kin'), b));
+  assert.deepEqual(kin.map((s) => [s.initiative, s.health, s.abilities[0].slice(0, 8)]), [[9, 14, 'Fear (2)'], [11, 24, 'Fear (3)']]);
+  assert.equal(normalizeEnemyData(sheet('Heretic Preacher'), false, 4).health, 30);
 });

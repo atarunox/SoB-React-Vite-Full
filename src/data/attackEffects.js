@@ -186,12 +186,11 @@ export const SKILL_EFFECTS = {
   'Loose Cannon': [{ ask: 'Use 1 Grit: add your Sanity Damage to one Hit', damage: (c) => Math.max(0, Math.min(5, (c.hero.maxSanity ?? 10) - (c.hero.currentSanity ?? 10))), perHit: true, cost: { grit: 1 }, limit: 'turn' }],
   'Weapon of Choice': [{ ask: 'Using your chosen weapon type', dice: 1 }],
   // Frontier Doc
-  'Anatomical Expertise': [{ on: 'melee', damage: 1, note: 'Critical Hits with Melee weapons cause Bleeding.' }],
+  Anatomy: [{ ask: 'You have fought this Enemy type before', critOn: 5 }],
+  Gadgeteer: [{ ask: 'Add Damage to one Hit: 1 for each Tech Item you carry', damage: 1, perHit: true, max: 10, limit: 'fight' }],
   // Gambler
-  // Orphans have a different ability with this name.
-  'All In': [{ when: (c) => c.hero.heroClass !== 'Orphan', ask: 'Spend all Fortune Tokens: +1 die each', dice: 1, max: 12 }],
-  'High Stakes': [{ damage: 1, note: 'Each To Hit roll of 1 gives you 1 Wound.' }],
-  'Royal Flush': [{ note: 'Critical Hits do triple Damage instead of double.' }],
+  Cutthroat: [{ on: 'gun', self: false, ask: 'Using a Light Gun', dice: 1, damage: 1 }],
+  'Aces High': [{ note: 'If your Cunning is higher than the Enemy’s Initiative, you are +1 on To Hit rolls (6+ is a Critical Hit).' }],
   // Gunslinger
   'Cool Hand': [{ on: 'gun', ask: 'You lowered your Initiative by 3', dice: 1 }],
   'Catch Phrase': [{ ask: 'Say your Catch Phrase: +D6 Damage to one Hit', damageDice: 'D6', perHit: true, limit: 'adventure' }],
@@ -275,5 +274,7 @@ export const CLASS_CARD_EFFECTS = {
   'Republic of Tar-Kon': [{ damage: 1 }],
   'Royal Foundry': [{ on: 'gun', ask: '+2 Shots with a Gun', dice: 2, limit: 'adventure' }],
   'Liberation Army': [{ ask: 'Take D3+1 Wounds: +D6 Damage to one Hit, ignoring Defense and Armor', damageDice: 'D6', perHit: true, ignoresDefense: true, ignoresArmor: true, limit: 'fight', cost: { wounds: 'D3+1' } }],
-  'Veteran Reflexes': [{ note: 'Once per turn, Re-roll a To Hit or Defense roll.' }],
+  'From the Front Lines': [{ note: 'Once per Fight, throw a Shatter Grenade as a Free Attack.' }],
+  'Blast Miner': [{ note: 'Once per Fight, throw Dynamite as a Free Attack.' }],
+  'Speed of Greed': [{ on: 'melee', ask: 'Use 1 Grit: +1 Damage, double Initiative and Move', damage: 1, cost: { grit: 1 }, limit: 'turn' }],
 };

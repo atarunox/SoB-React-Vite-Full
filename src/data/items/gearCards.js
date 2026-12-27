@@ -1330,11 +1330,11 @@ export const gearCards = [
   "slot": "Hand Weapon",
   "effects": [
     "+1 Magik",
-    "Once per turn, you may attempt to cancel a Darkness card as it is played. Roll a D6. On 5 or 6, the card is canceled. Otherwise, take 1 Sanity Damage ignoring Willpower."
+    "Once per turn, you may attempt to cancel a Darkness card as it is played. Roll a D6. On 5 or 6, the card is canceled. Otherwise, take Peril Die Sanity Damage, ignoring Willpower."
   ],
   "value": 450,
-  "twoHanded": true,
-  "darkStone": false,
+  "twoHanded": false,
+  "darkStone": true,
   "upgradeSlots": 2,
   "restrictions": ["Magik Only"]
 },

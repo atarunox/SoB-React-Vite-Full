@@ -151,8 +151,8 @@ export function markPatch(state, n, adv) {
 }
 
 /** Put a Scavenged marker on tile n, or take one off with by = -1. */
-export function scavengePatch(state, n, heroes = 1, by = 1) {
-  const { done, max } = scavenged(state, n, heroes);
+export function scavengePatch(state, n, heroes = 1, by = 1, extra = 0) {
+  const { done, max } = scavenged(state, n, heroes, extra);
   return { [fitKey(n)]: { ...saved(state, layoutTiles(state)[n - 1]), scav: by > 0 ? Math.max(done, Math.min(max, done + by)) : Math.max(0, done + by) } };
 }
 

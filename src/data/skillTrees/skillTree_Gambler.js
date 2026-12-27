@@ -1,86 +1,28 @@
-const skillTree_Gambler = [
+// Read off the printed Upgrade Chart in Bryan's scans. Columns: Tricks of the Trade, Roll the Bones, Civilized, Card Shark.
+const tree = [
   [
-    {
-      name: "Lucky Streak",
-      description: "+1 Luck. Once per Adventure, re-roll any single die result.",
-      bonus: "+1 Luck"
-    },
-    {
-      name: "Card Sharp",
-      description: "+1 Cunning. When gambling in Town, you may re-roll one die.",
-      bonus: "+1 Cunning"
-    },
-    {
-      name: "Sleight of Hand",
-      description: "+1 Agility. You may swap 1 Fortune Token for 1 Grit once per turn.",
-      bonus: "+1 Agility"
-    },
-    {
-      name: "Fast Talker",
-      description: "Once per Adventure, convince an Enemy to skip its Activation. Costs 1 Fortune Token."
-    }
+    { name: "Nimble Fingers", description: "New Gambling Trick.", bonus: "+1 Agility" },
+    { name: "On a Roll", description: "Whenever you kill an Enemy, you may Recover 1 Fortune Token.", bonus: "+1 Move" },
+    { name: "\"Well, I Say!\"", description: "Once per Adventure, you may Recover Fortune Tokens up to your Max.", bonus: "+1 Lore" },
+    { name: "Play to Win", description: "Your Poker Face ability now gives a bonus D6+2 x $50 instead, but also gives you an extra Unwanted Attention marker.", bonus: "+1 Fortune" },
   ],
   [
-    {
-      name: "All In",
-      description: "Spend all your Fortune Tokens (min 1) to add that many dice to a single To Hit roll.",
-      bonus: "+1 Grit"
-    },
-    {
-      name: "Poker Face",
-      description: "+1 Spirit. Immune to Fear effects from Enemies with fewer Health than you.",
-      bonus: "+1 Spirit"
-    },
-    {
-      name: "Loaded Dice",
-      description: "Once per Fight, change one die you rolled to any face. Costs 2 Fortune Tokens."
-    },
-    {
-      name: "Double Down",
-      description: "When you roll doubles on a Skill Test, gain +2 to the result and recover 1 Fortune Token."
-    }
+    { name: "Tell", description: "For each To Hit roll of 1 an Enemy rolls when attacking you, you may cancel one of its other successful To Hit rolls on you.", bonus: "+1 Fortune" },
+    { name: "Box Cars", description: "Any time you roll a 6 for Willpower, Defense, or any Skill test, you may change any other single die of that test into a 6 as well.", bonus: "+1 Initiative" },
+    { name: "Affectation", description: "At the start of each Adventure, draw a Random Personal Item to use until the end of that Adventure/Town Stay (this is in addition to your normal Personal Item)." },
+    { name: "Cutthroat", description: "You add +1 Shot and +1 Damage to any Light Gun you use (such as a Hold-Out Pistol).", bonus: "+1 Max Grit" },
   ],
   [
-    {
-      name: "Fortune Favors the Bold",
-      description: "Start each Adventure with 2 extra Fortune Tokens. Max Fortune increased by 2.",
-      bonus: "+1 Grit"
-    },
-    {
-      name: "Ace Up the Sleeve",
-      description: "Once per Adventure, after seeing the result of any roll, you may replace it with a 6."
-    },
-    {
-      name: "High Stakes",
-      description: "+1 Damage with all attacks. To Hit rolls of 1 cause you to take 1 Wound.",
-      bonus: "+1 Combat"
-    },
-    {
-      name: "Lucky Charm",
-      description: "+2 Luck. Allies within 2 spaces gain +1 Luck.",
-      bonus: "+2 Luck"
-    }
+    { name: "Old Hand", description: "New Gambling Trick.", bonus: "+1 Cunning" },
+    { name: "Blow for Luck", description: "Once per turn, you may spend 1 Grit to Recover 1 Fortune or vice versa.", bonus: "+1 Fortune" },
+    { name: "Fancy Pants", description: "You are +1 Sanity and +1 Health for each of the following Clothing Items you have equipped: Hat, Belt, Coat, Pants, Torso, Gloves, Boots. You may not stay at the Camp Site in Town." },
+    { name: "Full House", description: "", bonus: "+1 Cunning and Defense 3+" },
   ],
   [
-    {
-      name: "House Always Wins",
-      description: "Once per Fight, force an Enemy to re-roll all of its Attack dice. Costs 1 Grit.",
-      bonus: "+1 Grit"
-    },
-    {
-      name: "Jackpot",
-      description: "When you roll three of a kind on any roll, gain D6 x $50 Gold and recover all Fortune Tokens."
-    },
-    {
-      name: "Royal Flush",
-      description: "Critical Hits do triple Damage instead of double. Fortune Tokens recover at the start of each Fight.",
-      bonus: "+1 Grit"
-    },
-    {
-      name: "Gambler's Ruin",
-      description: "Spend 3 Fortune Tokens to automatically pass any single Skill Test. Once per Adventure, negate all Damage from one Attack."
-    }
-  ]
+    { name: "Make Your Own Luck", description: "You start every Adventure with a Revive Token, usable only by you. Gain 25 XP any time you use it.", bonus: "+1 Luck" },
+    { name: "Let It Ride", description: "Any time you roll 4 or more dice together, you may choose any number of those dice to Re-roll once. These dice do not count as having been Re-rolled." },
+    { name: "Entourage", description: "You only need to pay 50% of the base Cost to Hire for any Allies hired. All Items and Tokens in Town cost you 20% less (rounding up to the nearest $5).", bonus: "+1 Fortune" },
+    { name: "Aces High", description: "If your Cunning is higher than an Enemy's Initiative, you are +1 on your To Hit rolls assigned to that Enemy (6+ is a Critical Hit)." },
+  ],
 ];
-
-export default skillTree_Gambler;
+export default tree;

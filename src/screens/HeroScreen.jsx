@@ -15,6 +15,7 @@ import PosseTab from '../components/PosseTab';
 import RecoveryPanel from '../components/RecoveryPanel';
 import HeroSelector from '../components/HeroSelector';
 const AdventureTrackView = React.lazy(()=>import('../components/AdventureTrackView'));
+import CardCheck from '../components/CardCheck';
 import HeroMap from '../components/HeroMap';
 import LanternMark from '../components/LanternMark';
 import {lanternHolder} from '../utils/positions';
@@ -198,6 +199,7 @@ export default function HeroScreen({startDM=false}) {
             <button key={t} aria-current={selectedTab===t?'page':undefined} onClick={()=>selectTab(t)}>{t}</button>)}</nav>}
           <React.Suspense fallback={<p role="status">Loading…</p>}>
           {selectedTab==='Adventure' && (state.active ? <AdventureTrackView /> : <p>Adventure ended. Tap Play to open town.</p>)}
+        {selectedTab === 'Stats' && activeHero && <CardCheck key={'card-'+resolvedHeroId} hero={activeHero} />}
         {selectedTab === 'Stats' && (
           <StatsTab key={resolvedHeroId} diceMode={diceMode}
             undoSlot={!dm ? undoSlot : null} detailSlot={detailSlot}

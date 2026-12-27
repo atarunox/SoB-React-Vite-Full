@@ -50,7 +50,9 @@ export function startAdventure(hero, { gritToMax = false } = {}, id = String(Dat
   const next = { ...hero, ...patch };
 
   const max = Math.max(0, Number(calculateCurrentStats(next).stats.Grit) || 0);
-  let grit = gritToMax || buffs.startWithMaxGrit ? max : 1;
+  const noName = (hero.selectedClassCard || hero.classCard)?.effects?.startWithMaxGrit;
+  let grit = gritToMax || buffs.startWithMaxGrit || noName ? max : 1;
+  if (noName) log.push('No Name: starts with Max Grit');
   if (buffs.startWithMaxGrit) log.push('Starts with Max Grit');
   for (const name of ['Hushed Whispers', 'Renown']) if (skill(hero, name)) { grit++; log.push(name + ': +1 Grit'); }
   if (debuffs.minusGrit) { grit -= Number(debuffs.minusGrit); log.push(`Dark Tidings: -${debuffs.minusGrit} Grit`); }
@@ -70,6 +72,9 @@ export function startAdventure(hero, { gritToMax = false } = {}, id = String(Dat
   for (const c of conditions.temporary) if (c?.remind) remind.push(`${c.name}: ${c.effectText}`);
   for (const s of hero.upgradeTree || []) if (/(at the start of|start|starts?) (every|each|all) Adventure/i.test(s?.description || '') && !/^(Hushed Whispers|Renown)$/.test(s.name))
     remind.push(`${s.name}: ${s.description}`);
+  const card = hero.selectedClassCard || hero.classCard;
+  if (/start every Adventure with/i.test(card?.description || '') && !/Max Grit/i.test(card.description)) remind.push(`${card.name}: ${card.description}`);
+  for (const a2 of [].concat(hero.abilities || [])) if (typeof a2 === 'string' && /at the start of every Adventure/i.test(a2)) remind.push(a2);
   // A Bounty Poster is for one Adventure. An older one is marked as over, never thrown away: it may still be owed.
   if ((hero.inventory || []).some((it) => it?.bounty)) patch.inventory = hero.inventory
     .map((it) => (it?.bounty ? { ...it, bounty: { ...it.bounty, ...(it.bounty.active ? { over: true } : { active: true }) } } : it));

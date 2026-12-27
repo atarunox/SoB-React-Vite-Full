@@ -28,7 +28,10 @@ export const STARTING_CARDS = [
   { id:'indian_hatchet', name:'Indian Hatchet', slot:'Hand Weapon', starting:true, tags:['Hand Weapon','Tribal'], weight:1, upgradeSlots:2, value:250, effects:['Tribal, Traveler or Frontier only. Combat Hits do +1 Damage.'] },
   { id:'old_lantern', name:'Old Lantern', slot:'Light Source', starting:true, tags:['Light Source','Fire'], weight:0, effects:['Light Source.'] },
   { id:'sheriff_badge', name:'Sheriff Badge', slot:'Badge', starting:true, tags:['Law','Icon'], effects:['Law only. Once per Adventure give all Heroes +2 Shots with a Gun or +2 Combat (their choice) on their next activation.'] },
-  card('trusty_pistol', 'Trusty Pistol', 'Gun', { tags: ['Gun', 'Pistol'] }),
+  { id:'trusty_pistol', name:'Trusty Pistol', slot:'Gun', starting:true, tags:['Gear','Gun','Pistol'], twoHanded:false, weight:1, upgradeSlots:2, value:600, restrictions:['Frontier Heroes Only'], effects:['Range 6', "Shots equal to the Hero's Agility."] },
+  card('officers_sabre', "Officer's Sabre", 'Hand Weapon', { tags: ['Blade'] }),
+  card('old_dark_stone_carbine', 'Old Dark Stone Carbine', 'Gun'),
+  card('wanderers_katana', "Wanderer's Katana", 'Hand Weapon', { tags: ['Blade'] }),
   card('heavy_pick_axe', 'Heavy Pick Axe', 'Hand Weapon'),
   card('miners_canteen', "Miner's Canteen", 'Container'),
   card('dark_stone_hatchet', 'Dark Stone Hatchet', 'Hand Weapon', { tags: ['Blade'] }),
@@ -65,12 +68,15 @@ export const CLASS_STARTING_GEAR = {
   saloongirl: { items: ['hold_out_pistol'], source: 'contents, sheet' },
   usmarshal: { items: ['us_marshal_shotgun', 'marshal_badge'], source: 'contents' },
   prospector: { items: ['heavy_pick_axe', 'miners_canteen'], source: 'sheet' },
-  drifter: { items: ['trusty_pistol'], source: 'publisher', complete: false },
-  frontierdoc: { items: ['docs_bag'], source: 'publisher', complete: false },
-  cowboy: { items: ['lasso'], source: 'player review', complete: false },
-  darkstoneshaman: { items: ['shaman_staff', 'dark_stone_satchel'], source: 'player review (3 items, one not named)', complete: false },
-  jargononative: { items: ['tribal_shield', 'dark_stone_blade'], source: 'class card scans', complete: false },
-  trederranveteran: { items: ['veterans_breath_mask', 'worn_trench_coat', 'trusty_trench_pistol'], source: 'contents, sheet' },
+  // From here on: the printed Hero sheet.
+  drifter: { items: ['trusty_pistol'], source: 'printed Hero sheet' },
+  frontierdoc: { items: ['docs_bag'], source: 'printed Hero sheet' },
+  cowboy: { items: ['pistol_standard', 'lasso', 'bandana'], source: 'printed Hero sheet' },
+  darkstoneshaman: { items: ['shaman_staff', 'dark_stone_satchel'], source: 'printed Hero sheet' },
+  jargononative: { items: ['tribal_shield', 'dark_stone_blade'], source: 'printed Hero sheet' },
+  trederranveteran: { items: ['veterans_breath_mask', 'worn_trench_coat', 'trusty_trench_pistol'], source: 'printed Hero sheet' },
+  orphan: { items: ['pistol_standard'], source: 'printed Hero sheet' },
+  wanderingsamurai: { items: ['wanderers_katana'], source: 'printed Hero sheet' },
 };
 
 const itemIdNamed = (name) => STARTING_CARDS.find((c) => c.name === name && c.id.startsWith('starter_')).id;

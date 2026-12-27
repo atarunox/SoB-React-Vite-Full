@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { grantStartingGear, startingGearFor } from '../data/items/startingGear.js';
 import { addPersonal, drawPersonal, personalDeck, typedPersonal } from '../data/items/personalDecks.js';
 import { HEROES } from '../data/heroes';
+import { newHeroBase } from '../utils/heroCard';
 import { applyConditionMax } from '../utils/heroConditions';
 import { HERO_CLASS_CARDS } from '../data/heroClassCards';
 import { usePosse } from '../context/PosseContext';
@@ -63,27 +64,9 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
 
     if (saving) return;
     const timestamp = Date.now();
-    const stats = { Combat:heroData.combat ?? 1, ...(heroData.stats || {}) };
-
-    // Apply Class Card Effects
-    if (selectedClassCardObj?.effects) {
-      for (const [key, val] of Object.entries(selectedClassCardObj.effects)) {
-        stats[key] = typeof val === 'number' ? (stats[key] || 0) + val : val;
-      }
-    }
-
-    // Apply Faction Effects
-    if (selectedFactionObj?.effects) {
-      for (const [key, val] of Object.entries(selectedFactionObj.effects)) {
-        stats[key] = typeof val === 'number' ? (stats[key] || 0) + val : val;
-      }
-    }
-
     const newId = `hero_${timestamp}`;
     const hero = {
-      ...heroData,            // keep base data
-      ...(selectedClassCardObj?.extraSanity && {sanity:heroData.sanity + selectedClassCardObj.extraSanity}),
-      stats,                  // with applied effects
+      ...newHeroBase(heroData, selectedClassCardObj),
       name,
       heroClass,
       heroCategory: category,
@@ -162,7 +145,7 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
         <div className="bg-[#fdf6e3] rounded p-2 text-sm mb-2 border border-[#e0cfa2] space-y-1">
           <p className="font-semibold">{heroData.keywords.join(' · ')}</p>
           {heroData.abilities.map(a => <p key={a}>{a}</p>)}
-          <p>Starts with {heroData.startingItems.join(', ')}. Use the printed cards for their rules.</p>
+          {heroData.startingItems && <p>Starts with {heroData.startingItems.join(', ')}. Use the printed cards for their rules.</p>}
         </div>
       )}
 

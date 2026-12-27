@@ -1,7 +1,7 @@
 const outlawLevelingChart = {
   2: {
     name: "Wanted Posters",
-    description: "You've made a habit of collecting Wanted Posters of yourself and spreading them around to increase your legend. Once per Adventure, while in an Otherworld, use 1 Grit to pin up a Wanted Poster of yourself to gain 1 Peril and 10 XP."
+    description: "You've made a habit of collecting Wanted Posters of yourself and spreading them around to increase your legend. Once per Adventure, while in an Otherworld, use 1 Grit to pin up a Wanted Poster of yourself to gain Peril Die x 10 XP."
   },
   3: { bonus: "+D6 Health" },
   4: { bonus: "+1 Initiative" },

@@ -29,7 +29,7 @@ const wanderingSamuraiUpgradeChart = [
     },
     {
       name: "Extra Effort",
-      description: "Once per turn, you may spend 2 Fury to add extra dice to any Skill test you are making.",
+      description: "Once per turn, you may spend 2 Fury each to add extra dice to any Skill test you are making.",
       bonus: "+1 Max Fury"
     },
     {
@@ -39,7 +39,7 @@ const wanderingSamuraiUpgradeChart = [
     },
     {
       name: "Calm Exterior",
-      description: "Once per turn, you may spend 2 Grit to gain 1 Fury.",
+      description: "Once per turn, you may spend 2 Grit to gain Peril Die Fury.",
       bonus: "+1 Grit"
     }
   ],

@@ -7,7 +7,7 @@
 const STATS = { agility: 'Agility', cunning: 'Cunning', spirit: 'Spirit', strength: 'Strength', lore: 'Lore', luck: 'Luck',
   initiative: 'Initiative', combat: 'Combat', move: 'Move', health: 'Health', 'max health': 'Health', maxhealth: 'Health',
   sanity: 'Sanity', 'max sanity': 'Sanity', maxsanity: 'Sanity', grit: 'Grit', 'max grit': 'Grit', maxgrit: 'Grit',
-  'max fury': 'Max Fury', 'max corruption': 'Max Corruption', 'corruption resistance': 'Max Corruption', 'spirit magik': 'Spirit Magik',
+  'max fury': 'Max Fury', fortune: 'Max Fortune', 'max corruption': 'Max Corruption', 'corruption resistance': 'Max Corruption', 'spirit magik': 'Spirit Magik',
   'side bag capacity': 'Side Bag', 'side bag token capacity': 'Side Bag', defense: 'Defense', willpower: 'Willpower',
   armor: 'Armor', 'spirit armor': 'Spirit Armor', melee: 'Melee To-Hit', 'melee to hit': 'Melee To-Hit', 'melee to-hit': 'Melee To-Hit',
   ranged: 'Ranged To-Hit', 'ranged to hit': 'Ranged To-Hit', 'range to hit': 'Ranged To-Hit', 'ranged to-hit': 'Ranged To-Hit' };

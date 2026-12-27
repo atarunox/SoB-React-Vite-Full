@@ -570,7 +570,28 @@ export const officialEnemies = [
         health: 1,
         xp: "20"
       },
-      brutal: null
+      brutal: {
+        combat: 3,
+        damage: 2,
+        defense: 3,
+        health: 2,
+        xp: "30",
+        initiative: 7,
+        abilities: [
+          "Flight – BogBats move through other models and change targets each turn.",
+          "Nightmarish – For every Hit done by a BogBat, the Hero also takes 1 Horror Hit.",
+          "Shrieking – BogBat Horror Hits do 2 Sanity Damage each.",
+          "Bog Venom – A hero that takes 1 or more Wounds from a BogBat Combat Hit also gains a Poison marker"
+        ],
+        eliteAbilities: [
+          "Tenacious – BogBats are now Escape 5+.",
+          "Barbed Tail – +1 Combat.",
+          "Shadow Wings – +2 Defense.",
+          "Void Infection – Any Hero that takes 1 or more Wounds from a BogBat also takes 1 Corruption Hit.",
+          "Dark Stone Theft – Any Hero that takes 1 or more Wounds from a BogBat must also discard a Dark Stone on the D6 roll of 1 or 2.",
+          "Fluttering Swarm (Tough) – BogBats are Immune to Critical Hits."
+        ]
+      }
     }
   },
   {
@@ -2803,7 +2824,26 @@ export const officialEnemies = [
         health: 13,
         xp: "10+5"
       },
-      brutal: null
+      brutal: {
+        combat: 3,
+        damage: 6,
+        defense: 2,
+        health: 18,
+        xp: "20+5",
+        initiative: 7,
+        toHit: {
+          melee: "3+",
+          ranged: null
+        },
+        eliteAbilities: [
+          "Third Head – +2 Combat",
+          "Shadow Scurry – Hell Vermin are now +2 Defense against Ranged Attacks (not including Explosives).",
+          "Spiked Tail – Any time an adjacent Hero rolls a 1 on a Defense roll, that Hero immediately takes 3 Wounds, ignoring Defense.",
+          "Void Fleas – Heroes on the same Map Tile cannot Recover Grit.",
+          "Rancid Breath – Hell Vermin are now Fear (3).",
+          "Vile Corruption – The Corruption Bite ability now causes D3 Corruption Hits."
+        ]
+      }
     }
   },
   {
@@ -4913,7 +4953,29 @@ export const officialEnemies = [
         health: 12,
         xp: "30+5"
       },
-      brutal: null
+      brutal: {
+        combat: 4,
+        damage: 4,
+        defense: 4,
+        health: 20,
+        xp: "40+5",
+        initiative: 5,
+        escape: "5+",
+        abilities: [
+          "Terror (2) – A Hero starting their Activation on the same Map Tile automatically takes 2 Horror Hits.",
+          "Thick Fur – Defense 4.",
+          "Natural Habitat – Initiative 5",
+          "Claws – Snow Terror Combat Hits count as 2 Hits each."
+        ],
+        eliteAbilities: [
+          "Hunters – Snow Terror Melee To Hit is now 4+.",
+          "Gibbering Nightmare – Terror (2) is replaced with: Unspeakable Terror (2) - Any Hero starting on the same or adjacent Map Tile automatically takes 2 Horror Hits.",
+          "Regeneration (2) – Heals 2 Wounds at the start of each turn.",
+          "Hulking – +1 Defense.",
+          "Bash – Any Hero wounded by a Snow Terror is moved 2 spaces in a Random direction (use Dynamite Bounce chart).",
+          "Hunters – Snow Terrors are now Initiative 6."
+        ]
+      }
     }
   },
   {
@@ -5141,7 +5203,28 @@ export const officialEnemies = [
         health: 6,
         xp: "15+5"
       },
-      brutal: null
+      brutal: {
+        combat: 3,
+        damage: "D6",
+        defense: 4,
+        health: 10,
+        xp: "25+5",
+        initiative: 6,
+        abilities: [
+          "Fear (2) – A Hero starting their Activation adjacent automatically takes 2 Horror Hits.",
+          "Chiton Plating – Critical Hits only reduce a Swamp Slasher's Defense to 2 (rather than 0).",
+          "Feeds on Dark Stone – When a Hero takes 1 or more Wounds from a Swamp Slasher, roll a D6. On the roll of 1 or 2, they also lose 1 Dark Stone.",
+          "Lunge – Move 8"
+        ],
+        eliteAbilities: [
+          "Barbed Claws – Swamp Slasher Combat Hits are now +2 Damage each.",
+          "Hateful Chitter – The Swamp Slasher's Fear (2) is replaced with Terror (2) - A Hero starting their Activation on the same Map Tile automatically takes 2 Horror Hits.",
+          "Spiked Shell – Any failed Escape roll while adjacent to a Swamp Slasher does 3 Hits (with 2 Damage each) to that Hero.",
+          "Dark Stone Mutation – Swamp Slashers gain Keyword Void and are now Fear (3).",
+          "Void Hunger – Feeds on Dark Stone is now 1, 2, or 3.",
+          "Thick Plating (Tough) – Swamp Slashers are Immune to Critical Hits."
+        ]
+      }
     }
   },
   {
@@ -6353,25 +6436,36 @@ export const officialEnemies = [
     escape: "5+",
     toHit: {
       melee: "4+",
-      ranged: "4+"
+      ranged: "5+"
     },
     abilities: [
       "Snap Fire",
       "Scavenger Warband – If there is not already a Wasteland Warband card in play, draw one for this Enemy group.",
-      "Scrap Rifle – Ranged Attack: Range 12, Shots 3, Damage D6",
+      "Scrap Rifle – Ranged Attack: Range 12, Shots 2, Damage D6",
       "Desert Raider – Wasteland Scavengers are +1 Combat for every 2 Weight icon their Target currently carries (rounding down). A Hero that is KO'd by a Wasteland Scavenger's Melee Attack must discard D3 Side Bag/Tech Tokens or 1 Weight icon worth of Items/Scrap.",
       "Initiative – Peril Die, rolled each turn. The turn order rolls it for you."
     ],
     eliteAbilities: [
       "Sniper Scopes – Wasteland Scavenger Ranged To Hit rolls of 6+ now ignore Defense.",
-      "Tribal Killers – +4 Health and +1 Combat",
+      "Tribal Hunters – +4 Health",
       "Scavenger's Armor – Wasteland Scavengers now have Armor 5+.",
       "Desert Camouflage – Immune to Critical Hits",
       "Jagged Metal – Any Hero that takes one or more Wounds from Wasteland Scavenger Melee Attacks during the turn also gains a Bleeding marker.",
       "Whirling Blades – Wasteland Scavenger's Desert Raider ability now gives them +1 Combat for every Weight icon (instead of only every 2 Weight icon) the Target carries."
     ],
     stats: {
-      normal: null,
+      normal: {
+        combat: "2*",
+        damage: 3,
+        defense: 3,
+        health: 7,
+        xp: "40",
+        ranged: {
+          toHit: "5+",
+          shots: 2,
+          damage: "D6"
+        }
+      },
       brutal: {
         combat: "2*",
         damage: 4,
@@ -6382,7 +6476,26 @@ export const officialEnemies = [
           toHit: "4+",
           shots: 3,
           damage: "D6"
-        }
+        },
+        toHit: {
+          melee: "4+",
+          ranged: "4+"
+        },
+        abilities: [
+          "Snap Fire",
+          "Scavenger Warband – If there is not already a Wasteland Warband card in play, draw one for this Enemy group.",
+          "Scrap Rifle – Ranged Attack: Range 12, Shots 3, Damage D6",
+          "Desert Raider – Wasteland Scavengers are +1 Combat for every 2 Weight icon their Target currently carries (rounding down). A Hero that is KO'd by a Wasteland Scavenger's Melee Attack must discard D3 Side Bag/Tech Tokens or 1 Weight icon worth of Items/Scrap.",
+          "Initiative – Peril Die, rolled each turn. The turn order rolls it for you."
+        ],
+        eliteAbilities: [
+          "Sniper Scopes – Wasteland Scavenger Ranged To Hit rolls of 6+ now ignore Defense.",
+          "Tribal Killers – +4 Health and +1 Combat",
+          "Scavenger's Armor – Wasteland Scavengers now have Armor 5+.",
+          "Desert Camouflage – Immune to Critical Hits",
+          "Jagged Metal – Any Hero that takes one or more Wounds from Wasteland Scavenger Melee Attacks during the turn also gains a Bleeding marker.",
+          "Whirling Blades – Wasteland Scavenger's Desert Raider ability now gives them +1 Combat for every Weight icon (instead of only every 2 Weight icon) the Target carries."
+        ]
       }
     }
   },
@@ -6394,7 +6507,7 @@ export const officialEnemies = [
     ],
     world: "Blasted Wastes",
     Size: "Extra Large",
-    initiative: 4,
+    initiative: 3,
     move: 10,
     escape: "4+",
     toHit: {
@@ -6405,24 +6518,45 @@ export const officialEnemies = [
       "Terror (3) – A Hero starting their Activation on the same Map Tile takes 3 Horror Hits.",
       "Burrowing Tunnel – Always Attacks from Ambush, moves through other models, and changes target each turn.",
       "Chiton Plating – Critical Hits only reduce this Enemy's Defense to 2 (rather than 0).",
-      "Inescapable Maw – At the end of its move, one Random adjacent Hero must pass an Agility 6+ test, or be swallowed whole! Remove the Hero from the board. At the start of the Hero's Activation each turn, they take D6 Wounds, ignoring Defense, and may make a Strength 5+ test to climb out of the Terralisk's maw - place the Hero in an adjacent space to the beast and that Hero is -1 on all To Hit rolls until the end of the turn."
+      "Tentacle Maw – At the end of its move, one Random adjacent Hero must pass an Agility 5+ test, or be swallowed whole! Remove the Hero from the board. At the start of the Hero's Activation each turn, they take D6 Wounds, ignoring Defense, and may make a Strength 5+ test to climb out of the Terralisk's maw - place the Hero in an adjacent space to the beast and that Hero is -1 on all To Hit rolls until the end of the turn."
     ],
     eliteAbilities: [
       "Barbed Talons – Wasteland Terralisk Combat Hits are now +1 Damage and ignore Armor.",
       "Desert Hunter – Melee To Hit is now 3+.",
       "Gnarled Carapace – +10 Health",
-      "Insatiable Hunger – +4 Combat",
+      "Vicious Hunger – +4 Combat",
       "Serrated Ridges – Any Hero that takes one or more Wounds from the Wasteland Terralisk's Melee Attacks during the turn also gains a Stunned marker.",
-      "Bottomless Black Eyes – Heroes that are adjacent to the Wasteland Terralisk at the end of the turn must pass a Spirit 6+ test, or take 1 Corruption Hit."
+      "Soulless Black Eyes – Heroes that are adjacent to the Wasteland Terralisk at the end of the turn must pass a Spirit 5+ test, or take 1 Corruption Hit."
     ],
     stats: {
-      normal: null,
+      normal: {
+        combat: 8,
+        damage: 2,
+        defense: 4,
+        health: "10 +5 per Hero",
+        xp: "15+5"
+      },
       brutal: {
         combat: 12,
         damage: 3,
         defense: 4,
         health: "20 +5 per Hero",
-        xp: "20+5"
+        xp: "20+5",
+        initiative: 4,
+        abilities: [
+          "Terror (3) – A Hero starting their Activation on the same Map Tile takes 3 Horror Hits.",
+          "Burrowing Tunnel – Always Attacks from Ambush, moves through other models, and changes target each turn.",
+          "Chiton Plating – Critical Hits only reduce this Enemy's Defense to 2 (rather than 0).",
+          "Inescapable Maw – At the end of its move, one Random adjacent Hero must pass an Agility 6+ test, or be swallowed whole! Remove the Hero from the board. At the start of the Hero's Activation each turn, they take D6 Wounds, ignoring Defense, and may make a Strength 5+ test to climb out of the Terralisk's maw - place the Hero in an adjacent space to the beast and that Hero is -1 on all To Hit rolls until the end of the turn."
+        ],
+        eliteAbilities: [
+          "Barbed Talons – Wasteland Terralisk Combat Hits are now +1 Damage and ignore Armor.",
+          "Desert Hunter – Melee To Hit is now 3+.",
+          "Gnarled Carapace – +10 Health",
+          "Insatiable Hunger – +4 Combat",
+          "Serrated Ridges – Any Hero that takes one or more Wounds from the Wasteland Terralisk's Melee Attacks during the turn also gains a Stunned marker.",
+          "Bottomless Black Eyes – Heroes that are adjacent to the Wasteland Terralisk at the end of the turn must pass a Spirit 6+ test, or take 1 Corruption Hit."
+        ]
       }
     }
   },
@@ -6504,7 +6638,7 @@ export const officialEnemies = [
     ],
     world: "Mines",
     Size: "Large",
-    initiative: 11,
+    initiative: 9,
     move: 8,
     escape: "4+",
     toHit: {
@@ -6512,7 +6646,7 @@ export const officialEnemies = [
       ranged: null
     },
     abilities: [
-      "Fear (3) – A Hero starting their Activation adjacent automatically takes 3 Horror Hits.",
+      "Fear (2) – A Hero starting their Activation adjacent automatically takes 2 Horror Hits.",
       "*Ferocious Attack – This Enemy's base Combat is equal to the Target's Hero Level.",
       "Slashing Claws – This Enemy's Combat Hits ignore Armor.",
       "Werewolf's Curse – Any Hero KO'd by a Werewolf Feral Kin must roll a D6. On the roll of 1 or 2, the Hero also gains a Curse of the Werewolf card."
@@ -6520,19 +6654,167 @@ export const officialEnemies = [
     eliteAbilities: [
       "Howl – In addition to their Fear, Werewolf Feral Kin gain: Terror (1) - A Hero starting their Activation on the same Map Tile automatically takes 1 Horror Hit.",
       "Lightning Speed – +2 Defense and changes targets each turn.",
-      "Unflinching Rage – +12 Health",
-      "Snapping Bite – Werewolf Feral Kin To Hit rolls of 6+ do +4 damage.",
+      "Thick Fur – +6 Health",
+      "Beastly Savage – +2 Damage",
       "Unstoppable – Regeneration (D6) - At the start of each turn, this Enemy Heals D6 Wounds.",
       "Once Human – Each Werewolf Feral Kin starts with a Grit Token. Any time that model would be killed, discard the Grit and prevent all damage just taken from the source that killed it."
     ],
     stats: {
-      normal: null,
+      normal: {
+        combat: "*",
+        damage: 6,
+        defense: 0,
+        health: 14,
+        xp: "5+5"
+      },
       brutal: {
         combat: "*",
         damage: 8,
         defense: 0,
         health: 24,
-        xp: "5+5"
+        xp: "5+5",
+        initiative: 11,
+        abilities: [
+          "Fear (3) – A Hero starting their Activation adjacent automatically takes 3 Horror Hits.",
+          "*Ferocious Attack – This Enemy's base Combat is equal to the Target's Hero Level.",
+          "Slashing Claws – This Enemy's Combat Hits ignore Armor.",
+          "Werewolf's Curse – Any Hero KO'd by a Werewolf Feral Kin must roll a D6. On the roll of 1 or 2, the Hero also gains a Curse of the Werewolf card."
+        ],
+        eliteAbilities: [
+          "Howl – In addition to their Fear, Werewolf Feral Kin gain: Terror (1) - A Hero starting their Activation on the same Map Tile automatically takes 1 Horror Hit.",
+          "Lightning Speed – +2 Defense and changes targets each turn.",
+          "Unflinching Rage – +12 Health",
+          "Snapping Bite – Werewolf Feral Kin To Hit rolls of 6+ do +4 damage.",
+          "Unstoppable – Regeneration (D6) - At the start of each turn, this Enemy Heals D6 Wounds.",
+          "Once Human – Each Werewolf Feral Kin starts with a Grit Token. Any time that model would be killed, discard the Grit and prevent all damage just taken from the source that killed it."
+        ]
+      }
+    }
+  },
+  {
+    name: "Heretic Preacher",
+    keywords: [
+      "Unholy",
+      "Demon",
+      "Fanatic"
+    ],
+    world: "Mines",
+    Size: "Medium",
+    initiative: 3,
+    move: 5,
+    escape: "3+",
+    toHit: {
+      melee: "4+",
+      ranged: "5+"
+    },
+    abilities: [
+      "Blasphemy Sermons – Unholy Faith: 3. At the start of its Activation, casts Dark Sermons with a total Unholy Faith Cost up to 3 (drawn one at a time).",
+      "Endurance (3) – This Enemy cannot take more than 3 Wounds from any single Hit (extra Damage is wasted).",
+      "Demon Host – This Enemy is +1 Damage on all Hits from and against Heroes with Spirit 3 or higher. Immune to the Damage and effects of all Hero Spells.",
+      "Hellfire Shotgun – Ranged Attack: Range 5, Shots 1, Damage 2D6. Before making a Combat Attack, makes a free Ranged Attack at a Random Hero within Range. Uses the D8 To Hit. Target is -1 on Defense roll."
+    ],
+    eliteAbilities: [
+      "Necrotic Flesh – The Heretic Preacher is now Endurance (2).",
+      "Dark Prophet – The Heretic Preacher now has an Unholy Faith value of 4.",
+      "Demonic Concubines – +8 Health. At the start of each turn, place a new Hellfire Succubi Enemy in play in an empty space adjacent to the Heretic Preacher (if possible).",
+      "Hell Fury – +2 Combat, +2 Move, and +2 Initiative",
+      "Hell Rune Shotgun – The Hellfire Shotgun is +2 Shots, with each shot targeting a Random Hero.",
+      "Master of Darkness – +10 Health. The Heretic Preacher is +1 Defense for each other Enemy model currently on its Map Tile."
+    ],
+    stats: {
+      normal: {
+        combat: 6,
+        damage: 2,
+        defense: 4,
+        health: "18 +3 per Hero",
+        xp: "15+5",
+        ranged: {
+          toHit: "5+",
+          shots: 1,
+          damage: "2D6"
+        }
+      },
+      brutal: null
+    }
+  },
+  {
+    name: "Wasteland Scavenger Heavy",
+    keywords: [
+      "Alien",
+      "Outlaw",
+      "Blasted Wastes"
+    ],
+    world: "Blasted Wastes",
+    Size: "Medium",
+    initiative: null,
+    move: 7,
+    escape: "5+",
+    toHit: {
+      melee: "4+",
+      ranged: "5+"
+    },
+    abilities: [
+      "Snap Fire",
+      "Scavenger Heavy – Scavenger Heavies are always placed first, as well as moving and attacking first in their Enemy Group.",
+      "Scavenger Warband – If there is not already a Wasteland Warband card in play, draw one for this Enemy group.",
+      "Scrap Fire Cannon – Ranged Attack: Range 14, Shots 5, Damage 3. Targets every Hero within Range and Line of Sight.",
+      "Tough – Immune to Critical Hits.",
+      "Desert Raider – Wasteland Scavengers are +1 Combat for every 2 Weight icon their Target currently carries (rounding down). A Hero that is KO'd by a Wasteland Scavenger's Melee Attack must discard D3 Side Bag/Tech Tokens or 1 Weight icon worth of Items/Scrap.",
+      "Initiative – Peril Die, rolled each turn. The turn order rolls it for you."
+    ],
+    eliteAbilities: [
+      "Sniper Scopes – Wasteland Scavenger Ranged To Hit rolls of 6+ now ignore Defense.",
+      "Tribal Hunters – +2 Health.",
+      "Scavenger's Armor – Wasteland Scavengers now have Armor 5+.",
+      "Survival of the Fittest – Endurance (4) - This Enemy cannot take more than 4 Wounds from any single Hit (extra Damage is wasted).",
+      "Jagged Metal – Any Hero that takes one or more Wounds from Wasteland Scavenger Melee Attacks during the turn also gains a Bleeding marker.",
+      "Whirling Blades – Wasteland Scavenger's Desert Raider ability now gives them +1 Combat for every Weight icon the Target carries."
+    ],
+    stats: {
+      normal: {
+        combat: "2*",
+        damage: 6,
+        defense: 3,
+        health: 14,
+        xp: "10+5",
+        ranged: {
+          toHit: "5+",
+          shots: 5,
+          damage: 3
+        }
+      },
+      brutal: {
+        combat: "2*",
+        damage: 8,
+        defense: 3,
+        health: 22,
+        xp: "15+5",
+        ranged: {
+          toHit: "4+",
+          shots: 6,
+          damage: 3
+        },
+        toHit: {
+          melee: "4+",
+          ranged: "4+"
+        },
+        abilities: [
+          "Snap Fire",
+          "Scavenger Heavy – Scavenger Heavies are always placed first, as well as moving and attacking first in their Enemy Group.",
+          "Scavenger Warband – If there is not already a Wasteland Warband card in play, draw one for this Enemy group.",
+          "Scrap Fire Cannon – Ranged Attack: Range 14, Shots 6, Damage 3. Targets every Hero within Range and Line of Sight.",
+          "Tough – Immune to Critical Hits.",
+          "Desert Raider – Wasteland Scavengers are +1 Combat for every 2 Weight icon their Target currently carries (rounding down). A Hero that is KO'd by a Wasteland Scavenger's Melee Attack must discard D3 Side Bag/Tech Tokens or 1 Weight icon worth of Items/Scrap.",
+          "Initiative – Peril Die, rolled each turn. The turn order rolls it for you."
+        ],
+        eliteAbilities: [
+          "Sniper Scopes – Wasteland Scavenger Ranged To Hit rolls of 6+ now ignore Defense.",
+          "Tribal Killers – +4 Health and +1 Combat",
+          "Scavenger's Armor – Wasteland Scavengers now have Armor 5+.",
+          "Survival of the Fittest – Endurance (4) - This Enemy cannot take more than 4 Wounds from any single Hit (extra Damage is wasted).",
+          "Jagged Metal – Any Hero that takes one or more Wounds from Wasteland Scavenger Melee Attacks during the turn also gains a Bleeding marker.",
+          "Whirling Blades – Wasteland Scavenger's Desert Raider ability now gives them +1 Combat for every Weight icon the Target carries."
+        ]
       }
     }
   }

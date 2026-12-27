@@ -146,7 +146,8 @@ try {
   // Twin Guns starts with two separate Pistols, one in each hand.
   assert.match(await b.evaluate(()=>game.posse.posse[0].gear['Off Hand'].id), /^pistol/);
   assert.equal(await b.evaluate(()=>game.posse.posse[0].inventory.length),0);
-  await a.evaluate(id => game.posse.updateHero(id, {gold: 321}), created.id);
+  // The battle below was written for a Hero who acts first.
+  await a.evaluate(id => game.posse.updateHero(id, {gold: 321, stats: {...game.posse.posse[0].stats, Initiative: 6}}), created.id);
   await b.waitForFunction(() => game.posse.posse[0]?.gold === 321);
   await b.waitForFunction(() => game.active.hero?.gold === 321);
   await Promise.all([
@@ -240,7 +241,7 @@ try {
   assert.equal(await panel.locator('[name=dice]').inputValue(),'2');
   assert.equal(await panel.locator('option[value=ranged]').count(),0);
   await panel.getByLabel('Weapon',{exact:true}).selectOption({label:'Basic melee'});
-  assert.equal(await panel.locator('[name=target]').inputValue(),'5');
+  assert.equal(await panel.locator('[name=target]').inputValue(),'4');
   await click(a,'Close');
   console.log('Equipped pistol, bonus shots, Grit charge and turn limit synced. Enemy attack, undo, redo and healing synced');
   await (await import('./battleWalkthrough.mjs')).battle(a, b, click);

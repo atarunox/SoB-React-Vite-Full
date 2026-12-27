@@ -16,8 +16,7 @@ const outlawUpgradeChart = [
     },
     {
       name: "Duck and Dive",
-      description: "When you roll doubles on your 2 dice for Shadow Move, you may automatically Escape this turn and may add the two results together instead of choosing which to use.",
-      bonus: "+1 Grit"
+      description: "When you roll doubles on your 2 dice for Shadow Move, you may automatically Escape this turn and may add the two results together instead of choosing which to use."
     }
   ],
   [

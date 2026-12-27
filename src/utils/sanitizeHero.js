@@ -1,5 +1,4 @@
 // src/utils/sanitizeHero.js
-import getLevelingChart from '../data/getLevelingChart';
 import { cardIdOf } from './items.js';
 import { getConditionRules } from './conditionRules.js';
 import { collectGearMods } from './calculateStats.js';
@@ -49,8 +48,8 @@ export function sanitizeHero(inputHero) {
     // thresholds may already exist on hero.stats – normStatThresholds fills blanks
     'Melee To-Hit' : hero.stats?.['Melee To-Hit'],
     'Ranged To-Hit': hero.stats?.['Ranged To-Hit'],
-    'Defense'      : hero.stats?.Defense,
-    'Willpower'    : hero.stats?.Willpower,
+    'Defense'      : hero.stats?.Defense ?? hero.defense,
+    'Willpower'    : hero.stats?.Willpower ?? hero.willpower,
     'Armor'        : hero.stats?.Armor,
     'Spirit Armor' : hero.stats?.['Spirit Armor'],
   });

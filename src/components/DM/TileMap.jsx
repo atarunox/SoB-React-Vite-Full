@@ -14,7 +14,7 @@ import { drawCard, journeyChange } from '../../utils/mission.mjs';
 import DrawnMapTilesRow from './DrawnMapTilesRow';
 import TileBoard from './TileBoard';
 import { boardPieces } from '../../utils/boardPieces';
-import { scavenged, tileMarks } from '../../utils/tileCards';
+import { eagleEye, scavenged, tileMarks } from '../../utils/tileCards';
 
 // The encounter cards are only loaded when someone reads one.
 const TileReminder = React.lazy(() => import('./TileReminder'));
@@ -55,7 +55,7 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
   const marksOf = (n) => tileMarks(state, n).filter((m) => !only || m.status === 'play');
   const marks = Object.fromEntries(Array.from({ length: count }, (_, i) => [i + 1, marksOf(i + 1)]).filter(([, m]) => m.length)
     .map(([n, m]) => [n, m.some((x) => x.status === 'play') ? 'play' : m[0].status]));
-  const scavs = Object.fromEntries(Array.from({ length: count }, (_, i) => [i + 1, scavenged(state, i + 1, party.length)]));
+  const scavs = Object.fromEntries(Array.from({ length: count }, (_, i) => [i + 1, scavenged(state, i + 1, party.length, eagleEye(party))]));
   const anyScav = Object.values(scavs).some((s) => s.done);
   const group = groups.find((g) => picked === g.id || String(picked).startsWith(placeKey(g.id) + ':'));
   // A single figure can be picked before it has a place of its own.
@@ -164,8 +164,8 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
           {p.name}{p.light && ' · Lantern'}{p.horror && ` · ${p.horror.name}`}{p.on.length > 1 && ` · edge of ${p.on.join('/')}`}</button>)}</div>
         {!active && marksOf(n).map((m) => <button key={m.name} type="button" className="btn tile-note" onClick={() => read(n)}>★ {m.name}<small>{{ ready: 'Advanced encounter, not played yet', play: 'In play · what it does', done: 'Done' }[m.status]}</small></button>)}
         {(!only || here) && <div className="tile-row">
-          {scavs[n].done < scavs[n].max && <button type="button" className="btn" aria-label={`Mark tile ${n} Scavenged`} onClick={() => updateAdventure(scavengePatch(state, n, party.length))}>Mark Scavenged{scavs[n].max > 1 && ` (${scavs[n].done} of ${scavs[n].max})`}</button>}
-          {scavs[n].done > 0 && <button type="button" className="btn tile-scav" aria-label={`Undo Scavenged on tile ${n}`} onClick={() => updateAdventure(scavengePatch(state, n, party.length, -1))}>{scavs[n].done >= scavs[n].max && '✓ Scavenged · '}Undo</button>}
+          {scavs[n].done < scavs[n].max && <button type="button" className="btn" aria-label={`Mark tile ${n} Scavenged`} onClick={() => updateAdventure(scavengePatch(state, n, party.length, 1, eagleEye(party)))}>Mark Scavenged{scavs[n].max > 1 && ` (${scavs[n].done} of ${scavs[n].max})`}</button>}
+          {scavs[n].done > 0 && <button type="button" className="btn tile-scav" aria-label={`Undo Scavenged on tile ${n}`} onClick={() => updateAdventure(scavengePatch(state, n, party.length, -1, eagleEye(party)))}>{scavs[n].done >= scavs[n].max && '✓ Scavenged · '}Undo</button>}
         </div>}
         {only && !here && scavs[n].done > 0 && <p>Scavenged{scavs[n].max > 1 && ` ${scavs[n].done} of ${scavs[n].max} times`}</p>}
         {active && <div className="tile-row">

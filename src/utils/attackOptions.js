@@ -151,7 +151,7 @@ export function getAttackOptions(hero, target = null) {
       const kind = p.kind || null;
       const part = {
         weaponId: w?.item.id ?? null, name: w?.item.name ?? 'Unarmed', hand: w?.slot ?? null,
-        dice: type === 'melee' ? p.combat ?? (Number(stats.Combat) || 0) : p.shots === 'Spirit' ? Number(stats.Spirit) || 0 : p.shots,
+        dice: type === 'melee' ? p.combat ?? (Number(stats.Combat) || 0) : ['Spirit', 'Agility'].includes(p.shots) ? Number(stats[p.shots]) || 0 : p.shots,
         toHit: threshold(stats[type === 'melee' ? 'Melee To-Hit' : 'Ranged To-Hit']),
         hitDie: p.hitDie || 6, critOn: p.allCrit ? threshold(stats['Ranged To-Hit']) : p.critOn || 6, canCrit: !p.noCrit, range: type === 'ranged' ? p.range : null,
         damageDie: p.damageDie || 6, damage: p.damage || 0, damageDice: [],
@@ -159,7 +159,7 @@ export function getAttackOptions(hero, target = null) {
         ignoresDefense: !!p.ignoresDefense, ignoresArmor: !!p.ignoresArmor, ignoresTough: false, critOnOnes: false,
         why: [type === 'melee'
           ? p.combat ? { label: `${w.item.name} Free Attack`, change: `Combat ${p.combat}` } : { label: 'Your Combat', change: `${Number(stats.Combat) || 0} dice` }
-          : { label: w.item.name, change: p.shots === 'Spirit' ? `${Number(stats.Spirit) || 0} shots (your Spirit)` : `${p.shots} shots` }],
+          : { label: w.item.name, change: ['Spirit', 'Agility'].includes(p.shots) ? `${Number(stats[p.shots]) || 0} shots (your ${p.shots})` : `${p.shots} shots` }],
       };
       if (part.damage) part.why.push({ label: part.name, change: `${signed(part.damage)} Damage` });
       if (type === 'ranged' && w.slot === 'Off Hand' && p.offHand) {
