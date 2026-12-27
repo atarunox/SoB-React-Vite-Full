@@ -279,9 +279,9 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
     <div className="hero-actions">
       <button onClick={()=>openAction('Attack')}>{pending?'Assign hits ('+pending.hits.length+')':'Attack'}</button>
       <button onClick={()=>openAction('Defend')}>Defend{heldHits.length ? ' ('+heldHits.length+')' : ''}</button>
+      <button className="heal" onClick={()=>openAction('Healing')}>Healing</button>
     </div>
-    <div className="dashboard-tools more-actions">
-      <button className="btn" onClick={()=>openAction('Healing')}>Healing</button>
+    <div className="more-actions">
       <button className="btn" onClick={()=>openAction('Manual entry')}>Manual entry</button>
     </div>
     </>}

@@ -65,6 +65,13 @@ export function skillEffects(skill) {
   return out;
 }
 
+// Total XP needed for levels 2 to 8.
+const LEVEL_XP = [500, 1000, 2000, 3000, 4500, 6000, 8000];
+
+/** Total XP for the Hero's next level, or null at the top level. */
+export const nextLevelXp = (hero = {}) => LEVEL_XP[Math.max(1, Number(hero?.level) || 1) - 1] ?? null;
+export const canLevelUp = (hero = {}) => nextLevelXp(hero) != null && (Number(hero?.xp) || 0) >= nextLevelXp(hero);
+
 export const LEVEL_RESULTS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 /** Results this Hero already has. Each one can only be gained once. */

@@ -46,6 +46,7 @@ export default function HeroScreen({startDM=false}) {
   const [heldHits,setHeldHits] = useState([]);
   const [undoSlot,setUndoSlot] = useState(null);
   const [detailSlot,setDetailSlot] = useState(null);
+  const [levelChart,setLevelChart] = useState(false);
   const [mode,changeMode] = useState(()=>startDM ? 'DM' : read('sob:deviceMode','Both'));
   const [dm,setDM] = useState(()=>mode==='DM' || (mode==='Both' && read('sob:side','Hero')==='DM'));
   const [visited,setVisited] = useState(dm);
@@ -64,6 +65,7 @@ export default function HeroScreen({startDM=false}) {
   const playNotice = playPage && (selectedTab==='Adventure') !== state.active;
   const [morePage,setMorePage] = useState('');
   function selectTab(tab) {
+    setLevelChart(false);
     if (tab!=='More') setMorePage('');
     if (tab==='Stats') setDiceMode(read('sob_rollMode','auto'));
     setTabs(prev=>({...prev,[tabKey]:tab}));
@@ -193,6 +195,7 @@ export default function HeroScreen({startDM=false}) {
         {selectedTab === 'Stats' && (
           <StatsTab key={resolvedHeroId} diceMode={diceMode}
             undoSlot={!dm ? undoSlot : null} detailSlot={detailSlot}
+            levelUp={()=>{selectTab('Upgrade');setLevelChart(true);}}
             heldHits={heldHits.filter(hit=>hit.heroId===resolvedHeroId)}
             setHeldHits={setHeldHits}
           />
@@ -212,7 +215,7 @@ export default function HeroScreen({startDM=false}) {
         )}
 
         {selectedTab === 'Upgrade' && (
-          <UpgradeTab hero={activeHero} updateHero={updateHeroEverywhere} />
+          <UpgradeTab showChart={levelChart} hero={activeHero} updateHero={updateHeroEverywhere} />
         )}
 
         {selectedTab === 'Conditions' && (
