@@ -165,6 +165,9 @@ async function checkUpgrade(page,pane,size) {
   const skills = content.locator('.upgrade-skill');
   await skills.first().waitFor();
   await measure();
+  // Four paths side by side, four skills deep.
+  assert.deepEqual(await skills.evaluateAll(nodes=>['left','top'].map(side=>
+    new Set(nodes.map(n=>Math.round(n.getBoundingClientRect()[side]))).size)),[4,4]);
   await skills.nth(1).click();
   await content.getByText(/Earlier skills still open/).waitFor();
   await page.keyboard.press('Escape');
@@ -173,6 +176,7 @@ async function checkUpgrade(page,pane,size) {
   await measure();
   await button('Learn skill').click();
   await content.locator('.learned').waitFor();
+  assert.equal(await content.locator('.learned').evaluate(n=>getComputedStyle(n).animationName),'skill-glow');
   assert.deepEqual(await page.evaluate(()=>game.active.hero.upgradeTree.map(s=>s.name)),['Earlier skill','A Story to Tell']);
   await skills.first().click();
   await button('Remove skill').click();

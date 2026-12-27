@@ -6,27 +6,34 @@
 .upgrade-line,.upgrade-actions,.upgrade-split,.upgrade-check {
   display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between
 }
-.upgrade-page nav,.upgrade-paths {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.upgrade-paths {grid-template-columns:repeat(auto-fit,minmax(4.1rem,1fr))}
+.upgrade-page nav {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 :is(.upgrade-page,.upgrade-sheet) :is(h2,h3) {font:700 1.16rem/1.25 var(--display)}
 :is(.upgrade-page,.upgrade-sheet) button {
   min-height:44px;min-width:44px;max-width:100%;border:1px solid #977858;border-radius:8px;
   background:#fff8e8;color:var(--ink);font-size:.94rem;font-weight:700;line-height:1.3;cursor:pointer;padding:7px 10px;
 }
-.upgrade-page .upgrade-paths button {padding:6px 1px;font-size:.9rem}
 .upgrade-page button:is([aria-current],[aria-pressed=true]):not(.upgrade-skill),:is(.upgrade-page,.upgrade-sheet) button.primary {
   background:var(--wine);border-color:var(--wine);color:white
 }
 .upgrade-page button:disabled {color:#624b37;background:#ebddc5;border-color:#ab9277;cursor:default}
 :is(.upgrade-page,.upgrade-sheet) button.remove {color:#90291f;border-color:#ae7663}
 .upgrade-page small {display:block;font-size:.88rem;line-height:1.35;font-weight:500}
-.upgrade-page .upgrade-skill {display:flex;align-items:center;text-align:left;gap:8px;padding:10px 12px}
-.upgrade-skill>span:first-child {flex:1}
-.upgrade-skill>span:last-child {font-size:1.5rem;line-height:1;color:var(--wine)}
-.upgrade-skill b {font-size:1rem}
-.upgrade-skill small {color:#66482f;margin-top:3px}
-.upgrade-page .learned {box-shadow:inset 4px 0 #30604d;border-color:#567862}
-.upgrade-skill strong {font-size:.82rem;color:#28533e}
+.skill-grid {display:grid;grid-template-columns:repeat(var(--paths),minmax(0,1fr));grid-auto-rows:1fr;gap:8px 6px}
+.upgrade-page .upgrade-skill {
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;text-align:center;min-width:0;min-height:116px;
+  padding:6px 3px;border:2px solid #5c3a1e;background:#f9f1df;box-shadow:2px 2px 4px #00000040;hyphens:auto;
+}
+.upgrade-skill b {font:700 .9rem/1.15 var(--display);max-width:100%}
+.upgrade-page .upgrade-skill small {font-size:.875rem;line-height:1.15;color:#66482f;max-width:100%}
+.skill-text {display:none;font-size:.875rem;font-weight:400;line-height:1.3}
+.skill-gap {border:2px dashed #c5ab86;border-radius:8px}
+.upgrade-page .upgrade-skill.learned {
+  background:#d2f1c7;border-color:#3a732a;box-shadow:0 0 7px 2px #22005e8c;animation:skill-glow 5s ease-in-out infinite;
+}
+.upgrade-page .upgrade-skill.learned small {color:#28533e}
+@keyframes skill-glow {50% {box-shadow:0 0 15px 5px #22005ecc}}
+@media(max-width:370px){.skill-grid {gap:6px 4px} .upgrade-page .upgrade-skill {padding:6px 0} .upgrade-skill b {font-size:.82rem}}
+@media(prefers-reduced-motion:reduce){.upgrade-page .upgrade-skill.learned {animation:none}}
 .upgrade-total,.upgrade-review,.upgrade-level {background:#fff8e8;border:1px solid var(--rule);border-radius:10px;padding:10px}
 .upgrade-review {border-color:#99601e;background:#fff0c8}
 .upgrade-total {color:#274f3d;border-color:#76907b}
@@ -55,5 +62,10 @@
 .upgrade-sheet::backdrop {background:#20140db0}
 .upgrade-sheet p {white-space:pre-line}
 .upgrade-sheet strong {color:#28533e}
-@media(min-width:640px){.upgrade-sheet {margin:auto;border-radius:14px}}
-@media(max-width:370px){.upgrade-paths {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:640px){
+  .upgrade-sheet {margin:auto;border-radius:14px}
+  .upgrade-page {max-width:56rem}
+  .skill-grid {gap:12px}
+  .upgrade-page .upgrade-skill {justify-content:flex-start;padding:10px}
+  .skill-text {display:block}
+}

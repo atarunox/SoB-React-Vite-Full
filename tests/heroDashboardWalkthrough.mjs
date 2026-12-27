@@ -16,6 +16,17 @@ export async function heroDashboard(page,click) {
     await page.getByTitle('Undo last stat change').click();
     assert.deepEqual(await read(),initial);
   }
+  for (const [index,name] of [[2,'Grit'],[3,'Corruption']]) {
+    assert.equal(await page.locator(`[data-stat="${name}"] .hero-token:not(.empty)`).count(),initial[index]);
+  }
+  for (const name of ['Scrap','Tech']) {
+    const total = page.locator(`.hero-supply[data-stat="${name}"] strong`);
+    const before = Number(await total.innerText());
+    await click(page,'Increase '+name);
+    assert.equal(Number(await total.innerText()),before+1);
+    await page.getByTitle('Undo last stat change').click();
+    assert.equal(Number(await total.innerText()),before);
+  }
   const mode = page.getByLabel('Hero dice mode');
   await mode.selectOption('manual');
   await page.reload();

@@ -38,11 +38,9 @@ function SkillSheet({skill, learned, earlier, close, change}) {
 
 function SkillTree({hero, tree, save}) {
   const paths = tree.map((path,i)=>({index:i,skills:path.filter(Boolean)})).filter(p=>p.skills.length);
-  const [path,setPath] = useState(paths[0]?.index);
   const [preview,setPreview] = useState(null);
   const chosen = paths.flatMap(p=>p.skills).filter(s=>known(hero,s));
   const pending = pendingSkills(hero);
-  const visible = path==='learned' ? chosen : paths.find(p=>p.index===path)?.skills || [];
   const previewPath = paths.find(p=>p.skills.includes(preview))?.skills || [];
   const earlier = previewPath.slice(0,previewPath.indexOf(preview)).filter(s=>!known(hero,s));
   const totals = {};
@@ -86,26 +84,24 @@ function SkillTree({hero, tree, save}) {
     </section>}
     {paths.length ? <>
       <div className="upgrade-line">
-        <h3>Skill paths</h3>
-        <button aria-pressed={path==='learned'} onClick={()=>setPath('learned')}>Learned · {chosen.length}</button>
+        <h3>Skill Tree</h3><b>Learned · {chosen.length}</b>
       </div>
-      <div className="upgrade-paths" role="group" aria-label="Skill paths">
-        {paths.map(p=><button key={p.index} aria-pressed={path===p.index} onClick={()=>setPath(p.index)}>
-          Path {p.index+1}
-          <small>{p.skills.filter(s=>known(hero,s)).length} / {p.skills.length}</small>
-        </button>)}
-      </div>
+      <p>Each column is a path, from the top down. Tap a skill to read or learn it.</p>
       {tree.some(path=>path.some(s=>!s)) && <p className="upgrade-review">This skill tree is incomplete. Check the printed Hero sheet for missing upgrades.</p>}
-      {!visible.length && <p>Choose a path to review and learn skills.</p>}
-      {visible.map(skill=>{
-        const learned = known(hero,skill);
-        const bonus = skill.bonus || rewardText(skillEffects(skill));
-        return <button className={'upgrade-skill'+(learned?' learned':'')} key={keyOf(skill)}
-          aria-haspopup="dialog" aria-pressed={learned} onClick={()=>setPreview(skill)}>
-          <span><b>{skill.name}</b>{bonus && <small>{bonus}</small>}</span>
-          {learned && <strong>✓ Learned</strong>}<span aria-hidden="true">›</span>
-        </button>;
-      })}
+      <div className="skill-grid" role="group" aria-label="Skill tree" style={{'--paths':tree.length}}>
+        {tree.map((path,column)=>path.map((skill,row)=>{
+          const place = {gridColumn:column+1,gridRow:row+1};
+          if (!skill) return <span key={column+'-'+row} className="skill-gap" style={place} aria-hidden="true"/>;
+          const learned = known(hero,skill);
+          const bonus = skill.bonus || rewardText(skillEffects(skill));
+          return <button key={column+'-'+row} style={place} className={'upgrade-skill'+(learned?' learned':'')}
+            aria-haspopup="dialog" aria-pressed={learned} onClick={()=>setPreview(skill)}>
+            <b>{skill.name}</b>
+            {bonus && <small>{bonus}</small>}
+            {skill.description && skill.description!==bonus && <span className="skill-text">{skill.description}</span>}
+          </button>;
+        }))}
+      </div>
     </> : <p>No skill tree is available for this class. Use your printed Hero sheet.</p>}
     {!!Object.keys(totals).length && <div className="upgrade-total">
       <b>Skill bonuses</b><p>{rewardText(totals)}</p>

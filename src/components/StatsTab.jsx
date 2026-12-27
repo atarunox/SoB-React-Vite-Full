@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import React, { useRef, useState, useEffect } from 'react';
 import LayoutEditor from './LayoutEditor';
 import { readLayout, movement } from '../utils/dashboardLayout.mjs';
-import { ResourceBars, HeroNumbers } from './HeroDashboard';
+import { ResourceBars, Supplies, HeroNumbers } from './HeroDashboard';
 import IncomingHits from './IncomingHits';
 import { useHero } from '../context/HeroContext';
 import HeroKeywordsPanel from './HeroKeywordsPanel';
@@ -754,6 +754,8 @@ export default function StatsTab({diceMode,undoSlot,heldHits,setHeldHits}) {
           ['Health',curHealth,maxHealth], ['Sanity',curSanity,maxSanity],
           ['Grit',curGrit,maxGrit], ['Corruption',curCor,maxCor],
         ]} change={(name,value)=>applyResources({['current'+name]:value})} />
+        <Supplies supplies={[['Scrap',curScrap],['Tech',curTech]]}
+          change={(name,value)=>updateHeroFunc({[name.toLowerCase()]:value})} />
         <IncomingHits heldHits={heldHits} setHeldHits={setHeldHits} prepareResources={prepareResources} diceMode={diceMode} hero={{...activeHero, currentGrit:curGrit}} stat={getStatValue}
           apply={applyResources} />
 
@@ -811,51 +813,6 @@ export default function StatsTab({diceMode,undoSlot,heldHits,setHeldHits}) {
                 onClick={() => updateHeroFunc({ gold: curGold + 10 })}
               >
                 +10
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Scrap & Tech */}
-        <div className="grid grid-cols-2 gap-3">
-          {/* Scrap */}
-          <div className="flex-1 p-2 sm:p-3 rounded-xl border border-[#757575] bg-[#e3e3e3] shadow-md text-center">
-            <div className="font-bold text-[#474747] text-sm sm:text-base md:text-lg">Scrap</div>
-            <div className="text-lg sm:text-xl md:text-2xl font-black my-1 sm:my-2 text-[#313131]">{curScrap}</div>
-            <div className="flex justify-center gap-2">
-              <button
-                className="btn btn-sm px-2 sm:px-3"
-                onClick={() => updateHeroFunc({ scrap: Math.max(0, curScrap - 1) })}
-                disabled={curScrap <= 0}
-              >
-                -1
-              </button>
-              <button
-                className="btn btn-sm px-2 sm:px-3"
-                onClick={() => updateHeroFunc({ scrap: curScrap + 1 })}
-              >
-                +1
-              </button>
-            </div>
-          </div>
-
-          {/* Tech */}
-          <div className="flex-1 p-2 sm:p-3 rounded-xl border border-[#0a5a8a] bg-[#e0f3fb] shadow-md text-center">
-            <div className="font-bold text-[#0a5a8a] text-sm sm:text-base md:text-lg">Tech</div>
-            <div className="text-lg sm:text-xl md:text-2xl font-black my-1 sm:my-2 text-[#145672]">{curTech}</div>
-            <div className="flex justify-center gap-2">
-              <button
-                className="btn btn-sm px-2 sm:px-3"
-                onClick={() => updateHeroFunc({ tech: Math.max(0, curTech - 1) })}
-                disabled={curTech <= 0}
-              >
-                -1
-              </button>
-              <button
-                className="btn btn-sm px-2 sm:px-3"
-                onClick={() => updateHeroFunc({ tech: curTech + 1 })}
-              >
-                +1
               </button>
             </div>
           </div>
