@@ -176,10 +176,11 @@ test('the map shows the Lantern and how an Enemy frightens', () => {
   assert.deepEqual(pieces.map((p) => [p.key, !!p.light, p.horror?.name ?? null]), [['a', false, null], ['b', true, null], ['g', false, 'Terror (2)']]);
 });
 
-test('a tile is Scavenged once, or as often as its encounter says', () => {
+test('a tile is Scavenged by the size of the party, or as often as its encounter says', () => {
   const s = { ...board('cross_passage', 'long_passage') }; s.mission.encounters = [];
-  const on = (x, n = 1, by) => ({ ...x, ...scavengePatch(x, n, by) });
+  const on = (x, n = 1, by) => ({ ...x, ...scavengePatch(x, n, 1, by) });
   assert.deepEqual(scavenged(s, 1), { done: 0, max: 1 });
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map((h) => scavenged(s, 1, h).max), [1, 1, 2, 2, 3, 3]);
   let one = on(on(s));
   assert.deepEqual([scavenged(one, 1), scavenged(one, 2).done], [{ done: 1, max: 1 }, 0]);
   assert.equal(on(one, 1, -1)['fit:1'].scav, 0);
@@ -188,7 +189,9 @@ test('a tile is Scavenged once, or as often as its encounter says', () => {
   one.mission = { ...one.mission, encounters: [{ name: 'Buried Loot', tile: 1, activeCard: '{"name":"Buried Loot"}' }] };
   assert.deepEqual(scavenged(on(one), 1), { done: 2, max: 5 });
   one.mission.encounters[0].name = 'Fresh Salvage';
-  assert.equal(scavenged(one, 1).max, 5);
+  assert.deepEqual([scavenged(one, 1).max, scavenged(one, 1, 4).max], [5, 6]);
+  one.mission.encounters[0].name = 'Flooded Passage';
+  assert.equal(scavenged(one, 1, 6).max, 3);
 });
 
 test('every "may be Scavenged N times" card is counted', () => {

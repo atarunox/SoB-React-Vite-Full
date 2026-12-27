@@ -16,14 +16,15 @@ export default function HeroMap({ heroId, open }) {
   const { battle } = useCombatState();
   const { posse } = usePosse();
   if (!state.active || !tileCount(state)) return null;
-  const heroes = posse.filter((h) => (h.rosterStatus ?? 'active') === 'active' && !isDead(h));
+  const party = posse.filter((h) => (h.rosterStatus ?? 'active') === 'active');
+  const heroes = party.filter((h) => !isDead(h));
   const pieces = boardPieces(state, heroes, battle.field.groups.filter((g) => survivors(g).length));
   const here = placeOf(state, heroId), light = pieces.find((p) => p.light);
   const far = light && tilesApart(state, here, light.on);
   return <section className="hero-map" aria-label="Map">
     <h2>Map · you are on tile {here.join(' and ')}</h2>
     <TileBoard basic tiles={layoutTiles(state)} pieces={pieces} picked={heroId} canPick={() => false} focus={here.at(-1)}
-      scavs={Object.fromEntries(state.mission.tiles.map((_, i) => [i + 1, scavenged(state, i + 1)]))} />
+      scavs={Object.fromEntries(state.mission.tiles.map((_, i) => [i + 1, scavenged(state, i + 1, party.length)]))} />
     <p>{!light ? 'Nobody has the Lantern.' : light.key === heroId ? 'You hold the Lantern.' : `${light.name} has the Lantern, ${['on your tile', 'one tile away', 'too far away to light your tile'][far]}.`}</p>
     <button type="button" className="btn" onClick={open}>Move on the map</button>
   </section>;

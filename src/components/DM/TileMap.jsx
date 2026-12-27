@@ -42,7 +42,9 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
   const [list, showList] = useState(!short);
   const count = tileCount(state);
   if (!count) return <p>Explore a tile first.</p>;
-  const heroes = posse.filter((h) => !isDead(h));
+  // Benched Heroes are not on the map, and do not count for Scavenging.
+  const party = posse.filter((h) => (h.rosterStatus ?? 'active') === 'active');
+  const heroes = party.filter((h) => !isDead(h));
   const groups = battle.field.groups.filter((g) => survivors(g).length);
   const holder = lanternHolder(state, heroes);
 
@@ -51,7 +53,7 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
   const marksOf = (n) => tileMarks(state, n).filter((m) => !only || m.status === 'play');
   const marks = Object.fromEntries(Array.from({ length: count }, (_, i) => [i + 1, marksOf(i + 1)]).filter(([, m]) => m.length)
     .map(([n, m]) => [n, m.some((x) => x.status === 'play') ? 'play' : m[0].status]));
-  const scavs = Object.fromEntries(Array.from({ length: count }, (_, i) => [i + 1, scavenged(state, i + 1)]));
+  const scavs = Object.fromEntries(Array.from({ length: count }, (_, i) => [i + 1, scavenged(state, i + 1, party.length)]));
   const anyScav = Object.values(scavs).some((s) => s.done);
   const group = groups.find((g) => picked === g.id || String(picked).startsWith(placeKey(g.id) + ':'));
   // A single figure can be picked before it has a place of its own.
@@ -99,7 +101,7 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
       canPick={(p) => !only || p.key === only} onPick={(key) => pick(picked === key && !only ? null : key)}
       onTile={(n) => (!active.on.includes(n) || active.on.length > 1) && go(n)}
       onExit={(from, exit) => updateAdventure(fitPatch(state, moving.n, from, exit))} />
-    {(pieces.some((p) => p.horror) || Object.keys(marks).length > 0 || holder || anyScav) && <p className="board-key">{[holder && 'Gold ring: Lantern', pieces.some((p) => p.horror) && 'F Fear · T Terror · U Unspeakable Terror', Object.keys(marks).length > 0 && '★ encounter, tap to read', anyScav && 'S Scavenged'].filter(Boolean).join(' · ')}</p>}
+    {(pieces.some((p) => p.horror) || Object.keys(marks).length > 0 || holder || anyScav) && <p className="board-key">{[holder && 'Gold ring: Lantern', pieces.some((p) => p.horror) && 'F Fear · T Terror · U Unspeakable Terror', Object.keys(marks).length > 0 && '★ encounter, tap to read', anyScav && 'Green: Scavenged'].filter(Boolean).join(' · ')}</p>}
     {reading && marks[reading] && <React.Suspense fallback={<p role="status">Loading…</p>}>{marksOf(reading).map((m) => <TileReminder key={m.name} mark={m} tile={reading} world={state.mission.tiles[reading - 1].world}
       onStatus={only ? null : (adv) => updateAdventure(markPatch(state, reading, adv))} close={() => read(null)} />)}</React.Suspense>}
     {moving ? <section className="tile-fit" aria-label={`Place tile ${moving.n}`}>
@@ -140,8 +142,8 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
           {p.name}{p.light && ' · Lantern'}{p.horror && ` · ${p.horror.name}`}{p.on.length > 1 && ` · edge of ${p.on.join('/')}`}</button>)}</div>
         {!active && marksOf(n).map((m) => <button key={m.name} type="button" className="btn tile-note" onClick={() => read(n)}>★ {m.name}<small>{{ ready: 'Advanced encounter, not played yet', play: 'In play · what it does', done: 'Done' }[m.status]}</small></button>)}
         {(!only || here) && <div className="tile-row">
-          {scavs[n].done < scavs[n].max && <button type="button" className="btn" aria-label={`Mark tile ${n} Scavenged`} onClick={() => updateAdventure(scavengePatch(state, n))}>Mark Scavenged{scavs[n].max > 1 && ` (${scavs[n].done} of ${scavs[n].max})`}</button>}
-          {scavs[n].done > 0 && <button type="button" className="btn tile-scav" aria-label={`Undo Scavenged on tile ${n}`} onClick={() => updateAdventure(scavengePatch(state, n, -1))}>{scavs[n].done >= scavs[n].max && '✓ Scavenged · '}Undo</button>}
+          {scavs[n].done < scavs[n].max && <button type="button" className="btn" aria-label={`Mark tile ${n} Scavenged`} onClick={() => updateAdventure(scavengePatch(state, n, party.length))}>Mark Scavenged{scavs[n].max > 1 && ` (${scavs[n].done} of ${scavs[n].max})`}</button>}
+          {scavs[n].done > 0 && <button type="button" className="btn tile-scav" aria-label={`Undo Scavenged on tile ${n}`} onClick={() => updateAdventure(scavengePatch(state, n, party.length, -1))}>{scavs[n].done >= scavs[n].max && '✓ Scavenged · '}Undo</button>}
         </div>}
         {only && !here && scavs[n].done > 0 && <p>Scavenged{scavs[n].max > 1 && ` ${scavs[n].done} of ${scavs[n].max} times`}</p>}
         {active && <div className="tile-row">
