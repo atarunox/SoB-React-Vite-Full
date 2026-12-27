@@ -13,6 +13,13 @@ export async function journey(a,b,click,raceCommits) {
   await b.getByText('Dark Stranger',{exact:true}).first().waitFor();
   await click(b,'Map');
   await b.getByRole('heading',{name:'Mission route'}).waitFor();
+  const route = b.locator('.dm-explore:visible .tile-map');
+  await route.locator('button[aria-label^="View card"] img').evaluate(img => img.decode());
+  await route.locator('svg image').evaluate(async node => {
+    const image = new Image();
+    image.src = node.href.baseVal;
+    await image.decode();
+  });
   await click(b,'Resume encounter');
   await b.getByLabel('Threat difficulty').selectOption('high');
   await a.waitForFunction(()=>game.adventure.state.mission.pending.difficulty==='high');

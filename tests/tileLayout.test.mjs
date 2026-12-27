@@ -3,11 +3,22 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { mineCards } from '../src/data/maps/mineCards.js';
 import { TILE_PIECES } from '../src/data/maps/tilePieces.js';
-import { adjustPatch, figureSpots, fitPatch, layoutTiles, newTileFit, overlaps, pieceOf } from '../src/utils/tileLayout.js';
+import { adjustPatch, figureSpots, fitPatch, layoutTiles, newTileFit, overlaps, pieceOf, tileImage } from '../src/utils/tileLayout.js';
 import { joined } from '../src/utils/positions.js';
 
 const board = (...keys) => ({ mission: { tiles: keys.map((key) => ({ key, name: key, world: 'Mines' })) } });
 const close = (a, b) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 0.001, `${a} is not ${b}`));
+
+test('Mines drawer and saved route both resolve the printed card and board piece', () => {
+  for (const card of mineCards) {
+    assert.ok(fs.existsSync('public' + card.image));
+    for (const row of [card, {world:'Mines', name:card.name}, {world:'City of the Ancients', key:card.id}]) {
+      assert.equal(tileImage(row), card.image);
+      assert.equal(pieceOf(row).id, pieceOf(card).id);
+    }
+  }
+  assert.equal(tileImage({world:'Jargono',name:'Cross Passage'}), '');
+});
 
 test('every Mines card has its cut-out tile and picture', () => {
   for (const c of mineCards) for (const turn of [0, 1]) {

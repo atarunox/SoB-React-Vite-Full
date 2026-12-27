@@ -7,6 +7,8 @@ import { phases } from '../../screens/Navigation';
 import DMDarknessDrawer from './DMDarknessDrawer';
 import WorldDrawer from './WorldDrawer';
 import DMEnemyPanel from './DMEnemyPanel';
+import TileMap from './TileMap';
+import { tileImage } from '../../utils/tileLayout';
 import DMMapDrawer from './DMMapDrawer';
 import DMEncounterDrawer from './DMEncounterDrawer';
 import DMGrowingDreadDrawer from './DMGrowingDreadDrawer';
@@ -52,18 +54,20 @@ function ExploreDeck({ map = false, ...props }) {
     <button className="btn btn-primary" onClick={()=>props.openDrawer('adventure')}>
       {pending?.card ? 'Resume encounter' : pending ? 'Resolve tile' : 'Continue adventure'}
     </button>
+    {map && history.length > 0 && <TileMap posse={props.posse} manual={props.diceMode === 'manual'} />}
     {!history.length && <p>{map ? 'Explore a tile in Adventure to begin your route.' : 'No encounters resolved yet.'}</p>}
     {history.map((item,i)=>{
       const tile = map ? item : mission.tiles[item.tile-1];
+      const image = tileImage(tile);
       return <details className="explore-box explore-tile" key={mission.id+'-'+i}>
         <summary>
-          {tile?.image && <img src={tile.image} alt="" />}
+          {image && <img src={image} alt="" />}
           <span><small>Tile {map ? i+1 : item.tile} · {item.world}</small>
             <b>{item.name}</b>
             <small>{map ? item.outcome || 'Pending' : item.activeCard ? 'In play' : 'Resolved'}</small>
           </span>
         </summary>
-        {map && tile.image && <img className="w-full max-h-80 object-contain" src={tile.image} alt={tile.name} />}
+        {map && image && <img className="w-full max-h-80 object-contain" src={image} alt={tile.name} />}
         <p>{map ? 'Depth '+item.depth : tile?.name}</p>
         {!map && item.rolls?.map(r=><p key={r.id}>{r.name} · [{r.dice.join(', ')}] · {r.successes?'Passed':'Failed'} · +{r.xp} XP</p>)}
         {!map && item.die && <p>Encounter roll · {item.die}</p>}
@@ -447,7 +451,7 @@ export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot
                 board={tab.id==='battle'} diceMode={diceMode} changeDice={changeDice}
                 undoSlot={currentDrawer===tab.id ? undoSlot : null}
                 // Posse / heroes
-                posse={['battle', 'initiative', 'loot', 'results', 'adventure'].includes(tab.id) ? activePosse : posse}
+                posse={['battle', 'initiative', 'loot', 'results', 'adventure', 'map'].includes(tab.id) ? activePosse : posse}
                 openDrawer={setCurrentDrawer}
                 updateHero={updateHero}
                 // World

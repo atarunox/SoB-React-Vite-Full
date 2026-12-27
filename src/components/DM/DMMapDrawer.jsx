@@ -1,6 +1,8 @@
 import { withScans } from '../../utils/printedDecks.js';
 import React, { useState, useEffect } from 'react';
 import DrawerOverlay from './DrawerOverlay';
+import TileBoard from './TileBoard';
+import { layoutTiles, tileImage } from '../../utils/tileLayout';
 import DrawnMapTilesRow from './DrawnMapTilesRow';
 import { mineCards } from '../../data/maps/mineCards';
 import { MAP_DECKS as WORLD_TO_MAP_CARDS } from '../../data/maps';
@@ -106,8 +108,11 @@ export default function DMMapDrawer({ world = 'Mines' }) {
     const matchingEncounter = tile.advancedEncounter
       ? advancedEncounter(tile.advancedEncounter.name, encounters)
       : null;
-    return { ...tile, encounter: matchingEncounter };
+    return { ...tile, image: tileImage({...tile, world}), encounter: matchingEncounter };
   });
+
+  // This deck is local, newest first. Preview in draw order without moving mission figures.
+  const board = layoutTiles({ mission: { tiles: drawnWithEncounters.slice().reverse().map(tile => ({...tile, world})) } });
 
   const handleEnlarge = (tile) => {
     setEnlarged({ tile, encounter: tile.encounter });
@@ -138,6 +143,7 @@ export default function DMMapDrawer({ world = 'Mines' }) {
           encounters={encounters}
           onEnlarge={handleEnlarge}
         />
+        {board.some(t => t.id) && <TileBoard key={world} tiles={board} pieces={[]} />}
       </div>
 
       {enlarged && (

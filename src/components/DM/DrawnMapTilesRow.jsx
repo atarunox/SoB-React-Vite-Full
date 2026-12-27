@@ -40,7 +40,7 @@ function useSwipe({ onLeft, onRight, onDown }) {
  * - tiles: array of { id, name, image, advancedEncounter?: { name, note? } }
  * - encounters: array of full encounter objects (with name, effect, tags, skillChecks, etc.)
  */
-export default function DrawnMapTilesRow({ tiles, encounters }) {
+export default function DrawnMapTilesRow({ tiles, encounters, compact = false }) {
   const [enlargedIdx, setEnlargedIdx] = useState(null);
 
   const goLeft  = useCallback(() => setEnlargedIdx(i => Math.max(i - 1, 0)), []);
@@ -55,23 +55,24 @@ export default function DrawnMapTilesRow({ tiles, encounters }) {
     : null;
 
   return (
-    <div className="py-2">
+    <div className={compact ? "min-w-0" : "py-2"}>
       {/* Tile row */}
-      <div className="font-bold text-base mb-1 px-2">Drawn Map Tiles:</div>
+      {!compact && <div className="font-bold text-base mb-1 px-2">Drawn Map Tiles</div>}
       <div className="flex overflow-x-auto gap-3 px-2 pb-2 hide-scrollbar">
         {tiles.map((t, i) => (
-          <div
+          <button type="button"
             key={`${t.id}-${i}`}
-            className="flex flex-col items-center min-w-[110px] max-w-[110px] cursor-pointer"
+            className="flex flex-col items-center shrink-0 cursor-pointer"
+            aria-label={'View card ' + t.name}
             onClick={() => setEnlargedIdx(i)}
           >
-            <div className="w-[110px] h-[110px] rounded-lg shadow border bg-white overflow-hidden flex items-center justify-center">
-              <img src={t.image} alt={t.name} className="object-cover w-full h-full" />
-            </div>
-            <div className="mt-1 text-xs text-center font-semibold truncate w-[100px]">
+            <span style={{width:compact ? 76 : 110, height:compact ? 82 : 110}} className="rounded-lg shadow border bg-white overflow-hidden flex items-center justify-center">
+              <img src={t.image} alt={t.name} className="object-contain w-full h-full" />
+            </span>
+            <span className="mt-1 text-xs text-center font-semibold truncate" style={{width:compact ? 76 : 100}}>
               {t.name}
-            </div>
-          </div>
+            </span>
+          </button>
         ))}
       </div>
 

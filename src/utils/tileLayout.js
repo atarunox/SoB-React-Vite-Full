@@ -4,6 +4,7 @@
 // from/exit: the tile and doorway it was entered through. turn: which way a Corner
 // Passage goes. spin (quarter turns), dx and dy (squares) are fixes made by hand.
 // Tiles placed on this one move with it. Everything is measured in board squares.
+import { mineCards } from '../data/maps/mineCards.js';
 import { TILE_PIECES, TILE_TURNS } from '../data/maps/tilePieces.js';
 import { linkKey, linksOf, tileCount } from './positions.js';
 
@@ -12,12 +13,21 @@ const SIDES = ['N', 'E', 'S', 'W'];
 // A world whose tiles have not been cut out yet shows a plain square.
 const PLAIN = { w: 4, h: 4, entry: [2, 4], spot: [2, 2], exits: [{ side: 'W', x: 0, y: 2, roll: '' }, { side: 'N', x: 2, y: 0, roll: '' }, { side: 'E', x: 4, y: 2, roll: '' }] };
 
+// Drawer draws store id, mission draws store key. Older saves may only have a name.
+function mineCard(row) {
+  if (!row || (row.world && !['Mines', 'City of the Ancients'].includes(row.world)
+    && !/\/maps\/mine\//.test(row.image || ''))) return;
+  return mineCards.find(c => c.id === (row.key || row.id))
+    || mineCards.find(c => c.image === row.image || c.name === row.name);
+}
+
+export const tileImage = row => row?.image || mineCard(row)?.image || '';
+
 /** { id, piece, turns } for an explored tile. `id` is null without a picture. Only the Mines are cut out so far. */
 export function pieceOf(row, turn = 0) {
-  // Worlds without their own Map cards draw from the Mines deck.
-  const mine = row?.world === 'Mines' || /\/maps\/mine\//.test(row?.image || '');
-  const turns = mine ? TILE_TURNS[row.key] : null;
-  const id = turns ? turns[turn ? 1 : 0] : mine && TILE_PIECES[row.key] ? row.key : null;
+  const key = mineCard(row)?.id;
+  const turns = TILE_TURNS[key];
+  const id = turns ? turns[turn ? 1 : 0] : TILE_PIECES[key] ? key : null;
   return { id, piece: id ? TILE_PIECES[id] : PLAIN, turns: !!turns };
 }
 

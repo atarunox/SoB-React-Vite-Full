@@ -20,7 +20,7 @@ import { victory } from '../../utils/battle.mjs';
 import { drawCard, journeyChange, objectives, progress, rollCheck, skillTest, tableResult } from '../../utils/mission.mjs';
 import { endAdventure } from '../../utils/adventureEffects';
 import { explorePatch } from '../../utils/positions';
-import { newTileFit } from '../../utils/tileLayout';
+import { newTileFit, tileImage } from '../../utils/tileLayout';
 import TileMap from './TileMap';
 import { EncounterCard } from './DMEncounterDrawer';
 
@@ -70,6 +70,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
   const check = branch && skillTest(branch);
   const inPlay = m.encounters.filter(e => e.activeCard);
   const last = m.tiles.at(-1);
+  const lastImage = tileImage(last);
   const advanced = advancedEncounter(last?.advanced, encounters);
   const fighting = !!field.groups.length;
   const loot = field.loot.some(c => !c.claimedBy);
@@ -174,12 +175,12 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     {/* A new tile opens its card, so the right one can be pulled. It closes once the tile is resolved. */}
     {last && <details className="explore-tile explore-box" key={'tile-'+m.tiles.length} open={!!p && !card || undefined}>
       <summary>
-        {last.image && <img src={last.image} alt="" />}
+        {lastImage && <img src={lastImage} alt="" />}
         <span><small>Tile {m.tiles.length} · {last.world}</small><b>{last.name}</b>
           <small>{last.outcome || (card ? 'Encounter in progress' : 'Choose a result')}</small>
         </span>
       </summary>
-      {last.image && <img className="w-full max-h-80 object-contain" src={last.image} alt={last.name} />}
+      {lastImage && <img className="w-full max-h-80 object-contain" src={lastImage} alt={last.name} />}
       {last.note && <p>{last.note}</p>}
     </details>}
     {last && <details className="explore-box"><summary>Map · who is where</summary><TileMap posse={posse} manual={manual} /></details>}
