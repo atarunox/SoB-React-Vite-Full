@@ -9,12 +9,13 @@ import IncomingHits from '../IncomingHits';
 import EnemyStrike from './EnemyStrike';
 import EnemyAbilities from './EnemyAbilities';
 import './BattleBoard.css';
+import TileMap from './TileMap';
 
 const idOf=h=>h?.id || h?.localId;
 const statsFor=g=>g.modifiedStats || g.baseStats;
 const resources=['Health','Sanity','Grit','Corruption'];
 export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevTurn,finish,busy,alreadyResolved,
-  effectPanel,hasEffects,needsCheck,posse,diceMode,changeDice,openDrawer,nextRound}) {
+  effectPanel,hasEffects,needsCheck,tiles,posse,diceMode,changeDice,openDrawer,nextRound}) {
   const {battle:{field,commit}}=useCombatState();
   const groups=field.groups;
   const [choice,choose]=useState({});
@@ -87,11 +88,12 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
   const enemyStats=actor && statsFor(actor);
   const dice=<select aria-label="Battle dice mode" value={diceMode} onChange={e=>changeDice(e.target.value)}>
     <option value="auto">Auto</option><option value="manual">Manual</option></select>;
+  const tileButton=tiles && <button className="battle-tiles" onClick={()=>show('tiles')}>Tiles</button>;
   return <section className="battle-board" aria-label="Battle">
     {undoSlot && createPortal(<button title={undoReady?'Undo last adjustment':'Undo turn advance only'}
       onClick={undoLast} disabled={busy || (!undoReady && !done.length && round===1)}>↶ Undo</button>,undoSlot)}
     <div className="battle-status"><strong>R{round}</strong><b>{won?'Fight won':current?.name || 'Waiting'}</b>
-      <span>{remaining} left</span>{dice}</div>
+      <span>{remaining} left</span>{tileButton}{dice}</div>
     {!!turnOrder.length && <div className="battle-turns" aria-label="Turn order">
       {turnOrder.map(t=><span key={t.id} ref={current===t?turnRef:null} aria-current={t===current?'step':undefined}
         className={done.includes(t.id)?'acted':''}>{t.initiative} · {t.name}</span>)}
@@ -108,7 +110,7 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
       {start && !won && <aside className="battle-start">
         <strong>Start of turn</strong>{effectPanel}
         <button className="btn" disabled={busy} onClick={()=>hasEffects?finish(true):check(turnKey)}>
-          {hasEffects?'Resolve start effects':'Confirm out of range'}
+          {hasEffects?'Resolve start effects':tiles?'Done':'Confirm out of range'}
         </button>
       </aside>}
       {alreadyResolved && <details><summary>Start effects resolved</summary>{effectPanel}</details>}
@@ -159,6 +161,7 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
       <div className="battle-adjust"><button onClick={()=>adjust(sheet,-1)}>−</button>
         <strong>{stripValue(sheet)}</strong><button onClick={()=>adjust(sheet,1)}>+</button></div>
     </HeroSheet>}
+    {sheet==='tiles' && <HeroSheet title="Who is where" close={()=>show('')}><TileMap posse={posse} manual={diceMode==='manual'}/></HeroSheet>}
     {sheet==='strike' && actor && <EnemyStrike {...{hero,posse,diceMode,commit}} group={actor} close={()=>show('')}/>}
   </section>;
 }

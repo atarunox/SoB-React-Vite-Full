@@ -2,6 +2,7 @@ import { manualRoll } from '../IncomingHits';
 import { useAdventure } from '../../context/AdventureContext';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useCombatState } from '../../hooks/useCombatState';
+import { heroesFor } from '../../utils/positions';
 import { planCard } from '../../utils/cardPlan';
 import { runPlan } from '../../utils/runPlan';
 import { drawRewards } from '../../utils/drawRewards';
@@ -219,7 +220,7 @@ function DicePad({ entry, onDone, onCancel }) {
  * is listed underneath.
  * Explore passes `applied` and `saveCard` so the result is stored with the encounter.
  */
-export default function CardActions({ card, choice: chosen = null, die = null, given = {}, applied = null, saveCard, onChoose, inPlay = false, world: region, children, ...hand }) {
+export default function CardActions({ card, choice: chosen = null, die = null, given = {}, applied = null, saveCard, onChoose, inPlay = false, world: region, tile = null, children, ...hand }) {
   const { manual = false } = hand;
   const [entry, setEntry] = useState(null);
   const { world: here } = useWorld() || {};
@@ -254,20 +255,20 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
     return alone ? planCard(card, { choice: option, die, targets: { ...icons, ...Object.fromEntries(first.asks.filter((a) => a.type === 'target').map((a) => [a.id, 'each'])) } }) : first;
   }, [card, option, die, icons, alone]);
   const done = applied || local;
-  const answer = (ask, from = picks) => from[ask.id] ?? (ask.random ? 'random' : alone && ask.type !== 'target' ? idOf(heroes[0]) : ask.type === 'heroes' && !ask.none ? heroes.map(idOf) : undefined);
-  const complete = (asks, from) => asks.every((a) => { const v = answer(a, from); return v !== undefined && [v].flat().length > 0; });
+  const answer = (ask, from = picks, about = heroes) => from[ask.id] ?? (ask.random ? 'random' : alone && ask.type !== 'target' ? idOf(heroes[0]) : ask.type === 'heroes' && !ask.none ? about.map(idOf) : undefined);
+  const complete = (asks, from, about) => asks.every((a) => { const v = answer(a, from, about); return v !== undefined && [v].flat().length > 0; });
 
   function pickIcon(id, who) { saveIcon(id, who); setIcons((prev) => ({ ...prev, [id]: who })); }
 
   /** Roll and work everything out first, then save it in one go. */
-  async function carryOut(what, from, trigger) {
+  async function carryOut(what, from, trigger, about = heroes) {
     if (busy) return;
     setBusy(true); setError('');
     try {
       const spaces = [...(state.growingDreadSpaces || []), ...(state.bloodSpatterSpaces || [])];
       const result = await runPlan({
-        plan: what, ui, heroes: heroes.map((h) => getLatestHero(idOf(h)) || h),
-        picks: Object.fromEntries(what.asks.map((a) => [a.id, answer(a, from)])),
+        plan: what, ui, heroes: about.map((h) => getLatestHero(idOf(h)) || h),
+        picks: Object.fromEntries(what.asks.map((a) => [a.id, answer(a, from, about)])),
         ...(trigger ? {} : { given, givenDie: die }),
         board: { darkness: state.darkness, dread: growingDreadHand.length, passed: spaces.filter((n) => n > state.darkness).length },
       });
@@ -329,7 +330,7 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
       {error && <p role="alert">{error}</p>}
       {done && !inPlay && <Result record={done} />}
       {plan.triggers.map((t, i) => (showLater(i) ? <Later key={i} trigger={t} heroes={heroes} alone={alone} result={later[i]}
-        ready={(from) => complete(t.asks, from)} dice={tested(t.steps) && <TestDice table={byTable} onChange={setTable} />} onApply={(from) => carryOut(t, from, String(i))} /> : null))}
+        about={alone ? null : heroesFor(`${t.label || ''} ${t.text || ''}`, state, heroes, tile)} ready={(from, who) => complete(t.asks, from, who)} dice={tested(t.steps) && <TestDice table={byTable} onChange={setTable} />} onApply={(from, who) => carryOut(t, from, String(i), who)} /> : null))}
     </fieldset>
     {entry?.options && <ChoicePad key={entry.key} entry={entry} onPick={(i) => { setEntry(null); entry.resolve(i); }}
       onCancel={() => { setEntry(null); entry.reject(new DOMException('Cancelled', 'AbortError')); }} />}
@@ -359,13 +360,24 @@ function Result({ record }) {
   </div>;
 }
 /** A rule that waits, such as "Any Hero ending their Move here...". It can happen more than once. */
-function Later({ trigger, heroes, alone, result, ready, dice, onApply }) {
+function Later({ trigger, heroes: all, about, alone, result, ready, dice, onApply }) {
   const [picks, setPicks] = useState({});
+  const [chosen, setChosen] = useState(null); // null follows the Map Tiles.
+  const ids = chosen ?? about?.ids;
+  const heroes = about ? all.filter((h) => ids.includes(idOf(h))) : all;
+  const toggle = (id) => { setPicks({}); setChosen(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]); };
   return <div className="rounded border border-amber-700 p-2 space-y-2">
     <p>{trigger.label ? <><strong>{trigger.label}.</strong> {trigger.text}</> : trigger.text}</p>
-    {trigger.asks.map((a) => (alone && a.type !== 'target' ? null : <Ask key={a.id} ask={a} heroes={heroes} value={picks[a.id]} onChange={(id, v) => setPicks((prev) => ({ ...prev, [id]: v }))} />))}
-    {dice}
-    <button type="button" className="btn btn-primary min-h-[44px]" disabled={!ready(picks)} onClick={() => onApply(picks)}>{trigger.label ? 'Apply' : 'This happened: apply'}</button>
+    {about && <div role="group" aria-label={about.label}>
+      <p className="font-semibold">{about.label}</p>
+      <div className="flex flex-wrap gap-2">{all.map((h) => { const on = ids.includes(idOf(h)); return <button key={idOf(h)} type="button" aria-pressed={on}
+        className={btn + (on ? ' btn-primary' : '')} onClick={() => toggle(idOf(h))}>{on ? '✓ ' : ''}{h.name}</button>; })}</div>
+    </div>}
+    {about && !heroes.length ? <p>No Heroes there, so nothing happens.</p> : <>
+      {trigger.asks.map((a) => (alone && a.type !== 'target' || about && a.type === 'heroes' ? null : <Ask key={a.id} ask={a} heroes={heroes} value={picks[a.id]} onChange={(id, v) => setPicks((prev) => ({ ...prev, [id]: v }))} />))}
+      {dice}
+      <button type="button" className="btn btn-primary min-h-[44px]" disabled={!ready(picks, heroes)} onClick={() => onApply(picks, heroes)}>{trigger.label ? 'Apply' : 'This happened: apply'}</button>
+    </>}
     {result && <Result record={result} />}
   </div>;
 }

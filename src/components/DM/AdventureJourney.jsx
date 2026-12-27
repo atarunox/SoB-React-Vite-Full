@@ -19,6 +19,8 @@ import { calculateCurrentStats } from '../../utils/calculateStats';
 import { victory } from '../../utils/battle.mjs';
 import { drawCard, journeyChange, objectives, progress, rollCheck, skillTest, tableResult } from '../../utils/mission.mjs';
 import { endAdventure } from '../../utils/adventureEffects';
+import { explorePatch } from '../../utils/positions';
+import TileMap from './TileMap';
 import { EncounterCard } from './DMEncounterDrawer';
 
 const idOf = h => h.id || h.localId;
@@ -115,7 +117,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     const {card:tile,entry} = drawCard(tiles,m.tiles,region);
     const depth = Math.min(state.depth + 1,state.trackLength);
     const row = {...entry,depth,image:tile.image || '',advanced:tile.advancedEncounter?.name || '',...(tile.note ? {note:tile.note} : {})};
-    save({tiles:[...m.tiles,row],pending:{world:region}}, {depth});
+    save({tiles:[...m.tiles,row],pending:{world:region}}, {depth, ...explorePatch(state,posse)});
   }
   function encounter(deck = encounters) {
     const {card,entry} = drawCard(deck,m.encounters,region);
@@ -176,10 +178,11 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
       {last.image && <img className="w-full max-h-80 object-contain" src={last.image} alt={last.name} />}
       {last.note && <p>{last.note}</p>}
     </details>}
+    {last && <details className="explore-box"><summary>Who is where</summary><TileMap posse={posse} manual={manual} /></details>}
     {inPlay.map(e => <details key={e.tile}>
       <summary className="cursor-pointer">In play · {e.name} (tile {e.tile})</summary>
       <EncounterCard card={JSON.parse(e.activeCard)} />
-      <CardActions card={JSON.parse(e.activeCard)} choice={e.choice ?? null} manual={manual} inPlay world={region} />
+      <CardActions card={JSON.parse(e.activeCard)} choice={e.choice ?? null} manual={manual} inPlay world={region} tile={e.tile} />
       <button className={button} onClick={() => save({encounters:m.encounters.map(c =>
         c === e ? {...c,activeCard:null} : c)})}>Discard effect</button>
     </details>)}
