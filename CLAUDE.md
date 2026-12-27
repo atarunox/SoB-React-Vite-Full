@@ -289,6 +289,8 @@ locationHandlers/
 - A figure on an edge is on two joined tiles and counts as being on both.
 - `src/utils/tileLayout.js` fits the tiles together (`fit:<N>` on the Adventure) and `TileBoard.jsx` draws them. The cut-out pieces and their doorways are in `src/data/maps/tilePieces.js`, read from the printed Map cards of all seven worlds (`utils/tileCards.js` finds the right one, `interior` marks the Interior symbol). `tileMarks` lists the encounters on a tile; players only see those in play.
 - `fit:<N>` also holds which doorway a tile is turned to (`door`) and its closed doorways (`shut`), and its Scavenged markers (`scav`, limit by party size or encounter from `scavenged()` in `tileCards.js`; add new "may be Scavenged N times" encounters to `SCAVENGE_TIMES`). The Map tab's own draws keep the same fields on that phone only, through the `track` prop of `TileMap`.
+- An advanced encounter can be played from its star on the map, also on an earlier tile: `mission.pending` then has `tile` and `fromMap`, and `AdventureJourney` (with `onlyCard` on the Map tab) resolves it there.
+- Dead ends (Vampire Nest, Altar of the Beast) bring a Cross Passage when no other Door is open: `needsPassage` and `passageBefore` in `tileLayout.js`. The moved tile gets `passage: true`.
 - Positions stop at the tile. Spaces are not tracked, so Fear and other "adjacent" rules still ask the DM (`horrorReach` returns 'ask').
 
 ## Mobile / UI Conventions

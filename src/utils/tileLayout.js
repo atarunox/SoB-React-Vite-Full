@@ -8,7 +8,7 @@
 // advanced encounter stands, when the DM set it (see tileMarks). scav: its Scavenged markers.
 // Doorways are numbered as in tilePieces.js, with the printed way in as the last.
 // Tiles placed on this one move with it. Everything is measured in board squares.
-import { pieceOf, scavenged } from './tileCards.js';
+import { deckOf, pieceOf, scavenged } from './tileCards.js';
 import { linkKey, linksOf, tileCount } from './positions.js';
 
 export const fitKey = (tile) => `fit:${tile}`;
@@ -113,6 +113,36 @@ export function newTileFit(state, turn = 0) {
   const patch = { [fitKey(n)]: { from: t.from, exit: t.exit, door: null, turn: turned, spin: 0, dx: 0, dy: 0, shut: [] } };
   if (n > 1 && !t.loose && !linksOf(state, n).includes(t.from)) patch[linkKey(n)] = [t.from];
   return patch;
+}
+
+/** The newest tile has no way on, such as the Vampire Nest, and no Cross Passage was put before it. */
+export function deadEnd(state) {
+  const row = state?.mission?.tiles?.at(-1), { id, piece } = pieceOf(row);
+  return !!id && !piece.exits.length && !row.passage;
+}
+/** ...and no other Door is open, so its Map card brings a Cross Passage with it. */
+export const needsPassage = (state) => deadEnd(state) && !layoutTiles(state).some((t) => t.exits.some((e) => !e.used && !e.shut));
+/**
+ * Put a Cross Passage before the newest tile: { tiles, depth, patch }. Everyone on that
+ * tile stays on it. Every tile placed moves the party one step on the Depth Track.
+ */
+export function passageBefore(state) {
+  const n = tileCount(state), row = state.mission.tiles[n - 1], old = layoutTiles(state)[n - 1];
+  const card = deckOf(row).find((c) => c.name === 'Cross Passage');
+  if (!card) return null;
+  const depth = Math.min((state.depth || 0) + 1, state.trackLength || Infinity);
+  const cross = { key: card.id, id: card.id, name: card.name, image: card.image, world: row.world, advanced: '', outcome: 'Passage', cycle: row.cycle ?? 0, depth: row.depth ?? 0 };
+  const before = state.mission.tiles.slice(0, -1);
+  const { scav, adv } = state[fitKey(n)] || {};
+  const patch = { [linkKey(n + 1)]: [n] };
+  for (const [key, on] of Object.entries(state)) if (key.startsWith('at:') && Array.isArray(on) && on.includes(n)) patch[key] = on.map((t) => (t === n ? n + 1 : t));
+  const first = { ...state, mission: { ...state.mission, tiles: [...before, cross] }, [fitKey(n)]: null };
+  Object.assign(patch, old.from != null && !old.loose
+    ? { [fitKey(n)]: { from: old.from, exit: old.exit, door: null, turn: 0, spin: 0, dx: 0, dy: 0, shut: [] } } : newTileFit(first));
+  const tiles = [...before, cross, { ...row, passage: true, ...(row.depth != null ? { depth } : {}) }];
+  const fit = newTileFit({ ...state, ...patch, mission: { ...state.mission, tiles } });
+  Object.assign(patch, fit, { [fitKey(n + 1)]: { ...fit[fitKey(n + 1)], ...(scav ? { scav } : {}), ...(adv ? { adv } : {}) } });
+  return { tiles, depth, patch };
 }
 
 /** Say where a tile's advanced encounter stands: 'ready', 'play' or 'done'. */

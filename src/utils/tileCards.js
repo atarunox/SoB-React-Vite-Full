@@ -2,12 +2,14 @@
 import { MAP_DECKS } from '../data/maps/index.js';
 import { TILE_PIECES, TILE_TURNS } from '../data/maps/tilePieces.js';
 
+const mineRow = (row) => !row.world || row.world === 'City of the Ancients' || /\/maps\/mine\//.test(row.image || '');
+/** The Map deck a tile came from. Worlds without their own Map cards draw from the Mines deck. */
+export const deckOf = (row) => (mineRow(row) ? null : MAP_DECKS[row.world]) || (mineRow(row) ? MAP_DECKS.Mines : []);
+
 // Drawer draws store id, mission draws store key. Older saves may only have a name.
 export function tileCard(row) {
   if (!row) return undefined;
-  // Worlds without their own Map cards draw from the Mines deck.
-  const mine = !row.world || row.world === 'City of the Ancients' || /\/maps\/mine\//.test(row.image || '');
-  const deck = (mine ? null : MAP_DECKS[row.world]) || (mine ? MAP_DECKS.Mines : []);
+  const deck = deckOf(row);
   return deck.find((c) => c.id === (row.key || row.id)) || deck.find((c) => (row.image && c.image === row.image) || c.name === row.name);
 }
 export const tileImage = (row) => row?.image || tileCard(row)?.image || '';
@@ -54,7 +56,7 @@ export function tileMarks(state, n) {
   const plain = (s) => String(s || '').replace(/ \(Mine\)$/, '').trim().toLowerCase();
   const here = (state.mission.encounters || []).filter((e) => e.tile === n);
   const read = (json) => { try { return JSON.parse(json); } catch { return null; } };
-  const out = here.filter((e) => e.activeCard).map((e) => ({ name: e.name, card: read(e.activeCard), status: 'play', advanced: false }));
+  const out = here.filter((e) => e.activeCard).map((e) => ({ name: e.name, card: read(e.activeCard), choice: e.choice ?? null, status: 'play', advanced: false }));
   const name = row.advanced || row.advancedEncounter?.name || tileCard(row)?.advancedEncounter?.name;
   if (name) {
     const drawn = out.find((m) => plain(m.name) === plain(name)), set = state[`fit:${n}`]?.adv;

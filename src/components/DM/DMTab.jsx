@@ -11,6 +11,7 @@ import TileMap from './TileMap';
 import { tileImage } from '../../utils/tileLayout';
 import DMMapDrawer from './DMMapDrawer';
 import DMEncounterDrawer from './DMEncounterDrawer';
+import AdventureJourney from './AdventureJourney';
 import DMGrowingDreadDrawer from './DMGrowingDreadDrawer';
 import DMChartPanel from './DMChartPanel';
 import DMUpkeepPanel from './DMUpkeepPanel';
@@ -39,7 +40,8 @@ import { filterHexWorlds } from '../../utils/hexContent';
 
 // --- Small wrappers to embed drawers and respect current world -------------
 function ExploreDeck({ map = false, ...props }) {
-  const {state} = useAdventure();
+  const adventure = useAdventure();
+  const {state} = adventure;
   const {world} = useWorld();
   const mission = state.active && state.mission;
   const pending = mission?.pending;
@@ -54,7 +56,9 @@ function ExploreDeck({ map = false, ...props }) {
     <button className="btn btn-primary" onClick={()=>props.openDrawer('adventure')}>
       {pending?.card ? 'Resume encounter' : pending ? 'Resolve tile' : 'Continue adventure'}
     </button>
-    {map && history.length > 0 && <TileMap posse={props.posse} manual={props.diceMode === 'manual'} />}
+    {map && history.length > 0 && <TileMap posse={props.posse} manual={props.diceMode === 'manual'}>
+      <AdventureJourney key={'play-'+mission.id} onlyCard adventure={adventure} posse={props.posse} world={world} openDrawer={props.openDrawer} manual={props.diceMode === 'manual'} />
+    </TileMap>}
     {!history.length && <p>{map ? 'Explore a tile in Adventure to begin your route.' : 'No encounters resolved yet.'}</p>}
     {history.map((item,i)=>{
       const tile = map ? item : mission.tiles[item.tile-1];

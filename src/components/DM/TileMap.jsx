@@ -9,7 +9,8 @@ import { rollND } from '../../utils/diceHelpers';
 import { figurePlace, gatherPatch, joined, lanternHolder, linkKey, linksOf, movePatch, neighbours, placeKey, placeOf, tileCount, spendMatches, voicesFor } from '../../utils/positions';
 import { hearVoices } from '../../utils/voices';
 import { manualRoll } from '../IncomingHits';
-import { canTurn, doorPatch, fitPatch, layoutTiles, markPatch, nudgePatch, overlaps, scavengePatch, tileImage, turnPatch } from '../../utils/tileLayout';
+import { canTurn, deadEnd, doorPatch, fitPatch, layoutTiles, markPatch, nudgePatch, overlaps, passageBefore, scavengePatch, tileImage, turnPatch } from '../../utils/tileLayout';
+import { drawCard, journeyChange } from '../../utils/mission.mjs';
 import DrawnMapTilesRow from './DrawnMapTilesRow';
 import TileBoard from './TileBoard';
 import { boardPieces } from '../../utils/boardPieces';
@@ -23,9 +24,10 @@ const idOf = (h) => h.id || h.localId;
 /**
  * Who is on which Map Tile. Tap a figure, then where it goes. A figure on the edge
  * of a tile can be on two. `only` is the one Hero a player may move on their own phone.
- * `track` ({ state, updateAdventure }) is a map kept outside the Adventure.
+ * `track` ({ state, updateAdventure, addPassage }) is a map kept outside the Adventure.
+ * `children` go right under the map.
  */
-export default function TileMap({ posse, only = null, manual = false, track = null, short = false }) {
+export default function TileMap({ posse, only = null, manual = false, track = null, short = false, children = null }) {
   const shared = useAdventure();
   const { state, updateAdventure } = track || shared;
   const { battle } = useCombatState();
@@ -75,6 +77,22 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
     updateAdventure(movePatch(state, active.id, tile, { edge, group: active.group, figure: active.figure ?? null }));
     if (!only) pick(null);
   }
+  const save = (changes, patch) => battle.commit((f) => f, [], false, journeyChange({ state, updateAdventure }, changes, patch));
+  function addPassage() {
+    if (track) return track.addPassage();
+    const { tiles: all, depth, patch } = passageBefore(state);
+    return save({ tiles: all }, { depth, ...patch });
+  }
+  // Why an advanced encounter cannot be played right now, or null.
+  const waiting = state.mission.pending;
+  const wait = (n) => (battle.field.groups.length ? 'Finish the fight first.' : waiting?.card ? 'Resolve the encounter being played first.' : waiting && n !== count ? `Resolve tile ${count} first.` : null);
+  function play(n, card) {
+    const world = state.mission.tiles[n - 1].world || 'Mines';
+    const { entry } = drawCard([card], state.mission.encounters, world);
+    read(null);
+    return save({ pending: { ...(waiting || { world }), ...(n < count ? { tile: n } : {}), fromMap: true, entry, drawId: globalThis.crypto?.randomUUID?.() || String(Date.now()), card: JSON.stringify(card), rolls: [] } }, markPatch(state, n, null));
+  }
+  const endEffect = (n, m) => save({ encounters: state.mission.encounters.map((e) => (e.tile === n && e.activeCard && e.name === m.name ? { ...e, activeCard: null } : e)) });
   const dark = only ? [] : heroes.map((h) => ({ hero: h, voices: voicesFor(state, h, heroes, battle.field.groups) })).filter((x) => x.voices);
   async function voices({ hero, voices: v }, matches) {
     if (busy) return;
@@ -103,7 +121,11 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
       onExit={(from, exit) => updateAdventure(fitPatch(state, moving.n, from, exit))} />
     {(pieces.some((p) => p.horror) || Object.keys(marks).length > 0 || holder || anyScav) && <p className="board-key">{[holder && 'Gold ring: Lantern', pieces.some((p) => p.horror) && 'F Fear · T Terror · U Unspeakable Terror', Object.keys(marks).length > 0 && '★ encounter, tap to read', anyScav && 'Green: Scavenged'].filter(Boolean).join(' · ')}</p>}
     {reading && marks[reading] && <React.Suspense fallback={<p role="status">Loading…</p>}>{marksOf(reading).map((m) => <TileReminder key={m.name} mark={m} tile={reading} world={state.mission.tiles[reading - 1].world}
-      onStatus={only ? null : (adv) => updateAdventure(markPatch(state, reading, adv))} close={() => read(null)} />)}</React.Suspense>}
+      onStatus={only ? null : (adv) => updateAdventure(markPatch(state, reading, adv))} manual={manual} apply={!!track && !only}
+      wait={wait(reading)} onPlay={only || track ? null : (card) => play(reading, card)} onEnd={only || track ? null : () => endEffect(reading, m)} close={() => read(null)} />)}</React.Suspense>}
+    {children}
+    {!only && !moving && !battle.field.groups.length && !waiting?.card && deadEnd(state) && !(state.mission.encounters || []).some((e) => e.tile === count) && <div className="tile-fit"><p>{tiles[count - 1].name} has no way out. If no other Door is open, its card puts a Cross Passage before it.</p>
+      <button type="button" className="btn" onClick={addPassage}>Add the Cross Passage</button></div>}
     {moving ? <section className="tile-fit" aria-label={`Place tile ${moving.n}`}>
       <div className="tile-row" role="group" aria-label="What to change">
         <button type="button" className="btn" aria-pressed={!doors} onClick={() => editDoors(false)}>Tiles</button>

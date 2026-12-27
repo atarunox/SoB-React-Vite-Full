@@ -73,3 +73,4 @@
 .board-scav.left circle { fill: #fffbeb; stroke: #166534; }
 .board-scav.left text { fill: #166534; }
 .tile-map .tile-scav { background: #dcfce7; color: #14532d; }
+.map-playing { scroll-margin-top: 110px; color: #1c1917; }

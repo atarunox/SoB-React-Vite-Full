@@ -8,7 +8,7 @@ import { heroesFor } from '../src/utils/positions.js';
 import { boardPieces, horrorSign } from '../src/utils/boardPieces.js';
 import { mineCards } from '../src/data/maps/mineCards.js';
 import { TILE_PIECES } from '../src/data/maps/tilePieces.js';
-import { canTurn, doorPatch, figureSpots, fitPatch, layoutTiles, markPatch, newTileFit, nudgePatch, overlaps, pieceOf, scavengePatch, tileImage, turnPatch } from '../src/utils/tileLayout.js';
+import { canTurn, deadEnd, doorPatch, figureSpots, fitPatch, layoutTiles, markPatch, needsPassage, newTileFit, nudgePatch, overlaps, passageBefore, pieceOf, scavengePatch, tileImage, turnPatch } from '../src/utils/tileLayout.js';
 import { joined } from '../src/utils/positions.js';
 
 const board = (...keys) => ({ mission: { tiles: keys.map((key) => ({ key, name: key, world: 'Mines' })) } });
@@ -201,4 +201,32 @@ test('every "may be Scavenged N times" card is counted', () => {
     if (m && card.remainsInPlay) printed[card.name] = m[1] === 'up to' ? Number(m[2]) : `+${m[2]}`;
   }
   assert.deepEqual(SCAVENGE_TIMES, printed);
+});
+
+test('a dead end brings a Cross Passage when no other Door is open', () => {
+  const placed = (s) => ({ ...s, ...newTileFit(s) });
+  let s = placed(board('long_passage'));
+  s = placed({ ...s, depth: 1, trackLength: 12, mission: { tiles: [...s.mission.tiles, { key: 'vampire_nest', name: 'Vampire Nest', world: 'Mines', cycle: 0, depth: 2 }] }, 'at:a': [2], 'at:b': [1, 2], 'at:c': null });
+  assert.equal(needsPassage(s), true);
+  const { tiles, depth, patch } = passageBefore(s);
+  const after = { ...s, ...patch, depth, mission: { tiles } }, map = layoutTiles(after);
+  assert.deepEqual(tiles.map((t) => t.name), ['long_passage', 'Cross Passage', 'Vampire Nest']);
+  assert.deepEqual([depth, map[1].from, map[2].from, map.some((t) => t.loose), overlaps(map, 3)], [2, 1, 2, false, []]);
+  assert.deepEqual([after['at:a'], after['at:b'], after['at:c'], joined(after, 2, 3), joined(after, 1, 2), joined(after, 1, 3)], [[3], [1, 3], null, true, true, false]);
+  assert.deepEqual([needsPassage(after), deadEnd(after), map[1].exits.filter((e) => !e.used).length], [false, false, 2]);
+  // Another open Door, or a tile that goes on: nothing extra. A closed Door does not count.
+  let two = placed(board('t_junction_passage'));
+  two = placed({ ...two, mission: { tiles: [...two.mission.tiles, { key: 'vampire_nest', name: 'Vampire Nest', world: 'Mines' }] } });
+  assert.deepEqual([needsPassage(two), deadEnd(two)], [false, true]);
+  const open = layoutTiles(two)[0].exits.find((e) => !e.used);
+  assert.equal(needsPassage({ ...two, ...doorPatch(two, 1, open.index) }), true);
+  assert.equal(needsPassage(placed(board('long_passage'))), false);
+  const altar = { mission: { tiles: [{ key: 'altar_of_the_beast', name: 'Altar Of The Beast', world: 'Blasted Wastes' }] } };
+  assert.equal(needsPassage(altar), true);
+  assert.match(passageBefore(altar).tiles[0].image, /blasted_wastes/);
+});
+
+test('every Map card with the Cross Passage rule is a dead end, and no other', () => {
+  for (const [world, deck] of Object.entries(MAP_DECKS)) for (const c of deck)
+    assert.equal(deadEnd({ mission: { tiles: [{ key: c.id, name: c.name, world }] } }), /Cross Path/.test(c.note || ''), world + ' ' + c.name);
 });

@@ -5,7 +5,7 @@ import { encounterKey, planAwards, recordEncounter } from '../../utils/encounter
 import { exploreDice } from './exploreDice';
 import CardActions from './CardActions';
 import ConditionReminders from './ConditionReminders';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useCombatState } from '../../hooks/useCombatState';
 import { emptyField } from '../../hooks/useBattlefield';
 import { useScannedCards } from '../../hooks/useScannedCards';
@@ -19,8 +19,8 @@ import { calculateCurrentStats } from '../../utils/calculateStats';
 import { victory } from '../../utils/battle.mjs';
 import { drawCard, journeyChange, objectives, progress, rollCheck, skillTest, tableResult } from '../../utils/mission.mjs';
 import { endAdventure } from '../../utils/adventureEffects';
-import { explorePatch } from '../../utils/positions';
-import { newTileFit, tileImage } from '../../utils/tileLayout';
+import { explorePatch, placeKey } from '../../utils/positions';
+import { needsPassage, newTileFit, passageBefore, tileImage } from '../../utils/tileLayout';
 import TileMap from './TileMap';
 import { EncounterCard } from './DMEncounterDrawer';
 
@@ -47,7 +47,8 @@ export function MissionSetup({ draft, setDraft, previous }) {
   </div>;
 }
 
-export default function AdventureJourney({ adventure, posse, world, openDrawer, manual, diceControl }) {
+/** `onlyCard` shows just an encounter started from the map, for the Map tab. */
+export default function AdventureJourney({ adventure, posse, world, openDrawer, manual, diceControl, onlyCard = false }) {
   const { battle:{field, commit, error} } = useCombatState();
   const { state } = adventure;
   const m = state.mission;
@@ -69,7 +70,9 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
   const branch = card?.choices?.[p?.choice] || table || card;
   const check = branch && skillTest(branch);
   const inPlay = m.encounters.filter(e => e.activeCard);
-  const last = m.tiles.at(-1);
+  // An advanced encounter can also be played on an earlier tile, from the map.
+  const at = p?.tile || m.tiles.length;
+  const last = m.tiles[at - 1];
   const lastImage = tileImage(last);
   const advanced = advancedEncounter(last?.advanced, encounters);
   const fighting = !!field.groups.length;
@@ -82,6 +85,12 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     table?.effect === 'Attack! Draw a Threat card';
   const awards = planAwards(rolls,roster,receipt.paid);
   const [busy,setBusy] = useState(false);
+  // Started from the map: bring the card into view.
+  const cardRef = useRef(null), seen = useRef(p?.drawId);
+  useEffect(() => {
+    if (p?.fromMap && p.drawId !== seen.current) cardRef.current?.scrollIntoView({block:'start'});
+    seen.current = p?.drawId;
+  }, [p?.drawId, p?.fromMap]);
 
   async function save(changes, track = {}, patches = [], groups = null, record = null, drawn = []) {
     setBusy(true);
@@ -122,7 +131,10 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     const places = explorePatch(state,posse);
     // Corner Passage: 1-3 goes left, 4-6 goes right.
     const fit = newTileFit({...state,...places,mission:{...m,tiles:[...m.tiles,row]}}, Math.random() < 0.5 ? 0 : 1);
-    save({tiles:[...m.tiles,row],pending:{world:region}}, {depth, ...places, ...fit});
+    const next = {...state,...places,...fit,depth,mission:{...m,tiles:[...m.tiles,row]}};
+    // Vampire Nest and Altar of the Beast bring a Cross Passage when nothing else is open.
+    const extra = needsPassage(next) && passageBefore(next);
+    save({tiles:extra ? extra.tiles : next.mission.tiles,pending:{world:region}}, {depth:extra ? extra.depth : depth, ...places, ...fit, ...(extra && extra.patch)});
   }
   function encounter(deck = encounters) {
     const {card,entry} = drawCard(deck,m.encounters,region);
@@ -144,7 +156,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     const changes = {pending:null};
     const patches = [];
     if (card) {
-      changes.encounters = [...m.encounters,{...p.entry,rolls,tile:m.tiles.length,
+      changes.encounters = [...m.encounters,{...p.entry,rolls,tile:at,
         activeCard:card.remainsInPlay ? p.card : null, choice:p.choice ?? null, die:p.die ?? null}];
       if (awards.missing.length) return window.alert('Restore the missing hero before awarding XP.');
       patches.push(...awards.patches);
@@ -152,9 +164,12 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     const fight = spawn && startThreat(region, level, enemies, posse);
     if (spawn && !fight) return window.alert('No playable Threat with complete enemy stats.');
     const {card:drawn, groups} = fight || {};
-    const outcome = [card?.name, drawn?.name].filter(Boolean).join(' · ') || 'Clear';
-    changes.tiles = [...m.tiles.slice(0,-1),{...last,outcome}];
-    save(changes,{},patches,groups,card && patches.length ? {paid:awards.payments} : null);
+    const before = last.outcome && last.outcome !== 'Clear' ? last.outcome : null;
+    const outcome = [before, card?.name, drawn?.name].filter(Boolean).join(' · ') || 'Clear';
+    changes.tiles = m.tiles.map((t,i) => i === at-1 ? {...last,outcome} : t);
+    // Enemies appear on the tile of the encounter, not on the newest one.
+    const where = groups && at < m.tiles.length ? Object.fromEntries(groups.map(g => [placeKey(g.id),[at]])) : {};
+    save(changes,where,patches,groups,card && patches.length ? {paid:awards.payments} : null);
   }
   function arrive() {
     const result = failed ? 'Darkness prevailed' : ready ? 'Completed' : 'Withdrew';
@@ -163,7 +178,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
   }
 
   return <fieldset disabled={busy} className="explore-journey">
-    <header>
+    {!onlyCard && <><header>
       <h2>{m.title || objectives[m.goal]}</h2>
       {diceControl}
       {m.goal !== 'free' && <>
@@ -173,29 +188,29 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
       </>}
     </header>
     {/* A new tile opens its card, so the right one can be pulled. It closes once the tile is resolved. */}
-    {last && <details className="explore-tile explore-box" key={'tile-'+m.tiles.length} open={!!p && !card || undefined}>
+    {last && <details className="explore-tile explore-box" key={'tile-'+at} open={!!p && !card || undefined}>
       <summary>
         {lastImage && <img src={lastImage} alt="" />}
-        <span><small>Tile {m.tiles.length} · {last.world}</small><b>{last.name}</b>
+        <span><small>Tile {at} · {last.world}</small><b>{last.name}</b>
           <small>{last.outcome || (card ? 'Encounter in progress' : 'Choose a result')}</small>
         </span>
       </summary>
       {lastImage && <img className="w-full max-h-80 object-contain" src={lastImage} alt={last.name} />}
-      {last.note && <p>{last.note}</p>}
+      {last.note && <p>{last.passage ? 'No other Door was open, so a Cross Passage goes down first, then this tile.' : last.note}</p>}
     </details>}
     {last && <details className="explore-box" open><summary>Map · who is where</summary><TileMap posse={posse} manual={manual} short /></details>}
-    {inPlay.map(e => <details key={e.tile}>
+    {inPlay.map(e => <details key={e.tile+e.name}>
       <summary className="cursor-pointer">In play · {e.name} (tile {e.tile})</summary>
       <EncounterCard card={JSON.parse(e.activeCard)} />
       <CardActions card={JSON.parse(e.activeCard)} choice={e.choice ?? null} manual={manual} inPlay world={region} tile={e.tile} />
       <button className={button} onClick={() => save({encounters:m.encounters.map(c =>
         c === e ? {...c,activeCard:null} : c)})}>Discard effect</button>
-    </details>)}
+    </details>)}</>}
     {error && <p role="alert">{error}</p>}
     {busy && <p role="status">Saving…</p>}
     {fighting ? <button className={primary} onClick={() => openDrawer(victory(field.groups) ? 'results' : 'battle')}>
       {victory(field.groups) ? 'Review fight' : 'Resume fight'}
-    </button> : loot && !card ? <button className={button} onClick={() => openDrawer('loot')}>Distribute remaining loot</button> :
+    </button> : onlyCard && !(card && p.fromMap) ? null : loot && !card ? <button className={button} onClick={() => openDrawer('loot')}>Distribute remaining loot</button> :
       p ? <>
         {!card && <div>
 
@@ -212,6 +227,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
           </div>
         </div>}
         {card && <>
+          <p ref={cardRef} className="map-playing"><b>Playing on tile {at} · {last.name}</b></p>
           <EncounterCard key={'card-'+m.tiles.length} card={card} hideOutcomes />
 
           <ConditionReminders heroes={posse} when="explore" />
@@ -236,6 +252,8 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
           </CardActions>
           {attack && <p className="font-semibold">Threat required · Resolve &amp; spawn to start the fight.</p>}
           {!attack && <button className={primary} onClick={() => resolve(false)}>Resolve encounter</button>}
+          {p.fromMap && !rolls.length && !applied && !receipt.effects?.length && !p.die &&
+            <button className={button} onClick={() => save({pending:last.outcome ? null : {world:region}})}>Not now</button>}
         </>}
         <div className="flex flex-wrap gap-2 items-center">
           <select className="select select-bordered" aria-label="Threat difficulty" value={override} onChange={e=>save({pending:{...p,difficulty:e.target.value}})}>
@@ -257,8 +275,8 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
           {failed || !ready ? 'Withdraw to town' : 'Return to town'}
         </button>
       </>}
-    <button className="btn route-link" onClick={()=>openDrawer('map')}>
+    {!onlyCard && <button className="btn route-link" onClick={()=>openDrawer('map')}>
       Route · {m.tiles.length} {m.tiles.length===1?'tile':'tiles'} · {m.encounters.length} {m.encounters.length===1?'encounter':'encounters'} →
-    </button>
+    </button>}
   </fieldset>;
 }

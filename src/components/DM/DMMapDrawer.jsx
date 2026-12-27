@@ -4,7 +4,7 @@ import DrawerOverlay from './DrawerOverlay';
 import TileMap from './TileMap';
 import { useAdventure } from '../../context/AdventureContext';
 import { explorePatch } from '../../utils/positions';
-import { newTileFit, tileImage } from '../../utils/tileLayout';
+import { needsPassage, newTileFit, passageBefore, tileImage } from '../../utils/tileLayout';
 import DrawnMapTilesRow from './DrawnMapTilesRow';
 import { mineCards } from '../../data/maps/mineCards';
 import { MAP_DECKS as WORLD_TO_MAP_CARDS } from '../../data/maps';
@@ -94,8 +94,18 @@ export default function DMMapDrawer({ world = 'Mines', posse = [], diceMode }) {
     if (!deck.length) return;
     const moved = explorePatch(board, posse);
     const next = { ...board, ...moved, mission: { ...board.mission, tiles: [...board.mission.tiles, { ...deck[0], world }] } };
-    setPlaces({ ...places, ...moved, ...newTileFit(next, Math.random() < 0.5 ? 0 : 1) });
+    const fit = newTileFit(next, Math.random() < 0.5 ? 0 : 1);
+    setPlaces({ ...places, ...moved, ...fit });
+    if (needsPassage({ ...next, ...fit })) addPassage({ ...next, ...fit });
   };
+
+  // Vampire Nest and Altar of the Beast bring a Cross Passage when no other Door is open.
+  function addPassage(on = board) {
+    const { tiles, patch } = passageBefore(on);
+    setDrawn(tiles.slice().reverse());
+    setPlaces(prev => ({ ...prev, ...patch }));
+    setDeck(prev => { const at = prev.findIndex(c => c.name === 'Cross Passage'); return at < 0 ? prev : prev.filter((_, i) => i !== at); });
+  }
 
   // Shuffle remaining deck ONLY (keep drawn as-is)
   const shuffleRemaining = () => {
@@ -159,7 +169,7 @@ export default function DMMapDrawer({ world = 'Mines', posse = [], diceMode }) {
           onEnlarge={handleEnlarge}
         />
         {drawn.length > 0 && <TileMap key={world} posse={posse} manual={diceMode === 'manual'} track={{ state: board,
-          updateAdventure: patch => setPlaces(prev => ({ ...prev, ...patch })) }} />}
+          addPassage: () => addPassage(), updateAdventure: patch => setPlaces(prev => ({ ...prev, ...patch })) }} />}
       </div>
 
       {enlarged && (
