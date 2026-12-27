@@ -257,6 +257,7 @@ try {
   await (await import('./adventureWalkthrough.mjs')).journey(a,b,click,raceCommits);
   await (await import('./keywordsWalkthrough.mjs')).keywords(a,b,docs,writes,raceCommits,click);
   await (await import('./chartDelivery.mjs')).checkCharts(a,b,raceCommits);
+  await (await import('./tileWalkthrough.mjs')).checkTileMoves(a,b);
   totalWrites = writes.length;
   const local = await client(375, true);
   await local.evaluate(() => game.posse.addHero({id:'solo', name:'Solo', gold:47, xp:10,

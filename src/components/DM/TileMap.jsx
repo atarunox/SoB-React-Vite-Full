@@ -20,7 +20,9 @@ export default function TileMap({ posse, only = null, manual = false }) {
   const { state, updateAdventure } = useAdventure();
   const { battle } = useCombatState();
   const { updateHero, getLatestHero } = usePosse();
-  const [picked, pick] = useState(only);
+  const [dmPick, pick] = useState(null);
+  // Switching the active hero on Play must also change whose token moves.
+  const picked = only ?? dmPick;
   const [all, showAll] = useState(false);
   const [heard, setHeard] = useState(null);
   const [busy, setBusy] = useState(false);

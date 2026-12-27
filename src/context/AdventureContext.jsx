@@ -83,7 +83,8 @@ export function AdventureProvider({ children }) {
   useEffect(() => {
     if (isLocal) return;
     const ref = doc(db, FIRESTORE_DOC, FIRESTORE_ID);
-    const unsub = onSnapshot(ref, (snap) => {
+    const unsub = onSnapshot(ref, {includeMetadataChanges:true}, (snap) => {
+      if (snap.metadata?.fromCache && !hasRemote.current) return;
       if (snap.exists()) {
         const data = { ...DEFAULT_STATE, ...snap.data() };
         current.current = data;
@@ -101,6 +102,13 @@ export function AdventureProvider({ children }) {
   // Publish only the changed fields so exploring and moving darkness on
   // separate devices do not undo each other. Resets replace the whole track.
   const updateAdventure = useCallback((patch, replace = false) => {
+    // A cached map can predate another phone's moves. Never send that whole
+    // track as the first write when tapping a position or tile link on reload.
+    if (!isLocal && !hasRemote.current && !replace && patch && typeof patch === 'object' &&
+        Object.keys(patch).some(k=>k.startsWith('at:') || k.startsWith('link:'))) {
+      setSyncError('Wait for the shared map to load, then move again.');
+      return;
+    }
     const prev = current.current;
     const next = typeof patch === 'function' ? patch(prev) : { ...prev, ...patch };
     current.current = next;
