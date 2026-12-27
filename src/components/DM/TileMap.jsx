@@ -9,7 +9,8 @@ import { rollND } from '../../utils/diceHelpers';
 import { figurePlace, gatherPatch, joined, lanternHolder, linkKey, linksOf, movePatch, neighbours, placeKey, placeOf, tileCount, spendMatches, voicesFor } from '../../utils/positions';
 import { hearVoices } from '../../utils/voices';
 import { manualRoll } from '../IncomingHits';
-import { adjustPatch, fitPatch, layoutTiles, overlaps } from '../../utils/tileLayout';
+import { adjustPatch, fitPatch, layoutTiles, overlaps, tileImage } from '../../utils/tileLayout';
+import DrawnMapTilesRow from './DrawnMapTilesRow';
 import TileBoard from './TileBoard';
 
 const idOf = (h) => h.id || h.localId;
@@ -77,7 +78,13 @@ export default function TileMap({ posse, only = null, manual = false }) {
     } catch (e) { setHeard([e.name === 'AbortError' ? 'Cancelled. Nothing changed.' : 'Not saved. Try again.']); } finally { setBusy(false); }
   }
 
+  // Share only revealed tile faces. Encounter data stays in the DM drawer.
+  const cards = state.mission.tiles.map((row, i) => ({
+    id: i + 1, name: (i + 1) + ' · ' + row.name, image: tileImage(row),
+  })).filter(card => card.image).reverse();
+
   return <div className="tile-map">
+    {cards.length > 0 && <DrawnMapTilesRow key={state.mission.id} tiles={cards} compact />}
     <TileBoard tiles={tiles} pieces={pieces} active={active} picked={picked} focus={active?.on.at(-1) ?? count} fitting={moving?.n ?? null}
       canPick={(p) => !only || p.key === only} onPick={(key) => pick(picked === key && !only ? null : key)}
       onTile={(n) => (!active.on.includes(n) || active.on.length > 1) && go(n)}
