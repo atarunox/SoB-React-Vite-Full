@@ -1,244 +1,151 @@
-// src/components/UpgradeTab.jsx
-import React, { useMemo, useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import getSkillTree from '../data/getSkillTree';
 import getLevelingChart from '../data/getLevelingChart';
-import './SkillTree.css';
+import './UpgradeTab.css';
 import LevelRoller from './LevelRoller';
 import { usePosse } from '../context/PosseContext';
 import { maxGritOf } from '../utils/heroConditions';
 import { pendingSkills, rewardText, skillEffects } from '../utils/progression';
 
-// helpers
-const norm = (s) => (s || '').trim().toLowerCase();
-const skillKeyOf = (skill) => (skill?.id || skill?.name || '').trim();
+const keyOf = skill => typeof skill === 'string' ? skill : skill?.id || skill?.name;
+const names = skill => [keyOf(skill),skill?.name].filter(Boolean).map(x=>String(x).trim().toLowerCase());
+function matches(a,b) {
+  const keys = names(a);
+  return names(b).some(k=>keys.includes(k));
+}
+const known = (hero,skill) => [hero.skills, hero.upgradeTree].some(list=>
+  Array.isArray(list) && list.some(saved=>matches(saved,skill)));
 
-function EffectsInline({ effects = {} }) {
-  const entries = Object.entries(effects);
-  if (!entries.length) return null;
-  const THRESH_KEYS = new Set(['armor', 'spirit armor', 'defense', 'willpower']);
-  const fmt = (k, v) => {
-    if (typeof v === 'number') {
-      const s = v > 0 ? `+${v}` : `${v}`;
-      return THRESH_KEYS.has(norm(k)) ? `${s} (better)` : s;
-    }
-    return String(v);
-  };
-  return (
-    <div className="text-xs italic text-amber-800 mb-1">
-      Effects:{' '}
-      {entries.map(([k, v], i) => (
-        <span key={k}>
-          {k} {fmt(k, v)}
-          {i < entries.length - 1 ? ', ' : ''}
-        </span>
-      ))}
+function SkillSheet({skill, learned, earlier, close, change}) {
+  const dialog = useRef(null);
+  useEffect(()=>{
+    const node = dialog.current;
+    node.showModal();
+    return ()=>node.close();
+  },[]);
+  const bonus = skill.bonus || rewardText(skillEffects(skill));
+  return <dialog ref={dialog} className="upgrade-sheet" aria-label={skill.name} onCancel={close}>
+    <h3>{skill.name}</h3>
+    {bonus && <strong>{bonus}</strong>}
+    {skill.description && skill.description!==bonus && <p>{skill.description}</p>}
+    {!learned && earlier.length>0 && <p className="upgrade-review">Earlier skills still open in this path · {earlier.map(s=>s.name).join(', ')}. Check your Hero sheet before skipping ahead.</p>}
+    <div className="upgrade-actions">
+      <button onClick={close}>Cancel</button>
+      <button className={learned?'remove':'primary'} onClick={change}>{learned?'Remove skill':'Learn skill'}</button>
     </div>
-  );
+  </dialog>;
 }
 
-export default function UpgradeTab({ hero }) {
-  const { updateHero: cloudUpdateHero, getLatestHero } = usePosse();
-
-  // Normalize class key to match your get* maps
-  const heroId = useMemo(() => hero?.id || hero?.localId, [hero?.id, hero?.localId]);
-  const heroClass = useMemo(
-    () => (hero?.heroClass || '').replace(/\s+/g, ''),
-    [hero?.heroClass]
-  );
-
-  const upgradeTree = useMemo(() => getSkillTree(heroClass) || [], [heroClass]);
-  const levelChart = useMemo(() => getLevelingChart(heroClass), [heroClass]);
-  const heroSkills = useMemo(
-    () => (Array.isArray(hero?.skills) ? hero.skills : []),
-    [hero?.skills]
-  );
-
-  const [longPressedSkill, setLongPressedSkill] = useState(null);
-
-  // ---- selection helpers (support id or name) ----
-  const hasSkillIn = useCallback((list, skill) => {
-    const key = skillKeyOf(skill);
-    const nm = skill?.name || '';
-    return (list || []).some((s) => norm(s) === norm(key) || norm(s) === norm(nm));
-  }, []);
-
-  const hasSkill = useCallback(
-    (skill) => hasSkillIn(heroSkills, skill),
-    [heroSkills, hasSkillIn]
-  );
-
-  // ---- centralized save: persist + mirror to active hero ----
-  const savePatch = useCallback(
-    (patch) => {
-      if (!heroId) return;
-      cloudUpdateHero({ id: heroId, ...patch });
-    },
-    [heroId, cloudUpdateHero]
-  );
-  // A level-up heals to the new maximum, so it needs the bonus saved first.
-  const applyLevel = ({ leveledTo, ...patch }) => {
-    savePatch(leveledTo ? { ...patch, level: Math.max(leveledTo, Number(hero.level) || 1) } : patch);
-    const now = leveledTo && getLatestHero(heroId);
-    if (now) savePatch({ currentHealth: now.maxHealth, currentSanity: now.maxSanity,
-      currentGrit: Math.min(maxGritOf(now), Number(now.currentGrit ?? maxGritOf(now)) + 1) });
-  };
+function SkillTree({hero, tree, save}) {
+  const paths = tree.map((path,i)=>({index:i,skills:path.filter(Boolean)})).filter(p=>p.skills.length);
+  const [path,setPath] = useState(paths[0]?.index);
+  const [preview,setPreview] = useState(null);
+  const chosen = paths.flatMap(p=>p.skills).filter(s=>known(hero,s));
   const pending = pendingSkills(hero);
-  const settleSkills = (applied) => savePatch({
-    upgradeTree: hero.upgradeTree.map((s) => (pending.includes(s) ? { ...s, applied } : s)) });
-
-  // ---- toggle skill (minimal patch to Firestore + active hero) ----
-  const toggleSkill = useCallback(
-    (pathIndex, skillIndex) => {
-      const skill = upgradeTree?.[pathIndex]?.[skillIndex];
-      if (!skill || !heroId) return;
-
-      const key = skillKeyOf(skill);
-      const nm = skill?.name || '';
-
-      const wasSelected = hasSkill(skill);
-
-      // strip, then add (Set-based)
-      const nextSet = new Set(
-        (Array.isArray(heroSkills) ? heroSkills : []).filter(
-          (s) => !(norm(s) === norm(key) || norm(s) === norm(nm))
-        )
-      );
-      if (!wasSelected) nextSet.add(key);
-      const newSkills = Array.from(nextSet);
-
-      // Keep a flattened list of selected skill objects (match on id OR name)
-      const selectedUpgrades = (upgradeTree || [])
-        .flat()
-        .filter(
-          (s) =>
-            s &&
-            newSkills.some(
-              (x) => norm(x) === norm(s.id || '') || norm(x) === norm(s.name || '')
-            )
-        )
-        // Earlier choices keep how their numbers were counted. New ones count now.
-        .map((s) => (hero.upgradeTree || []).find((x) => skillKeyOf(x) === skillKeyOf(s)) || { ...s, applied: true });
-
-      // minimal patch (matches how GearTab persists)
-      savePatch({ skills: newSkills, upgradeTree: selectedUpgrades });
-    },
-    [heroId, heroSkills, hero?.upgradeTree, upgradeTree, hasSkill, savePatch]
-  );
-
-  // ---- Aggregate selected skill effects for a quick summary ----
-  const aggregatedEffects = useMemo(() => {
-    const list = Array.isArray(hero?.upgradeTree) ? hero.upgradeTree : [];
-    const total = {};
-    for (const s of list) {
-      const eff = skillEffects(s);
-      for (const [k, v] of Object.entries(eff)) {
-        total[k] = typeof v === 'number' ? (total[k] || 0) + v : v;
-      }
+  const visible = path==='learned' ? chosen : paths.find(p=>p.index===path)?.skills || [];
+  const previewPath = paths.find(p=>p.skills.includes(preview))?.skills || [];
+  const earlier = previewPath.slice(0,previewPath.indexOf(preview)).filter(s=>!known(hero,s));
+  const totals = {};
+  for (const s of hero.upgradeTree || []) {
+    if (pending.includes(s) || s?.applied==='manual') continue;
+    for (const [key,value] of Object.entries(skillEffects(s))) {
+      totals[key] = typeof value==='number' ? (totals[key] || 0)+value : value;
     }
-    return total;
-  }, [hero?.upgradeTree]);
+  }
 
-  // ---- Long-press handlers for skill popover ----
-  const handlePressStart = (skill, e) => {
-    const id = setTimeout(() => setLongPressedSkill(skill), 500);
-    e.currentTarget.dataset.pressTimer = String(id);
-  };
-  const handlePressEnd = (e) => {
-    const id = Number(e.currentTarget.dataset.pressTimer);
-    if (id) clearTimeout(id);
-  };
-  useEffect(() => {
-    return () => {
-      // kill any stray timers on unmount
-      const els = document.querySelectorAll('[data-press-timer]');
-      els.forEach((el) => {
-        const id = Number(el.getAttribute('data-press-timer'));
-        if (id) clearTimeout(id);
-      });
-    };
-  }, []);
+  function settle(applied) {
+    save(current=>({
+      upgradeTree:(current.upgradeTree || []).map(s=>pending.some(p=>matches(p,s)) && !s.applied ? {...s,applied} : s)
+    }));
+  }
 
-  return (
-    <div className="p-4 space-y-6">
-      {/* Selected Skill Bonuses summary */}
-      {Object.keys(aggregatedEffects).length > 0 && (
-        <div className="rounded-xl border border-amber-700 bg-[#fff7e6] p-3">
-          <div className="font-bold mb-1">Selected Skill Bonuses</div>
-          <EffectsInline effects={aggregatedEffects} />
-        </div>
-      )}
+  function choose(skill,learn) {
+    // Preserve earlier upgrades, including legacy records outside this class chart.
+    save(current=>{
+      if (known(current,skill)===learn) return null;
+      const skills = (current.skills || []).filter(s=>!matches(s,skill));
+      const upgradeTree = (current.upgradeTree || []).filter(s=>!matches(s,skill));
+      if (learn) {
+        skills.push(keyOf(skill));
+        upgradeTree.push({...skill,applied:true});
+      }
+      return {skills,upgradeTree};
+    });
+    setPreview(null);
+  }
 
-      {pending.length > 0 && (
-        <section className="rounded border-2 border-amber-600 bg-amber-100 p-3 text-sm text-stone-900" aria-label="Missing Upgrade bonuses">
-          <strong>These Upgrades never added their printed bonus</strong>
-          <ul className="my-2 list-disc pl-5">{pending.map((s) => <li key={skillKeyOf(s)}>{s.name}: {rewardText(skillEffects(s))}</li>)}</ul>
-          <p>If you already changed your stats by hand, adding them again would count them twice.</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" className="btn btn-primary min-h-[44px]" onClick={() => settleSkills(true)}>Add them now</button>
-            <button type="button" className="btn min-h-[44px]" onClick={() => settleSkills('manual')}>I added them by hand</button>
-          </div>
-        </section>
-      )}
+  return <>
+    {!!pending.length && <section className="upgrade-review" aria-label="Missing Upgrade bonuses">
+      <h3>Check earlier bonuses</h3>
+      {pending.map(s=><p key={keyOf(s)}>{s.name} · {rewardText(skillEffects(s))}</p>)}
+      <p>These bonuses were never applied by the app. If you already adjusted your stats, mark them as added by hand to avoid counting them twice.</p>
+      <div className="upgrade-actions">
+        <button className="primary" onClick={()=>settle(true)}>Add them now</button>
+        <button onClick={()=>settle('manual')}>I added them by hand</button>
+      </div>
+    </section>}
+    {paths.length ? <>
+      <div className="upgrade-line">
+        <h3>Skill paths</h3>
+        <button aria-pressed={path==='learned'} onClick={()=>setPath('learned')}>Learned · {chosen.length}</button>
+      </div>
+      <div className="upgrade-paths" role="group" aria-label="Skill paths">
+        {paths.map(p=><button key={p.index} aria-pressed={path===p.index} onClick={()=>setPath(p.index)}>
+          Path {p.index+1}
+          <small>{p.skills.filter(s=>known(hero,s)).length} / {p.skills.length}</small>
+        </button>)}
+      </div>
+      {tree.some(path=>path.some(s=>!s)) && <p className="upgrade-review">This skill tree is incomplete. Check the printed Hero sheet for missing upgrades.</p>}
+      {!visible.length && <p>Choose a path to review and learn skills.</p>}
+      {visible.map(skill=>{
+        const learned = known(hero,skill);
+        const bonus = skill.bonus || rewardText(skillEffects(skill));
+        return <button className={'upgrade-skill'+(learned?' learned':'')} key={keyOf(skill)}
+          aria-haspopup="dialog" aria-pressed={learned} onClick={()=>setPreview(skill)}>
+          <span><b>{skill.name}</b>{bonus && <small>{bonus}</small>}</span>
+          {learned && <strong>✓ Learned</strong>}<span aria-hidden="true">›</span>
+        </button>;
+      })}
+    </> : <p>No skill tree is available for this class. Use your printed Hero sheet.</p>}
+    {!!Object.keys(totals).length && <div className="upgrade-total">
+      <b>Skill bonuses</b><p>{rewardText(totals)}</p>
+    </div>}
+    {preview && <SkillSheet skill={preview} earlier={earlier} learned={known(hero,preview)}
+      close={()=>setPreview(null)} change={()=>choose(preview,!known(hero,preview))}/>}
+  </>;
+}
 
-      {/* Skill Tree */}
-      <h3 className="text-xl font-bold">Skill Tree</h3>
-      {upgradeTree && upgradeTree.length > 0 ? (
-        <div className="skill-tree-container">
-          {upgradeTree.map((path, pathIndex) => (
-            <div key={pathIndex} className="space-y-2">
-              {path.map(
-                (skill, skillIndex) =>
-                  skill && (
-                    <button
-                      key={skill.id || skill.name}
-                      className={`skill-node ${hasSkill(skill) ? 'skill-selected animate-glow' : ''}`}
-                      onClick={() => toggleSkill(pathIndex, skillIndex)}
-                      onTouchStart={(e) => handlePressStart(skill, e)}
-                      onTouchEnd={handlePressEnd}
-                      onTouchCancel={handlePressEnd}
-                      onMouseDown={(e) => handlePressStart(skill, e)}
-                      onMouseUp={handlePressEnd}
-                      onMouseLeave={handlePressEnd}
-                      onContextMenu={(e) => { e.preventDefault(); setLongPressedSkill(skill); }}
-                    >
-                      <div className="skill-name">{skill.name}</div>
-                      {skill.bonus && <div className="text-sm font-semibold">{skill.bonus}</div>}
-                      {!skill.bonus && <EffectsInline effects={skillEffects(skill)} />}
-                      <div className="skill-desc">{skill.description || ''}</div>
-                    </button>
-                  )
-              )}
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="text-sm italic">No skill tree found for this hero class.</p>
-      )}
-
-      {/* Level-Up Chart */}
-      <h3 className="text-xl font-bold mt-6">Level-Up Chart</h3>
-
-      <LevelRoller key={heroId} levelChart={levelChart} hero={hero} updateHero={applyLevel} />
-
-      {/* Long-press popover */}
-      {longPressedSkill && (
-        <div
-          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
-          onClick={() => setLongPressedSkill(null)}
-        >
-          <div className="bg-[#f9f1df] border-2 border-[#5c3a1e] p-4 rounded-lg max-w-sm text-center shadow-lg">
-            <div className="font-bold text-lg mb-2">{longPressedSkill.name}</div>
-            {longPressedSkill.effects && (
-              <div className="italic text-green-800 mb-2">
-                <EffectsInline effects={longPressedSkill.effects} />
-              </div>
-            )}
-            <div className="text-sm">
-              {longPressedSkill.description || 'No description available.'}
-            </div>
-          </div>
-        </div>
-      )}
+export default function UpgradeTab({hero}) {
+  const {updateHero,getLatestHero} = usePosse();
+  const heroId = hero.id || hero.localId;
+  const [chart,setChart] = useState(false);
+  const level = Number(hero.level) || 1;
+  const save = patch => updateHero(heroId,patch);
+  function applyLevel(build) {
+    const latest = getLatestHero(heroId);
+    if (!latest) return;
+    const change = build(latest);
+    if (!change) return;
+    const {leveledTo,...patch} = change;
+    // Apply the reward before reading the updated maximums for recovery.
+    save(leveledTo ? {...patch,level:Math.max(leveledTo,Number(latest.level) || 1)} : patch);
+    const now = leveledTo && getLatestHero(heroId);
+    if (now) save({currentHealth:now.maxHealth,currentSanity:now.maxSanity,
+      currentGrit:Math.min(maxGritOf(now),Number(now.currentGrit ?? maxGritOf(now))+1)});
+  }
+  return <div className="upgrade-page">
+    <div className="upgrade-line">
+      <h2>Level {level}</h2><b>{hero.xp ?? 0} XP</b>
     </div>
-  );
+    <nav aria-label="Upgrade sections">
+      <button aria-current={!chart?'page':undefined} onClick={()=>setChart(false)}>Skills</button>
+      <button aria-current={chart?'page':undefined} onClick={()=>setChart(true)}>Level-Up Chart</button>
+    </nav>
+    <div hidden={chart} className="upgrade-panel">
+      <SkillTree key={heroId} hero={hero} tree={getSkillTree(hero.heroClass) || []} save={save}/>
+    </div>
+    <div hidden={!chart} className="upgrade-panel">
+      <LevelRoller key={heroId} hero={hero} levelChart={getLevelingChart(hero.heroClass)} updateHero={applyLevel}/>
+    </div>
+  </div>;
 }

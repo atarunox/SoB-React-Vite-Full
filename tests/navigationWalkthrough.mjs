@@ -1,5 +1,72 @@
 import assert from 'node:assert/strict';
 
+async function checkUpgrade(page,pane,size) {
+  const original = await page.evaluate(async()=>{
+    const h = game.active.hero;
+    const previous = {heroClass:h.heroClass,level:h.level ?? 1,skills:h.skills ?? [],upgradeTree:h.upgradeTree ?? [],
+      levelTrack:h.levelTrack ?? {},levelBonuses:h.levelBonuses ?? {},currentHealth:h.currentHealth,
+      currentSanity:h.currentSanity,currentGrit:h.currentGrit};
+    await game.active.updateHero({heroClass:'USMarshal',level:4,skills:[],upgradeTree:[{name:'Earlier skill'}],
+      levelTrack:{},levelBonuses:{},currentHealth:2,currentSanity:3,currentGrit:0});
+    return previous;
+  });
+  const button = (name,root=pane)=>root.getByRole('button',{name,exact:true});
+  const content = pane.locator('.upgrade-page');
+  const measure = async()=>{
+    assert.equal(await pane.evaluate(el=>el.scrollWidth),390);
+    assert.deepEqual(await content.locator('button:visible,input[type=number]:visible,.upgrade-check:visible').evaluateAll(nodes=>
+      nodes.filter(n=>{
+        const r=n.getBoundingClientRect();
+        return r.height<44 || r.width<44 || r.left<0 || r.right>390.1 || n.scrollWidth>n.clientWidth+1;
+      }).map(n=>n.outerHTML.slice(0,100))),[]);
+  };
+  await button('Upgrade').click();
+  const skills = content.locator('.upgrade-skill');
+  await skills.first().waitFor();
+  await measure();
+  await skills.nth(1).click();
+  await content.getByText(/Earlier skills still open/).waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(()=>game.active.hero.skills.length),0);
+  await skills.first().click();
+  await measure();
+  await button('Learn skill').click();
+  await content.locator('.learned').waitFor();
+  assert.deepEqual(await page.evaluate(()=>game.active.hero.upgradeTree.map(s=>s.name)),['Earlier skill','A Story to Tell']);
+  await skills.first().click();
+  await button('Remove skill').click();
+  await button('Level-Up Chart').click();
+  const fifth = content.getByRole('region',{name:'Level 5',exact:true});
+  const apply = button('Apply level 5',fifth);
+  await button('+1 Strength',fifth).click();
+  await button('Roll D6',fifth).click();
+  const die = fifth.getByLabel('Health and Sanity roll');
+  assert.match(await die.inputValue(),/^[1-6]$/);
+  await die.fill('7');
+  assert.ok(await apply.isDisabled());
+  await die.fill('5');
+  const share = fifth.getByLabel('To Health');
+  await share.fill('1.5');
+  assert.ok(await apply.isDisabled());
+  await share.fill('2');
+  await measure();
+  await apply.evaluate(el=>{el.click();el.click();});
+  await button('Undo level 5').waitFor();
+  assert.deepEqual(await page.evaluate(()=>{
+    const h=game.active.hero;
+    return [h.level,h.currentGrit,h.currentHealth===h.maxHealth,h.currentSanity===h.maxSanity,h.levelBonuses[5].effects];
+  }),[5,1,true,true,{Strength:1,Health:2,Sanity:3}]);
+  await button('Undo level 5').click();
+  await button('Cancel',fifth).click();
+  await button('Undo level 5').click();
+  await button('Remove level 5').click();
+  await apply.waitFor();
+  assert.equal(await page.evaluate(()=>game.active.hero.level),4);
+  await button('Stats').click();
+  await page.evaluate(prev=>game.active.updateHero(prev),original);
+  console.log(size+' Upgrade · skill preview, legacy selection, split dice, double tap and Undo verified');
+}
+
 async function checkGear(page, pane, player, size) {
   page.setDefaultTimeout(6500);
   const original = await page.evaluate(async()=>{
@@ -178,6 +245,7 @@ export async function navigation(page, click) {
     await checkRoster();
     await checkGear(page,visiblePane,player,size);
     await press('Hero',player);
+    await checkUpgrade(page,visiblePane,size);
     const dashboard = page.locator('.hero-dashboard');
     assert.equal(await dashboard.locator('.hero-numbers > div').count(),15);
     assert.equal(await dashboard.locator('.hero-bar').count(),4);
