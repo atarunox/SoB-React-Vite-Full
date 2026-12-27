@@ -282,6 +282,13 @@ locationHandlers/
 
 ---
 
+## Map Tile positions
+
+`src/utils/positions.js` knows which Map Tile each Hero, Enemy and the Lantern is on. `components/DM/TileMap.jsx` is the screen (Explore, Battle, and the player's Play page).
+- Each place is its own top-level field on the shared Adventure (`at:<heroId>`, `at:<groupId>`, `at:<groupId>:<figure>`), so two phones do not undo each other. Tiles joined to tile N are in `link:<N>`. Nothing saved means the newest tile.
+- A figure on an edge is on two joined tiles and counts as being on both.
+- Positions stop at the tile. Spaces are not tracked, so Fear and other "adjacent" rules still ask the DM (`horrorReach` returns 'ask').
+
 ## Mobile / UI Conventions
 
 - **Tailwind CSS v4** with `sm:`, `md:`, `lg:` breakpoints. Default is mobile-first.

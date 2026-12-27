@@ -5,16 +5,8 @@ import { usePosse } from '../context/PosseContext';
 
 import { useWorld } from '../context/WorldContext';
 import { objectives, progress } from '../utils/mission.mjs';
-
-function getLanternInfo(hero) {
-  if (!hero?.gear) return null;
-  for (const item of Object.values(hero.gear)) {
-    if (item?.slot === 'Light Source' && item.id && !item.id.startsWith('empty-')) {
-      return item;
-    }
-  }
-  return null;
-}
+import { lanternOf, tileCount } from '../utils/positions';
+import TileMap from './DM/TileMap';
 
 function TrackSpaceMini({ index, depth, darkness, trackLength, gdSpaces, bsSpaces }) {
   const isParty = index === depth;
@@ -59,11 +51,11 @@ export default function AdventureTrackView() {
   }, [activeHero, state.lanternBearerId]);
 
   const hasLantern = useMemo(() => {
-    return activeHero ? !!getLanternInfo(activeHero) : false;
+    return activeHero ? !!lanternOf(activeHero) : false;
   }, [activeHero]);
 
   const lanternItem = useMemo(() => {
-    return activeHero ? getLanternInfo(activeHero) : null;
+    return activeHero ? lanternOf(activeHero) : null;
   }, [activeHero]);
 
   const lanternBearerName = useMemo(() => {
@@ -118,6 +110,11 @@ export default function AdventureTrackView() {
         <span>D · Darkness <strong>{state.darkness}</strong></span>
         {lanternBearerName && <span>Lantern: <strong>{lanternBearerName}</strong></span>}
       </div>
+
+      {activeHero && tileCount(state) > 0 && <section aria-label="Your Map Tile">
+        <h3 className="font-bold">Your Map Tile</h3>
+        <TileMap posse={posse} only={activeHeroId} />
+      </section>}
 
       {/* Last roll */}
       {rollRecent && lastRoll && (

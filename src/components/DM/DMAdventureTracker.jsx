@@ -3,6 +3,7 @@ import { exploreDice } from './exploreDice';
 import { startAdventure, endPatches } from '../../utils/adventureEffects';
 import { useHouseRules } from '../../utils/houseRules';
 import { journeyChange } from '../../utils/mission.mjs';
+import { lanternOf } from '../../utils/positions';
 import AdventureJourney, { MissionSetup } from './AdventureJourney';
 import React, { useState, useMemo, useCallback } from 'react';
 import { ruinousNightmareDeck } from '../../data/ruinousNightmares';
@@ -21,16 +22,6 @@ function drawN(deck, n) {
 }
 import { usePosse } from '../../context/PosseContext';
 import { useCombatState } from '../../hooks/useCombatState';
-
-function getLanternInfo(hero) {
-  if (!hero?.gear) return null;
-  for (const item of Object.values(hero.gear)) {
-    if (item?.slot === 'Light Source' && item.id && !item.id.startsWith('empty-')) {
-      return item;
-    }
-  }
-  return null;
-}
 
 const LANTERN_ABILITIES = {
   mining_lantern: { label: 'Mining Lantern', desc: 'Once/turn: spend 2 Grit to reroll HBtD', reroll: true, gritCost: 2 },
@@ -114,7 +105,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
 
   const lanternBearers = useMemo(() => {
     return posse.map(hero => {
-      const lantern = getLanternInfo(hero);
+      const lantern = lanternOf(hero);
       return lantern ? { heroId: hero.id || hero.localId, heroName: hero.name, lantern } : null;
     }).filter(Boolean);
   }, [posse]);

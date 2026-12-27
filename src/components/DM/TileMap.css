@@ -1,0 +1,21 @@
+.tile-map { display: grid; gap: 10px; color: #1c1917; font-size: 16px; min-width: 0; }
+.tile-map ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tile-map li { border: 1px solid #a8a29e; border-radius: 8px; padding: 10px; background: #fff; min-width: 0; }
+.tile-map li.here { border: 2px solid #92400e; background: #fffbeb; }
+.tile-head { display: flex; align-items: center; gap: 10px; }
+.tile-head > b { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: #44403c; color: #fff; }
+.tile-head span { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.tile-head small { display: block; font-size: 14px; font-weight: 400; color: #57534e; }
+.tile-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.tile-map li > .tile-row:not(:empty) { margin-top: 8px; }
+.tile-map button, .tile-map summary { min-height: 44px; min-width: 44px; }
+.tile-map summary { display: flex; align-items: center; padding: 0 8px; cursor: pointer; }
+/* Phone summaries hide the browser's own arrow when they are flex. */
+.tile-map summary::before { content: '▸'; margin-right: 6px; }
+.tile-map details[open] > summary::before { content: '▾'; }
+.tile-piece { max-width: 100%; padding: 6px 12px; border-radius: 8px; border: 1px solid; overflow-wrap: anywhere; font-size: 16px; text-align: left; }
+.tile-map button.tile-piece.hero { background: #dbeafe; border-color: #1e40af; color: #1e3a8a; }
+.tile-map button.tile-piece.enemy { background: #fee2e2; border-color: #991b1b; color: #7f1d1d; }
+.tile-map button[aria-pressed='true'] { outline: 3px solid #92400e; outline-offset: 1px; }
+.tile-dark { padding: 10px; border-radius: 8px; background: #f3e8ff; color: #3b0764; display: grid; gap: 8px; }
+.battle-tiles { min-height: 44px; min-width: 44px; padding: 0 10px; border: 1px solid currentColor; border-radius: 6px; }

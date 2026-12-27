@@ -15,9 +15,16 @@ import {activationHorror} from '../../utils/enemyMechanics';
 import Reinforcements from './Reinforcements';
 import { allergyHits, isDead } from '../../utils/heroConditions';
 import {createPortal} from 'react-dom';
+import HeroSheet from '../HeroSheet';
+import TileMap from './TileMap';
+import {useAdventure} from '../../context/AdventureContext';
+import {horrorReach,tileCount,tileRules,spendMatches,voicesFor} from '../../utils/positions';
+import {rollVoices} from '../../utils/voices';
 
 export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [], board, diceMode, changeDice, openDrawer }) {
   const { battle: {field, commit} } = useCombatState();
+  const { state } = useAdventure();
+  const [showTiles, setShowTiles] = useState(false);
   const {round, done, resolved, excluded} = field.turn;
   const [busy, setBusy] = useState(false);
   const [inRange, setInRange] = useState({});
@@ -53,18 +60,24 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
       for (const group of combatGroups) {
         if (!survivors(group).length || excluded[group.id]) continue;
         activationHorror(group).forEach((h, i) => effects.push({
-          type: 'fear',
+          type: 'fear', reach: horrorReach(state, entry.hero, group, h.range),
           label: `${group.name}: ${h.name} — ${h.hits} Horror Hit(s)${h.sanity === 1 ? '' : `, ${h.sanity} Sanity each,`} if ${h.where}`,
           hits: h.hits, sanity: h.sanity, id: group.id + ':' + i,
         }));
       }
+      const voices = voicesFor(state, entry.hero, posse, combatGroups);
+      if (voices) effects.push({ type: 'fear', voices: true, reach: 'yes', id: 'voices', hits: voices.hits, sanity: 1,
+        label: `Voices in the Dark — ${voices.hits} Horror Hits, ${voices.why}` });
+      for (const r of tileRules(state, entry.hero)) effects.push({ type: 'tile', label: `Tile ${r.tile} · ${r.name}: ${r.text}` });
     }
 
     return effects;
-  }, [combatGroups, excluded]);
+  }, [combatGroups, excluded, state, posse]);
 
   const effects = current ? getActivationEffects(current) : [];
-  const horror = effects.filter(e => e.type === 'fear' && inRange[activationKey + e.id]);
+  // The tiles give the answer. A tick by the DM always wins.
+  const isInRange = e => inRange[activationKey + e.id] ?? e.reach === 'yes';
+  const horror = effects.filter(e => e.type === 'fear' && isInRange(e));
   // Arena Training activates a group twice in a round. It only heals once.
   const heals = current?.id === current?.group?.id;
   const hasEffects = current?.type === 'enemy'
@@ -110,10 +123,23 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
             patch.currentHealth = currentHealth;
             log.push('Dark Stone Allergy', ...hurt.log);
           }
+          const taken = [];
+          for (const h of horror) {
+            if (!h.voices) { taken.push(h); continue; }
+            const matches = spendMatches({ ...next, ...patch });
+            if (matches && window.confirm(`${current.name} has Matches. Discard them to ignore Voices in the Dark?`)) {
+              Object.assign(patch, matches);
+              log.push('Matches discarded: Voices in the Dark ignored.');
+              continue;
+            }
+            const heard = await rollVoices(h.hits, roll);
+            log.push(`Voices in the Dark: ${heard} Horror Hit${heard === 1 ? '' : 's'}.`);
+            taken.push({ ...h, hits: heard });
+          }
           // Hits that do the same Sanity Damage are saved together.
-          for (const sanity of new Set(horror.map(h => h.sanity))) {
+          for (const sanity of new Set(taken.map(h => h.sanity))) {
             const stats = calculateCurrentStats(next).stats;
-            const hits = horror.reduce((n, h) => n + (h.sanity === sanity ? h.hits : 0), 0);
+            const hits = taken.reduce((n, h) => n + (h.sanity === sanity ? h.hits : 0), 0);
             const result = await resolveWillpowerPerHitThenSpiritArmorPerWound({
               hero: { ...next, ...patch }, heroId: current.id, hits, woundsPerHit: sanity,
               getStat: (_, key) => stats[key], ui: { roll, reroll:roll,
@@ -164,9 +190,9 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
                 }`}>
                   {eff.type === 'fear' ? <label>
                     <input type="checkbox" className="mr-2" disabled={busy || alreadyResolved}
-                      checked={!!inRange[activationKey + eff.id]}
+                      checked={isInRange(eff)}
                       onChange={e => setInRange({ ...inRange, [activationKey + eff.id]: e.target.checked })} />
-                    In range · {eff.label}
+                    {eff.voices ? '' : {yes:'In range · ',no:'Not in range · ',ask:'Next to it? · '}[isInRange(eff) ? 'yes' : eff.reach]}{eff.label}
                   </label> : eff.label}
                 </div>
               ))}
@@ -181,10 +207,12 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
           )}
 
 
+          {!board && current?.type==='hero' && tileCount(state)>0 && <button type="button" className="btn min-h-[44px]" onClick={()=>setShowTiles(true)}>Tiles: move someone</button>}
+          {showTiles && <HeroSheet title="Who is where" close={()=>setShowTiles(false)}><TileMap posse={posse} manual={diceMode==='manual'} /></HeroSheet>}
   </>;
   if (board) return <BattleBoard {...{current,turnOrder,undoSlot,round,done,prevTurn,finish,busy,alreadyResolved,
     effectPanel,hasEffects,diceMode,changeDice,openDrawer}} posse={posse.filter(h=>!isDead(h))} key={field.fightId}
-    needsCheck={effects.some(e=>e.type==='fear')} nextRound={()=>changeTurn({round:round+1,done:[]})}/>;
+    needsCheck={effects.some(e=>e.type==='tile' || (e.type==='fear' && e.reach==='ask'))} tiles={tileCount(state)>0} nextRound={()=>changeTurn({round:round+1,done:[]})}/>;
   if (turnOrder.length === 0) {
     return (
       <div className="p-4 bg-white rounded shadow">
