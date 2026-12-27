@@ -1,0 +1,82 @@
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import { figureSpots, mapBox } from '../../utils/tileLayout';
+
+const press = (act) => ({ role: 'button', tabIndex: 0, onClick: (e) => { e.stopPropagation(); act(); },
+  onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); act(); } } });
+const short = (p) => (p.kind === 'hero' ? p.name.slice(0, 3) : p.name.replace(/ [×#].*/, '').split(/\s+/).filter((w) => w !== 'The').map((w) => w[0]).join('').slice(0, 3) + (p.name.match(/ #(\d+)$/)?.[1] || '')); // HD is the group, HD2 is its figure #2.
+
+/**
+ * The explored tiles fitted together, with the figures on them.
+ * onTile(n): tap a tile. onExit(from, exit): tap a free doorway while `fitting` a tile.
+ */
+export default function TileBoard({ tiles, pieces, active, picked, canPick, onPick, onTile, fitting = null, onExit, focus }) {
+  const ref = useRef(null), drag = useRef(null);
+  const [size, setSize] = useState([340, 300]);
+  const [zoom, setZoom] = useState(null); // null shows as much as stays readable.
+  const [center, setCenter] = useState(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const measure = () => el.clientWidth && setSize([el.clientWidth, el.clientHeight]);
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+
+  const box = mapBox(tiles);
+  const fit = Math.min(size[0] / box.w, size[1] / box.h, 34);
+  const scale = zoom ?? Math.max(fit, 13); // Pixels for one square.
+  const w = size[0] / scale, h = size[1] / scale;
+  const whole = w >= box.w - 0.01 && h >= box.h - 0.01;
+  const look = tiles[(fitting ?? focus) - 1] || tiles.at(-1);
+  const want = whole ? [box.x + box.w / 2, box.y + box.h / 2] : center || look.spot;
+  const hold = (v, start, length, view) => (view >= length ? start + length / 2 : Math.min(start + length - view / 2, Math.max(start + view / 2, v)));
+  const mid = [hold(want[0], box.x, box.w, w), hold(want[1], box.y, box.h, h)];
+  const px = (n) => n / scale; // A size in screen pixels, whatever the zoom.
+  const r = Math.max(0.5, px(15));
+  const change = (by) => { setCenter(mid); setZoom(Math.min(60, Math.max(fit * 0.9, scale * by))); };
+
+  const start = (e) => { if (!whole) drag.current = { x: e.clientX, y: e.clientY, mid, moved: false }; };
+  const move = (e) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (!d.moved && Math.hypot(dx, dy) < 8) return;
+    if (!d.moved) { d.moved = true; e.currentTarget.setPointerCapture?.(e.pointerId); }
+    setCenter([d.mid[0] - dx / scale, d.mid[1] - dy / scale]);
+  };
+  const stop = () => { if (drag.current?.moved) setTimeout(() => { drag.current = null; }); else drag.current = null; };
+  const steady = (act) => () => { if (!drag.current?.moved) act(); };
+
+  const figures = fitting ? [] : figureSpots(tiles, pieces, r * 2);
+  const top = (t) => Math.min(t.spot[1], ...figures.filter((f) => f.piece.on.length === 1 && f.piece.on[0] === t.n).map((f) => f.y));
+  return <div className="tile-board">
+    <svg ref={ref} viewBox={`${mid[0] - w / 2} ${mid[1] - h / 2} ${w} ${h}`} role="group" aria-label={`Map of ${tiles.length} ${tiles.length === 1 ? 'tile' : 'tiles'}`}
+      style={{ touchAction: whole ? 'auto' : 'none' }} onPointerDown={start} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop}>
+      {tiles.map((t) => {
+        const { piece } = t, on = active?.on.includes(t.n), act = onTile && active && !fitting;
+        return <g key={t.n} className={'board-tile' + (act ? ' go' : '') + (on || fitting === t.n ? ' on' : '')}
+          {...(act ? { ...press(steady(() => onTile(t.n))), 'aria-label': `Move ${active.name} to tile ${t.n}, ${t.name}` } : {})}>
+          <g transform={`translate(${t.origin[0]} ${t.origin[1]}) rotate(${t.quarter * 90}) translate(${-piece.entry[0]} ${-piece.entry[1]})`}>
+            {t.id ? <image href={`/assets/images/tiles/mine/${t.id}.webp`} width={piece.w} height={piece.h} />
+              : <rect className="plain" x=".1" y=".1" width={piece.w - 0.2} height={piece.h - 0.2} rx=".3" />}
+            {(on || fitting === t.n) && <rect className="mark" x="0" y="0" width={piece.w} height={piece.h} rx=".4" strokeWidth={px(3)} />}
+          </g>
+        </g>;
+      })}
+      {tiles.map((t) => { const y = top(t) - r - px(12); return <g key={t.n} className="board-number" pointerEvents="none">
+        <circle cx={t.spot[0]} cy={y} r={px(11)} /><text x={t.spot[0]} y={y} fontSize={px(14)}>{t.n}</text></g>; })}
+      {figures.map(({ piece: p, x, y }) => <g key={p.key} className={'board-figure ' + p.kind + (p.light ? ' light' : '') + (picked === p.key ? ' picked' : '')}
+        {...(canPick(p) ? { ...press(steady(() => onPick(p.key))), 'aria-label': `${p.name}, tile ${p.on.join(' and ')}`, 'aria-pressed': picked === p.key } : {})}>
+        <circle cx={x} cy={y} r={r} strokeWidth={px(p.light || picked === p.key ? 4 : 2)} />
+        <text x={x} y={y} fontSize={px(14)}>{short(p)}</text>
+      </g>)}
+      {fitting && tiles.filter((t) => t.n < fitting).flatMap((t) => t.exits.filter((e) => !e.used || e.to === fitting).map((e) => <g key={t.n + '-' + e.index} className={'board-exit' + (e.used ? ' used' : '')}
+        {...press(steady(() => onExit(t.n, e.index)))} aria-label={`Attach to tile ${t.n}, doorway ${e.roll || e.index + 1}`}>
+        <circle cx={e.at[0]} cy={e.at[1]} r={px(22)} /><text x={e.at[0]} y={e.at[1]} fontSize={px(14)}>{e.roll || '+'}</text></g>))}
+    </svg>
+    <div className="board-zoom"><button type="button" className="btn" aria-label="Zoom out" onClick={() => change(1 / 1.5)}>−</button>
+      <button type="button" className="btn" aria-label="Zoom in" onClick={() => change(1.5)}>+</button>
+      {(zoom || center) && <button type="button" className="btn" onClick={() => { setZoom(null); setCenter(null); }}>Reset</button>}</div>
+  </div>;
+}

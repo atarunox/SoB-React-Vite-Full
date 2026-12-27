@@ -287,6 +287,7 @@ locationHandlers/
 `src/utils/positions.js` knows which Map Tile each Hero, Enemy and the Lantern is on. `components/DM/TileMap.jsx` is the screen (Explore, Battle, and the player's Play page).
 - Each place is its own top-level field on the shared Adventure (`at:<heroId>`, `at:<groupId>`, `at:<groupId>:<figure>`), so two phones do not undo each other. Tiles joined to tile N are in `link:<N>`. Nothing saved means the newest tile.
 - A figure on an edge is on two joined tiles and counts as being on both.
+- `src/utils/tileLayout.js` fits the tiles together (`fit:<N>` on the Adventure) and `TileBoard.jsx` draws them. The cut-out pieces and their doorways are in `src/data/maps/tilePieces.js`, read from the printed Map cards. Only the Mines are cut out; other worlds show plain squares.
 - Positions stop at the tile. Spaces are not tracked, so Fear and other "adjacent" rules still ask the DM (`horrorReach` returns 'ask').
 
 ## Mobile / UI Conventions

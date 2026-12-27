@@ -20,6 +20,7 @@ import { victory } from '../../utils/battle.mjs';
 import { drawCard, journeyChange, objectives, progress, rollCheck, skillTest, tableResult } from '../../utils/mission.mjs';
 import { endAdventure } from '../../utils/adventureEffects';
 import { explorePatch } from '../../utils/positions';
+import { newTileFit } from '../../utils/tileLayout';
 import TileMap from './TileMap';
 import { EncounterCard } from './DMEncounterDrawer';
 
@@ -117,7 +118,10 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     const {card:tile,entry} = drawCard(tiles,m.tiles,region);
     const depth = Math.min(state.depth + 1,state.trackLength);
     const row = {...entry,depth,image:tile.image || '',advanced:tile.advancedEncounter?.name || '',...(tile.note ? {note:tile.note} : {})};
-    save({tiles:[...m.tiles,row],pending:{world:region}}, {depth, ...explorePatch(state,posse)});
+    const places = explorePatch(state,posse);
+    // Corner Passage: 1-3 goes left, 4-6 goes right.
+    const fit = newTileFit({...state,...places,mission:{...m,tiles:[...m.tiles,row]}}, Math.random() < 0.5 ? 0 : 1);
+    save({tiles:[...m.tiles,row],pending:{world:region}}, {depth, ...places, ...fit});
   }
   function encounter(deck = encounters) {
     const {card,entry} = drawCard(deck,m.encounters,region);
@@ -178,7 +182,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
       {last.image && <img className="w-full max-h-80 object-contain" src={last.image} alt={last.name} />}
       {last.note && <p>{last.note}</p>}
     </details>}
-    {last && <details className="explore-box"><summary>Who is where</summary><TileMap posse={posse} manual={manual} /></details>}
+    {last && <details className="explore-box"><summary>Map · who is where</summary><TileMap posse={posse} manual={manual} /></details>}
     {inPlay.map(e => <details key={e.tile}>
       <summary className="cursor-pointer">In play · {e.name} (tile {e.tile})</summary>
       <EncounterCard card={JSON.parse(e.activeCard)} />
