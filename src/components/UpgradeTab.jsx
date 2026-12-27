@@ -4,7 +4,7 @@ import getLevelingChart from '../data/getLevelingChart';
 import './UpgradeTab.css';
 import LevelRoller from './LevelRoller';
 import { usePosse } from '../context/PosseContext';
-import { maxGritOf } from '../utils/heroConditions';
+import { levelPatch } from './levelPatch.mjs';
 import { pendingSkills, rewardText, skillEffects } from '../utils/progression';
 
 const keyOf = skill => typeof skill === 'string' ? skill : skill?.id || skill?.name;
@@ -112,22 +112,14 @@ function SkillTree({hero, tree, save}) {
 }
 
 export default function UpgradeTab({hero}) {
-  const {updateHero,getLatestHero} = usePosse();
+  const {updateHero} = usePosse();
   const heroId = hero.id || hero.localId;
   const [chart,setChart] = useState(false);
   const level = Number(hero.level) || 1;
   const save = patch => updateHero(heroId,patch);
   function applyLevel(build) {
-    const latest = getLatestHero(heroId);
-    if (!latest) return;
-    const change = build(latest);
-    if (!change) return;
-    const {leveledTo,...patch} = change;
-    // Apply the reward before reading the updated maximums for recovery.
-    save(leveledTo ? {...patch,level:Math.max(leveledTo,Number(latest.level) || 1)} : patch);
-    const now = leveledTo && getLatestHero(heroId);
-    if (now) save({currentHealth:now.maxHealth,currentSanity:now.maxSanity,
-      currentGrit:Math.min(maxGritOf(now),Number(now.currentGrit ?? maxGritOf(now))+1)});
+    // Rolls and choices are fixed before the retryable transaction starts.
+    return updateHero(heroId,latest=>levelPatch(latest,build),{atomic:true});
   }
   return <div className="upgrade-page">
     <div className="upgrade-line">

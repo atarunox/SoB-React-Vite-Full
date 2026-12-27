@@ -46,8 +46,23 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
   const start=!!current && !alreadyResolved && (hasEffects || (needsCheck && checked!==turnKey));
   const undoReady=undo && undo.rev===field.rev;
   async function changeHP(group,index,n) {
-    const next=await commit(f=>({...f,groups:f.groups.map(g=>g.id!==group.id?g:changeFigure(g,index,n,undefined,n>0?idOf(attacker):null))}));
-    if (next) setUndo({rev:next.rev,groups});
+    // A Firestore transaction can retry after another device wounds a figure.
+    // Only rebase positive damage in the same fight and turn. Undo must use
+    // the snapshot from the successful attempt, including the other wound.
+    let prior;
+    const next=await commit(f=>{
+      const latest=f.groups.find(g=>g.id===group.id);
+      const figure=figures(latest)[index];
+      if (!figure || f.fightId!==field.fightId || f.rewards ||
+          (n>0 && (!figure.alive || figure.max!==figures(group)[index]?.max ||
+            JSON.stringify(f.turn)!==JSON.stringify(field.turn) ||
+            JSON.stringify(f.attacks)!==JSON.stringify(field.attacks)))) {
+        throw Error('The target or turn changed. Review the battle and try again.');
+      }
+      prior=f.groups;
+      return {...f,groups:f.groups.map(g=>g!==latest?g:changeFigure(g,index,n,undefined,n>0?idOf(attacker):null))};
+    },[],n>0);
+    if (next) setUndo({rev:next.rev,groups:prior});
   }
   async function adjust(name,n) {
     const key='current'+name;

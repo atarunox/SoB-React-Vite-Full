@@ -1,4 +1,5 @@
 import './Rewards.css';
+import { v4 as uuid } from 'uuid';
 // src/components/DM/DMLootPoolPanel.jsx
 import ConditionReminders from './ConditionReminders';
 import React, { useState } from "react";
@@ -255,7 +256,7 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
     if (!hero || !updateHero) return;
     const card = {
       ...original,
-      _instanceId: original._instanceId || crypto.randomUUID(),
+      _instanceId: original._instanceId || uuid(),
       resolvedResources: original._isExpanded ? null : original.resolvedResources ||
         resolvePayoutFromName(original.name || original.effect || ''),
     };

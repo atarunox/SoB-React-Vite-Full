@@ -1,0 +1,35 @@
+# Two-phone Firebase playtest
+
+Use disposable characters on a trusted Wi-Fi network. Keep the host computer awake. The trial uses Firestore under `playtests/{room}/...` in the configured project. This separates game data by path. It provides no access control. Never use real player details, credentials, scans or save imports. Keep the normal app and its saves closed during the test.
+
+## Start together
+
+1. Open the DM link on one phone and the Player link on the other. Stay in the same browser tabs. Both should show the same six-character TEST code and green **Firebase · Live**. If the code differs, access is blocked, or the badge is missing, stop. If a different save is detected, use a fresh private browser session. Keep it open throughout the test.
+2. Check **DM → Explore** shows Battlefield shared and one hero. The Player should see Playtest Bandida, level 1. If starting an empty trial, create a disposable Bandida with Twin Guns on Player first.
+3. Use the same house rules on each device. Leave one phone in charge of adventure moves and one in charge of hero inventory, Health and currency. Simultaneous edits to the same field can overwrite each other. The badge monitors the roster, adventure and battlefield listeners. Check the other phone before repeating any action.
+
+## Run the game
+
+- [ ] On Player, reduce Health by one. On DM, open Tools → Players, verify the new value, then have Player restore it.
+- [ ] DM starts a short adventure with the Collect clues objective. Player taps Play. Compare world, depth, Darkness, objective and turn. Advance once, check both, and keep a pending encounter face down on Player.
+- [ ] DM draws a Threat. Check initiative, enemy abilities, start effects and a manual die roll. On Player, use Device settings → Both to inspect the same fight. Pick a figure with at least 3 HP. Tap Wound once on each device together. Verify a total of two wounds, then Undo on the last writer and confirm one wound remains. Reload both tabs and compare HP, markers and turn. Return Player to Hero.
+- [ ] Lock one phone for five minutes while the other advances a turn. Unlock and compare. Briefly disable the network on one phone, make a change on the connected phone, reconnect and check convergence. Avoid reloading with unsaved edits.
+- [ ] Finish the fight. Compare XP before and after settlement. Try claiming the same loot from both devices and check it was granted only once. Reload and check inventory. Finish the adventure and check Town arrival on each device.
+- [ ] In Upgrade, verify the 4×4 skill grid, learned glow and photo tokens. Use both phones on the same disposable hero for a deliberate level race. Prepare different eligible 2D6 results for the same next level. Submit together, reload and verify exactly one new result, one level and one recovery. Repeat a gained roll and verify it is blocked.
+
+Device-local state includes house rules, Town day and visits, Hexcrawl, DM hand, Darkness and Growing Dread decks, map drawer, posse items, buffs and treasure pool. The HTTP test host does not exercise live camera capture or the offline service worker.
+
+For any mismatch, record the time, device, action, both displayed values and badge state before retrying. Stop if a payout duplicates, cards leak, or a reload changes the shared result. Review findings before merging into release.
+
+## Host notes
+
+Use a dedicated test project when available. This trial launcher uses the live client configuration from `.env.local`. It requires existing access to the trial paths. If blocked, stop and use a permitted staging environment. Do not loosen rules or grant membership to run it.
+
+From the project root, choose an unused port and a new room. Keep the room ID locally to resume the trial. Use the same host, port, project and ID for both devices and across restarts.
+
+```powershell
+$room = [guid]::NewGuid().ToString('N')
+node scripts/phoneTrial.mjs <LAN-IPv4> $room 4192
+```
+
+Open `http://<LAN-IPv4>:4192/?role=DM` and `http://<LAN-IPv4>:4192/?role=Player`. The role is removed from the address after initial selection. Use Device settings to change it. The normal build does not use the trial adapter. Stop the server after the test. Test documents remain in the identified room until separately cleaned up. Never delete root collections.
