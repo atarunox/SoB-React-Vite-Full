@@ -754,8 +754,8 @@ export default function StatsTab({diceMode,undoSlot,heldHits,setHeldHits}) {
           ['Health',curHealth,maxHealth], ['Sanity',curSanity,maxSanity],
           ['Grit',curGrit,maxGrit], ['Corruption',curCor,maxCor],
         ]} change={(name,value)=>applyResources({['current'+name]:value})} />
-        <Supplies supplies={[['Scrap',curScrap],['Tech',curTech]]}
-          change={(name,value)=>updateHeroFunc({[name.toLowerCase()]:value})} />
+        <Supplies supplies={[['Dark Stone',curDS],['Scrap',curScrap],['Tech',curTech]]}
+          change={(name,value)=>updateHeroFunc({[{'Dark Stone':'darkStone',Scrap:'scrap',Tech:'tech'}[name]]:value})} />
         <IncomingHits heldHits={heldHits} setHeldHits={setHeldHits} prepareResources={prepareResources} diceMode={diceMode} hero={{...activeHero, currentGrit:curGrit}} stat={getStatValue}
           apply={applyResources} />
 
@@ -773,29 +773,8 @@ export default function StatsTab({diceMode,undoSlot,heldHits,setHeldHits}) {
         </div>
       </div>
       <div className="mt-4 w-full flex flex-col gap-3">
-        {/* Dark Stone & Gold */}
+        {/* Gold & XP */}
         <div className="grid grid-cols-2 gap-3">
-          {/* Dark Stone */}
-          <div className="flex-1 p-2 sm:p-3 rounded-xl border border-[#535359] bg-[#ebebf2] shadow-md text-center">
-            <div className="font-bold text-[#353552] text-sm sm:text-base md:text-lg">Dark Stone</div>
-            <div className="text-lg sm:text-xl md:text-2xl font-black my-1 sm:my-2 text-[#222238]">{curDS}</div>
-            <div className="flex justify-center gap-2">
-              <button
-                className="btn btn-sm px-2 sm:px-3"
-                onClick={() => updateHeroFunc({ darkStone: Math.max(0, curDS - 1) })}
-                disabled={curDS <= 0}
-              >
-                -1
-              </button>
-              <button
-                className="btn btn-sm px-2 sm:px-3"
-                onClick={() => updateHeroFunc({ darkStone: curDS + 1 })}
-              >
-                +1
-              </button>
-            </div>
-          </div>
-
           {/* Gold */}
           <div className="flex-1 p-2 sm:p-3 rounded-xl border border-[#bfa439] bg-[#faf1da] shadow-md text-center">
             <div className="font-bold text-[#76500c] text-sm sm:text-base md:text-lg">Gold</div>
@@ -816,10 +795,8 @@ export default function StatsTab({diceMode,undoSlot,heldHits,setHeldHits}) {
               </button>
             </div>
           </div>
-        </div>
 
-        {/* XP */}
-        <div className="flex">
+          {/* XP */}
           <div className="flex-1 p-2 sm:p-3 rounded-xl border border-[#8b6b46] bg-[#f5ebd8] shadow-md text-center">
             <div className="font-bold text-[#3b2f1d] text-sm sm:text-base md:text-lg">XP</div>
             <div className="text-lg sm:text-xl md:text-2xl font-black my-1 sm:my-2 text-[#1f1f1f]">{curXP}</div>
