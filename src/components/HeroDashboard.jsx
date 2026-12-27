@@ -1,16 +1,17 @@
 import React from 'react';
 import './HeroDashboard.css';
+import gritToken from '../assets/tokens/grit.jpg';
+import corruptionToken from '../assets/tokens/corruption.jpg';
 
 const icons = {
   Health:'M12 21C9 18 2 13 2 7.5A5.5 5.5 0 0 1 12 4.7 5.5 5.5 0 0 1 22 7.5C22 13 15 18 12 21Z',
   Sanity:'M11 4a3 3 0 0 0-6 2 4 4 0 0 0-2 7 4 4 0 0 0 2 6 3 3 0 0 0 6 0ZM13 4a3 3 0 0 1 6 2 4 4 0 0 1 2 7 4 4 0 0 1-2 6 3 3 0 0 1-6 0Z',
 };
 
-// Drawn for this app. To use a photo of a real token, set its path in tokenArt.
-const tokenArt = {};
+// Photos of the printed tokens, small enough to be built in and work offline.
+// Any token without one uses the shape drawn below.
+const tokenArt = {Grit:gritToken, Corruption:corruptionToken};
 const tokenShapes = {
-  Grit:'M12 4.5l2.2 4.9 5.3.6-4 3.6 1.1 5.2L12 16.2l-4.6 2.6 1.1-5.2-4-3.6 5.3-.6Z',
-  Corruption:'M12 4c1 3 5.5 4.7 5.5 9.5A5.5 5.5 0 0 1 12 19a5.5 5.5 0 0 1-5.5-5.5C6.5 10.5 9 10 8.5 7c2 .5 3 2 3 3.5C12.5 9 13 7 12 4Z',
   Scrap:'M10.7 4h2.6l.4 2.1 1.5.6 1.8-1.2 1.8 1.8-1.2 1.8.6 1.5 2.1.4v2.6l-2.1.4-.6 1.5 1.2 1.8-1.8 1.8-1.8-1.2-1.5.6-.4 2.1h-2.6l-.4-2.1-1.5-.6L7 19.1l-1.8-1.8 1.2-1.8-.6-1.5-2.1-.4V11l2.1-.4.6-1.5-1.2-1.8L7 5.5l1.8 1.2 1.5-.6ZM12 9.3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
   Tech:'M13.5 3.5 6 13.5h5l-1.5 7.5L18 10.5h-5.2Z',
 };
