@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { MAP_DECKS } from '../src/data/maps/index.js';
-import { pieceImage, tileMarks } from '../src/utils/tileCards.js';
+import { ENCOUNTER_DECKS } from '../src/data/encounters/index.js';
+import { SCAVENGE_TIMES, pieceImage, scavenged, tileMarks } from '../src/utils/tileCards.js';
 import { heroesFor } from '../src/utils/positions.js';
 import { boardPieces, horrorSign } from '../src/utils/boardPieces.js';
 import { mineCards } from '../src/data/maps/mineCards.js';
 import { TILE_PIECES } from '../src/data/maps/tilePieces.js';
-import { canTurn, doorPatch, figureSpots, fitPatch, layoutTiles, markPatch, newTileFit, nudgePatch, overlaps, pieceOf, tileImage, turnPatch } from '../src/utils/tileLayout.js';
+import { canTurn, doorPatch, figureSpots, fitPatch, layoutTiles, markPatch, newTileFit, nudgePatch, overlaps, pieceOf, scavengePatch, tileImage, turnPatch } from '../src/utils/tileLayout.js';
 import { joined } from '../src/utils/positions.js';
 
 const board = (...keys) => ({ mission: { tiles: keys.map((key) => ({ key, name: key, world: 'Mines' })) } });
@@ -173,4 +174,28 @@ test('the map shows the Lantern and how an Enemy frightens', () => {
   assert.deepEqual([horrorSign(g([fear, terror])).letter, horrorSign(g([fear])).letter, horrorSign(g([]))], ['T', 'F', null]);
   const pieces = boardPieces({ ...board('cross_passage'), lanternBearerId: 'b' }, [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], [g([terror])]);
   assert.deepEqual(pieces.map((p) => [p.key, !!p.light, p.horror?.name ?? null]), [['a', false, null], ['b', true, null], ['g', false, 'Terror (2)']]);
+});
+
+test('a tile is Scavenged once, or as often as its encounter says', () => {
+  const s = { ...board('cross_passage', 'long_passage') }; s.mission.encounters = [];
+  const on = (x, n = 1, by) => ({ ...x, ...scavengePatch(x, n, by) });
+  assert.deepEqual(scavenged(s, 1), { done: 0, max: 1 });
+  let one = on(on(s));
+  assert.deepEqual([scavenged(one, 1), scavenged(one, 2).done], [{ done: 1, max: 1 }, 0]);
+  assert.equal(on(one, 1, -1)['fit:1'].scav, 0);
+  // Moving the tile, its doors or its encounter keeps the marker.
+  for (const p of [nudgePatch(one, 1, { dx: 1 }), doorPatch(one, 1, 0), turnPatch(one, 1), markPatch(one, 1, 'done')]) assert.equal(p['fit:1'].scav, 1);
+  one.mission = { ...one.mission, encounters: [{ name: 'Buried Loot', tile: 1, activeCard: '{"name":"Buried Loot"}' }] };
+  assert.deepEqual(scavenged(on(one), 1), { done: 2, max: 5 });
+  one.mission.encounters[0].name = 'Fresh Salvage';
+  assert.equal(scavenged(one, 1).max, 5);
+});
+
+test('every "may be Scavenged N times" card is counted', () => {
+  const printed = {};
+  for (const card of Object.values(ENCOUNTER_DECKS).flat()) {
+    const m = JSON.stringify(card).match(/Scavenged?[^".]{0,30}?(up to|an extra) (\d+) times/i);
+    if (m && card.remainsInPlay) printed[card.name] = m[1] === 'up to' ? Number(m[2]) : `+${m[2]}`;
+  }
+  assert.deepEqual(SCAVENGE_TIMES, printed);
 });

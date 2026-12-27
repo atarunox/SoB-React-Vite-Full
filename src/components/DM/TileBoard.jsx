@@ -10,10 +10,11 @@ const short = (p) => (p.kind === 'hero' ? p.name.slice(0, 3) : p.name.replace(/ 
  * The explored tiles fitted together, with the figures on them.
  * onTile(n): tap a tile. onExit(from, exit): tap a free doorway while `fitting` a tile.
  * marks: { tile: 'ready' | 'play' | 'done' } for encounters, onMark(n): tap one.
+ * scavs: { tile: { done, max } } for Scavenged markers.
  * basic: a small picture without zoom buttons.
  * onDoor(n, door): tap a doorway to close or open it, while `doors` is on.
  */
-export default function TileBoard({ tiles, pieces, active, picked, canPick, onPick, onTile, fitting = null, onExit, doors = false, onDoor, focus, marks = null, onMark, basic = false }) {
+export default function TileBoard({ tiles, pieces, active, picked, canPick, onPick, onTile, fitting = null, onExit, doors = false, onDoor, focus, marks = null, onMark, scavs = null, basic = false }) {
   const ref = useRef(null), drag = useRef(null);
   const [size, setSize] = useState([340, 300]);
   const [zoom, setZoom] = useState(null); // null shows as much as stays readable.
@@ -72,6 +73,9 @@ export default function TileBoard({ tiles, pieces, active, picked, canPick, onPi
         pointerEvents="none" transform={`translate(${e.at[0]} ${e.at[1]}) rotate(${e.quarter * 90})`} />))}
       {tiles.map((t) => { const y = top(t) - r - px(12); return <g key={t.n} className="board-number" pointerEvents="none">
         <circle cx={t.spot[0]} cy={y} r={px(11)} /><text x={t.spot[0]} y={y} fontSize={px(14)}>{t.n}</text></g>; })}
+      {!fitting && !doors && tiles.filter((t) => scavs?.[t.n]?.done).map((t) => { const y = top(t) - r - px(12), x = t.spot[0] - px(25), s = scavs[t.n], left = s.max > s.done; return <g key={t.n} className={'board-scav' + (left ? ' left' : '')} pointerEvents="none"
+        role="img" aria-label={`Tile ${t.n} Scavenged${s.max > 1 ? ` ${s.done} of ${s.max} times` : ''}`}>
+        <circle cx={x} cy={y} r={px(11)} strokeWidth={px(2)} /><text x={x} y={y} fontSize={px(s.max > 1 ? 11 : 14)}>{s.max > 1 ? `${s.done}/${s.max}` : 'S'}</text></g>; })}
       {!fitting && !doors && tiles.filter((t) => marks?.[t.n]).map((t) => { const y = top(t) - r - px(12), x = t.spot[0] + px(25), s = marks[t.n]; return <g key={t.n} className={'board-mark ' + s}
         {...(onMark ? { ...press(steady(() => onMark(t.n))), 'aria-label': `Encounter on tile ${t.n}: ${{ ready: 'not played yet', play: 'in play', done: 'done' }[s]}` } : {})}>
         <circle className="reach" cx={x + px(9)} cy={y - px(5)} r={px(22)} /><circle cx={x} cy={y} r={px(11)} strokeWidth={px(2)} /><text x={x} y={y} fontSize={px(14)}>{s === 'done' ? '✓' : '★'}</text></g>; })}

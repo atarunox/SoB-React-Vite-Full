@@ -1,14 +1,14 @@
 // Fits the explored Map Tiles together the way they lie on the table.
 // Tile N keeps its place in "fit:<N>" on the shared Adventure:
-//   { from, exit, door, turn, spin, dx, dy, shut, adv }
+//   { from, exit, door, turn, spin, dx, dy, shut, adv, scav }
 // from/exit: the tile and doorway it was entered through. door: which of its own
 // doorways meets that one, normally the printed way in. turn: which way a Corner
 // Passage goes. shut: its closed doorways. spin (quarter turns, for a tile that is
 // not on a doorway), dx and dy (squares) are fixes made by hand. adv: where its
-// advanced encounter stands, when the DM set it (see tileMarks).
+// advanced encounter stands, when the DM set it (see tileMarks). scav: its Scavenged markers.
 // Doorways are numbered as in tilePieces.js, with the printed way in as the last.
 // Tiles placed on this one move with it. Everything is measured in board squares.
-import { pieceOf } from './tileCards.js';
+import { pieceOf, scavenged } from './tileCards.js';
 import { linkKey, linksOf, tileCount } from './positions.js';
 
 export const fitKey = (tile) => `fit:${tile}`;
@@ -72,7 +72,7 @@ export function mapBox(tiles, pad = 0.8) {
 
 const saved = (state, t) => {
   const fit = state[fitKey(t.n)] || {};
-  return { from: t.from, exit: t.exit, door: fit.door ?? null, turn: t.turn, spin: fit.spin || 0, dx: fit.dx || 0, dy: fit.dy || 0, shut: Array.isArray(fit.shut) ? fit.shut : [], ...(fit.adv ? { adv: fit.adv } : {}) };
+  return { from: t.from, exit: t.exit, door: fit.door ?? null, turn: t.turn, spin: fit.spin || 0, dx: fit.dx || 0, dy: fit.dy || 0, shut: Array.isArray(fit.shut) ? fit.shut : [], ...(fit.adv ? { adv: fit.adv } : {}), ...(fit.scav ? { scav: fit.scav } : {}) };
 };
 /** Put tile n on a doorway of an earlier tile. They are now joined, so Terror and light follow. */
 export function fitPatch(state, n, from, exit) {
@@ -118,6 +118,12 @@ export function newTileFit(state, turn = 0) {
 /** Say where a tile's advanced encounter stands: 'ready', 'play' or 'done'. */
 export function markPatch(state, n, adv) {
   return { [fitKey(n)]: { ...saved(state, layoutTiles(state)[n - 1]), adv } };
+}
+
+/** Put a Scavenged marker on tile n, or take one off with by = -1. */
+export function scavengePatch(state, n, by = 1) {
+  const { done, max } = scavenged(state, n);
+  return { [fitKey(n)]: { ...saved(state, layoutTiles(state)[n - 1]), scav: by > 0 ? Math.max(done, Math.min(max, done + by)) : Math.max(0, done + by) } };
 }
 
 export { pieceOf, tileImage } from './tileCards.js';

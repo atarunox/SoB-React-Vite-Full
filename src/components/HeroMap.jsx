@@ -6,6 +6,7 @@ import { survivors } from '../utils/battle.mjs';
 import { isDead } from '../utils/heroConditions';
 import { boardPieces } from '../utils/boardPieces';
 import { placeOf, tileCount, tilesApart } from '../utils/positions';
+import { scavenged } from '../utils/tileCards';
 import { layoutTiles } from '../utils/tileLayout';
 import TileBoard from './DM/TileBoard';
 
@@ -21,7 +22,8 @@ export default function HeroMap({ heroId, open }) {
   const far = light && tilesApart(state, here, light.on);
   return <section className="hero-map" aria-label="Map">
     <h2>Map · you are on tile {here.join(' and ')}</h2>
-    <TileBoard basic tiles={layoutTiles(state)} pieces={pieces} picked={heroId} canPick={() => false} focus={here.at(-1)} />
+    <TileBoard basic tiles={layoutTiles(state)} pieces={pieces} picked={heroId} canPick={() => false} focus={here.at(-1)}
+      scavs={Object.fromEntries(state.mission.tiles.map((_, i) => [i + 1, scavenged(state, i + 1)]))} />
     <p>{!light ? 'Nobody has the Lantern.' : light.key === heroId ? 'You hold the Lantern.' : `${light.name} has the Lantern, ${['on your tile', 'one tile away', 'too far away to light your tile'][far]}.`}</p>
     <button type="button" className="btn" onClick={open}>Move on the map</button>
   </section>;

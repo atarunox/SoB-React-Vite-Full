@@ -68,3 +68,8 @@
 .hero-map h2 { font-size: 16px; font-weight: 700; }
 .hero-map .btn { min-height: 44px; }
 .horror-tag { margin-left: 8px; padding: 1px 6px; border-radius: 6px; background: #f3e8ff; color: #581c87; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.board-scav circle { fill: #166534; stroke: #fff; }
+.board-scav text { fill: #fff; }
+.board-scav.left circle { fill: #fffbeb; stroke: #166534; }
+.board-scav.left text { fill: #166534; }
+.tile-map .tile-scav { background: #dcfce7; color: #14532d; }

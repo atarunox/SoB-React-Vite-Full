@@ -26,6 +26,19 @@ export function pieceOf(row, turn = 0) {
 const FOLDER = { bw: 'blasted_wastes', cynder: 'cynder', jargono: 'jargono', canyon: 'canyon', ship: 'ship', targa: 'targa' };
 export const pieceImage = (id) => `/assets/images/tiles/${id === 'cynder_ritual_room' ? 'mine' : FOLDER[id.split('_')[0]] || 'mine'}/${id}.webp`;
 
+// Encounters in play that let their tile be Scavenged more often, as printed.
+// "+4" adds to the usual one time. A test checks these against the cards.
+export const SCAVENGE_TIMES = {
+  'Lava Waterfalls': 5, 'Venting Steam': 3, Boneyard: 5, 'Bubbling Bog': 5, 'Martyrs for the Cause': 5, 'Flooded Passage': 3,
+  'Acid Drips': 3, 'Buried Loot': 5, 'Fresh Salvage': '+4', 'Ocean of Bone': 5, 'Dark Stone Experiments': 5,
+};
+/** Scavenged markers on tile n: { done, max }. A tile may be Scavenged once unless a card says more. */
+export function scavenged(state, n) {
+  const times = tileMarks(state, n).filter((m) => m.status === 'play').map((m) => SCAVENGE_TIMES[m.name.replace(/ \(Mine\)$/, '')]).filter(Boolean);
+  const most = Math.max(1, ...times.filter((t) => typeof t === 'number'));
+  return { done: Math.max(0, Number(state?.[`fit:${n}`]?.scav) || 0), max: most + times.filter((t) => typeof t === 'string').reduce((a, t) => a + Number(t), 0) };
+}
+
 /**
  * Encounters that belong to tile n: [{ name, card, status, advanced }].
  * status: 'ready' is printed on the Map card and not played yet, 'play' is in force,
