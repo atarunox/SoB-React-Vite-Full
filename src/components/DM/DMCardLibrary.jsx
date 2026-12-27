@@ -9,6 +9,7 @@ import { gearCards } from '../../data/items/gearCards';
 import { mineArtifacts } from '../../data/items/mineArtifacts';
 import { otherWorldArtifacts } from '../../data/items/otherWorldArtifacts';
 import { DARKNESS_CARDS } from '../../data/darknessCards';
+import { MISSIONS, MISSION_RULES } from '../../data/missions';
 import { GROWING_DREAD_CARDS } from '../../data/growingDreadCards';
 import { LOOT_DECKS } from '../../data/lootDecks';
 import { ENCOUNTER_DECKS } from '../../data/encounters';
@@ -144,6 +145,10 @@ function CardDetailModal({ card, catId, onClose }) {
   );
 }
 
+// The whole Mission as text, so search finds words inside its rules.
+const missionCards = MISSIONS.map((m) => ({ name: m.name, id: m.id, effect: [m.pack, 'Goal: ' + m.goal, 'Set up: ' + m.setup, ...[...m.rules, ...m.steps].map((r) => r.join(': ')),
+  'Reward: ' + m.win.map((r) => r.plain || (r.action ? r.action + ': ' + r.text : r)).join(' '), 'Failure: ' + m.lose.map((r) => r.plain || (r.action ? r.action + ': ' + r.text : r)).join(' ')].join('\n') }));
+
 export default function DMCardLibrary() {
   const enemyMap = useEnemyCards();
   const hexOn = useHouseRules().hexEnabled;
@@ -182,6 +187,8 @@ export default function DMCardLibrary() {
         cards: [...Object.entries(MAP_DECKS).flatMap(([w, a]) => flatten(a, w)), ...sMap],
         detail: (c) => c.__world || '' },
       { id: 'depthEvent', label: 'Depth Events', cards: [...sDepth], detail: (c) => [String(c.depth ?? 'any'), textOf(c)].filter(Boolean).join(' · ') },
+      { id: 'mission', label: 'Missions', cards: missionCards, detail: textOf },
+      { id: 'missionRule', label: 'Mission rules', cards: MISSION_RULES, detail: textOf },
       { id: 'nightmare', label: 'Ruinous Nightmares', cards: [...ruinousNightmares], detail: textOf },
     ].map(cat => ({ ...cat, cards: cat.cards.filter(c => c._docId || !c.noDraw || c.townOnly) }));
   }, [enemyMap, sGear, sLoot, sArtifact, sDark, sDread, sEnc, sMap, sDepth, hexOn]);

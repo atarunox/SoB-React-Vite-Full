@@ -1,0 +1,64 @@
+import React, { useState } from 'react';
+import CardActions from './CardActions';
+import { MISSIONS, missionById, missionHold } from '../../data/missions';
+
+const lines = (rules) => rules.map((r) => (typeof r === 'string' ? r : r.plain || `${r.action}: ${r.text}`));
+const Rows = ({ title, rows }) => rows.length > 0 && <div><h4 className="font-bold">{title}</h4>
+  {rows.map(([name, text]) => <p key={name} className="mt-1 break-words"><b>{name}.</b> {text}</p>)}</div>;
+const Fold = ({ title, children, ...rest }) => <details className="rounded border border-amber-700 bg-amber-50 text-sm text-stone-900" {...rest}>
+  <summary className="flex min-h-[44px] cursor-pointer items-center !px-3 font-bold">{title}</summary><div className="space-y-3 px-3 pb-3">{children}</div></details>;
+
+export function MissionText({ mission: m }) {
+  return <div className="space-y-3 text-sm">
+    <p><b>Goal.</b> {m.goal}</p>
+    <p><b>Set up.</b> {m.setup}</p>
+    <Rows title="Special Rules" rows={m.rules} />
+    <Rows title="Objectives" rows={m.steps} />
+    <div><h4 className="font-bold">Reward</h4>{lines(m.win).map((t) => <p key={t}>{t}</p>)}</div>
+    <div><h4 className="font-bold">Failure</h4>{lines(m.lose).map((t) => <p key={t}>{t}</p>)}</div>
+  </div>;
+}
+
+/** Pick a printed Mission. Its objective, target and name are filled in. */
+export function MissionPicker({ draft, setDraft, normalHold = 7 }) {
+  const picked = missionById(draft.card);
+  const packs = [...new Set(MISSIONS.map((m) => m.pack))];
+  const choose = (id) => {
+    const m = missionById(id);
+    if (!m) return setDraft({ ...draft, card: null, title: '', goal: 'free', hbtdThreshold: normalHold });
+    setDraft({ ...draft, card: m.id, title: m.name, goal: m.clues ? 'clues' : 'free', target: m.clues || 1, hbtdThreshold: missionHold(m, normalHold) });
+  };
+  return <div className="space-y-2">
+    <label htmlFor="printed-mission">Printed Mission (optional)</label>
+    <select id="printed-mission" className="select select-bordered min-h-[44px] w-full" value={draft.card || ''} onChange={(e) => choose(e.target.value)}>
+      <option value="">None, or my own</option>
+      {packs.map((pack) => <optgroup key={pack} label={pack}>{MISSIONS.filter((m) => m.pack === pack).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</optgroup>)}
+    </select>
+    {picked && <Fold title="Read this Mission" key={picked.id}><MissionText mission={picked} /></Fold>}
+  </div>;
+}
+
+/** The Mission during the Adventure: what matters now, the rules, and paying the Reward or Failure. */
+export default function MissionCard({ state, world, manual }) {
+  const m = missionById(state.mission?.card);
+  const [end, setEnd] = useState(null);
+  if (!m) return null;
+  const roll = state.lastRoll;
+  const [now, card] = !roll ? [] : roll.double ? [m.onDouble, m.doubleCard] : roll.success ? [m.onHeld] : [m.onFail, m.failCard];
+  const act = (rules, key) => <CardActions key={m.id + key} card={{ name: m.name, rules, effect: lines(rules).join(' ') }} world={world} manual={manual} />;
+  return <section className="space-y-2" aria-label="Mission">
+    <p className="text-sm"><b>Goal.</b> {m.goal}</p>
+    {(now || card) && <div role="note" className="rounded border-2 border-amber-700 bg-amber-50 p-3 space-y-2 text-sm text-stone-900">
+      <p><b>After this Hold Back the Darkness roll.</b> {now || lines(card).join(' ')}</p>{card && act(card, 'roll' + roll.timestamp)}</div>}
+    {(m.onClue || m.clueCard) && <Fold title="Found a Clue Icon">
+      {m.onClue && <p>{m.onClue}</p>}
+      {m.clueCard && <>{lines(m.clueCard).map((t) => <p key={t}>{t}</p>)}{act(m.clueCard, 'clue' + state.mission.clues)}</>}
+      <p>Then use Add clue, below.</p></Fold>}
+    <Fold title="Mission rules"><MissionText mission={m} /></Fold>
+    <Fold title="End of the Mission">
+      <div className="flex gap-2" role="group" aria-label="How did it end?">{[['win', 'Success'], ['lose', 'Failure']].map(([k, label]) =>
+        <button key={k} type="button" aria-pressed={end === k} className={'btn min-h-[44px] flex-1' + (end === k ? ' btn-primary' : '')} onClick={() => setEnd(k)}>{label}</button>)}</div>
+      {end && <>{lines(m[end]).map((t) => <p key={t}>{t}</p>)}{act(m[end], end)}</>}
+    </Fold>
+  </section>;
+}

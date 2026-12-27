@@ -3,12 +3,12 @@ export const objectives = {
   fights: 'Win fights', clues: 'Collect clues',
 };
 
-export function newMission({goal, target, title}) {
+export function newMission({goal, target, title, card}) {
   return {
     id: globalThis.crypto?.randomUUID?.() || String(Date.now()), rev: 0,
     goal: Object.hasOwn(objectives, goal) ? goal : 'free',
     target: Math.max(1, Math.min(99, Math.floor(Number(target)) || 1)),
-    title: title?.trim() || '', tiles: [], encounters: [], clues: 0, fights: 0, pending: null,
+    title: title?.trim() || '', card: card || null, tiles: [], encounters: [], clues: 0, fights: 0, pending: null,
   };
 }
 

@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react';
 import { holdBack, holdBackDice } from '../utils/holdBack';
+import { MissionText } from './DM/MissionCard';
+import { missionById } from '../data/missions';
 import { depthChart } from '../data/charts/depthEvents';
 import { useAdventure } from '../context/AdventureContext';
 import { useHero } from '../context/HeroContext';
@@ -72,6 +74,7 @@ export default function AdventureTrackView() {
 
   const missionFailed = state.darkness <= 0;
   const lastRoll = state.lastRoll;
+  const events = missionById(state.mission?.card)?.events || world;
   const rollRecent = lastRoll && (Date.now() - (lastRoll.timestamp || 0)) < 60000;
 
   return (
@@ -81,6 +84,8 @@ export default function AdventureTrackView() {
       <p>{objectives[m?.goal] || objectives.free}
         {m && m.goal!=='free' && <strong> · {progress(m)} / {m.target}</strong>}
       </p>
+      {missionById(m?.card) && <details><summary className="flex min-h-[44px] cursor-pointer items-center font-bold">Mission rules</summary>
+        <MissionText mission={missionById(m.card)} /></details>}
       <p>Hold Back the Darkness <strong>{state.hbtdThreshold}+</strong></p>
       <h3 className="font-bold">Depth Track</h3>
       {missionFailed && (
@@ -122,7 +127,7 @@ export default function AdventureTrackView() {
       {rollRecent && lastRoll && (
         <div className={`text-sm rounded px-2 py-1 ${lastRoll.success ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
           {lastRoll.rolledBy} rolled <strong>{lastRoll.roll}</strong> vs {lastRoll.threshold}+
-          — {lastRoll.double ? `Double ${lastRoll.double}s: Depth Event${depthChart(world)?.[lastRoll.double - 1] ? ' · ' + depthChart(world)[lastRoll.double - 1].name : ''}. Darkness does not move.` : lastRoll.success ? 'Held!' : 'Darkness advances!'}
+          — {lastRoll.double ? `Double ${lastRoll.double}s: Depth Event${depthChart(events)?.[lastRoll.double - 1] ? ' · ' + depthChart(events)[lastRoll.double - 1].name : ''}. Darkness does not move.` : lastRoll.success ? 'Held!' : 'Darkness advances!'}
         </div>
       )}
 

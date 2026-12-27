@@ -1,5 +1,6 @@
 // Depth Event charts from Bryan's scans. Doubles on the Hold Back the Darkness roll
 // cause the event with that number instead of moving the Darkness.
+import { VOID_STORM } from '../missions.js';
 const RECOVER = "KO'd Heroes may immediately Recover, rolling for their Injury/Madness and Healing 2D6 Wounds/Sanity (any mix) as normal for Recovering.";
 const same = [
   { name: 'Ambush Attack!', flavor: 'There are fiendish creatures and demons in the dark places of the world!', effect: 'Ambush Attack! Draw a Threat card.' },
@@ -34,6 +35,17 @@ export const DEPTH_EVENTS = {
     { name: 'Weather the Storm', flavor: 'All things must pass, even in the hostile and barren wastelands of this alien prison world.', effect: 'Discard any Weather or Storm currently in play. Every Hero may Recover 1 Grit. ' + RECOVER,
       rules: [{ plain: 'Discard any Weather or Storm currently in play.' }, 'Every Hero recovers 1 Grit.', { plain: RECOVER }] },
   ]),
+  'Derelict Ship': number([...same,
+    { name: 'Hull Breach', flavor: 'Explosions rock the ship as a Hull Breach tears open nearby!',
+      effect: "Space. Select a Random Hero's Map Tile, and a Random Exit on that Map Tile (either an open Door or an End Cap) to find the location of the Hull Breach (Re-roll a new Hero if no valid exits on the Map Tile). Roll a D6 to determine the Size of the Breach. Every Hero is immediately pulled a number of spaces equal to the Size along the shortest path toward it (starting with the Hero closest to the Breach). Every Hero also takes a number of Hits equal to the Size of the Breach. Any Hero moved into one of the two spaces of the open Door/End Cap is pulled through, taking 2D6 Wounds, ignoring Defense, before clawing their way back inside the ship. The Breach is then sealed by a forcefield.",
+      rules: [{ plain: "Select a Random Hero's Map Tile and a Random Exit on it (an open Door or an End Cap). Pick a new Hero if there is no valid exit." }, { plain: 'Roll a D6 for the Size of the Breach. Pull every Hero that many spaces along the shortest path toward it, starting with the closest Hero.' }, { action: 'Every Hero: once for each point of Size', text: 'Take 1 Hit.' }, { action: 'Moved into one of the two spaces of the open Door or End Cap', text: 'Take 2D6 Wounds, ignoring Defense.' }, { plain: 'The Breach is then sealed by a forcefield.' }] },
+    { name: 'Echoes of Death', flavor: 'A wave of pure terror washes over you, flickering flashes of nightmares in your mind!', effect: 'Each Hero takes D6 Horror Hits. If the total Sanity Damage taken is equal to or greater than the number of Heroes in the Posse, also add a Growing Dread card to the stack.',
+      rules: ['Each Hero takes D6 Horror Hits.', { action: 'Total Sanity Damage was at least the number of Heroes', text: 'Draw a Growing Dread card.' }] },
+    { name: 'Hope for the Future', flavor: "Seeing how far technology has advanced gives you hope for humanity's future.", effect: 'Each Hero may immediately Heal 2D6 Wounds/Sanity (any mix) or cancel a Darkness or Growing Dread card on the D6 roll of 4+. ' + RECOVER,
+      rules: [{ action: 'Heal', text: 'Heal 2D6 Health/Sanity (any mix).' }, { plain: 'Or: a Hero rolls a D6 instead. On 4+, cancel a Darkness or Growing Dread card.' }, { plain: RECOVER }] },
+  ]),
+  // The Ancient Gate Mission uses this one in every World.
+  'Void Storm': VOID_STORM,
   Town: number([
     { name: 'Rooftop Ambush!', flavor: 'Bandits! On the roof!', effect: 'Immediately add D3 Bandits to the board, each on a Random Building\'s Rooftop. They use Bandit Rifles instead of Bandit Pistols (as in the Shootout in the Streets Mission). For any of these Bandits that cannot be placed, move the Darkness forward 1 space on the Depth Track instead.' },
     { name: 'Building Fire!', flavor: 'One of the buildings in Town has caught fire!', effect: 'Roll a Random Building and place a marker on it to show it is burning. Any model that ends their Move in a space of that Building (unless on the Rooftop) takes D6 Wounds, ignoring Defense.',

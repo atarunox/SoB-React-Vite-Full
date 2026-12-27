@@ -177,7 +177,7 @@ export function readEffects(clause) {
   }
   if ((m = rest.match(/\b(?:recovers?|gives?[^.]*?) (?:a|1) Grit/i))) { found.push({ kind: 'grit', amount: '1', at: m.index }); cut(m[0]); }
   if (/^heals? all wounds/i.test(rest)) { found.push({ kind: 'heal', amount: '999', at: 0 }); cut(/heals? all wounds/i); }
-  if ((m = rest.match(/\broll (?:once )?on (?:the )?(Injury|Madness)(?: (?:table|chart))?/i))) { found.push({ kind: 'chart', chart: m[1], amount: '1', at: m.index }); cut(m[0]); }
+  if ((m = rest.match(/\brolls? (?:once )?on (?:the )?(Injury|Madness|Mutation)(?: (?:table|chart))?/i))) { found.push({ kind: 'chart', chart: m[1], amount: '1', at: m.index }); cut(m[0]); }
   // The Depth Track.
   if ((m = rest.match(/\bmoves? (?:the )?(Darkness|Hero (?:Posse|Party))(?: marker)? (?:up to )?(\d|D3|D6) (?:steps?|spaces?) (forward|back(?:ward)?)/i))
     || (m = rest.match(/\b(Darkness)(?: marker)?(?: immediately)? moves? (\d|D3|D6) (?:steps?|spaces?) (forward|back(?:ward)?)/i))) {

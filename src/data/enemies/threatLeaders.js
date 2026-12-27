@@ -12,6 +12,11 @@ export const THREAT_LEADERS = {
     abilities: [tough, 'Banner of the Legion – All Lost Army models are +1 Combat, and are Armor 4+ while in Formation (or 3+ instead, if already Armor 4+).'] },
   'Black Fang War Shaman': { sheet: 'Black Fang Tribe', double: 'both', xp: '10+5',
     abilities: [tough, 'War Shaman – Adds an extra Dark Stone to the Pool at the start of the Fight. At the start of his Activation each turn, casts a Random War Chant.'] },
+  // Crimson Hand Mission Pack, page 4.
+  'Crimson Hand Inquisitor': { sheet: 'Order of the Crimson Hand', xp: '10+5',
+    abilities: [tough, 'Inquisitor – Gains double the bonus Health from the Sacred Artifact, and +1 Combat for every $100 of its value.'] },
+  Inquisitor: { sheet: 'Order of the Crimson Hand', xp: '10+5',
+    abilities: [tough, 'Inquisitor – Gains double the bonus Health from the Sacred Artifact, and +1 Combat for every $100 of its value.'] },
   'Void Magus': { sheet: 'Void Sorcerers', initiative: 2, combat: 1, health: 10,
     abilities: ['Void Magus – All Void Magik Spells are cast starting at Spell Level 3.'] },
 };

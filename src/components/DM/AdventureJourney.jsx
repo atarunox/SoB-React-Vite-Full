@@ -22,6 +22,7 @@ import { endAdventure } from '../../utils/adventureEffects';
 import { explorePatch, placeKey } from '../../utils/positions';
 import { needsPassage, newTileFit, passageBefore, tileImage } from '../../utils/tileLayout';
 import TileMap from './TileMap';
+import MissionCard, { MissionPicker } from './MissionCard';
 import { EncounterCard } from './DMEncounterDrawer';
 
 const idOf = h => h.id || h.localId;
@@ -29,10 +30,11 @@ const decks = ENCOUNTER_DECKS;
 const button = 'btn btn-sm btn-outline min-h-[44px]';
 const primary = 'btn btn-sm btn-primary min-h-[44px]';
 
-export function MissionSetup({ draft, setDraft, previous }) {
+export function MissionSetup({ draft, setDraft, previous, normalHold }) {
   const bind = key => e => setDraft({...draft, [key]:e.target.value});
   return <div className="space-y-2">
     {previous?.arrival && <p className="text-sm">Last expedition · {previous.result} · {previous.tiles.length} tiles · {previous.fights} fights</p>}
+    <MissionPicker {...{draft, setDraft, normalHold}} />
     <label htmlFor="expedition-name">Mission name (optional)</label>
     <input id="expedition-name" className="input input-bordered w-full" placeholder="e.g. The Lost Mine" aria-label="Mission name"
       maxLength={80} value={draft.title || ''} onChange={bind('title')} />
@@ -187,6 +189,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
         <progress aria-label="Objective progress" max={m.target} value={progress(m)} />
       </>}
     </header>
+    <MissionCard {...{state, world, manual}} />
     {/* A new tile opens its card, so the right one can be pulled. It closes once the tile is resolved. */}
     {last && <details className="explore-tile explore-box" key={'tile-'+at} open={!!p && !card || undefined}>
       <summary>

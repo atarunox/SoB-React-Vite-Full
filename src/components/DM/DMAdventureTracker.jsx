@@ -4,6 +4,7 @@ import { startAdventure, endPatches } from '../../utils/adventureEffects';
 import { useHouseRules } from '../../utils/houseRules';
 import { journeyChange } from '../../utils/mission.mjs';
 import { lanternOf } from '../../utils/positions';
+import { missionById } from '../../data/missions';
 import { holdBack, holdBackDice } from '../../utils/holdBack';
 import DepthEventCard from './DepthEventCard';
 import AdventureJourney, { MissionSetup } from './AdventureJourney';
@@ -93,6 +94,9 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
   const { posse: roster, updateHero } = usePosse();
   const [showConfig, setShowConfig] = useState(false);
   const [configDraft, setConfigDraft] = useState({});
+  // A Mission's own Hold Back the Darkness target ends with that Mission.
+  const lastMission = missionById(state.mission?.card);
+  const normalHold = lastMission?.hold ? 7 : state.hbtdThreshold;
   const [drawnNightmares, setDrawnNightmares] = useState([]);
 
   const nightmareDraft = configDraft.modifiers?.nightmare ?? state.modifiers?.nightmare ?? DEFAULT_MODIFIERS.nightmare;
@@ -145,7 +149,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
       ...configDraft,
       lanternBearerId: state.lanternBearerId,
       trackLength: configDraft.trackLength || state.trackLength,
-      hbtdThreshold: configDraft.hbtdThreshold || state.hbtdThreshold,
+      hbtdThreshold: configDraft.hbtdThreshold || normalHold,
       growingDreadSpaces: state.growingDreadSpaces,
       bloodSpatterSpaces: state.bloodSpatterSpaces,
       modifiers: configDraft.modifiers ?? state.modifiers ?? DEFAULT_MODIFIERS,
@@ -153,7 +157,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
     resetAdventure(config);
     setDrawnNightmares([]);
     setLanternUsedThisTurn(false);
-  }, [resetAdventure, configDraft, state, posse, startingGrit, updateHero]);
+  }, [resetAdventure, configDraft, normalHold, state, posse, startingGrit, updateHero]);
 
   // Reset lantern ability when turn advances
   const lastTurn = React.useRef(state.turn);
@@ -199,7 +203,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
     return (
       <div className="dm-explore explore-setup">
         <header><h2>New adventure</h2><p>{world} · {posse.length} {posse.length===1?'hero':'heroes'}</p></header>
-        <MissionSetup draft={configDraft} setDraft={setConfigDraft} previous={state.mission} />
+        <MissionSetup draft={configDraft} setDraft={setConfigDraft} previous={state.mission} normalHold={normalHold} />
         <details className="explore-box">
           <summary>Adventure settings · {configDraft.trackLength ?? state.trackLength} spaces</summary>
         <div className="grid grid-cols-2 gap-3">
@@ -218,7 +222,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
             <input id={formId+'-darkness-target'}
               type="number"
               className="input input-sm w-full"
-              value={configDraft.hbtdThreshold ?? state.hbtdThreshold}
+              value={configDraft.hbtdThreshold ?? normalHold}
               onChange={e => setConfigDraft(p => ({ ...p, hbtdThreshold: Number(e.target.value) || 7 }))}
               min={4} max={12}
             />
@@ -322,7 +326,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
         </button>
         <p>{currentBearer?.heroName || 'DM'} · {usesPerilDie ? '2 Peril dice' : '2D6'} · Target {state.hbtdThreshold}+</p>
         <RollResult lastRoll={state.lastRoll} />
-        {state.lastRoll?.double && <DepthEventCard world={world} number={state.lastRoll.double} stamp={state.lastRoll.timestamp} />}
+        {state.lastRoll?.double && <DepthEventCard world={lastMission?.events || world} number={state.lastRoll.double} stamp={state.lastRoll.timestamp} />}
         {lanternAbility && <p>{lanternAbility.desc}</p>}
         {lanternAbility?.reroll && state.lastRoll && !lanternUsedThisTurn &&
           <button className="btn w-full" onClick={handleRerollHBtD} disabled={missionFailed}>
