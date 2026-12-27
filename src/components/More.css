@@ -24,7 +24,7 @@
 .more-page article>*+* {margin-top:6px}
 .more-page small {display:block;color:#61432c;line-height:1.35;font-size:.89rem;font-weight:500}
 .more-page :is(button,summary,input:not([hidden]),select) {
-  min-height:var(--more-hit);min-width:var(--more-hit);max-width:100%;white-space:normal;
+  min-height:var(--tap,44px);min-width:var(--tap,44px);max-width:100%;white-space:normal;
 }
 .more-page button {
   height:auto;border:1px solid #947959;border-radius:8px;padding:7px 10px;background:#fffaf0;color:var(--ink);
@@ -49,4 +49,4 @@
 .more-page .text-xs {font-size:.89rem}
 .more-page .flex {flex-wrap:wrap}
 .more-page .flex>* {min-width:0;overflow-wrap:anywhere}
-.more-page .flex>button {min-width:var(--more-hit)}
+.more-page .flex>button {min-width:var(--tap,44px)}

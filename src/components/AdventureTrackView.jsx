@@ -3,6 +3,9 @@ import { useAdventure } from '../context/AdventureContext';
 import { useHero } from '../context/HeroContext';
 import { usePosse } from '../context/PosseContext';
 
+import { useWorld } from '../context/WorldContext';
+import { objectives, progress } from '../utils/mission.mjs';
+
 function getLanternInfo(hero) {
   if (!hero?.gear) return null;
   for (const item of Object.values(hero.gear)) {
@@ -26,22 +29,22 @@ function TrackSpaceMini({ index, depth, darkness, trackLength, gdSpaces, bsSpace
   if (pastDarkness) bg = 'bg-gray-700';
 
   return (
-    <div className={`relative flex items-center justify-center w-7 h-9 rounded border text-[9px] font-mono shrink-0 ${bg}`}>
+    <div className={`relative flex items-center justify-center h-16 rounded border text-base font-semibold ${bg}`}>
       <span className={pastDarkness ? 'text-white' : 'text-gray-800'}>{index}</span>
       {isParty && (
-        <div className="absolute -top-1.5 w-4 h-4 rounded-full bg-blue-500 border border-blue-700 flex items-center justify-center text-white text-[7px] font-bold">P</div>
+        <div className="absolute -top-1.5 w-5 h-5 rounded-full bg-blue-800 border border-blue-700 flex items-center justify-center text-white text-sm font-bold">P</div>
       )}
       {isDarkness && (
-        <div className="absolute -bottom-1.5 w-4 h-4 rounded-full bg-red-600 border border-red-800 flex items-center justify-center text-white text-[7px] font-bold">D</div>
+        <div className="absolute -bottom-1.5 w-5 h-5 rounded-full bg-red-800 border border-red-800 flex items-center justify-center text-white text-sm font-bold">D</div>
       )}
     </div>
   );
 }
 
 export default function AdventureTrackView() {
-  const adventure = useAdventure();
-  if (!adventure) return null;
-  const { state, rollHBtD } = adventure;
+  const { state, rollHBtD } = useAdventure();
+  const {world} = useWorld();
+  const m = state.mission;
   const { activeHeroId } = useHero();
   const { posse } = usePosse();
 
@@ -78,13 +81,14 @@ export default function AdventureTrackView() {
   const rollRecent = lastRoll && (Date.now() - (lastRoll.timestamp || 0)) < 60000;
 
   return (
-    <div className="rounded-lg border border-amber-300 bg-amber-50/60 p-3 space-y-2">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <h3 className="font-bold text-sm text-amber-900">Depth Track</h3>
-        <span className="text-xs bg-gray-100 px-2 py-0.5 rounded">Turn {state.turn}</span>
-      </div>
-
+    <div className="rounded-lg border border-amber-700 bg-amber-50 p-3 space-y-3">
+      <h2 className="text-lg">{world} · Turn {state.turn}</h2>
+      {m?.title && <p className="font-bold">{m.title}</p>}
+      <p>{objectives[m?.goal] || objectives.free}
+        {m && m.goal!=='free' && <strong> · {progress(m)} / {m.target}</strong>}
+      </p>
+      <p>Hold Back the Darkness <strong>{state.hbtdThreshold}+</strong></p>
+      <h3 className="font-bold">Depth Track</h3>
       {missionFailed && (
         <div className="bg-red-600 text-white font-bold text-center py-1.5 rounded text-sm">
           MISSION FAILED
@@ -92,8 +96,8 @@ export default function AdventureTrackView() {
       )}
 
       {/* Compact track */}
-      <div className="overflow-x-auto">
-        <div className="flex gap-0.5 py-2 min-w-max">
+      <div className="py-1">
+        <div className="grid gap-x-1 gap-y-4" style={{gridTemplateColumns:'repeat(auto-fit,minmax(2.1rem,1fr))'}}>
           {Array.from({ length: state.trackLength + 1 }, (_, i) => (
             <TrackSpaceMini
               key={i}
@@ -109,16 +113,15 @@ export default function AdventureTrackView() {
       </div>
 
       {/* Stats row */}
-      <div className="flex flex-wrap gap-2 text-xs">
-        <span>Depth: <strong>{state.depth}</strong></span>
-        <span>Darkness: <strong>{state.darkness}</strong></span>
-        <span>Threshold: <strong>{state.hbtdThreshold}+</strong></span>
+      <div className="flex flex-wrap gap-2 text-sm">
+        <span>P · Posse depth <strong>{state.depth}</strong></span>
+        <span>D · Darkness <strong>{state.darkness}</strong></span>
         {lanternBearerName && <span>Lantern: <strong>{lanternBearerName}</strong></span>}
       </div>
 
       {/* Last roll */}
       {rollRecent && lastRoll && (
-        <div className={`text-xs rounded px-2 py-1 ${lastRoll.success ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+        <div className={`text-sm rounded px-2 py-1 ${lastRoll.success ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
           {lastRoll.rolledBy} rolled <strong>{lastRoll.roll}</strong> vs {lastRoll.threshold}+
           — {lastRoll.success ? 'Held!' : 'Darkness advances!'}
         </div>

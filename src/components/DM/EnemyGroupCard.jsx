@@ -85,13 +85,13 @@ export default function EnemyGroupCard({
   const keywords = statBundle.keywords || bs.keywords || [];
   const hasStatSystem = typeof bs.brutal === 'boolean';
 
-  const headerBg = isBrutal ? 'bg-red-950' : hasStatSystem ? 'bg-green-950' : 'bg-leather-dark';
-  const borderColor = isBrutal ? 'border-red-800' : hasStatSystem ? 'border-green-800' : 'border-leather';
-  const statBarBg = isBrutal ? 'bg-red-950' : hasStatSystem ? 'bg-green-950' : 'bg-leather-dark';
+  const headerBg = isBrutal ? 'bg-red-950' : hasStatSystem ? 'bg-[#352015]' : 'bg-leather-dark';
+  const borderColor = isBrutal ? 'border-red-800' : hasStatSystem ? 'border-amber-900' : 'border-leather';
+  const statBarBg = isBrutal ? 'bg-red-950' : hasStatSystem ? 'bg-[#352015]' : 'bg-leather-dark';
 
   const statCell = (label, value, highlight = false) => (
     <div className={`flex flex-col items-center justify-center px-2 py-1 ${highlight ? 'bg-black/20' : ''}`}>
-      <span className="text-[10px] uppercase tracking-widest text-parchment/70 font-semibold">{label}</span>
+      <span className="text-sm uppercase tracking-normal text-parchment/70 font-semibold">{label}</span>
       <span className="text-xl font-bold text-parchment leading-none mt-0.5">{value ?? '—'}</span>
     </div>
   );
@@ -110,13 +110,13 @@ export default function EnemyGroupCard({
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 min-w-0">
             {hasStatSystem && (
-              <div className={`text-xs font-bold italic tracking-widest uppercase mb-0.5 ${isBrutal ? 'text-red-400' : 'text-green-400'}`}>
+              <div className={`text-sm font-bold italic tracking-normal uppercase mb-0.5 ${isBrutal ? 'text-red-400' : 'text-amber-200'}`}>
                 {isBrutal ? 'Brutal' : 'Normal'}
               </div>
             )}
-            {group.threatNotes?.map((note, i) => <p key={i} className="text-xs text-amber-200">{note}</p>)}
+            {group.threatNotes?.map((note, i) => <p key={i} className="text-sm text-amber-200">{note}</p>)}
             {bs.statVariantMissing && (
-              <div className="text-[10px] text-amber-400 italic mb-0.5">
+              <div className="text-sm text-amber-400 italic mb-0.5">
                 ({bs.brutal ? 'Normal' : 'Brutal'} side not scanned yet — showing the {bs.brutal ? 'brutal' : 'normal'} side)
               </div>
             )}
@@ -124,19 +124,19 @@ export default function EnemyGroupCard({
               {group.name}
               {group.count > 1 && <span className="ml-2 text-brass font-bold">×{group.count}</span>}
             </div>
-            <div className="text-parchment/60 text-xs tracking-wide">
+            <div className="text-parchment text-sm tracking-wide">
               {keywords.join(' ♦ ')}
             </div>
           </div>
           {/* Initiative */}
           <div className="flex flex-col items-center shrink-0">
-            <span className="text-[9px] uppercase tracking-widest text-parchment/60">Initiative</span>
+            <span className="text-sm uppercase tracking-normal text-parchment">Initiative</span>
             <div className="w-10 h-10 rounded-full border-2 border-parchment/40 bg-black/30 flex items-center justify-center">
               <span className="text-parchment font-bold text-lg leading-none">{bs.initiative ?? '—'}</span>
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-3 mt-1 text-xs text-parchment/70">
+        <div className="flex items-center gap-3 mt-1 text-sm text-parchment/70">
           <span>Size: <b className="text-parchment">{bs.Size || bs.size || '—'}</b></span>
           <span>Move: <b className="text-parchment">{bs.move ?? '—'}</b></span>
           <span>Escape: <b className="text-parchment">{bs.escape || '—'}</b></span>
@@ -151,10 +151,10 @@ export default function EnemyGroupCard({
       {/* ── Active modifiers ── */}
       {group.modifiers.length > 0 && (
         <div className="bg-parchment border-t border-leather px-3 py-2">
-          <div className="text-xs font-bold uppercase tracking-widest text-leather mb-1">Active Modifiers</div>
+          <div className="text-sm font-bold uppercase tracking-normal text-leather mb-1">Active Modifiers</div>
           <ul className="space-y-1">
             {group.modifiers.map((m, i) => (
-              <li key={i} className="flex items-start justify-between gap-1 text-xs">
+              <li key={i} className="flex items-start justify-between gap-1 text-sm">
                 <span><b>{m.name}</b>{m.description && ` — ${m.description}`}</span>
                 <button className="text-red-600 shrink-0 hover:underline" onClick={() => removeModifier(i)}>✕</button>
               </li>
@@ -167,7 +167,7 @@ export default function EnemyGroupCard({
       <div className={`${statBarBg} border-t border-parchment/20`}>
         <div className="grid grid-cols-6 divide-x divide-parchment/20 text-center">
           <div className="flex flex-col items-center col-span-2 divide-y divide-parchment/20">
-            <span className="text-[9px] uppercase tracking-widest text-parchment/60 pt-1">To Hit</span>
+            <span className="text-sm uppercase tracking-normal text-parchment pt-1">To Hit</span>
             <div className="grid grid-cols-2 w-full divide-x divide-parchment/20">
               {statCell('Range', bs.ranged ? bs.ranged.toHit : '—')}
               {statCell('Melee', bs.melee ? bs.melee.toHit : '—')}
@@ -176,11 +176,11 @@ export default function EnemyGroupCard({
           {statCell('Combat', bs.combat ?? '—', true)}
           {statCell('Damage', bs.melee?.damage ?? '—', true)}
           <div className="col-span-2 flex flex-col items-center justify-center px-1 py-1">
-            <span className="text-[9px] uppercase tracking-widest text-parchment/60">Health</span>
+            <span className="text-sm uppercase tracking-normal text-parchment">Health</span>
             <span className="text-2xl font-bold text-parchment leading-none">{bs.health ?? '—'}</span>
             <div className="flex items-center gap-1 mt-0.5">
-              <span className="text-[9px] text-parchment/60">Defense</span>
-              <span className="text-xs font-bold text-parchment bg-black/30 rounded-full w-5 h-5 flex items-center justify-center">{bs.defense ?? '—'}</span>
+              <span className="text-sm text-parchment">Defense</span>
+              <span className="text-sm font-bold text-parchment bg-black/30 rounded-full w-5 h-5 flex items-center justify-center">{bs.defense ?? '—'}</span>
             </div>
           </div>
         </div>

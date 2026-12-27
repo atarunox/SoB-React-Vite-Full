@@ -14,8 +14,11 @@ function normalizeClassKey(heroClass) {
 }
 
 export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
+  const formId = React.useId();
   const { addHero } = usePosse(); // <-- use Firestore-backed addHero
 
+  const [saving,setSaving] = useState(false);
+  const [saveError,setSaveError] = useState('');
   const categories = Object.keys(HEROES);
   const [category, setCategory] = useState(categories[0] || '');
   const [heroClass, setHeroClass] = useState('');
@@ -45,6 +48,7 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
       return;
     }
 
+    if (saving) return;
     const timestamp = Date.now();
     const stats = { Combat:heroData.combat ?? 1, ...(heroData.stats || {}) };
 
@@ -76,35 +80,37 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
       selectedFaction: selectedFactionObj || null,
     };
 
+    setSaving(true);
+    setSaveError('');
     try {
       Object.assign(hero, grantStartingGear(hero));
       // Starting gear such as a Worn Trench Coat raises Max Health from the start.
       Object.assign(hero, applyConditionMax({}, { ...hero, gearPools: { Health: 0, Sanity: 0 } }));
-      await addHero(hero);
+      if (!await addHero(hero)) throw new Error('Hero save failed');
 
       // optional callbacks for parent components
       onCreate?.(hero);
       onCreatedId?.(hero.id);
     } catch (e) {
       console.error('Failed to add hero:', e);
-      alert('Failed to add hero. See console for details.');
-    }
+      setSaveError('Could not save this hero. Check your connection and try again.');
+    } finally { setSaving(false); }
   }
 
   return (
-    <div className="bg-white p-6 rounded border max-w-md mx-auto shadow-md space-y-4">
+    <div className="hero-create rounded border max-w-md mx-auto text-left">
       <h2 className="text-xl font-bold text-center mb-2">Create a New Hero</h2>
 
-      <label className="block font-semibold">Hero Name</label>
-      <input
+      <label htmlFor={formId+'-hero-name'} className="block font-semibold">Hero Name</label>
+      <input id={formId+'-hero-name'}
         className="input w-full mb-2"
         value={name}
         onChange={e => setName(e.target.value)}
         placeholder="Enter hero name"
       />
 
-      <label className="block font-semibold">Category</label>
-      <select
+      <label htmlFor={formId+'-category'} className="block font-semibold">Category</label>
+      <select id={formId+'-category'}
         className="select w-full mb-2"
         value={category}
         onChange={e => {
@@ -119,8 +125,8 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
         ))}
       </select>
 
-      <label className="block font-semibold">Class</label>
-      <select
+      <label htmlFor={formId+'-class'} className="block font-semibold">Class</label>
+      <select id={formId+'-class'}
         className="select w-full mb-2"
         value={heroClass}
         onChange={e => {
@@ -146,8 +152,8 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
 
       {classCards.length > 0 && (
         <>
-          <label className="block font-semibold">Class Card</label>
-          <select
+          <label htmlFor={formId+'-class-card'} className="block font-semibold">Class Card</label>
+          <select id={formId+'-class-card'}
             className="select w-full mb-2"
             value={selectedCard}
             onChange={e => setSelectedCard(e.target.value)}
@@ -167,8 +173,8 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
 
       {factions.length > 0 && (
         <>
-          <label className="block font-semibold">Faction</label>
-          <select
+          <label htmlFor={formId+'-faction'} className="block font-semibold">Faction</label>
+          <select id={formId+'-faction'}
             className="select w-full mb-2"
             value={selectedFaction}
             onChange={e => setSelectedFaction(e.target.value)}
@@ -186,20 +192,24 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
         </>
       )}
 
+      {(!name.trim() || !heroClass || (classCards.length>0 && !selectedCard) || (factions.length>0 && !selectedFaction)) &&
+        <p className="text-sm">{!name.trim()?'Enter a hero name.':!heroClass?'Choose a class.':
+          classCards.length>0 && !selectedCard?'Choose a class card.':'Choose a faction.'}</p>}
+      {saveError && <p role="alert">{saveError}</p>}
       <div className="flex gap-2">
         <button
           className="btn btn-primary flex-1"
           disabled={
-            !name ||
+            saving || !name.trim() ||
             !heroClass ||
             (classCards.length > 0 && !selectedCard) ||
             (factions.length > 0 && !selectedFaction)
           }
           onClick={handleCreate}
         >
-          Create Hero
+          {saving?'Saving…':'Create Hero'}
         </button>
-        <button className="btn btn-outline flex-1" onClick={onCancel}>Cancel</button>
+        <button className="btn btn-outline flex-1" disabled={saving} onClick={onCancel}>Cancel</button>
       </div>
     </div>
   );

@@ -10,7 +10,7 @@ export default function EnemyHealth({ group, setCombatGroups }) {
     <section className="bg-amber-50 p-3 text-stone-900" aria-label={group.name + ' health'}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <strong>{alive ? alive + ' of ' + group.count + ' standing' : 'Group defeated'}</strong>
-        <label>Max HP <input className="w-16 rounded border p-1" type="number" min="1" max="999"
+        <label>Max HP <input className="w-16 min-h-[44px] rounded border p-1" type="number" min="1" max="999"
           key={group.id} defaultValue={enemyMax(group) ?? ''}
           onChange={e => {
             const value = e.target.valueAsNumber;

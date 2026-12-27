@@ -1,4 +1,3 @@
-import './BattleBoard.css';
 import React,{useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {useCombatState} from '../../hooks/useCombatState';
@@ -121,23 +120,25 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
         </article>;
       })}
     </div>
-    {isEnemy && hero ? <div className="battle-target"><b>{hero.name}</b><span>Defense {values.Defense} · Will {values.Willpower}</span></div> : selected && <div className="battle-target"><b>{selected.name} #{target.index+1}</b><span>Defense {statsFor(selected).defense ?? '?'}</span></div>}
-    <div className="battle-actions">
-      {won ? <button className="btn btn-primary" onClick={()=>openDrawer('results')}>Fight results</button> :
-        current && remaining>0 ? <>
-          {isEnemy ? <button className="btn btn-primary" disabled={!hero || busy || !!start} onClick={()=>show('strike')}>Attack a hero</button> :
-            <><IncomingHits key={idOf(acting)} hero={{...acting,currentGrit:attackStats.CurrentGrit}} diceMode={diceMode}
-              attackOnly disabled={busy || !!start} stat={key=>attackStats[key]} apply={()=>{}}
-              prepareResources={patch=>{
-                if (patch.currentCorruption>=attackStats['Max Corruption']) {
-                  const updated=sanitizeHero({...acting,...patch});
-                  patch.currentCorruption=updated.currentCorruption;patch.mutations=updated.mutations;
-                }
-                return patch;
-              }}/>
-            <button className="btn" disabled={!!start || !target?.hp || !!pending} onClick={()=>changeHP(selected,target.index,1)}>Wound</button></>}
-          <button className="btn" disabled={busy || !!start || !!pending} onClick={()=>finish()}>End turn</button>
-        </> : remaining>0 ? <button className="btn" onClick={nextRound}>Next round</button>:null}
+    <div className="battle-controls">
+      {isEnemy && hero ? <div className="battle-target"><b>{hero.name}</b><span>Defense {values.Defense} · Will {values.Willpower}</span></div> : selected && <div className="battle-target"><b>{selected.name} #{target.index+1}</b><span>Defense {statsFor(selected).defense ?? '?'}</span></div>}
+      <div className="battle-actions">
+        {won ? <button className="btn btn-primary" onClick={()=>openDrawer('results')}>Fight results</button> :
+          current && remaining>0 ? <>
+            {isEnemy ? <button className="btn btn-primary" disabled={!hero || busy || !!start} onClick={()=>show('strike')}>Attack a hero</button> :
+              <><IncomingHits key={idOf(acting)} hero={{...acting,currentGrit:attackStats.CurrentGrit}} diceMode={diceMode}
+                attackOnly disabled={busy || !!start} stat={key=>attackStats[key]} apply={()=>{}}
+                prepareResources={patch=>{
+                  if (patch.currentCorruption>=attackStats['Max Corruption']) {
+                    const updated=sanitizeHero({...acting,...patch});
+                    patch.currentCorruption=updated.currentCorruption;patch.mutations=updated.mutations;
+                  }
+                  return patch;
+                }}/>
+              <button className="btn" disabled={!!start || !target?.hp || !!pending} onClick={()=>changeHP(selected,target.index,1)}>Wound</button></>}
+            <button className="btn" disabled={busy || !!start || !!pending} onClick={()=>finish()}>End turn</button>
+          </> : remaining>0 ? <button className="btn" onClick={nextRound}>Next round</button>:null}
+      </div>
     </div>
     {resources.includes(sheet) && hero && <HeroSheet title={hero.name+' · '+sheet} close={()=>show('')}>
       <div className="battle-adjust"><button onClick={()=>adjust(sheet,-1)}>−</button>

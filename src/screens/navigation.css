@@ -122,3 +122,51 @@
 .tracker-pane .hero-grid {overflow:auto}
 .tracker-pane .hero-grid:not(.editing) {touch-action:pan-x pan-y pinch-zoom}
 .tracker-pane .hero-grid:not(.editing) > div {touch-action:pan-x pan-y pinch-zoom !important}
+
+
+/* Keep the device's chosen zoom without shrinking interactive controls. */
+.tracker-pane .scaled-down :is(button,summary,select,textarea,input:not([type=checkbox],[type=radio],[type=hidden]),label:has(input[type=checkbox],input[type=radio])) {
+  min-height:var(--tap) !important;
+  min-width:var(--tap) !important;
+}
+.tracker-pane .scaled-down .hero-bar {
+  grid-template-columns:24px minmax(0,1fr) var(--tap) var(--tap);
+}
+@media(max-width:355px) {
+  .tracker-pane .scaled-down .hero-bar {grid-template-columns:minmax(0,1fr) var(--tap) var(--tap)}
+}
+.tracker :is(.topbar,.phase-nav) button:focus-visible:not(dialog *) {outline-color:#ffdb8c;outline-offset:-4px}
+.tracker .next-step {overflow-wrap:anywhere}
+
+
+.tracker-pane:not(.battle-pane)>div {container:page-width / inline-size}
+@container page-width (max-width: 19rem) {
+  .tracker-pane .subnav:is(.tools-nav,.explore-nav),.tracker-pane .gear-page nav {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+
+
+.hero-create {background:#fff8e8;color:var(--ink);padding:12px;border-color:var(--rule)}
+.hero-create h2 {font:700 1.15rem var(--display)}
+.hero-create label {margin:10px 0 4px}
+.hero-create :is(select,input) {max-width:100%;min-height:44px;background:#fffdf7;border:1px solid #917352;border-radius:7px;padding:8px;color:var(--ink);font-size:1rem}
+.hero-create .flex {flex-wrap:wrap;margin-top:8px}
+.hero-create .btn {min-width:min(100%,7rem)}
+.hero-create .btn:disabled {opacity:1;background:#ebddc5;color:#665039;border-color:#947959;box-shadow:none}
+
+
+.dm-hand {background:#fff8e8;border:1px solid var(--rule);color:var(--ink);overflow-wrap:anywhere}
+.dm-hand button {min-height:44px;min-width:44px}
+.dm-hand button:not(.btn,[aria-label]) {padding:5px 10px;border-radius:7px;border:1px solid var(--rule);font-weight:600}
+.dm-hand button[title="Clear entire hand"] {color:var(--wine)}
+.tracker-pane .dm-panel :is(.text-xs,[class*="text-[10px]"],[class*="text-[11px]"]) {font-size:max(.875rem,14px);line-height:1.3}
+.tracker-pane .battle-strip small,.tracker-pane .battle-figures small {font-size:max(.8rem,14px)}
+@media (max-height:500px) and (min-width:580px) {
+  .tracker {display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto}
+  .tracker .status-line {padding-top:env(safe-area-inset-top)}
+  .tracker-body,.tracker-footer,.next-step {grid-column:1/-1}
+  .tracker-footer {grid-row:4}
+  .phase-nav button {flex-direction:row;min-height:44px}
+  .phase-nav svg {width:19px;height:19px}
+}

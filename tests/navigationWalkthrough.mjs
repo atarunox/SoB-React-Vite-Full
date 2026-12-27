@@ -14,6 +14,10 @@ async function checkMore(page,pane,player,size) {
   await click('More',player);
   await panel.waitFor();
   await measure();
+  await click('Display & layout');
+  await panel.getByText('Edit layout',{exact:true}).waitFor();
+  await page.goBack();
+  await panel.getByRole('navigation',{name:'More sections'}).waitFor();
   await click('Heroes & posse');
   await panel.getByText('Delete options').click();
   await measure();
@@ -26,6 +30,13 @@ async function checkMore(page,pane,player,size) {
   await click('Back to More');
   await click('Display & layout');
   assert.equal(await panel.getByRole('button',{name:size,exact:true}).first().getAttribute('aria-pressed'),'true');
+  const scale = panel.getByRole('group',{name:/^UI scale/});
+  await click('75%',scale);
+  await measure();
+  await click('Back to More');
+  await measure();
+  await click('Display & layout');
+  await click('100%',scale);
   await measure();
   await click('Back to More');
   const saved = await page.evaluate(()=>{
@@ -314,6 +325,11 @@ export async function navigation(page, click) {
     await measure();
     const player = page.getByRole('navigation',{name:'Player navigation'});
     await checkMore(page,visiblePane,player,size);
+    await visiblePane.locator('.hero-dashboard').getByRole('button',{name:'Attack',exact:true}).click();
+    await page.locator('dialog[open]').waitFor();
+    await page.goBack();
+    await page.locator('dialog[open]').waitFor({state:'hidden'});
+    await visiblePane.locator('.hero-dashboard').waitFor();
     await player.getByRole('button',{name:'Posse',exact:true}).click();
     const roster = visiblePane.locator('.posse-page');
     const press = (name,root=roster)=>root.getByRole('button',{name,exact:true}).click();
@@ -393,6 +409,24 @@ export async function navigation(page, click) {
       await click(page,phase);
       await page.locator('main[aria-hidden=false] nav button[aria-current=page]').waitFor();
       await measure();
+      if (phase==='Explore') {
+        const saved=await page.evaluate(()=>{
+          const c=game.combat;
+          c.setDmHand([{_handId:'test',type:'growingDread',hidden:true,name:'Never exposed'}]);
+          return c.dmHand;
+        });
+        const hand=visiblePane.locator('.dm-hand');
+        const clear=hand.getByRole('button',{name:'Clear All'});
+        await clear.waitFor();
+        assert.ok((await clear.boundingBox()).height>=44);
+        assert.doesNotMatch(await hand.innerText(),/Never exposed/);
+        await clear.click();
+        await hand.getByRole('button',{name:'Cancel'}).click();
+        await clear.click();
+        await hand.getByRole('button',{name:'Discard all cards'}).click();
+        await hand.waitFor({state:'hidden'});
+        await page.evaluate(cards=>game.combat.setDmHand(cards),saved);
+      }
       if (phase==='Town') {
         const checkTown = async () => {
           const bad = await visiblePane.evaluate(root=>{
@@ -545,6 +579,9 @@ export async function navigation(page, click) {
         await deck.selectOption('artifact');
         assert.equal(await panel.getByText(/Swampheart Idol|Cryo-Node of the Ancients|Embercore Shard|War-Relic Capacitor|Sunscorched Totem|Echo Stone/).count(),0);
         await deck.selectOption('gear');
+        const loadMore = panel.getByRole('button',{name:/^Show more cards/});
+        assert.equal(await panel.locator('.library-row').count(),24);
+        while (await loadMore.count()) await loadMore.click();
         assert.equal(await panel.getByText(/Town only$/).count(),7);
         await deck.selectOption('map');
         await search.fill('cynder');

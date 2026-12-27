@@ -118,7 +118,7 @@ export default function DMActiveEnemiesPanel({
       )}
 
       {total === 0 && (
-        <div className="italic text-gray-400">No active enemy groups. Draw a threat to begin.</div>
+        <div className="italic text-stone-700">No active enemy groups. Draw a threat to begin.</div>
       )}
 
       <div

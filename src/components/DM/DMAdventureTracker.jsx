@@ -92,6 +92,7 @@ function RollResult({ lastRoll }) {
 }
 
 export default function DMAdventureTracker({ posse: posseProp = [], world, openDrawer, diceMode, changeDice }) {
+  const formId = React.useId();
   const adventure = useAdventure();
   const { battle } = useCombatState();
   if (!adventure) return null;
@@ -209,8 +210,8 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
           <summary>Adventure settings · {configDraft.trackLength ?? state.trackLength} spaces</summary>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-xs font-semibold text-gray-600">Track Length</label>
-            <input
+            <label htmlFor={formId+'-track-length'} className="text-xs font-semibold text-gray-600">Track Length</label>
+            <input id={formId+'-track-length'}
               type="number"
               className="input input-sm w-full"
               value={configDraft.trackLength ?? state.trackLength}
@@ -219,8 +220,8 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
             />
           </div>
           <div>
-            <label className="text-xs font-semibold text-gray-600">Darkness target</label>
-            <input
+            <label htmlFor={formId+'-darkness-target'} className="text-xs font-semibold text-gray-600">Darkness target</label>
+            <input id={formId+'-darkness-target'}
               type="number"
               className="input input-sm w-full"
               value={configDraft.hbtdThreshold ?? state.hbtdThreshold}
@@ -232,8 +233,8 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
 
         {lanternBearers.length > 0 && (
           <div>
-            <label className="text-xs font-semibold text-gray-600">Lantern Bearer</label>
-            <select
+            <label htmlFor={formId+'-lantern-bearer'} className="text-xs font-semibold text-gray-600">Lantern Bearer</label>
+            <select id={formId+'-lantern-bearer'}
               className="select select-sm w-full"
               value={state.lanternBearerId || ''}
               onChange={e => updateAdventure({ lanternBearerId: e.target.value || null })}
@@ -261,8 +262,8 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
             </label>
             {nightmareDraft.enabled && (
               <div className="pl-6 flex items-center gap-2">
-                <span className="text-xs text-gray-600">Nightmare Level</span>
-                <select
+                <label htmlFor={formId+'-nightmare-level'} className="text-xs text-gray-600">Nightmare Level</label>
+                <select id={formId+'-nightmare-level'}
                   className="select select-xs"
                   value={nightmareDraft.level}
                   onChange={e => setNightmareDraft({ level: Number(e.target.value) || 1 })}
@@ -425,8 +426,8 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
 
       {/* Lantern bearer */}
       <div className="space-y-1">
-        <label className="text-xs font-semibold text-gray-600">Lantern Bearer</label>
-        <select
+        <label htmlFor={formId+'-lantern-bearer'} className="text-xs font-semibold text-gray-600">Lantern Bearer</label>
+        <select id={formId+'-lantern-bearer'}
           className="select select-sm w-full"
           value={state.lanternBearerId || ''}
           onChange={e => updateAdventure({ lanternBearerId: e.target.value || null })}
@@ -453,8 +454,8 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
         <div className="bg-gray-50 rounded p-3 space-y-2 border text-sm">
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="text-xs font-semibold text-gray-600">Track Length</label>
-              <input
+              <label htmlFor={formId+'-track-length'} className="text-xs font-semibold text-gray-600">Track Length</label>
+              <input id={formId+'-track-length'}
                 type="number"
                 className="input input-sm w-full"
                 value={state.trackLength}
@@ -463,8 +464,8 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-gray-600">HBtD Threshold</label>
-              <input
+              <label htmlFor={formId+'-hbtd-threshold'} className="text-xs font-semibold text-gray-600">HBtD Threshold</label>
+              <input id={formId+'-hbtd-threshold'}
                 type="number"
                 className="input input-sm w-full"
                 value={state.hbtdThreshold}

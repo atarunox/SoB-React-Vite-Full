@@ -44,7 +44,7 @@ export function TopBar({mode, setMode, dm, switchSide, setUndoSlot}) {
       <button aria-pressed={!dm} onClick={()=>switchSide(false)}>Hero</button>
       <button aria-pressed={dm} onClick={()=>switchSide(true)}>DM</button>
     </div>}
-    <button aria-label="Device settings" aria-haspopup="dialog" onClick={()=>settings.current.showModal()}>{mode} ▾</button>
+    <button aria-label="Device settings" aria-haspopup="dialog" onClick={()=>settings.current.showModal()}><span aria-hidden="true">⚙ </span>{mode} ▾</button>
     <dialog className="device-settings" ref={settings} aria-label="Device settings">
       <h2>On this device</h2>
       <fieldset>

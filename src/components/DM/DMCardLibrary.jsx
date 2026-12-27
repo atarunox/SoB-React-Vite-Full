@@ -186,6 +186,7 @@ export default function DMCardLibrary() {
     ].map(cat => ({ ...cat, cards: cat.cards.filter(c => c._docId || !c.noDraw || c.townOnly) }));
   }, [enemyMap, sGear, sLoot, sArtifact, sDark, sDread, sEnc, sMap, sDepth, hexOn]);
 
+  const [limit,setLimit] = useState(24);
   const [active, setActive] = useState('enemy');
   const [q, setQ] = useState('');
   const [scansOnly, setScansOnly] = useState(false);
@@ -199,6 +200,7 @@ export default function DMCardLibrary() {
         .join(' ').toLowerCase().includes(needle));
   }, [cat, q, scansOnly]);
 
+  React.useEffect(()=>setLimit(24),[active,q,scansOnly]);
   const scannedCount = (cat.cards || []).filter((c) => c._docId).length;
 
   const handleDelete = async (card) => {
@@ -230,7 +232,7 @@ export default function DMCardLibrary() {
       </section>
       <div className="library-list">
         {!rows.length && <p>No matching cards. <button onClick={()=>{setQ('');setScansOnly(false)}}>Clear filters</button></p>}
-        {rows.map((c,i)=><div className="library-row" key={c._docId || active+'-'+i}>
+        {rows.slice(0,limit).map((c,i)=><div className="library-row" key={c._docId || active+'-'+i}>
           <button className="library-open" onClick={()=>setDetail({card:c,catId:active})}>
             <strong>{nameOf(c)}</strong>
             {c._docId && <span>Scanned</span>}
@@ -242,6 +244,9 @@ export default function DMCardLibrary() {
         </div>)}
       </div>
 
+      {rows.length>limit && <button onClick={()=>setLimit(n=>n+24)}>
+        Show more cards · {limit} of {rows.length}
+      </button>}
       {detail && (
         <CardDetailModal
           card={detail.card}

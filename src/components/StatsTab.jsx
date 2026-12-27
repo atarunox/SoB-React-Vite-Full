@@ -796,8 +796,8 @@ export default function StatsTab({diceMode,undoSlot,heldHits,setHeldHits}) {
 
           {/* Gold */}
           <div className="flex-1 p-2 sm:p-3 rounded-xl border border-[#bfa439] bg-[#faf1da] shadow-md text-center">
-            <div className="font-bold text-[#bfa439] text-sm sm:text-base md:text-lg">Gold</div>
-            <div className="text-lg sm:text-xl md:text-2xl font-black my-1 sm:my-2 text-[#ad9400]">{curGold}</div>
+            <div className="font-bold text-[#76500c] text-sm sm:text-base md:text-lg">Gold</div>
+            <div className="text-lg sm:text-xl md:text-2xl font-black my-1 sm:my-2 text-[#674100]">{curGold}</div>
             <div className="flex justify-center gap-2">
               <button
                 className="btn btn-sm px-2 sm:px-3"

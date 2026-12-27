@@ -133,13 +133,12 @@ const sections = {
   library:['Reference library','Search cards, enemies and rules']
 };
 
-export default function MiscTab() {
+export default function MiscTab({page,setPage}) {
   const {posse,activeHeroId,setActiveHeroId,getLatestHero,addHero,updateHero,removeHero} = usePosse();
-  const {scale} = useUIScale();
-  const [page,setPage] = useState('');
   const [creating,setCreating] = useState(false);
   const [selection,select] = useState(activeHeroId);
   const [message,say] = useState('');
+  React.useEffect(()=>{setCreating(false);say('');},[page]);
   const [pending,setPending] = useState(false);
   const [cache,setCache] = useState(localFiles);
   const top = useRef(null);
@@ -237,7 +236,7 @@ export default function MiscTab() {
     </select>
   </label>;
 
-  return <div className="more-page" ref={top} tabIndex={-1} style={{'--more-hit':Math.ceil(44/Math.min(1,scale))+'px'}}>
+  return <div className="more-page" ref={top} tabIndex={-1}>
     {!page ? <>
       <h2>More</h2>
       <nav aria-label="More sections">

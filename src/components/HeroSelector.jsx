@@ -12,7 +12,7 @@ export default function HeroSelector({
   placeholder = "Select a hero…",
   autoSelectFirst = true,
 }) {
-  const { posse, activeHeroId: ctxActiveId, setActiveHeroId: ctxSetActive, addHero } = usePosse();
+  const { posse, activeHeroId: ctxActiveId, setActiveHeroId: ctxSetActive } = usePosse();
 
   // If parent doesn’t control the value, keep our own local selection
   const [localActiveId, setLocalActiveId] = useState("");
@@ -33,7 +33,7 @@ export default function HeroSelector({
   );
 
   // Current selected id in this component
-  const currentId = activeHeroId ?? localActiveId ?? ctxActiveId ?? "";
+  const currentId = activeHeroId ?? (localActiveId || ctxActiveId || "");
 
   // Single notifier — writes to context first, then notifies parent/legacy, else local state
   const notifyChange = (id) => {
@@ -59,9 +59,9 @@ export default function HeroSelector({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-3">
-        {heroes.length>0 && <select
-          className="flex-1 px-4 py-3 bg-parchment-dark border-2 border-leather rounded-lg shadow-horror text-leather-dark font-semibold focus:outline-none focus:ring-2 focus:ring-brass focus:border-brass transition-all"
+      <div className="flex flex-wrap items-center gap-3">
+        {heroes.length>0 && <select aria-label="Choose a hero"
+          className="flex-1 min-w-32 max-w-full px-2 py-3 bg-amber-50 border border-amber-900 rounded-lg font-semibold"
           value={currentId || ""}
           onChange={(e) => notifyChange(e.target.value)}
         >
@@ -83,14 +83,13 @@ export default function HeroSelector({
       </div>
 
       {showCreate && (
-        <div className="border-2 border-leather rounded-lg p-4 bg-gradient-to-br from-parchment-light to-parchment-dark shadow-horror animate-slideup">
+        <div>
           <CreateHero
-            onCreate={async (hero) => {
-              // 1) Add to posse (and Firestore via PosseContext)
-              await addHero(hero);
-              // 2) Make it the active hero everywhere
-              const newId = hero.id || hero.localId;
-              if (newId) notifyChange(newId);
+            onCreate={hero => {
+              // CreateHero saves and selects the normalized roster ID.
+              const id = String(hero.id || hero.localId).replace(/^hero_/, "");
+              onChangeActiveHero?.(id);
+              legacySetActive?.(id);
               setShowCreate(false);
             }}
             onCancel={() => setShowCreate(false)}

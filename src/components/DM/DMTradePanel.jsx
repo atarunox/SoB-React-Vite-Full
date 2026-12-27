@@ -2,6 +2,7 @@ import ConditionReminders from './ConditionReminders';
 import React, { useState } from "react";
 
 export default function DMTradePanel({ posse = [], updateHero }) {
+  const formId = React.useId();
   const [fromHeroId, setFromHeroId] = useState("");
   const [toHeroId, setToHeroId] = useState("");
   const [selectedItemIdx, setSelectedItemIdx] = useState(null);
@@ -46,8 +47,8 @@ export default function DMTradePanel({ posse = [], updateHero }) {
       <ConditionReminders heroes={posse} when="trade" />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="font-semibold">From Hero:</label>
-          <select className="select select-bordered w-full"
+          <label htmlFor={formId+'-from-hero'} className="font-semibold">From Hero:</label>
+          <select id={formId+'-from-hero'} className="select select-bordered w-full"
             value={fromHeroId}
             onChange={e => {
               setFromHeroId(e.target.value);
@@ -64,7 +65,7 @@ export default function DMTradePanel({ posse = [], updateHero }) {
               <b>Inventory:</b>
               <ul className="space-y-1">
                 {(fromHero.inventory || []).length === 0 && (
-                  <li className="italic text-gray-400">No items</li>
+                  <li className="italic text-stone-700">No items</li>
                 )}
                 {(fromHero.inventory || []).map((item, idx) => (
                   <li key={idx} className={`p-2 border rounded ${selectedItemIdx === idx ? "bg-blue-200" : "bg-base-100"}`}>
@@ -82,8 +83,8 @@ export default function DMTradePanel({ posse = [], updateHero }) {
           )}
         </div>
         <div>
-          <label className="font-semibold">To Hero:</label>
-          <select className="select select-bordered w-full"
+          <label htmlFor={formId+'-to-hero'} className="font-semibold">To Hero:</label>
+          <select id={formId+'-to-hero'} className="select select-bordered w-full"
             value={toHeroId}
             onChange={e => setToHeroId(e.target.value)}
           >
@@ -109,11 +110,11 @@ export default function DMTradePanel({ posse = [], updateHero }) {
       <div>
         <h3 className="font-bold text-md mb-2">Recent Trades</h3>
         <ul className="text-xs max-h-32 overflow-y-auto border rounded p-2 bg-gray-50">
-          {tradeHistory.length === 0 && <li className="italic text-gray-400">No trades yet.</li>}
+          {tradeHistory.length === 0 && <li className="italic text-stone-700">No trades yet.</li>}
           {tradeHistory.slice(-10).reverse().map((t, i) => (
             <li key={i}>
               <b>{t.item.name}</b> from <span className="text-blue-700">{t.from}</span> to <span className="text-green-700">{t.to}</span>
-              <span className="ml-2 text-gray-400">{new Date(t.time).toLocaleTimeString()}</span>
+              <span className="ml-2 text-stone-700">{new Date(t.time).toLocaleTimeString()}</span>
             </li>
           ))}
         </ul>

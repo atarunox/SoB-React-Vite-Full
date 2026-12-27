@@ -39,6 +39,8 @@ export default function HeroScreen({startDM=false}) {
   const {battle:{field}} = useCombatState();
   const {world} = useWorld();
   const {scale,fullWidth} = useUIScale();
+  // CSS zoom scales hit areas too. Keep a physical 44px minimum when shrinking.
+  const paneStyle = {zoom:scale,'--tap':Math.ceil(44/Math.min(1,scale))+'px'};
   const [diceMode,setDiceMode] = useState(()=>read('sob_rollMode','auto'));
   // Unresolved tabletop hits are transient, independent of synced hero data.
   const [heldHits,setHeldHits] = useState([]);
@@ -59,7 +61,9 @@ export default function HeroScreen({startDM=false}) {
   const playPage = ['Town','Adventure'].includes(selectedTab);
   const current = dm ? phase : heroPage ? 'Hero' : playPage ? 'Play' : selectedTab;
   const playNotice = playPage && (selectedTab==='Adventure') !== state.active;
+  const [morePage,setMorePage] = useState('');
   function selectTab(tab) {
+    if (tab!=='More') setMorePage('');
     if (tab==='Stats') setDiceMode(read('sob_rollMode','auto'));
     setTabs(prev=>({...prev,[tabKey]:tab}));
     remember(tabKey,tab);
@@ -83,7 +87,44 @@ export default function HeroScreen({startDM=false}) {
       selectTab(state.active ? 'Adventure' : 'Town');
     } else selectTab(name==='Hero' ? 'Stats' : name);
   }
-  useLayoutEffect(()=>{playerPane.current?.scrollTo(0,0);},[tabKey,selectedTab]);
+  // Only store destinations. Back must never replay a roll or restore a save.
+  const route = JSON.stringify([dm,dm?drawer:selectedTab,!dm && selectedTab==='More'?morePage:'']);
+  const lastScope = useRef('');
+  const scope = mode+'-'+resolvedHeroId;
+  useLayoutEffect(()=>{
+    const state = window.history.state;
+    if (lastScope.current!==scope) {
+      window.history.replaceState({...state,sobView:route},'');
+      lastScope.current=scope;
+    } else if (state?.sobView!==route) {
+      window.history.pushState({...state,sobView:route},'');
+    }
+  },[route,scope]);
+  useLayoutEffect(()=>{
+    function back(event) {
+      const entry=event.state?.sobView;
+      if (!entry) return;
+      const modal=Array.from(document.querySelectorAll('dialog[open]')).at(-1);
+      if (modal) {
+        // Desktop Back may bypass the native mobile dialog close request.
+        window.history.pushState({...event.state,sobView:route},'');
+        if (modal.requestClose) modal.requestClose();
+        else if (modal.dispatchEvent(new Event('cancel',{cancelable:true}))) modal.close();
+        return;
+      }
+      const [toDM,destination,section]=JSON.parse(entry);
+      if (mode!=='Both' && toDM!==dm) return;
+      if (toDM) setDrawer(destination);
+      else {
+        selectTab(destination);
+        setMorePage(section);
+      }
+      if (dm!==toDM) switchSide(toDM);
+    }
+    window.addEventListener('popstate',back);
+    return ()=>window.removeEventListener('popstate',back);
+  });
+  useLayoutEffect(()=>{playerPane.current?.scrollTo(0,0);},[tabKey,selectedTab,morePage]);
   useLayoutEffect(()=>{dmPane.current?.scrollTo(0,0);},[drawer]);
 
 
@@ -131,7 +172,7 @@ export default function HeroScreen({startDM=false}) {
     </div>
     <div className="tracker-body">
       <main className="tracker-pane" ref={playerPane} aria-hidden={dm} inert={dm?'':undefined}>
-        {activeHero && playerVisited && <div style={{zoom:scale}}>
+        {activeHero && playerVisited && <div style={paneStyle} className={scale<1?'scaled-down':undefined}>
           {selectedTab==='Stats' ? <div className="hero-heading">
             <h1>{activeHero.name || 'Unnamed hero'} <small>· {(activeHero.heroClass || 'Hero')
               .replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^USMarshal$/,'US Marshal')}</small></h1>
@@ -179,7 +220,7 @@ export default function HeroScreen({startDM=false}) {
         {selectedTab === 'Posse' && <PosseTab />}
 
         {selectedTab === 'More' && (
-          <MiscTab hero={activeHero} updateHero={updateHeroEverywhere} />
+          <MiscTab page={morePage} setPage={setMorePage} />
         )}
 
 
@@ -188,7 +229,7 @@ export default function HeroScreen({startDM=false}) {
       </main>
       {visited && <main className={'tracker-pane'+(drawer==='battle'?' battle-pane':'')} ref={dmPane} aria-hidden={!dm} inert={!dm?'':undefined}>
         <React.Suspense fallback={<p role="status">Loading…</p>}>
-          <div style={{zoom:scale}}>
+          <div style={paneStyle} className={scale<1?'scaled-down':undefined}>
             <DMTab diceMode={diceMode} changeDice={v=>{setDiceMode(v);remember('sob_rollMode',v);}} currentDrawer={drawer} setCurrentDrawer={setDrawer} phase={phase} undoSlot={dm ? undoSlot : null} />
           </div>
         </React.Suspense>

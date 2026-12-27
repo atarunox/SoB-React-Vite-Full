@@ -128,10 +128,9 @@ try {
   assert.equal(writes.length, 0);
   assert.equal(await a.locator('select').count(),0);
   await click(a,'Create your first hero');
-  await a.getByPlaceholder('Enter hero name').fill('Test Ranger');
-  const selects = a.locator('select');
-  await selects.nth(1).selectOption({label:'Bandida'});
-  await selects.nth(2).selectOption({label:'Twin Guns'});
+  await a.getByLabel('Hero Name').fill('Test Ranger');
+  await a.getByLabel('Class',{exact:true}).selectOption({label:'Bandida'});
+  await a.getByLabel('Class Card').selectOption({label:'Twin Guns'});
   await click(a, 'Create Hero');
   // Capture both fields together. Sync may temporarily clear the selection.
   const created = await (await a.waitForFunction(() => {

@@ -69,35 +69,35 @@ function EnemyCardDetail({ card, globalModifiers = [] }) {
       <div className="flex items-baseline gap-2 flex-wrap">
         <span className="font-bold text-lg">{group.name}</span>
         <span className="text-sm opacity-80">x{group.count}</span>
-        {group.eliteAbilityList?.length > 0 && <span className="badge badge-accent text-xs">Elite</span>}
+        {group.eliteAbilityList?.length > 0 && <span className="badge badge-accent text-sm">Elite</span>}
       </div>
 
       {keywords.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {keywords.map((kw, i) => (
-            <span key={i} className="px-1.5 py-0.5 text-[10px] rounded bg-stone-700 border border-stone-600">{kw}</span>
+            <span key={i} className="px-1.5 py-0.5 text-sm rounded bg-amber-100 border border-stone-600">{kw}</span>
           ))}
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2 text-xs">
-        {initiative != null && <span className="rounded px-2 py-0.5 bg-stone-700"><b>Init:</b> {initiative}</span>}
-        {combat && <span className="rounded px-2 py-0.5 bg-stone-700"><b>Combat:</b> {combat}</span>}
-        {health && <span className="rounded px-2 py-0.5 bg-stone-700"><b>HP:</b> {health}</span>}
-        {defense && <span className="rounded px-2 py-0.5 bg-stone-700"><b>Def:</b> {defense}</span>}
-        {armor && <span className="rounded px-2 py-0.5 bg-stone-700"><b>Armor:</b> {armor}</span>}
-        {move && <span className="rounded px-2 py-0.5 bg-stone-700"><b>Move:</b> {move}</span>}
+      <div className="flex flex-wrap gap-2 text-sm">
+        {initiative != null && <span className="rounded px-2 py-0.5 bg-amber-100"><b>Init:</b> {initiative}</span>}
+        {combat && <span className="rounded px-2 py-0.5 bg-amber-100"><b>Combat:</b> {combat}</span>}
+        {health && <span className="rounded px-2 py-0.5 bg-amber-100"><b>HP:</b> {health}</span>}
+        {defense && <span className="rounded px-2 py-0.5 bg-amber-100"><b>Def:</b> {defense}</span>}
+        {armor && <span className="rounded px-2 py-0.5 bg-amber-100"><b>Armor:</b> {armor}</span>}
+        {move && <span className="rounded px-2 py-0.5 bg-amber-100"><b>Move:</b> {move}</span>}
       </div>
 
       {fmtAttack(meleeRaw) && (
-        <div className="text-xs"><b>Melee:</b> {fmtAttack(meleeRaw)}</div>
+        <div className="text-sm"><b>Melee:</b> {fmtAttack(meleeRaw)}</div>
       )}
       {fmtAttack(rangedRaw) && (
-        <div className="text-xs"><b>Ranged:</b> {fmtAttack(rangedRaw)}</div>
+        <div className="text-sm"><b>Ranged:</b> {fmtAttack(rangedRaw)}</div>
       )}
 
       {abilities.length > 0 && (
-        <div className="text-xs mt-1">
+        <div className="text-sm mt-1">
           <div className="font-semibold mb-0.5">Abilities</div>
           <ul className="list-disc list-inside space-y-0.5">
             {abilities.map((a, i) => <li key={i}>{a}</li>)}
@@ -106,7 +106,7 @@ function EnemyCardDetail({ card, globalModifiers = [] }) {
       )}
 
       {eliteChart.length > 0 && (
-        <div className="text-xs mt-1">
+        <div className="text-sm mt-1">
           <div className="font-semibold mb-0.5">Elite Chart</div>
           <ul className="list-disc list-inside space-y-0.5">
             {eliteChart.map((a, i) => <li key={i}>{a}</li>)}
@@ -124,12 +124,12 @@ function DarknessCardDetail({ card }) {
       {card.tags?.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {card.tags.map((t, i) => (
-            <span key={i} className="px-1.5 py-0.5 text-[10px] rounded bg-purple-800 border border-purple-600">{t}</span>
+            <span key={i} className="px-1.5 py-0.5 text-sm rounded bg-amber-100 border border-purple-600">{t}</span>
           ))}
         </div>
       )}
       <p className="text-sm"><b>Effect:</b> {card.effect}</p>
-      {card.remainsInPlay && <p className="text-xs text-blue-400 italic">Remains in Play</p>}
+      {card.remainsInPlay && <p className="text-sm text-blue-800 italic">Remains in Play</p>}
     </div>
   );
 }
@@ -139,7 +139,7 @@ function GrowingDreadCardDetail({ card, hidden }) {
     return (
       <div className="space-y-2">
         <div className="font-bold text-lg">Growing Dread (Hidden)</div>
-        <p className="text-sm italic opacity-60">This card is face-down. Reveal to see its contents.</p>
+        <p className="text-sm italic ">This card is face-down. Reveal to see its contents.</p>
       </div>
     );
   }
@@ -148,7 +148,7 @@ function GrowingDreadCardDetail({ card, hidden }) {
       <div className="font-bold text-lg">{card.name}</div>
       {card.flavorText && <p className="text-sm italic opacity-80">{card.flavorText}</p>}
       {card.effect && <p className="text-sm"><b>Effect:</b> {card.effect}</p>}
-      {card.remainsInPlay && <p className="text-xs text-blue-400 italic">Remains in Play</p>}
+      {card.remainsInPlay && <p className="text-sm text-blue-800 italic">Remains in Play</p>}
     </div>
   );
 }
@@ -160,8 +160,8 @@ function EncounterCardDetail({ card }) {
       {card.flavor && <p className="text-sm italic opacity-80">{card.flavor}</p>}
       {card.test && <p className="text-sm"><b>Test:</b> {card.test}</p>}
       <p className="text-sm"><b>Effect:</b> {card.effect}</p>
-      {card.target && <p className="text-xs"><b>Target:</b> {card.target}</p>}
-      {card.remainsInPlay && <p className="text-xs text-blue-400 italic">Remains in Play</p>}
+      {card.target && <p className="text-sm"><b>Target:</b> {card.target}</p>}
+      {card.remainsInPlay && <p className="text-sm text-blue-800 italic">Remains in Play</p>}
     </div>
   );
 }
@@ -170,6 +170,7 @@ function EncounterCardDetail({ card }) {
 export default function DMHandPanel({ globalModifiers = [] }) {
   const { dmHand, removeFromHand, updateHandCard, clearHand } = useCombatState();
   const [focusIndex, setFocusIndex] = useState(0);
+  const [clearing,setClearing] = useState(null);
   const [collapsed, setCollapsed] = useState(false);
 
   const hand = dmHand ?? [];
@@ -200,26 +201,23 @@ export default function DMHandPanel({ globalModifiers = [] }) {
   const style = getStyle(focusedCard?.type);
 
   return (
-    <div className="mb-4 border-2 border-amber-600 rounded-lg overflow-hidden bg-stone-900 text-amber-100 shadow-lg">
-      {/* Header bar - always visible */}
-      <div
-        className="flex items-center justify-between px-3 py-2 bg-amber-900/80 cursor-pointer select-none"
-        onClick={() => setCollapsed(!collapsed)}
-      >
-        <div className="flex items-center gap-2">
-          <span className="font-bold text-sm">DM Hand</span>
-          <span className="text-xs opacity-80">({handSize} card{handSize !== 1 ? 's' : ''})</span>
-          {/* Mini card type indicators */}
-          <div className="flex gap-1 ml-2 flex-wrap">
+    <div className="dm-hand mb-4 rounded-lg">
+      <div className="flex flex-wrap items-center gap-2 p-2">
+        <button className="font-bold" aria-expanded={!collapsed} onClick={()=>setCollapsed(!collapsed)}>
+          DM Hand ({handSize}) {collapsed?'▾':'▴'}
+        </button>
+        <button className="ml-auto" onClick={()=>setClearing(hand)} title="Clear entire hand">Clear All</button>
+        <div className="flex flex-wrap gap-2 w-full">
             {hand.map((c, i) => {
               const s = getStyle(c.type);
               return (
                 <button
                   key={c._handId}
                   onClick={(e) => { e.stopPropagation(); setFocusIndex(i); setCollapsed(false); }}
-                  className={`min-w-[44px] min-h-[44px] rounded text-sm font-bold flex items-center justify-center border ${
+                  className={`min-w-[44px] min-h-[44px] rounded text-white text-sm font-bold flex items-center justify-center border ${
                     i === safeFocus ? 'ring-2 ring-amber-400' : ''
                   } ${s.badge} ${s.border}`}
+                  aria-label={c.hidden ? `Face-down card ${i+1}` : `${s.label} ${i+1}`}
                   title={c.hidden ? 'Face-down card' : c.name || c.groupData?.name || s.label}
                 >
                   {c.type === 'enemy' ? 'E' : c.type === 'darkness' ? 'D' : c.type === 'growingDread' ? 'G' : c.type === 'encounter' ? 'N' : '?'}
@@ -228,66 +226,63 @@ export default function DMHandPanel({ globalModifiers = [] }) {
             })}
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            className="text-xs text-amber-300 hover:text-white"
-            onClick={(e) => { e.stopPropagation(); clearHand(); }}
-            title="Clear entire hand"
-          >
-            Clear All
-          </button>
-          <span className="text-xs">{collapsed ? '\u25BC' : '\u25B2'}</span>
+      {clearing===hand && <div className="p-2" role="group" aria-label="Confirm clear hand">
+        <p>Discard every card in the DM Hand, including face-down cards?</p>
+        <div className="flex flex-wrap gap-2 mt-2">
+          <button onClick={()=>setClearing(null)}>Cancel</button>
+          <button className="btn btn-primary" onClick={()=>{setClearing(null);clearHand();}}>Discard all cards</button>
         </div>
-      </div>
+      </div>}
 
       {/* Expanded card view */}
       {!collapsed && focusedCard && (
-        <div className={`p-3 ${style.bg} ${style.border} border-t`}>
+        <div className="p-2 border-t">
           {/* Navigation */}
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex flex-wrap gap-1 items-center justify-between mb-2">
             <button
               onClick={goPrev}
               disabled={handSize <= 1}
-              className="btn btn-xs btn-ghost text-amber-200 disabled:opacity-30"
+              className="btn btn-xs btn-ghost  disabled:opacity-30"
             >
               &larr; Prev
             </button>
             <div className="flex items-center gap-2">
-              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${style.badge}`}>
+              <span className={`px-2 py-0.5 rounded text-white text-sm font-bold ${style.badge}`}>
                 {style.label}
               </span>
-              <span className="text-xs opacity-80">
+              <span className="text-sm opacity-80">
                 {safeFocus + 1} / {handSize}
               </span>
             </div>
             <button
               onClick={goNext}
               disabled={handSize <= 1}
-              className="btn btn-xs btn-ghost text-amber-200 disabled:opacity-30"
+              className="btn btn-xs btn-ghost  disabled:opacity-30"
             >
               Next &rarr;
             </button>
           </div>
 
           {/* Card content */}
-          <div className="rounded p-3 bg-black/30 border border-white/10">
-            {focusedCard.type === 'enemy' && (
+          <div className="rounded p-2 bg-amber-50 border border-amber-800">
+            {focusedCard.hidden && focusedCard.type!=='growingDread' && <p>Face-down card</p>}
+            {!focusedCard.hidden && focusedCard.type === 'enemy' && (
               <EnemyCardDetail card={focusedCard} globalModifiers={globalModifiers} />
             )}
-            {focusedCard.type === 'darkness' && (
+            {!focusedCard.hidden && focusedCard.type === 'darkness' && (
               <DarknessCardDetail card={focusedCard} />
             )}
             {focusedCard.type === 'growingDread' && (
               <GrowingDreadCardDetail card={focusedCard} hidden={focusedCard.hidden} />
             )}
-            {focusedCard.type === 'encounter' && (
+            {!focusedCard.hidden && focusedCard.type === 'encounter' && (
               <EncounterCardDetail card={focusedCard} />
             )}
           </div>
 
           {/* Actions */}
           <div className="flex flex-wrap gap-2 mt-2">
-            {focusedCard.type === 'growingDread' && (
+            {(focusedCard.type === 'growingDread' || focusedCard.hidden) && (
               <button
                 onClick={toggleHidden}
                 className={`btn btn-xs ${focusedCard.hidden ? 'btn-info' : 'btn-warning'}`}

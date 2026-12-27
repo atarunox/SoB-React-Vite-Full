@@ -30,7 +30,7 @@
 .battle-list article,.battle-start {background:#fffaef;padding:8px;border:1px solid var(--rule);border-radius:8px;margin-bottom:5px}
 .battle-start {background:#ffdfbf;border-left:5px solid var(--wine)}
 .battle-heading {justify-content:space-between;margin-bottom:5px}
-.battle-figures {display:grid;grid-template-columns:repeat(auto-fill,minmax(max(48px,3.25rem),1fr));gap:4px}
+.battle-figures {display:grid;grid-template-columns:repeat(auto-fill,minmax(max(48px,3.25rem,var(--tap,44px)),1fr));gap:4px}
 .battle-figures button {overflow-wrap:anywhere}
 .battle-figures b {font-size:.91rem}
 .battle-target {border-top:1px solid var(--rule);padding-top:4px;font-size:.94rem}
@@ -51,3 +51,45 @@
 .battle-board .battle-list .enemy-abilities {margin-top:5px}
 .battle-board .battle-heading span {white-space:nowrap}
 .battle-board .battle-figures button {min-height:48px}
+
+
+/* Measure the space left after the status, suggestion and safe-area bars.
+   When the fixed rows alone would fill it, let them scroll with the list. */
+.battle-pane>div {container-type:size;container-name:battle-space}
+.battle-controls {display:grid;gap:4px}
+@container battle-space (max-width: 18rem) {
+  .battle-pane .subnav {display:grid;grid-template-columns:1fr 1.25fr 1.1fr}
+  .battle-pane .subnav button {padding-inline:1px;font-size:.8rem;overflow-wrap:anywhere}
+  .battle-strip small {display:none}
+  .battle-board .battle-actions button {font-size:.86rem}
+}
+@container battle-space (max-height: 400px) {
+  .battle-pane>div>div {overflow:auto;overscroll-behavior:contain;scroll-padding-bottom:6rem}
+  .battle-pane .subnav {flex:none}
+  .battle-pane .dm-panel,.battle-pane .dm-panel>div,.battle-board {height:auto;flex:none;min-height:0}
+  .battle-board .battle-list {overflow:visible;flex:none}
+  .battle-board .battle-controls {position:sticky;bottom:0;background:var(--paper);padding-block:3px;z-index:1}
+}
+
+
+/* On a sideways phone the two columns share the available height. */
+@container battle-space (min-width:600px) and (min-height:215px) and (max-height:400px) {
+  .battle-pane .dm-panel {flex:1}
+  .battle-pane .dm-panel>div {height:100%}
+  .battle-board {
+    display:grid;height:100%;gap:2px 8px;grid-template-columns:1fr 1.1fr;
+    grid-template-rows:auto auto minmax(44px,1fr) auto;
+  }
+  .battle-board>* {min-width:0}
+  .battle-board .battle-status {grid-area:1/1}
+  .battle-board .battle-turns {grid-area:2/1}
+  .battle-board .battle-strip {grid-area:3/1;align-self:start}
+  .battle-board .battle-strip small {display:none}
+  .battle-board .battle-list {grid-area:1/2/4/3;overflow:auto}
+  .battle-board .battle-controls {
+    grid-area:4/1/5/3;display:flex;gap:8px;align-items:center;padding:0;position:static;
+  }
+  .battle-target {flex:1;min-width:0;border:0;font-size:.85rem;padding:0}
+  .battle-board .battle-actions {flex:1.1}
+  .battle-board .battle-actions button {padding:1px;font-size:.89rem}
+}

@@ -39,6 +39,19 @@ export async function boardRound(page,click) {
     });
     assert.deepEqual(metrics,{fits:true,pinned:true,small:[]});
   }
+  const viewport=page.viewportSize();
+  await page.setViewportSize({width:667,height:375});
+  const short=await board.evaluate(el=>{
+    const list=el.querySelector('.battle-list');
+    const bar=el.querySelector('.battle-actions');
+    const pane=el.closest('main').getBoundingClientRect();
+    const rect=bar.getBoundingClientRect();
+    list.querySelector('button:last-child').scrollIntoView({block:'center'});
+    return {list:list.clientHeight>0,accessible:rect.top>=pane.top && rect.bottom<=pane.bottom,
+      pinned:Math.abs(rect.bottom-bar.getBoundingClientRect().bottom)<1};
+  });
+  assert.deepEqual(short,{list:true,accessible:true,pinned:true});
+  await page.setViewportSize(viewport);
   await board.locator('.battle-figures button').nth(9).click();
   const target=await board.locator('.battle-target').innerText();
   const swap=name=>page.getByRole('group',{name:'Switch view'}).getByRole('button',{name}).click();
