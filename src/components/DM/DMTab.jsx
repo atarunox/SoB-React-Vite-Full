@@ -106,6 +106,7 @@ function OptionsPanel({
   }[k] || k);
 
   const houseRules = useHouseRules();
+  const {state:{playerCharts},updateAdventure} = useAdventure();
   const RadioRule = ({ label, help, ruleKey, options }) => (
     <div role="radiogroup" aria-label={label}>
       <div className="font-semibold">{label}</div>
@@ -152,6 +153,17 @@ function OptionsPanel({
               { value: 'max', label: 'Full max Grit' },
             ]}
           />
+
+          <div role="radiogroup" aria-label="Injury, Madness and Mutation rolls">
+            <div className="font-semibold">Injury, Madness and Mutation rolls</div>
+            <div className="text-sm text-gray-700 mb-1">Shared with every phone.</div>
+            {[[false,'DM rolls in secret, then sends the result'],[true,'Players roll on their own Hero sheet']].map(([value,label])=>
+              <label key={label} className="flex min-h-[44px] items-center gap-2 cursor-pointer">
+                <input type="radio" className="radio radio-sm" name="playerCharts" checked={!!playerCharts===value}
+                  onChange={()=>updateAdventure({playerCharts:value})}/>
+                <span className="text-sm">{label}</span>
+              </label>)}
+          </div>
 
           </div>
       </section>

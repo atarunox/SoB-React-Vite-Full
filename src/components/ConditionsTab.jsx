@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { usePosse } from '../context/PosseContext';
+import { useAdventure } from '../context/AdventureContext';
+import ChartNews from './ChartNews';
 import DMChartPanel from './DM/DMChartPanel';
 import { chartEntry, isDead, revivePatch, owedRolls, takeOff, MUTATION_OWED } from '../utils/heroConditions';
 import { getConditionRules } from '../utils/conditionRules';
@@ -114,6 +116,7 @@ function Card({row,remove,changeSlot}) {
 
 function Conditions({hero}) {
   const {updateHero,getLatestHero} = usePosse();
+  const playerCharts = useAdventure()?.state?.playerCharts;
   const id = hero.id || hero.localId;
   const owed = owedRolls(hero);
   const [open,setOpen] = useState(owed.length>0);
@@ -155,13 +158,17 @@ function Conditions({hero}) {
       <strong role="alert">This hero is dead.</strong>
       <button onClick={()=>setTarget({group:'revive',title:hero.name || 'this hero'})}>Record resurrection</button>
     </div>}
-    <div className="condition-charts">
+    <ChartNews hero={hero}/>
+    {playerCharts ? <div className="condition-charts">
       <button className="condition-open" aria-expanded={open} onClick={()=>setOpen(!open)}>
         <span>Roll on a chart</span><span aria-hidden="true">{open?'−':'+'}</span>
         <small>{owed.length ? owed.length+' owed · '+owed.map(o=>o.type).join(', '):'Injury, Madness or Mutation'}</small>
       </button>
-      <div hidden={!open}><DMChartPanel hero={hero} embedded/></div>
-    </div>
+      <div hidden={!open}><DMChartPanel hero={hero} embedded player/></div>
+    </div> : <div className={owed.length?'condition-warning':'condition-secret'}>
+      <strong>{owed.length ? owed.length+' chart '+(owed.length===1?'roll':'rolls')+' owed · '+owed.map(o=>o.type).join(', ') : 'Injury, Madness and Mutation'}</strong>
+      <p>The DM rolls these in secret. The result appears here when it is sent.</p>
+    </div>}
     {message && <p role="status">{message}</p>}
     {groups.length>1 && <nav aria-label="Filter conditions">
       <button aria-pressed={current==='all'} onClick={()=>setFilter('all')}>All</button>

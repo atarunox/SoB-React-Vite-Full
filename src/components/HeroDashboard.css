@@ -4,13 +4,19 @@
   min-width:0;
 }
 .hero-heading {
-  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-columns:minmax(0,1fr) auto auto;
   align-items:center;
   margin-bottom:6px;
   font-family:var(--display);
 }
 .hero-heading h1 { font-size:1.28rem; line-height:1.08; overflow-wrap:anywhere }
 .hero-heading small { display:inline-block; font-size:.91rem; color:#60402a }
+.hero-detail button {
+  min-height:44px;width:5rem;padding:2px 4px;border:1px solid var(--rule);border-radius:7px;background:#fffaee;
+  color:var(--ink);font:700 .9rem/1.1 var(--display);
+}
+.hero-detail button[aria-expanded=true] {background:var(--wine);color:white}
+.edit-layout {display:flex;justify-content:center;margin:16px 0}
 .hero-heading select {
   min-height:44px;
   border:1px solid var(--rule);
@@ -113,6 +119,8 @@
   .hero-sheet section[aria-label=Skills] .hero-numbers {grid-template-columns:repeat(6,minmax(0,1fr))}
 }
 @media (max-width:355px) {
+  .hero-heading {grid-template-columns:1fr auto}
+  .hero-heading h1 {grid-column:1/-1}
   .hero-heading select {font-size:.8rem}
   .hero-bar {grid-template-columns:minmax(0,1fr) 44px 44px}
   .hero-bar > svg {display:none}

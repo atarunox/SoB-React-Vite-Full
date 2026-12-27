@@ -1,0 +1,43 @@
+// Which Personal Items a new Hero draws, and how many.
+import { personalItems } from './personalItems.js';
+import { newItem, fitsSlot, isRealItem } from '../../utils/items.js';
+
+const keyOf = (heroClass) => String(heroClass || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const jargono = (p) => (p.tags || []).includes('Jargono');
+
+/**
+ * cards: the deck to draw from. An empty deck means the class has its own
+ * printed cards and none have been entered, so the player types the name.
+ */
+export function personalDeck(heroClass) {
+  const key = keyOf(heroClass);
+  const count = key === 'drifter' ? 2 : 1;
+  if (key === 'trederranveteran') return { name: 'Trederran', own: true, count, cards: [] };
+  if (key === 'jargononative') return { name: 'Jargono', own: true, count, cards: personalItems.filter(jargono) };
+  return { name: 'Personal Item', own: false, count, cards: personalItems.filter((p) => !jargono(p)) };
+}
+
+export function drawPersonal(heroClass, taken = [], random = Math.random) {
+  const pool = personalDeck(heroClass).cards.filter((c) => !taken.includes(c.id));
+  return pool.length ? pool[Math.floor(random() * pool.length)] : null;
+}
+
+export const typedPersonal = (name) => ({
+  id: 'personal_typed_' + name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_'), name: name.trim(), slot: 'Misc', tags: ['Personal'],
+  personal: true, needsCard: true, effects: ['Card text not entered yet. Use the printed card.'],
+});
+
+const PLACES = ['Head', 'Torso', 'Coat', 'Shoulders', 'Face', 'Gloves', 'Hands', 'Feet', 'Belt', 'Necklace', 'Ring', 'Charm', 'Book', 'Ammo', 'Misc'];
+
+/** Wear each card where it fits. Personal Items are always with the Hero, so spare slots will do. */
+export function addPersonal(hero, cards) {
+  const gear = { ...(hero?.gear || {}) };
+  const inventory = [...(hero?.inventory || [])];
+  const free = (slot) => !isRealItem(gear[slot]);
+  for (const card of cards) {
+    const item = newItem(card);
+    const slot = PLACES.find((s) => fitsSlot(item, s) && free(s)) || ['Extra 1', 'Extra 2'].find(free);
+    if (slot) gear[slot] = item; else inventory.push(item);
+  }
+  return { gear, inventory };
+}

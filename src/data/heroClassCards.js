@@ -6,7 +6,7 @@ export const HERO_CLASS_CARDS = {
   ] },
   'Jargono Native': { classCards: [
     {"id":"pit_fighter","name":"Pit Fighter","description":"If starting an activation adjacent to an Enemy recover a Grit on D6 5+. Once per turn with a Shield equipped force a reroll of one just-rolled Enemy Hit against you.","effects":{}},
-    {"id":"treetop_hunter","name":"Treetop Hunter","description":"Ranged To Hit 4+. Once per turn when you kill with a Bow gain +1 Shot with that Bow. Start with Jargono Bow instead of Tribal Shield.","effects":{"Ranged To-Hit":"4+"},"startingItems":["Jargono Bow"]},
+    {"id":"treetop_hunter","name":"Treetop Hunter","description":"Ranged To Hit 4+. Once per turn when you kill with a Bow gain +1 Shot with that Bow. Start with Jargono Bow instead of Tribal Shield.","effects":{"Ranged To-Hit":"4+"},"startingItems":["Jargono Bow"],"replaces":["Tribal Shield"]},
   ] },
   'Law Man': { classCards: [
     {"id":"frontier_justice","name":"Frontier Justice","description":"Spend 1 Grit for +3 Damage to one Hit, once per Hit.","effects":{}},
@@ -16,7 +16,7 @@ export const HERO_CLASS_CARDS = {
   'Preacher': { classCards: [
     {"id":"firebrand","name":"Firebrand","description":"Once per turn reroll one casting die for a Judgement Sermon.","effects":{}},
     {"id":"missionary","name":"Missionary","description":"Once per turn reroll one casting die for a Blessing Sermon.","effects":{}},
-    {"id":"redemptionist","name":"Redemptionist","description":"May use two-handed Guns. Start with Shotgun instead of Holy Book.","effects":{},"startingItems":["Shotgun"]},
+    {"id":"redemptionist","name":"Redemptionist","description":"May use two-handed Guns. Start with Shotgun instead of Holy Book.","effects":{},"startingItems":["Shotgun"],"replaces":["Holy Book"]},
   ] },
   'Rancher': { classCards: [
     {"id":"home_remedies","name":"Home Remedies","description":"Spend 1 Grit to heal D6 Wounds from yourself or another adjacent Hero. Gain 5 XP per Wound healed from another Hero.","effects":{}},
@@ -113,7 +113,8 @@ export const HERO_CLASS_CARDS = {
         name: 'Explosives Expert',
         description: 'Use 2 Grit to gain a Dynamite Token. Start with a Dynamite Satchel containing 2 Dynamite Tokens.',
         effects: {},
-        startingItems: ['Dynamite Satchel']
+        startingItems: ['Dynamite Satchel'],
+        startingTokens: { Dynamite: 2 }
       },
       {
         id: 'swindler',

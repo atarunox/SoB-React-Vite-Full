@@ -45,6 +45,7 @@ export default function HeroScreen({startDM=false}) {
   // Unresolved tabletop hits are transient, independent of synced hero data.
   const [heldHits,setHeldHits] = useState([]);
   const [undoSlot,setUndoSlot] = useState(null);
+  const [detailSlot,setDetailSlot] = useState(null);
   const [mode,changeMode] = useState(()=>startDM ? 'DM' : read('sob:deviceMode','Both'));
   const [dm,setDM] = useState(()=>mode==='DM' || (mode==='Both' && read('sob:side','Hero')==='DM'));
   const [visited,setVisited] = useState(dm);
@@ -176,6 +177,7 @@ export default function HeroScreen({startDM=false}) {
           {selectedTab==='Stats' ? <div className="hero-heading">
             <h1>{activeHero.name || 'Unnamed hero'} <small>· {(activeHero.heroClass || 'Hero')
               .replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^USMarshal$/,'US Marshal')}</small></h1>
+            <span className="hero-detail" ref={setDetailSlot}/>
             <select aria-label="Hero dice mode" value={diceMode} onChange={event=>{
               setDiceMode(event.target.value);
               remember('sob_rollMode',event.target.value);
@@ -190,7 +192,7 @@ export default function HeroScreen({startDM=false}) {
           {selectedTab==='Adventure' && (state.active ? <AdventureTrackView /> : <p>Adventure ended. Tap Play to open town.</p>)}
         {selectedTab === 'Stats' && (
           <StatsTab key={resolvedHeroId} diceMode={diceMode}
-            undoSlot={!dm ? undoSlot : null}
+            undoSlot={!dm ? undoSlot : null} detailSlot={detailSlot}
             heldHits={heldHits.filter(hit=>hit.heroId===resolvedHeroId)}
             setHeldHits={setHeldHits}
           />

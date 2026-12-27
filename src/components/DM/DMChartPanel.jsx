@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { usePosse } from '../../context/PosseContext';
+import { useAdventure } from '../../context/AdventureContext';
 import { chartResult, inflictPatch, owedRolls, rollChart } from '../../utils/heroConditions';
 import { getConditionRules } from '../../utils/conditionRules';
 import '../ConditionsTab.css';
@@ -8,8 +9,9 @@ const valid = value => /^[1-6]{2}$/.test(value);
 const idOf = hero => hero?.id || hero?.localId;
 const nameOf = hero => hero.name || hero.heroName || hero.heroClass || 'Hero';
 
-export default function DMChartPanel({ hero:fixedHero, embedded=false }) {
+export default function DMChartPanel({ hero:fixedHero, embedded=false, player=false }) {
   const {posse,updateHero,getLatestHero} = usePosse();
+  const playerCharts = useAdventure()?.state?.playerCharts;
   const [picked,setPicked] = useState('');
   const id = idOf(fixedHero) || picked;
   const hero = (posse || []).find(h=>idOf(h)===id);
@@ -56,11 +58,15 @@ export default function DMChartPanel({ hero:fixedHero, embedded=false }) {
     applied.current=true;
     setConfirm(null);
     setResolved({index,results});
-    updateHero(id,inflictPatch(latest,type,current.entry));
+    // Picked by the DM: tell the player what arrived.
+    const news = player ? {} : {chartNews:[...(latest.chartNews || []),
+      {id:String(Date.now()),type,name:current.entry.name,effect:current.entry.effect || ''}]};
+    updateHero(id,{...inflictPatch(latest,type,current.entry),...news});
   }
 
   return <div className={'condition-panel'+(fixedHero?'':' dm-tool chart-tool')}>
     {!embedded && <h2>{fixedHero?'Roll on a chart':'Condition charts'}</h2>}
+    {!player && !playerCharts && <p>Only you see this until you send it.</p>}
     {owed.length>0 && <section className="condition-warning" aria-label="Chart rolls owed">
       <strong>Chart rolls owed</strong>
       {owed.map((o,i)=><button key={i} onClick={()=>{setPicked(o.id);setType(o.type);reset();}}>
@@ -107,14 +113,14 @@ export default function DMChartPanel({ hero:fixedHero, embedded=false }) {
         {moved && <p>Already has {moved}. The next result above it applies.</p>}
         {!!effects.length && <strong>{effects.map(([k,v])=>k+' '+(v>0?'+':'')+v).join(' · ')}</strong>}
         {twice && <strong className="condition-tag">A second copy of this Mutation kills the hero.</strong>}
-        {resolved ? <b role="status">{chosen?'Applied to '+nameOf(hero || {}):'Not chosen'}</b> :
+        {resolved ? <b role="status">{chosen?(player?'Applied to ':'Sent to ')+nameOf(hero || {}):'Not chosen'}</b> :
           confirm===index && fatal && hero ? <div className="condition-warning">
             <strong>This result kills {nameOf(hero)}. Apply it?</strong>
             <div className="condition-row"><button onClick={()=>setConfirm(null)}>Cancel</button>
               <button className="condition-danger" onClick={()=>apply(index)}>Confirm death</button></div>
           </div> :
           <button className="condition-primary" disabled={!hero} onClick={()=>apply(index)}>
-            {!hero?'Choose a hero first':fixedHero?'Apply '+entry.name:'Apply to '+nameOf(hero)}
+            {!hero?'Choose a hero first':player?'Apply '+entry.name:'Send to '+nameOf(hero)}
           </button>}
       </article>;
     })}

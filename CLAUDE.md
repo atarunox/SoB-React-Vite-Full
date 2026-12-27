@@ -198,6 +198,8 @@ These are **separate flags** — one does not imply the other.
 
 - **Level thresholds:** 500, 1000, 2000, 3000, 4500, 6000, 8000 XP (Levels 2-8).
 - **On level up:** Remove all Wound/Sanity counters, regain 1 Grit, roll **2D6** on the class chart and gain that result. A result can't be gained twice, so roll again. Results 2-12 are dice results, **not levels**.
+- **Basic Skills** (Agility, Cunning, Spirit, Strength, Lore, Luck) max out at **6**. A permanent gain past 6 goes to another Skill the player picks (`src/utils/skillCap.js`).
+- **New Heroes** get their class starting gear, changed by the class card, plus 1 Personal Item (Drifter 2). Some classes use their own deck (`src/data/items/personalDecks.js`).
 - **Skill Trees:** Four upgrade paths per class; each node requires prior nodes.
 
 ### Dark Stone

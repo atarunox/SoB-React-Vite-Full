@@ -87,5 +87,5 @@ test('Jargono Bow replaces the shield and keeps its printed attack profile',()=>
   assert.equal(attacks.length,1);
   const [p]=attacks[0].parts;
   assert.deepEqual([p.range,p.dice,p.critOn,p.damageDie],[7,1,5,8]);
-  assert.deepEqual(grantStartingGear(hero).inventory,[]);
+  assert.deepEqual(grantStartingGear(hero).inventory.map(i=>i.name),['Dark Stone Blade']);
 });

@@ -50,6 +50,8 @@ const single = (parts) => Object.fromEntries((parts || []).filter((p) => p.optio
 /** Permanent numbers from one Upgrade. Situational text is left to the player. */
 export function skillEffects(skill) {
   if (!skill) return {};
+  // Saved when a full Skill was swapped for another. See skillCap.js.
+  if (skill.gained) return skill.gained;
   const out = {};
   for (const [k, v] of Object.entries({ ...skill.effects, ...skill.mods })) if (statOf(k)) out[statOf(k)] = v;
   const text = String(skill.description ?? '').trim();

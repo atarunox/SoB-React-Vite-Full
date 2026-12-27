@@ -102,6 +102,10 @@ async function checkConditions(page,pane,size) {
   await page.waitForFunction(()=>game.active.hero.conditionNotes.length===1);
   assert.equal(await page.evaluate(()=>game.active.hero.conditionNotes[0].kind),'Keep me');
   await page.evaluate(()=>game.active.updateHero({chartRolls:[{type:'Injury',source:'Town'}]}));
+  // The DM rolls in secret unless the shared option is on.
+  await panel.getByText('1 chart roll owed · Injury').waitFor();
+  assert.equal(await panel.getByLabel('First D66').count(),0);
+  await page.evaluate(()=>game.adventure.updateAdventure({playerCharts:true}));
   const toggle = panel.locator('.condition-open');
   await toggle.getByText('1 owed · Injury').waitFor();
   await toggle.click();
@@ -137,6 +141,7 @@ async function checkConditions(page,pane,size) {
   await panel.getByText('Foreign Object removed.').waitFor();
   assert.equal(await page.evaluate(()=>game.active.hero.conditions.injury[0].name),'Gouged Eye');
   await click('Stats',pane);
+  await page.evaluate(()=>game.adventure.updateAdventure({playerCharts:false}));
   await page.evaluate(saved=>game.active.updateHero(saved),previous);
   console.log(size+' Conditions · notes, gear, owed rolls, single application and resurrection verified');
 }
@@ -583,7 +588,7 @@ export async function navigation(page, click) {
         await panel.getByLabel('Hero',{exact:true}).selectOption({index:1});
         assert.equal(await die.inputValue(),'');
         await die.fill('23');
-        await panel.getByRole('button',{name:/Apply to /}).waitFor();
+        await panel.getByRole('button',{name:/Send to /}).waitFor();
         await checkTool();
         await die.fill('');
         await panel.getByLabel('Hero',{exact:true}).selectOption('');

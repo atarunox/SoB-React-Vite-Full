@@ -180,7 +180,7 @@ export function makeLocEventCtx({ posseApi = {}, uiApi = {}, townStateApi = null
     const owed = hero && owePatch(hero, chartType);
     if (owed) {
       updateHero(heroId, owed);
-      await promptChoice(`${name} must roll on the ${owed.chartRolls.at(-1).type} Chart.\n\nThe roll is waiting under Conditions on the Hero's page.`, [{ label: 'Continue' }]);
+      await promptChoice(`${name} must roll on the ${owed.chartRolls.at(-1).type} Chart.\n\nThe DM can roll it in Tools, under Charts.`, [{ label: 'Continue' }]);
     } else toast(`${name}: Roll on the ${chartType} chart.`);
   };
 

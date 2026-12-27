@@ -1,6 +1,7 @@
 // src/components/CreateHero.jsx
 import React, { useState } from 'react';
-import { grantStartingGear } from '../data/items/startingGear.js';
+import { grantStartingGear, startingGearFor } from '../data/items/startingGear.js';
+import { addPersonal, drawPersonal, personalDeck, typedPersonal } from '../data/items/personalDecks.js';
 import { HEROES } from '../data/heroes';
 import { applyConditionMax } from '../utils/heroConditions';
 import { HERO_CLASS_CARDS } from '../data/heroClassCards';
@@ -25,6 +26,7 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
   const [name, setName] = useState('');
   const [selectedCard, setSelectedCard] = useState('');
   const [selectedFaction, setSelectedFaction] = useState('');
+  const [personal, setPersonal] = useState([]); // card id, or a typed name, for each draw
 
   const classList = category && HEROES[category] ? Object.keys(HEROES[category]) : [];
   const heroData = category && heroClass ? HEROES[category][heroClass] : null;
@@ -37,6 +39,17 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
 
   const selectedClassCardObj = classCards.find(c => c.id === selectedCard);
   const selectedFactionObj = factions.find(f => f.id === selectedFaction);
+
+  const deck = personalDeck(heroClass);
+  const start = startingGearFor({ heroClass, selectedClassCard: selectedClassCardObj });
+  const setPick = (i, value) => setPersonal(prev => Array.from({ length: deck.count }, (_, n) => (n === i ? value : prev[n] || '')));
+  // Whatever was not chosen is drawn now, so every Hero starts with one.
+  function personalCards() {
+    if (!deck.cards.length) return personal.filter(n => n?.trim()).map(typedPersonal);
+    const taken = personal.filter(Boolean);
+    for (let i = taken.length; i < deck.count; i++) taken.push(drawPersonal(heroClass, taken)?.id);
+    return taken.map(id => deck.cards.find(c => c.id === id)).filter(Boolean);
+  }
 
   async function handleCreate() {
     if (!name || !category || !heroClass) {
@@ -84,6 +97,7 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
     setSaveError('');
     try {
       Object.assign(hero, grantStartingGear(hero));
+      Object.assign(hero, addPersonal(hero, personalCards()));
       // Starting gear such as a Worn Trench Coat raises Max Health from the start.
       Object.assign(hero, applyConditionMax({}, { ...hero, gearPools: { Health: 0, Sanity: 0 } }));
       if (!await addHero(hero)) throw new Error('Hero save failed');
@@ -116,6 +130,7 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
         onChange={e => {
           setCategory(e.target.value);
           setHeroClass('');
+          setPersonal([]);
           setSelectedCard('');
           setSelectedFaction('');
         }}
@@ -131,6 +146,7 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
         value={heroClass}
         onChange={e => {
           setHeroClass(e.target.value);
+          setPersonal([]);
           setSelectedCard('');
           setSelectedFaction('');
         }}
@@ -191,6 +207,42 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
           )}
         </>
       )}
+
+      {heroClass && <section className="hero-create-gear" aria-label="Starting gear">
+        <h3 className="font-semibold">Starting gear</h3>
+        {start.cards.length > 0 && <ul>{start.cards.map((c, i) => <li key={c.id + i}><strong>{c.name}</strong>
+          {selectedClassCardObj?.startingItems?.includes(c.name) && ' · from ' + selectedClassCardObj.name}
+          {c.needsCard && ' · use the printed card'}</li>)}</ul>}
+        {Object.entries(selectedClassCardObj?.startingTokens || {}).map(([token, qty]) => <p key={token}>{qty} {token} tokens go in the Side Bag.</p>)}
+        {selectedClassCardObj?.replaces && <p>{selectedClassCardObj.name} replaces the {selectedClassCardObj.replaces.join(', ')}.</p>}
+        {classCards.length > 0 && !selectedCard && <p>Your class card may change this.</p>}
+        {!start.complete && <p>{start.cards.length ? 'This may be missing something.' : "This class's starting gear isn't in the app yet."} Check
+          the Starting Items on your Hero sheet, then add anything else under Gear.</p>}
+      </section>}
+
+      {heroClass && <section className="hero-create-gear" aria-label="Personal Item">
+        <h3 className="font-semibold">Personal Item{deck.count > 1 ? 's · draw ' + deck.count : ''}</h3>
+        {deck.own && <p>This class draws from its own {deck.name} deck.</p>}
+        {Array.from({ length: deck.count }, (_, i) => {
+          const pick = deck.cards.find(c => c.id === personal[i]);
+          const label = 'Personal Item' + (deck.count > 1 ? ' ' + (i + 1) : '');
+          return <div key={i}>
+            {deck.cards.length ? <>
+              <div className="flex gap-2">
+                <select aria-label={label} className="select flex-1 min-w-0" value={personal[i] || ''} onChange={e => setPick(i, e.target.value)}>
+                  <option value="">Drawn at random</option>
+                  {deck.cards.filter(c => c.id === personal[i] || !personal.includes(c.id)).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+                <button type="button" className="btn" onClick={() => setPick(i, drawPersonal(heroClass, personal.filter((_, n) => n !== i))?.id || '')}>Draw</button>
+              </div>
+              {pick && <p>{pick.effects.join(' ')}</p>}
+            </> : <>
+              <p>Those cards aren't in the app yet. Type the name of the one you drew, or leave it blank.</p>
+              <input aria-label={label} className="input w-full" value={personal[i] || ''} placeholder="Name on the card" onChange={e => setPick(i, e.target.value)} />
+            </>}
+          </div>;
+        })}
+      </section>}
 
       {(!name.trim() || !heroClass || (classCards.length>0 && !selectedCard) || (factions.length>0 && !selectedFaction)) &&
         <p className="text-sm">{!name.trim()?'Enter a hero name.':!heroClass?'Choose a class.':

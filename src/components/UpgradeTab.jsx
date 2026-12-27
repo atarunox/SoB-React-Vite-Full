@@ -3,6 +3,8 @@ import getSkillTree from '../data/getSkillTree';
 import getLevelingChart from '../data/getLevelingChart';
 import './UpgradeTab.css';
 import LevelRoller from './LevelRoller';
+import SkillSwap from './SkillSwap';
+import { capGains } from '../utils/skillCap';
 import { usePosse } from '../context/PosseContext';
 import { levelPatch } from './levelPatch.mjs';
 import { pendingSkills, rewardText, skillEffects } from '../utils/progression';
@@ -16,7 +18,9 @@ function matches(a,b) {
 const known = (hero,skill) => [hero.skills, hero.upgradeTree].some(list=>
   Array.isArray(list) && list.some(saved=>matches(saved,skill)));
 
-function SkillSheet({skill, learned, earlier, close, change}) {
+function SkillSheet({hero, skill, learned, earlier, close, change}) {
+  const [swaps,setSwaps] = useState({});
+  const capped = learned ? {over:[],ready:true} : capGains(hero,skillEffects(skill),swaps);
   const dialog = useRef(null);
   useEffect(()=>{
     const node = dialog.current;
@@ -29,9 +33,11 @@ function SkillSheet({skill, learned, earlier, close, change}) {
     {bonus && <strong>{bonus}</strong>}
     {skill.description && skill.description!==bonus && <p>{skill.description}</p>}
     {!learned && earlier.length>0 && <p className="upgrade-review">Earlier skills still open in this path · {earlier.map(s=>s.name).join(', ')}. Check your Hero sheet before skipping ahead.</p>}
+    <SkillSwap over={capped.over} swaps={swaps} change={setSwaps}/>
     <div className="upgrade-actions">
       <button onClick={close}>Cancel</button>
-      <button className={learned?'remove':'primary'} onClick={change}>{learned?'Remove skill':'Learn skill'}</button>
+      <button className={learned?'remove':'primary'} disabled={!capped.ready}
+        onClick={()=>change(capped.over.length?capped.effects:null)}>{learned?'Remove skill':'Learn skill'}</button>
     </div>
   </dialog>;
 }
@@ -57,7 +63,7 @@ function SkillTree({hero, tree, save}) {
     }));
   }
 
-  function choose(skill,learn) {
+  function choose(skill,learn,gained) {
     // Preserve earlier upgrades, including legacy records outside this class chart.
     save(current=>{
       if (known(current,skill)===learn) return null;
@@ -65,7 +71,7 @@ function SkillTree({hero, tree, save}) {
       const upgradeTree = (current.upgradeTree || []).filter(s=>!matches(s,skill));
       if (learn) {
         skills.push(keyOf(skill));
-        upgradeTree.push({...skill,applied:true});
+        upgradeTree.push({...skill,applied:true,...(gained && {gained})});
       }
       return {skills,upgradeTree};
     });
@@ -106,8 +112,8 @@ function SkillTree({hero, tree, save}) {
     {!!Object.keys(totals).length && <div className="upgrade-total">
       <b>Skill bonuses</b><p>{rewardText(totals)}</p>
     </div>}
-    {preview && <SkillSheet skill={preview} earlier={earlier} learned={known(hero,preview)}
-      close={()=>setPreview(null)} change={()=>choose(preview,!known(hero,preview))}/>}
+    {preview && <SkillSheet hero={hero} skill={preview} earlier={earlier} learned={known(hero,preview)}
+      close={()=>setPreview(null)} change={gained=>choose(preview,!known(hero,preview),gained)}/>}
   </>;
 }
 

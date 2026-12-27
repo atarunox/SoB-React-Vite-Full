@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom';
 // src/components/StatsTab.jsx
 import React, { useRef, useState, useEffect } from 'react';
 import LayoutEditor from './LayoutEditor';
+import ChartNews from './ChartNews';
 import { readLayout, movement } from '../utils/dashboardLayout.mjs';
 import { ResourceBars, Supplies, HeroNumbers } from './HeroDashboard';
 import IncomingHits from './IncomingHits';
@@ -236,7 +237,7 @@ const resolveThresholdFromAnySource = (statKey, merged = {}, brk = {}) => {
   );
 };
 
-export default function StatsTab({diceMode,undoSlot,heldHits,setHeldHits}) {
+export default function StatsTab({diceMode,undoSlot, detailSlot,heldHits,setHeldHits}) {
   const { hero: activeHero, updateHero } = useHero();
   const { statsScale } = useUIScale();
 
@@ -595,6 +596,9 @@ export default function StatsTab({diceMode,undoSlot,heldHits,setHeldHits}) {
     <div>
       {undoSlot && createPortal(
         <button onClick={handleUndo} disabled={!undoStack.length} title="Undo last stat change">↶ Undo</button>, undoSlot)}
+      {detailSlot && createPortal(
+        <button aria-expanded={showDetails} onClick={()=>setShowDetails(v=>!v)}>{showDetails ? 'Hide details' : 'Detailed stats'}</button>, detailSlot)}
+      <ChartNews hero={activeHero} />
       {redoStack.length > 0 && (
         <div className="flex justify-end mb-2 gap-2 flex-wrap">
           <button
@@ -765,12 +769,6 @@ export default function StatsTab({diceMode,undoSlot,heldHits,setHeldHits}) {
           hero={activeHero}
           onChange={(keywords) => applyHeroUpdate({ keywords, _classKeywordsFilled: true })}
         />
-        <div className="dashboard-tools">
-          <LayoutEditor onSave={setLayout} />
-          <button className="btn" onClick={()=>setShowDetails(v=>!v)}>
-            {showDetails ? 'Hide details' : 'Detailed stats'}
-          </button>
-        </div>
       </div>
       <div className="mt-4 w-full flex flex-col gap-3">
         {/* Gold & XP */}
@@ -816,12 +814,14 @@ export default function StatsTab({diceMode,undoSlot,heldHits,setHeldHits}) {
         </div>
       </div>
 
+      <div className="dashboard-tools edit-layout"><LayoutEditor onSave={setLayout} /></div>
+
       {activeHero.mutations?.some((m) => m.name === 'Mutation — Roll Needed') && (
         <div className="mt-6 p-4 rounded-lg bg-red-100 border border-red-500 text-red-800 text-center">
           <strong>Warning:</strong> This hero gained one or more <em>Mutations</em> from
           Corruption overflow.
           <br />
-          Roll once for each under <strong>Conditions</strong>, or let the DM roll in Charts.
+          One roll is owed for each. The DM rolls in Charts, unless players roll their own.
         </div>
       )}
     </div>

@@ -69,6 +69,7 @@ export const CLASS_STARTING_GEAR = {
   frontierdoc: { items: ['docs_bag'], source: 'publisher', complete: false },
   cowboy: { items: ['lasso'], source: 'player review', complete: false },
   darkstoneshaman: { items: ['shaman_staff', 'dark_stone_satchel'], source: 'player review (3 items, one not named)', complete: false },
+  jargononative: { items: ['tribal_shield', 'dark_stone_blade'], source: 'class card scans', complete: false },
   trederranveteran: { items: ['veterans_breath_mask', 'worn_trench_coat', 'trusty_trench_pistol'], source: 'contents, sheet' },
 };
 
@@ -80,9 +81,12 @@ export function startingGearFor(hero) {
   const key = String(hero?.heroClass || '').toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^bandida$/, 'bandido');
   const known = CLASS_STARTING_GEAR[key];
   const upgrade = hero?.selectedClassCard || hero?.classCard;
-  const cards = [...(known?.items || []).map(byId),
-    ...(upgrade?.startingItems || []).map((name) => byName(name)
-      || { id: `starter-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, name, slot: 'Misc', starting: true, needsCard: true, effects: UNKNOWN })];
+  const swapped = upgrade?.replaces || [];
+  const own = (known?.items || []).map(byId).filter((c) => !swapped.includes(c.name));
+  const added = (upgrade?.startingItems || []).map((name) => byName(name)
+    || { id: `starter-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, name, slot: 'Misc', starting: true, needsCard: true, effects: UNKNOWN });
+  // A swapped-in weapon is the one to hold.
+  const cards = swapped.length ? [...added, ...own] : [...own, ...added];
   return { cards, known: !!known, complete: !!known && known.complete !== false };
 }
 
@@ -114,5 +118,9 @@ export function grantStartingGear(hero) {
     gear[slot] = item;
     if (item.twoHanded) for (const hand of HANDS) gear[hand] = item;
   }
-  return { gear, inventory, startingGearSettled: true };
+  const tokens = Object.entries((hero?.selectedClassCard || hero?.classCard)?.startingTokens || {});
+  if (!tokens.length || hero?.startingGearSettled) return { gear, inventory, startingGearSettled: true };
+  const bag = hero?.sidebags && typeof hero.sidebags === 'object' ? hero.sidebags : { capacity: 6 };
+  return { gear, inventory, startingGearSettled: true,
+    sidebags: { ...bag, items: [...(bag.items || []), ...tokens.map(([name, qty]) => ({ id: 'starting-' + name.toLowerCase(), name, qty }))] } };
 }

@@ -5,6 +5,7 @@ import {isDice} from '../utils/enemyAttack';
 import EnemyAbilities from './DM/EnemyAbilities';
 import React, {useState,useRef,useEffect} from 'react';
 import HeroSheet from './HeroSheet';
+import HealingList from './HealingList';
 import {AttackFields,DefenseFields} from './HeroActions';
 import {getAttackOptions,applyChoices} from '../utils/attackOptions';
 import {equippedAttack,scopesFor,currentUses,unavailable,costText} from '../utils/equippedAttack';
@@ -314,7 +315,7 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
           figure={figure} setFigure={index=>{setFigure(index);setLog([]);}} stats={stats}/>}
         {sheet==='Defend' && <DefenseFields kind={kind} setKind={type=>{setKind(type);setLog([]);}}
           {...{values,setValues,hold,selected,remove,stat}} groups={combatGroups} queue={heldHits} select={selectHit}/>}
-        {sheet==='Healing' && !combatGroups.length && <p>Roll D3 to recover after combat.</p>}
+        {sheet==='Healing' && !combatGroups.length && <p><b>After a Fight</b> · Roll D3 to recover, using the button below.</p>}
         {sheet==='Manual entry' && <div className="manual-fields">
         <label>Type<br /><select className="border p-2" value={kind} onChange={e => { setKind(e.target.value); setWeapon(null); setLog([]); }}>
           {Object.keys(resolvers).map(k => <option key={k} disabled={k === 'Post-combat healing' && !!combatGroups.length}>{k}</option>)}
@@ -370,7 +371,9 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
         </>}
         </div>}
       </form>
-      {healing && !!combatGroups.length && <p>Finish the fight first. Use DM → Rewards for post-combat healing.</p>}
+      {healing && !!combatGroups.length && <p>The D3 recovery is for after the Fight. Your own healing is below.</p>}
+      {sheet==='Healing' && <HealingList hero={hero} field={battle?.field} adventure={adventure} manualRoll={manual?manualRoll:null}
+        apply={patch=>{apply(patch);setLog([]);}}/>}
       <div ref={resultRef} role="status" className="action-result">{!queue && log.map((line,i)=><p key={i}>{line}</p>)}</div>
     </HeroSheet>}
   </>;

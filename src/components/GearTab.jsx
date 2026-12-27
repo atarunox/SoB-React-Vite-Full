@@ -3,6 +3,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { usePosse } from '../context/PosseContext';
 import { flattenTokens } from '../data/SidebagLibrary';
 import { personalItems } from '../data/items/personalItems';
+import { drawPersonal, personalDeck } from '../data/items/personalDecks';
 import { calculateCurrentStats } from '../utils/calculateStats';
 import { getConditionRules } from '../utils/conditionRules';
 import './GearTab.css';
@@ -771,17 +772,17 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
             </select>
           </label>
           <label className="block text-sm">
-            <span className="font-semibold">Personal Item</span> (every new Hero draws 1 at random)
+            <span className="font-semibold">Personal Item</span> (new Heroes draw theirs when created)
             <select
               className="mt-1 block min-h-[44px] w-full rounded border bg-white px-2 text-base"
               value=""
               onChange={(e) => {
-                const pick = e.target.value === 'random' ? personalItems[Math.floor(Math.random() * personalItems.length)] : personalItems.find((p) => p.id === e.target.value);
+                const pick = e.target.value === 'random' ? drawPersonal(viewHero.heroClass) : personalItems.find((p) => p.id === e.target.value);
                 if (pick) change((h) => ({ inventory: [...(h.inventory || []), newItem(pick)] }));
               }}
             >
               <option value="">Add a Personal Item...</option>
-              <option value="random">Draw one at random</option>
+              {!!personalDeck(viewHero.heroClass).cards.length && <option value="random">Draw one at random</option>}
               {personalItems.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </label>

@@ -431,6 +431,8 @@ export function calculateCurrentStats(hero = {}) {
   const stats = applyDeltas(base, { gear, skills, conditions });
   const { gritCap } = getConditionRules(hero);
   if (gritCap != null) stats.Grit = Math.min(Number(stats.Grit) || 0, gritCap);
+  // Basic Skills stop at 6, whatever is worn.
+  for (const s of ['Agility', 'Cunning', 'Spirit', 'Strength', 'Lore', 'Luck']) if (Number(stats[s]) > 6) stats[s] = 6;
   stats.CurrentGrit = hero.currentGrit ?? stats.Grit;
 
   const breakdown = { base, gear, skills, conditions };

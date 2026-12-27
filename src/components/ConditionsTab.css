@@ -60,3 +60,10 @@
 .condition-sheet .condition-row button {flex:1 1 7rem}
 .condition-sheet::backdrop {background:#20140db0}
 @media (min-width:640px){.condition-sheet {margin:auto;border-radius:14px}}
+
+.condition-news {display:grid;gap:8px;margin:10px 0}
+.condition-news > div {display:grid;gap:6px;padding:12px;border:2px solid var(--wine);border-radius:10px;background:#fff0c8;color:var(--ink)}
+.condition-news button {
+  min-height:44px;border:0;border-radius:8px;background:var(--wine);color:white;font:700 1rem var(--display);
+}
+.condition-secret {padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:#fff8e8}

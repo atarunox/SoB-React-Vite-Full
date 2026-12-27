@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import SkillSwap from './SkillSwap';
+import { capGains } from '../utils/skillCap';
 import { LEVEL_RESULTS, levelParts, parseReward, rewardText, rollLevelResult, takenResults } from '../utils/progression';
 
 const sides = (amount) => Number(String(amount).slice(1));
@@ -27,7 +29,8 @@ function Printed({entry}) {
 }
 
 // Choose and roll whatever the result offers, then hand back the numbers.
-function Reward({entry, label, apply}) {
+function Reward({entry, label, hero, apply}) {
+  const [swaps,setSwaps] = useState({});
   const [typed, setTyped] = useState('');
   const [picks, setPicks] = useState({});
   const [rolls, setRolls] = useState({});
@@ -47,6 +50,7 @@ function Reward({entry, label, apply}) {
     if (toHealth) add('Health', toHealth);
     if (amounts[i] - toHealth) add('Sanity', amounts[i] - toHealth);
   });
+  const capped = capGains(hero,effects,swaps);
   return <>
     {!entry && <label>Printed reward
       <input value={typed} onChange={e=>{setTyped(e.target.value);setPicks({});setRolls({});setHealthShare({});}}
@@ -79,11 +83,12 @@ function Reward({entry, label, apply}) {
         </div>}
       </React.Fragment>;
     })}
-    {ready && Object.keys(effects).length>0 && <div className="upgrade-total">
-      <b>Bonuses to add</b><p>{rewardText(effects)}</p>
+    {ready && <SkillSwap over={capped.over} swaps={swaps} change={setSwaps}/>}
+    {ready && Object.keys(capped.effects).length>0 && <div className="upgrade-total">
+      <b>Bonuses to add</b><p>{rewardText(capped.effects)}</p>
     </div>}
-    <button className="primary" disabled={!ready}
-      onClick={()=>ready && apply({v:2,effects,...(entry?{}:{text:typed.trim()})})}>{label}</button>
+    <button className="primary" disabled={!ready || !capped.ready}
+      onClick={()=>ready && capped.ready && apply({v:2,effects:capped.effects,...(entry?{}:{text:typed.trim()})})}>{label}</button>
   </>;
 }
 
@@ -135,7 +140,7 @@ function LevelUp({chart,hero,updateHero}) {
         <input type="checkbox" checked={levelUp} onChange={e=>setLevelUp(e.target.checked)}/>
         <span>Level up now<small>Heal fully and recover 1 Grit</small></span>
       </label>
-      <Reward entry={chart[result]} apply={apply} label={levelUp?'Level up to '+(level+1):'Record result only'}/>
+      <Reward entry={chart[result]} hero={hero} apply={apply} label={levelUp?'Level up to '+(level+1):'Record result only'}/>
     </React.Fragment>}
   </div></section>;
 }
@@ -190,7 +195,7 @@ function ResultRow({result,entry,hero,updateHero}) {
       {missing && <div className="upgrade-review">
         <p>This was recorded without its bonus. If you already changed the stats, mark it as added by hand.</p>
         <button onClick={()=>record({manual:true})}>I added it by hand</button>
-        <Reward entry={entry} label="Add the bonus now" apply={record}/>
+        <Reward entry={entry} hero={hero} label="Add the bonus now" apply={record}/>
       </div>}
       {!done && <p>Roll {result} when you level up to gain this.</p>}
       {done && (confirm ? <div className="upgrade-review">
