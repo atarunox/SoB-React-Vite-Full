@@ -288,6 +288,7 @@ locationHandlers/
 - Each place is its own top-level field on the shared Adventure (`at:<heroId>`, `at:<groupId>`, `at:<groupId>:<figure>`), so two phones do not undo each other. Tiles joined to tile N are in `link:<N>`. Nothing saved means the newest tile.
 - A figure on an edge is on two joined tiles and counts as being on both.
 - `src/utils/tileLayout.js` fits the tiles together (`fit:<N>` on the Adventure) and `TileBoard.jsx` draws them. The cut-out pieces and their doorways are in `src/data/maps/tilePieces.js`, read from the printed Map cards. Only the Mines are cut out; other worlds show plain squares.
+- `fit:<N>` also holds which doorway a tile is turned to (`door`) and its closed doorways (`shut`). The Map tab's own draws keep the same fields on that phone only, through the `track` prop of `TileMap`.
 - Positions stop at the tile. Spaces are not tracked, so Fear and other "adjacent" rules still ask the DM (`horrorReach` returns 'ask').
 
 ## Mobile / UI Conventions

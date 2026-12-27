@@ -35,9 +35,7 @@ export async function checkTileMoves(a,b) {
   const before=await tile(a).getAttribute('transform');
   await b.getByRole('group',{name:'Switch view'}).getByRole('button',{name:'DM',exact:true}).click();
   await b.getByRole('navigation',{name:'DM navigation'}).getByRole('button',{name:'Explore'}).click();
-  const toggle=b.getByText('Map · who is where',{exact:true});
-  await toggle.click();
-  await b.getByRole('button',{name:'Fix how tiles fit'}).click();
+  await b.getByRole('button',{name:'Edit tiles & doors'}).click();
   await Promise.all([
     b.getByRole('button',{name:/Attach to tile 1,/}).first().click(),
     map(a).getByRole('button',{name:'Move to 2',exact:true}).click()
@@ -55,7 +53,6 @@ export async function checkTileMoves(a,b) {
   };
   assert.equal(await verify(a),await verify(b));
   await Promise.all(players.map(p=>p.reload()));
-  await toggle.click();
   assert.equal(await verify(a),await verify(b));
   console.log('Tile reattachment and simultaneous hero movement survived reload');
   console.log('Two simultaneous player moves preserved both heroes and tile links across reload');

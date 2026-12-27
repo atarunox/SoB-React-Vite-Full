@@ -44,3 +44,8 @@
 .tile-fit { display: grid; gap: 8px; }
 .tile-choose { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .tile-choose select { min-height: 44px; min-width: 0; flex: 1; border: 1px solid #a8a29e; border-radius: 6px; background: #fff; color: #1c1917; padding: 0 8px; font-size: 16px; }
+
+.board-shut { fill: #991b1b; stroke: #fff; }
+.board-exit.shut circle { fill: #991b1b; }
+/* Explore keeps its buttons close, so the map there is shorter. */
+.tile-map.short .tile-board svg { height: min(34vh, 270px); }

@@ -183,7 +183,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
       {lastImage && <img className="w-full max-h-80 object-contain" src={lastImage} alt={last.name} />}
       {last.note && <p>{last.note}</p>}
     </details>}
-    {last && <details className="explore-box"><summary>Map · who is where</summary><TileMap posse={posse} manual={manual} /></details>}
+    {last && <details className="explore-box" open><summary>Map · who is where</summary><TileMap posse={posse} manual={manual} short /></details>}
     {inPlay.map(e => <details key={e.tile}>
       <summary className="cursor-pointer">In play · {e.name} (tile {e.tile})</summary>
       <EncounterCard card={JSON.parse(e.activeCard)} />
