@@ -1,5 +1,55 @@
 import assert from 'node:assert/strict';
 
+async function checkMore(page,pane,player,size) {
+  const panel = pane.locator('.more-page');
+  const click = (name,root=panel)=>root.getByRole('button',{name,exact:true}).click();
+  const measure = async()=>{
+    assert.equal(await pane.evaluate(n=>n.scrollWidth),390);
+    assert.deepEqual(await panel.locator('button:visible,summary:visible,input:visible,select:visible').evaluateAll(nodes=>
+      nodes.filter(n=>{
+        const r=n.getBoundingClientRect();
+        return r.width<44 || r.height<44 || r.left<0 || r.right>390.1;
+      }).map(n=>n.outerHTML.slice(0,100))),[]);
+  };
+  await click('More',player);
+  await panel.waitFor();
+  await measure();
+  await click('Heroes & posse');
+  await panel.getByText('Delete options').click();
+  await measure();
+  assert.equal(await panel.getByText('Purge Duplicates').count(),0);
+  await click('Back to More');
+  await click('Backups & recovery');
+  await panel.getByText('Save history & recovery').click();
+  await panel.getByText('Export one hero').click();
+  await measure();
+  await click('Back to More');
+  await click('Display & layout');
+  assert.equal(await panel.getByRole('button',{name:size,exact:true}).first().getAttribute('aria-pressed'),'true');
+  await measure();
+  await click('Back to More');
+  const saved = await page.evaluate(()=>{
+    const c = game.combat;
+    c.setDarknessActive([{name:'Open effect'},{name:'Secret effect',faceDown:true}]);
+    c.setGrowingDreadHand([{name:'Secret hand'}]);
+    return [c.darknessActive,c.growingDreadHand];
+  });
+  await click('Active effects');
+  await panel.getByText('Open effect').waitFor();
+  assert.doesNotMatch(await panel.innerText(),/Secret/);
+  await measure();
+  await page.evaluate(([cards,hand])=>{
+    game.combat.setDarknessActive(cards);
+    game.combat.setGrowingDreadHand(hand);
+  },saved);
+  await click('Back to More');
+  await click('Reference library');
+  await panel.getByLabel('Search the Reference Library').fill('Strangler');
+  await measure();
+  await click('Back to More');
+  await click('Hero',player);
+}
+
 async function checkConditions(page,pane,size) {
   const previous = await page.evaluate(async()=>{
     const h = game.active.hero;
@@ -263,6 +313,7 @@ export async function navigation(page, click) {
     await swap('Hero');
     await measure();
     const player = page.getByRole('navigation',{name:'Player navigation'});
+    await checkMore(page,visiblePane,player,size);
     await player.getByRole('button',{name:'Posse',exact:true}).click();
     const roster = visiblePane.locator('.posse-page');
     const press = (name,root=roster)=>root.getByRole('button',{name,exact:true}).click();

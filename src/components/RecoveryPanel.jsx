@@ -24,7 +24,8 @@ export default function RecoveryPanel() {
       (localMode ? ' to this device?' : ' to the shared cloud roster?'))) return;
     setBusy(true);
     try {
-      const id = crypto.randomUUID();
+      const id = crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)),
+        byte=>byte.toString(16).padStart(2,'0')).join('');
       const copy = { ...hero, id, localId: id, name: name + ' (recovered)', updatedAt: Date.now() };
       localStorage.setItem(id, JSON.stringify(copy));
       if (!await addHero(copy)) throw new Error('Roster write failed');

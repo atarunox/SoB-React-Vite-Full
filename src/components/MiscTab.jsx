@@ -1,770 +1,326 @@
+import React, { useMemo, useRef, useState } from 'react';
 import RecoveryPanel from './RecoveryPanel';
-// src/components/MiscTab.jsx
-import React, { useEffect, useMemo, useState } from 'react';
-import { useHero } from '../context/HeroContext';
 import { usePosse } from '../context/PosseContext';
+import { useAdventure } from '../context/AdventureContext';
 import { useCombatState } from '../hooks/useCombatState';
 import ReferenceLibrary from './ReferenceLibrary';
 import CreateHero from './CreateHero';
 import LayoutEditor from './LayoutEditor';
-import { useUIScale, BUTTON_SIZES } from '../context/UIScaleContext';
+import { useUIScale, BUTTON_SIZES, FONT_SIZES } from '../context/UIScaleContext';
+import { localMode } from '../firebase/firebaseConfig';
+import { RichText } from '../utils/richText';
+import './More.css';
 
-// ---------- helpers ----------
-const storageKeyFromId = (id) => `hero_${id}`;
-const idFromStorageKey = (key) => (key?.startsWith('hero_') ? key.slice(5) : key);
-const normalizeId = (raw) => {
-  if (!raw) return '';
-  const s = String(raw);
-  return s.startsWith('hero_') ? s.slice(5) : s;
-};
-const getId = (h) => normalizeId(h?.id || h?.localId || '');
+const idOf = h => String(h?.id || h?.localId || '').replace(/^hero_/,'');
+const nameOf = h => h?.name || h?.heroName || h?.heroClass || 'Unnamed hero';
+const heroKey = id => 'hero_'+id;
+const asList = value => Array.isArray(value) ? value : [];
 
-// duplicate grouping helpers
-function normalKey(h) {
-  const name = (h.name || h.heroName || '').trim().toLowerCase();
-  const klass = (h.heroClass || '').trim().toLowerCase();
-  return `${name}|${klass}`;
-}
-function timestampOf(h) {
-  return Number(h.updatedAt || h.createdAt || h.timestamp || 0);
+function validFile(h) {
+  if (!h || typeof h!=='object' || Array.isArray(h)) return false;
+  const id = h.id || h.localId;
+  return (!id || ['string','number'].includes(typeof id)) &&
+    [h.name,h.heroName,h.heroClass].every(v=>v==null || typeof v==='string') &&
+    [h.level,h.xp].every(v=>v==null || ['string','number'].includes(typeof v));
 }
 
-// --- Firestore delete (best-effort; safe if Firebase isn't present) ---
-import { db, localMode } from '../firebase/firebaseConfig';
-import { doc as fsDoc, deleteDoc } from 'firebase/firestore';
-
-async function deleteHeroFromCloud(id) {
-  if (!id || localMode || !db) return false;
-
+// Read old single-hero files without rewriting them or seeding stale copies.
+// The roster always wins over a local file with the same ID.
+function localFiles() {
+  const files = new Map();
+  const unreadable = [];
   try {
-    await deleteDoc(fsDoc(db, 'heroes', id));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-// --- NEW (keys): strictly-unique, stable key factory ---
-function makeKeyFactory() {
-  const seen = new Map(); // base -> count
-  return (base, idx) => {
-    const keyBase = base ?? 'noid';
-    const n = seen.get(keyBase) ?? 0;
-    seen.set(keyBase, n + 1);
-    return `hero:${keyBase}:${n}`; // hero:abc:0, hero:abc:1, ...
-  };
-}
-const uniqueKeyForHero = makeKeyFactory();
-
-export default function MiscTab() {
-  const { hero, setHero } = useHero();
-  const { posse, addHero, removeHero } = usePosse();
-  const { darkness, growingDread } = useCombatState();
-  const { scale, setScale, buttonSize, setButtonSize, statsScale, setStatsScale } = useUIScale();
-
-  // UI state
-  const [heroList, setHeroList] = useState([]);            // [{...hero, _lsKey}]
-  const [selectedKey, setSelectedKey] = useState('');      // actual LS key 'hero_<id>'
-  const [showLibrary, setShowLibrary] = useState(false);
-  const [posseAddId, setPosseAddId] = useState('');        // normalized id
-  const [showCreateHero, setShowCreateHero] = useState(false);
-
-  const [showHeroMgmt, setShowHeroMgmt] = useState(false);
-  const [showPosse, setShowPosse] = useState(false);
-  const [showActiveEffects, setShowActiveEffects] = useState(false);
-
-  // -------- load / normalize existing heroes from localStorage --------
-  const refreshHeroList = () => {
-    const out = [];
-    const keys = Object.keys(localStorage);
-    let heroKeyCount = 0;
-
-    for (const lsKey of keys) {
-      if (!lsKey.startsWith('hero_')) continue;
-      heroKeyCount++;
-
-      const raw = localStorage.getItem(lsKey);
-      if (!raw) continue;
-
-      try {
-        const h = JSON.parse(raw);
-        if (!h) continue;
-
-        const storedId = idFromStorageKey(lsKey);
-        const objIdRaw = (h.id ?? h.localId ?? '').toString();
-        const normId = objIdRaw ? normalizeId(objIdRaw) : storedId;
-
-        if (normId !== objIdRaw || !h.id || !h.localId) {
-          const patched = { ...h, id: normId, localId: normId };
-          localStorage.setItem(lsKey, JSON.stringify(patched));
-          out.push({ ...patched, _lsKey: lsKey });
-        } else {
-          out.push({ ...h, _lsKey: lsKey });
-        }
-      } catch (e) {
-        console.warn('[MiscTab] bad JSON in', lsKey, e);
-      }
-    }
-
-    // If nothing found under hero_* keys, try to migrate from PosseContext and cache
-    if (heroKeyCount === 0 && out.length === 0) {
-      const toSeed = [];
-      if (Array.isArray(posse) && posse.length) {
-        toSeed.push(...posse);
-      }
-      try {
-        const cacheRaw = localStorage.getItem('posse.heroes.v1');
-        const cached = cacheRaw ? JSON.parse(cacheRaw) : [];
-        if (Array.isArray(cached) && cached.length) {
-          toSeed.push(...cached);
-        }
-      } catch {}
-
-      if (toSeed.length) {
-        const seen = new Set();
-        for (const h of toSeed) {
-          const id = normalizeId(h?.id || h?.localId);
-          if (!id || seen.has(id)) continue;
-          seen.add(id);
-          const key = storageKeyFromId(id);
-          const obj = { ...h, id, localId: id, updatedAt: Date.now() };
-          try {
-            localStorage.setItem(key, JSON.stringify(obj));
-            out.push({ ...obj, _lsKey: key });
-          } catch (e) {
-            console.warn('[MiscTab] seed write failed for', key, e);
-          }
-        }
-      }
-    }
-
-    out.sort((a, b) => (a.name || a.heroName || '').localeCompare(b.name || b.heroName || ''));
-    setHeroList(out);
-  };
-
-  useEffect(() => {
-    refreshHeroList();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // ---------- per-hero actions ----------
-  const handleDelete = async (e) => {
-    // prevent form submit swallowing the click
-    e?.preventDefault?.();
-    e?.stopPropagation?.();
-
-    if (!selectedKey) return;
-    const id = idFromStorageKey(selectedKey);
-    if (!window.confirm('Delete this hero from local storage and cloud?')) return;
-
-    // NEW: best-effort cloud delete (silent if firebase not present)
-    try { await deleteHeroFromCloud(id); } catch {}
-
-    // Remove from localStorage
-    localStorage.removeItem(selectedKey);
-
-    // clear active/posse if needed
-    if (hero && getId(hero) === id) setHero(null);
-    if (posse?.some((h) => getId(h) === id)) removeHero(id);
-
-    setSelectedKey('');
-    refreshHeroList();
-  };
-
-  const handleExport = () => {
-    if (!selectedKey) return;
-    const raw = localStorage.getItem(selectedKey);
-    if (!raw) return;
-
-    const blob = new Blob([raw], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${selectedKey}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const handleImport = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      try {
-        const data = JSON.parse(event.target.result);
-        const incomingId = normalizeId(data?.id || data?.localId);
-        if (!incomingId) {
-          alert('Invalid hero file: missing id.');
-          return;
-        }
-        const exists = heroList.some((h) => getId(h) === incomingId);
-        if (exists) {
-          alert('A hero with this ID already exists.');
-          return;
-        }
-        const key = storageKeyFromId(incomingId);
-        const toSave = { ...data, id: incomingId, localId: incomingId, updatedAt: Date.now() };
-        localStorage.setItem(key, JSON.stringify(toSave));
-        refreshHeroList();
-        setSelectedKey(key);
-        alert('Hero imported successfully.');
-      } catch {
-        alert('Failed to import hero.');
-      }
-    };
-    reader.readAsText(file);
-  };
-
-  // ---------- backup / restore all ----------
-  const exportAllHeroes = () => {
-    const items = [];
     for (const key of Object.keys(localStorage)) {
       if (!key.startsWith('hero_')) continue;
       try {
         const h = JSON.parse(localStorage.getItem(key));
-        if (h && (h.id || h.localId)) items.push(h);
-      } catch {}
+        if (!validFile(h)) throw Error();
+        const id = idOf(h) || key.slice(5);
+        if (!id) throw Error();
+        files.set(id,{key,hero:{...h,id,localId:id}});
+      } catch { unreadable.push(key); }
     }
-    const byId = new Map(items.map(h => [getId(h), h]));
-    for (const h of posse) byId.set(getId(h), h);
-    if (getId(hero)) byId.set(getId(hero), hero);
-    const payload = { type: 'sos-heroes-backup', version: 1, exportedAt: Date.now(), heroes: [...byId.values()] };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const ts = new Date().toISOString().replace(/[:.]/g, '-');
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `heroes-backup-${ts}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const importBackup = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      try {
-        const payload = JSON.parse(ev.target.result);
-        const arr = Array.isArray(payload) ? payload : (Array.isArray(payload.heroes) ? payload.heroes : []);
-        if (!arr.length) {
-          alert('No heroes found in backup.');
-          return;
-        }
-        let added = 0, skipped = 0;
-        const existingIds = new Set(heroList.map((h) => getId(h)).filter(Boolean));
-
-        for (const h of arr) {
-          const id = normalizeId(h?.id || h?.localId);
-          if (!id || existingIds.has(id)) { skipped++; continue; }
-          const toSave = { ...h, id, localId: id };
-          localStorage.setItem(storageKeyFromId(id), JSON.stringify(toSave));
-          existingIds.add(id);
-          added++;
-        }
-        refreshHeroList();
-        alert(`Import complete. Added ${added}, skipped ${skipped}.`);
-      } catch {
-        alert('Failed to import backup.');
-      }
-    };
-    reader.readAsText(file);
-  };
-
-  // ---------- purge duplicates (keep newest by name/class) ----------
-  const purgeDuplicateLocalHeroes = () => {
-    const groups = new Map(); // groupKey -> [{lsKey, hero}]
-    for (const lsKey of Object.keys(localStorage)) {
-      if (!lsKey.startsWith('hero_')) continue;
-      try {
-        const h = JSON.parse(localStorage.getItem(lsKey));
-        if (!h) continue;
-        const k = normalKey(h);
-        const groupKey = k === '|' ? (getId(h) || idFromStorageKey(lsKey)) : k; // fallback
-        if (!groups.has(groupKey)) groups.set(groupKey, []);
-        groups.get(groupKey).push({ lsKey, hero: h });
-      } catch {}
+    for (const h of asList(JSON.parse(localStorage.getItem('posse.heroes.v1')))) {
+      const id = idOf(h);
+      if (id && validFile(h) && !files.has(id)) files.set(id,{hero:{...h,id,localId:id}});
     }
+  } catch { unreadable.push('Device storage'); }
+  return {files,unreadable};
+}
 
-    const toDelete = [];
-    for (const [, arr] of groups) {
-      if (arr.length <= 1) continue;
-      arr.sort((a, b) => timestampOf(b.hero) - timestampOf(a.hero));
-      for (let i = 1; i < arr.length; i++) toDelete.push(arr[i].lsKey);
-    }
+function download(filename,data) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  const link = document.createElement('a');
+  link.href=url;
+  link.download=filename;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 
-    if (!toDelete.length) {
-      alert('No duplicates found (by name/class).');
-      return;
-    }
-    if (!window.confirm(`Delete ${toDelete.length} duplicate entr${toDelete.length === 1 ? 'y' : 'ies'}?`)) return;
-
-    const deletedIds = new Set();
-    for (const k of toDelete) {
-      try {
-        const h = JSON.parse(localStorage.getItem(k));
-        const id = getId(h);
-        if (id) deletedIds.add(id);
-      } catch {}
-    }
-
-    for (const k of toDelete) localStorage.removeItem(k);
-
-    if (hero && deletedIds.has(getId(hero))) setHero(null);
-    if (Array.isArray(posse)) {
-      posse.forEach((h) => {
-        const id = getId(h);
-        if (deletedIds.has(id)) removeHero(id);
-      });
-    }
-
-    setSelectedKey('');
-    refreshHeroList();
-    alert('Duplicates purged.');
-  };
-
-  // ---------- derived lists ----------
-  const availableForPosse = useMemo(() => {
-    const posseIds = new Set((posse || []).map(getId).filter(Boolean));
-    return heroList.filter((h) => !posseIds.has(getId(h)));
-  }, [heroList, posse]);
-
-  // --- keys: dedupe posse rendering to avoid accidental duplicates ---
-  const posseDedupe = useMemo(() => {
-    const seen = new Set();
-    const out = [];
-    for (const h of (posse || [])) {
-      const id = getId(h) ?? 'noid';
-      if (seen.has(id)) continue;
-      seen.add(id);
-      out.push(h);
-    }
-    return out;
-  }, [posse]);
-
-  // ---------- other handlers ----------
-  const handleSetActive = (e) => {
-    e?.preventDefault?.();
-    e?.stopPropagation?.();
-
-    if (!selectedKey) return;
-    const raw = localStorage.getItem(selectedKey);
-    if (!raw) return;
-    try {
-      const obj = JSON.parse(raw);
-      const id = normalizeId(obj.id || obj.localId);
-      setHero({ ...obj, id, localId: id });
-    } catch {
-      alert('Failed to load hero.');
-    }
-  };
-
-  // ---------- render ----------
-  return (
-    <div className="p-4 space-y-6">
-      {/* UI Scale & Button Size */}
-      <div className="border rounded-xl p-4 bg-white/80 space-y-4">
-        {/* --- UI Scale --- */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="font-bold text-sm">UI Scale</span>
-            <span className="text-sm font-medium text-gray-700">{Math.round(scale * 100)}%</span>
-          </div>
-
-          {/* Preset buttons */}
-          <div className="flex items-center gap-2 flex-wrap">
-            {[
-              { label: '75%', value: 0.75 },
-              { label: '90%', value: 0.9 },
-              { label: '100%', value: 1 },
-              { label: '110%', value: 1.1 },
-              { label: '125%', value: 1.25 },
-            ].map((preset) => (
-              <button
-                key={preset.value}
-                className={`px-3 py-1 rounded-md border text-sm font-medium transition-colors ${
-                  Math.round(scale * 100) === Math.round(preset.value * 100)
-                    ? 'btn-brown border-[#5c3a1e]'
-                    : 'bg-[#f5f0da] text-[#5c3a1e] border-[#5c3a1e]/40 hover:bg-[#f6e7c1]'
-                }`}
-                onClick={() => setScale(preset.value)}
-              >
-                {preset.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Slider with - / + buttons */}
-          <div className="flex items-center gap-2">
-            <button
-              className="w-8 h-8 flex items-center justify-center rounded-md border border-[#5c3a1e]/40 bg-[#f5f0da] text-[#5c3a1e] font-bold text-lg hover:bg-[#f6e7c1]"
-              onClick={() => setScale(Math.round((scale - 0.05) * 100) / 100)}
-              disabled={scale <= 0.5}
-            >
-              &minus;
-            </button>
-            <input
-              type="range"
-              min="0.5"
-              max="1.5"
-              step="0.05"
-              value={scale}
-              onChange={(e) => setScale(Number(e.target.value))}
-              className="flex-1 accent-[#5c3a1e]"
-            />
-            <button
-              className="w-8 h-8 flex items-center justify-center rounded-md border border-[#5c3a1e]/40 bg-[#f5f0da] text-[#5c3a1e] font-bold text-lg hover:bg-[#f6e7c1]"
-              onClick={() => setScale(Math.round((scale + 0.05) * 100) / 100)}
-              disabled={scale >= 1.5}
-            >
-              +
-            </button>
-          </div>
-        </div>
-
-        {/* Divider */}
-        <div className="border-t border-[#5c3a1e]/20" />
-
-        {/* --- Button Size --- */}
-        <div className="space-y-2">
-          <span className="font-bold text-sm">Button Size</span>
-          <div className="flex items-center gap-2">
-            {BUTTON_SIZES.map((size) => (
-              <button
-                key={size}
-                className={`px-4 py-1.5 rounded-md border text-sm font-medium transition-colors ${
-                  buttonSize === size
-                    ? 'btn-brown border-[#5c3a1e]'
-                    : 'bg-[#f5f0da] text-[#5c3a1e] border-[#5c3a1e]/40 hover:bg-[#f6e7c1]'
-                }`}
-                onClick={() => setButtonSize(size)}
-              >
-                {size === 'sm' ? 'Small' : size === 'md' ? 'Medium' : 'Large'}
-              </button>
-            ))}
-          </div>
-          <p className="text-xs text-gray-500">Changes the size of all buttons throughout the app.</p>
-        </div>
-
-        {/* Divider */}
-        <div className="border-t border-[#5c3a1e]/20" />
-
-        {/* --- Stats Scale --- */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="font-bold text-sm">Stats Box Scale</span>
-            <span className="text-sm font-medium text-gray-700">{Math.round(statsScale * 100)}%</span>
-          </div>
-
-          {/* Preset buttons */}
-          <div className="flex items-center gap-2 flex-wrap">
-            {[
-              { label: '75%', value: 0.75 },
-              { label: '90%', value: 0.9 },
-              { label: '100%', value: 1 },
-              { label: '110%', value: 1.1 },
-              { label: '125%', value: 1.25 },
-            ].map((preset) => (
-              <button
-                key={preset.value}
-                className={`px-3 py-1 rounded-md border text-sm font-medium transition-colors ${
-                  Math.round(statsScale * 100) === Math.round(preset.value * 100)
-                    ? 'btn-brown border-[#5c3a1e]'
-                    : 'bg-[#f5f0da] text-[#5c3a1e] border-[#5c3a1e]/40 hover:bg-[#f6e7c1]'
-                }`}
-                onClick={() => setStatsScale(preset.value)}
-              >
-                {preset.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Slider with - / + buttons */}
-          <div className="flex items-center gap-2">
-            <button
-              className="w-8 h-8 flex items-center justify-center rounded-md border border-[#5c3a1e]/40 bg-[#f5f0da] text-[#5c3a1e] font-bold text-lg hover:bg-[#f6e7c1]"
-              onClick={() => setStatsScale(Math.round((statsScale - 0.05) * 100) / 100)}
-              disabled={statsScale <= 0.5}
-            >
-              &minus;
-            </button>
-            <input
-              type="range"
-              min="0.5"
-              max="1.5"
-              step="0.05"
-              value={statsScale}
-              onChange={(e) => setStatsScale(Number(e.target.value))}
-              className="flex-1 accent-[#5c3a1e]"
-            />
-            <button
-              className="w-8 h-8 flex items-center justify-center rounded-md border border-[#5c3a1e]/40 bg-[#f5f0da] text-[#5c3a1e] font-bold text-lg hover:bg-[#f6e7c1]"
-              onClick={() => setStatsScale(Math.round((statsScale + 0.05) * 100) / 100)}
-              disabled={statsScale >= 1.5}
-            >
-              +
-            </button>
-          </div>
-          <p className="text-xs text-gray-500">Scales the stat boxes on the Stats tab.</p>
-        </div>
-
-        {/* Divider */}
-        <div className="border-t border-[#5c3a1e]/20" />
-
-        <LayoutEditor />
-      </div>
-
-      {/* tiny diagnostics */}
-      <div className="text-xs text-gray-600">
-        Heroes found: {heroList.length}&nbsp;
-        <button
-          className="btn btn-xs"
-          onClick={() => {
-            console.log('[MiscTab] keys', Object.keys(localStorage));
-            const sampleKey = Object.keys(localStorage).find(k => k.startsWith('hero_'));
-            if (sampleKey) {
-              try {
-                console.log('[MiscTab] sample hero', sampleKey, JSON.parse(localStorage.getItem(sampleKey)));
-              } catch {}
-            } else {
-              const cache = localStorage.getItem('posse.heroes.v1');
-              console.log('[MiscTab] posse cache', cache ? JSON.parse(cache) : cache);
-            }
-            refreshHeroList();
-          }}
-        >
-          Rescan & Log
-        </button>
-      </div>
-
-      <RecoveryPanel />
-      {/* --- Hero Management toggle --- */}
-      <button
-        className="btn btn-dark"
-        onClick={() => setShowHeroMgmt((v) => !v)}
-      >
-        {showHeroMgmt ? 'Hide' : 'Show'} Hero Management
-      </button>
-
-      {showHeroMgmt && (
-        <div className="space-y-3 border rounded-xl p-3 bg-white/80">
-          <h2 className="text-xl font-bold">Hero Management</h2>
-
-          <button
-            className="btn btn-brown"
-            onClick={() => setShowCreateHero(true)}
-          >
-            Create a New Hero
-          </button>
-
-          {showCreateHero && (
-            <CreateHero
-              onCreate={(newHero) => {
-                const baseId = normalizeId(getId(newHero) || (crypto?.randomUUID?.() || `h_${Date.now()}`));
-                const saved = {
-                  ...newHero,
-                  id: baseId,
-                  localId: baseId,
-                  createdAt: Date.now(),
-                  updatedAt: Date.now(),
-                };
-                const savedKey = storageKeyFromId(baseId);
-                localStorage.setItem(savedKey, JSON.stringify(saved));
-                refreshHeroList();
-                addHero(saved);
-                setShowCreateHero(false);
-                setSelectedKey(savedKey);
-              }}
-              onCancel={() => setShowCreateHero(false)}
-            />
-          )}
-
-          {/* Select + set active */}
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={selectedKey}
-              onChange={(e) => setSelectedKey(e.target.value)}
-              className="select"
-            >
-              <option value="">Select a hero to manage</option>
-              {heroList.map((h) => {
-                const id = getId(h);
-                return (
-                  <option key={h._lsKey || id} value={h._lsKey || storageKeyFromId(id)}>
-                    {h.name || h.heroName || h.heroClass || id}
-                  </option>
-                );
-              })}
-            </select>
-
-            <button type="button" onClick={handleSetActive} disabled={!selectedKey} className="btn">
-              Set Active
-            </button>
-          </div>
-
-          {/* Per-hero actions */}
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={handleDelete} disabled={!selectedKey} className="btn btn-danger">
-              Delete
-            </button>
-            <button type="button" onClick={handleExport} disabled={!selectedKey} className="btn btn-info">
-              Export
-            </button>
-            <label className="btn btn-success cursor-pointer">
-              Import
-              <input type="file" accept=".json" onChange={handleImport} hidden />
-            </label>
-          </div>
-
-          {/* Backup/restore all + purge dups */}
-          <div className="flex flex-wrap gap-2 pt-2 border-t">
-            <button className="btn btn-info" onClick={exportAllHeroes}>
-              Export All (Backup)
-            </button>
-            <label className="btn btn-success cursor-pointer">
-              Import Backup
-              <input type="file" accept=".json" onChange={importBackup} hidden />
-            </label>
-            <button className="btn btn-warn" onClick={purgeDuplicateLocalHeroes}>
-              Purge Duplicates (by name/class)
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* --- Current Posse toggle --- */}
-      <button
-        className="btn btn-dark"
-        onClick={() => setShowPosse((v) => !v)}
-      >
-        {showPosse ? 'Hide' : 'Show'} Current Posse
-      </button>
-
-      {showPosse && (
-        <div className="space-y-3 border rounded-xl p-3 bg-white/80">
-          <h2 className="text-lg font-semibold">Current Posse</h2>
-          <ul>
-            {(!posse || posse.length === 0) && <li className="text-gray-500">No heroes in posse.</li>}
-            {posseDedupe.map((h, i) => {
-              const id = getId(h);
-              const displayName = h.name || h.heroName || h.heroClass || id || `Hero ${i + 1}`;
-              return (
-                <li key={uniqueKeyForHero(id, i)} className="flex items-center gap-2 py-1">
-                  <span>{displayName}</span>
-                  <button
-                    type="button"
-                    className="btn btn-xs btn-danger"
-                    onClick={(e) => {
-                      e?.preventDefault?.();
-                      e?.stopPropagation?.();
-                      const ok = window.confirm(`Remove ${displayName} from the posse?`);
-                      if (ok) removeHero(id);
-                    }}
-                  >
-                    Remove
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-
-          <div className="flex items-center gap-2">
-            <select
-              className="select"
-              value={posseAddId}
-              onChange={(e) => setPosseAddId(e.target.value)}
-            >
-              <option value="">Add hero to posse</option>
-              {availableForPosse.map((h) => {
-                const id = getId(h);
-                return (
-                  <option key={h._lsKey || id} value={id}>
-                    {h.name || h.heroName || h.heroClass || id}
-                  </option>
-                );
-              })}
-            </select>
-            <button
-              className="btn btn-xs btn-success"
-              onClick={() => {
-                const h = heroList.find((hh) => getId(hh) === posseAddId);
-                if (!h) return;
-                const already = (posse || []).some((p) => getId(p) === getId(h));
-                if (!already) addHero(h); // prevent duplicate entries
-                setPosseAddId('');
-              }}
-              disabled={!posseAddId}
-            >
-              Add
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* --- Active Effects toggle --- */}
-      <button
-        className="btn btn-dark"
-        onClick={() => setShowActiveEffects((v) => !v)}
-      >
-        {showActiveEffects ? 'Hide' : 'Show'} Active Effects
-      </button>
-
-      {showActiveEffects && (
-        <div className="space-y-3 border rounded-xl p-3 bg-white/80">
-          <h2 className="text-lg font-semibold">Active Effects</h2>
-
-          <div className="grid gap-2">
-            <div className="rounded border p-2">
-              <div className="font-semibold">Darkness</div>
-              <div className="text-sm text-gray-800">
-                {typeof darkness === 'number' ? darkness : <pre className="text-xs">{JSON.stringify(darkness, null, 2)}</pre>}
-              </div>
-            </div>
-
-            <div className="rounded border p-2">
-              <div className="font-semibold">Growing Dread</div>
-              <div className="text-sm text-gray-800">
-                {Array.isArray(growingDread) ? (
-                  <>
-                    <div>Count: {growingDread.length}</div>
-                    <ul className="list-disc list-inside mt-1 text-xs">
-                      {growingDread.map((x, i) => (
-                        <li key={i}>{x?.name || x?.title || x?.id || 'Card'}</li>
-                      ))}
-                    </ul>
-                  </>
-                ) : typeof growingDread === 'number' ? (
-                  <div>Count: {growingDread}</div>
-                ) : (
-                  <pre className="text-xs">{JSON.stringify(growingDread, null, 2)}</pre>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <p className="text-xs text-gray-500">
-            Read-only snapshot from the DM panel. Adjust values in Darkness / Growing Dread tabs.
-          </p>
-        </div>
-      )}
-
-      {/* --- Reference Library toggle --- */}
-      <div>
-        <button
-          onClick={() => setShowLibrary(!showLibrary)}
-          className="btn btn-dark"
-        >
-          {showLibrary ? 'Hide' : 'Show'} Reference Library
-        </button>
-
-        {showLibrary && (
-          <div className="mt-4">
-            <ReferenceLibrary />
-          </div>
-        )}
-      </div>
+function Scale({label,value,change}) {
+  const percent = Math.round(value*100);
+  return <fieldset className="more-card">
+    <legend>{label} · {percent}%</legend>
+    <div className="more-options">
+      {[75,90,100,110,125].map(n=><button key={n} aria-pressed={percent===n} onClick={()=>change(n/100)}>{n}%</button>)}
     </div>
-  );
+    <div className="more-slider">
+      <button aria-label={'Decrease '+label} disabled={percent<=50} onClick={()=>change((percent-5)/100)}>−</button>
+      <input aria-label={label} type="range" min="50" max="150" step="5" value={percent} onChange={e=>change(Number(e.target.value)/100)}/>
+      <button aria-label={'Increase '+label} disabled={percent>=150} onClick={()=>change((percent+5)/100)}>+</button>
+    </div>
+  </fieldset>;
+}
+
+function Display() {
+  const {scale,setScale,statsScale,setStatsScale,buttonSize,setButtonSize,fontSize,setFontSize} = useUIScale();
+  return <>
+    <p>These settings apply to every hero on this device.</p>
+    <div className="more-card"><h3>Hero stats</h3>
+      <p>Reorder or hide stats and skills on the Hero screen.</p>
+      <LayoutEditor/>
+    </div>
+    {[['Text size',FONT_SIZES,fontSize,setFontSize],['Button size',BUTTON_SIZES,buttonSize,setButtonSize]].map(([label,sizes,current,change])=>
+      <fieldset key={label} className="more-card"><legend>{label}</legend>
+        <div className="more-options">{sizes.map(size=>
+          <button key={size} aria-pressed={current===size} onClick={()=>change(size)}>
+            {size==='sm'?'Small':size==='lg'?'Large':label==='Text size'?'Normal':'Medium'}
+          </button>)}</div>
+      </fieldset>)}
+    <Scale label="UI scale" value={scale} change={setScale}/>
+    <Scale label="Stats box scale" value={statsScale} change={setStatsScale}/>
+  </>;
+}
+
+function ActiveEffects() {
+  const {state} = useAdventure();
+  const {darknessActive,growingDreadActive} = useCombatState();
+  return <>
+    <div className="more-card">
+      <h3>Adventure track</h3>
+      {state.active ? <p>Depth {state.depth} · Darkness {state.darkness} · Turn {state.turn}</p> : <p>Between adventures</p>}
+    </div>
+    <p>Revealed effects on this device. Held and face-down cards stay hidden.</p>
+    {[['Darkness',darknessActive],['Growing Dread',growingDreadActive]].map(([title,cards])=>{
+      const active = asList(cards).filter(c=>c && !c.hidden && !c.faceDown && c.revealed!==false);
+      return <section key={title} className="more-card">
+        <h3>{title} · {active.length}</h3>
+        {!active.length && <p>No active cards.</p>}
+        {active.map((card,i)=><article key={i}>
+          <b>{typeof card==='string'?card:card.name || card.title || 'Card'}</b>
+          {[card.effect || card.description || card.text || card.effects].flat().filter(line=>typeof line==='string')
+            .map((line,j)=><p key={j}><RichText text={line}/></p>)}
+        </article>)}
+      </section>;
+    })}
+  </>;
+}
+
+function ImportButton({label,load}) {
+  const input = useRef(null);
+  return <>
+    <input hidden type="file" accept=".json,application/json" ref={input} aria-label={label+' file'}
+      onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)load(file);}}/>
+    <button onClick={()=>input.current.click()}>{label}</button>
+  </>;
+}
+
+const sections = {
+  heroes:['Heroes & posse','Create, select or bench a hero'],
+  backup:['Backups & recovery','Import, export and restore saves'],
+  display:['Display & layout','Text, buttons, scale and hero stats'],
+  effects:['Active effects','Darkness and Growing Dread'],
+  library:['Reference library','Search cards, enemies and rules']
+};
+
+export default function MiscTab() {
+  const {posse,activeHeroId,setActiveHeroId,getLatestHero,addHero,updateHero,removeHero} = usePosse();
+  const {scale} = useUIScale();
+  const [page,setPage] = useState('');
+  const [creating,setCreating] = useState(false);
+  const [selection,select] = useState(activeHeroId);
+  const [message,say] = useState('');
+  const [pending,setPending] = useState(false);
+  const [cache,setCache] = useState(localFiles);
+  const top = useRef(null);
+  const refresh = ()=>setCache(localFiles());
+  const heroes = useMemo(()=>{
+    const map = new Map([...cache.files].map(([id,file])=>[id,file.hero]));
+    for (const h of posse) map.set(idOf(h),h);
+    return [...map.values()].sort((a,b)=>String(nameOf(a)).localeCompare(String(nameOf(b))));
+  },[posse,cache]);
+  const selected = heroes.find(h=>idOf(h)===selection);
+  const inRoster = id => posse.some(h=>idOf(h)===id);
+  const duplicates = heroes.filter(h=>heroes.some(other=>other!==h &&
+    String(nameOf(h)).trim().toLowerCase()===String(nameOf(other)).trim().toLowerCase() &&
+    String(h.heroClass || '').trim().toLowerCase()===String(other.heroClass || '').trim().toLowerCase()));
+
+  function navigate(next) {
+    setPage(next);
+    setCreating(false);
+    say('');
+    if (next==='heroes' || next==='backup') refresh();
+    top.current?.closest('.tracker-pane')?.scrollTo(0,0);
+    top.current?.focus({preventScroll:true});
+  }
+
+  async function importFile(file,backup) {
+    setPending(true);
+    say('');
+    let added=0;
+    try {
+      const data = JSON.parse(await file.text());
+      const incoming = backup ? asList(data?.heroes ?? data) : [data];
+      if (!incoming.length) throw Error();
+      const existing = localFiles().files;
+      for (const h of incoming) {
+        const id = idOf(h);
+        if (!validFile(h) || !id.trim() || id!==id.trim() || id.startsWith('hero_') || id.includes('/') ||
+            !(h.name || h.heroName || h.heroClass) || existing.has(id) || getLatestHero(id) ||
+            localStorage.getItem(heroKey(id))!==null) continue;
+        localStorage.setItem(heroKey(id),JSON.stringify({...h,id,localId:id}));
+        if (!added) select(id);
+        added++;
+      }
+      say('Imported '+added+' on this device. Skipped '+(incoming.length-added)+' existing or invalid records.'+
+        (added?' Open Heroes & posse to add a local hero to the roster.':''));
+    } catch {
+      say('Could not finish importing. '+added+' added. Check the JSON file and free storage.');
+    } finally {
+      refresh();
+      setPending(false);
+    }
+  }
+
+  function exportHero(h) {
+    const id = idOf(h);
+    download(heroKey(id)+'.json',getLatestHero(id) || h);
+  }
+
+  function exportAll() {
+    const byId = new Map([...localFiles().files].map(([id,file])=>[id,file.hero]));
+    for (const h of posse) byId.set(idOf(h),getLatestHero(idOf(h)) || h);
+    download('heroes-backup-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json',
+      {type:'sos-heroes-backup',version:1,exportedAt:Date.now(),heroes:[...byId.values()]});
+  }
+
+  async function join() {
+    if (!selected || pending) return;
+    if (inRoster(selection)) return setActiveHeroId(selection);
+    if (!localMode && !window.confirm('Add '+nameOf(selected)+' to the shared roster?')) return;
+    setPending(true);
+    try {
+      if (getLatestHero(selection)) return;
+      if (!await addHero(selected)) say('Could not add the hero. The local copy is still available.');
+    } finally {setPending(false);}
+  }
+
+  async function deleteSelected() {
+    const h = selected;
+    if (!h) return;
+    const live = inRoster(selection);
+    const key = cache.files.get(selection)?.key;
+    const where = live && !localMode ? 'the shared roster for everyone and this device' : 'this device';
+    if (!window.confirm('Permanently delete '+nameOf(h)+' from '+where+'? Export a copy first. This cannot be undone.')) return;
+    if (key) localStorage.removeItem(key);
+    if (live) await removeHero(selection);
+    select('');
+    refresh();
+  }
+
+  const picker = <label>Choose hero
+    <select value={selected?selection:''} onChange={e=>{select(e.target.value);say('');}}>
+      <option value="">Select a hero</option>
+      {heroes.map(h=><option key={idOf(h)} value={idOf(h)}>
+        {nameOf(h)} · {h.heroClass || 'Hero'}{!inRoster(idOf(h))?' · Local file':idOf(h)===activeHeroId?' · Selected':''}
+      </option>)}
+    </select>
+  </label>;
+
+  return <div className="more-page" ref={top} tabIndex={-1} style={{'--more-hit':Math.ceil(44/Math.min(1,scale))+'px'}}>
+    {!page ? <>
+      <h2>More</h2>
+      <nav aria-label="More sections">
+        {Object.entries(sections).map(([id,[title,desc]])=><button key={id} aria-label={title} onClick={()=>navigate(id)}>
+          <span><b>{title}</b><small>{desc}</small></span><span aria-hidden="true">›</span>
+        </button>)}
+      </nav>
+    </> : <>
+      <header><button onClick={()=>navigate('')} aria-label="Back to More">‹ More</button><h2>{sections[page][0]}</h2></header>
+      {!!cache.unreadable.length && ['heroes','backup'].includes(page) && <p role="alert">Some local files could not be read. They were left untouched.</p>}
+      {message && <p role="status">{message}</p>}
+      {page==='display' && <Display/>}
+      {page==='effects' && <ActiveEffects/>}
+      {page==='library' && <ReferenceLibrary/>}
+      {page==='heroes' && (creating ?
+        <CreateHero onCreate={()=>{setCreating(false);refresh();}} onCancel={()=>setCreating(false)}/> :
+        <>
+          <button className="more-main" onClick={()=>setCreating(true)}>Create a New Hero</button>
+          <section className="more-card">
+            {picker}
+            {selected && <>
+              <p>{nameOf(selected)} · Level {selected.level || 1} · {selected.xp || 0} XP</p>
+              <div className="more-options">
+                <button disabled={pending || selection===activeHeroId} onClick={join}>
+                  {inRoster(selection)?selection===activeHeroId?'Selected':'Set Active':'Add to posse'}
+                </button>
+                <button onClick={()=>exportHero(selected)}>Export hero</button>
+              </div>
+              {!inRoster(selection) && <small>Local file on this device. Adding it to the posse selects this hero.</small>}
+              {(inRoster(selection) || cache.files.get(selection)?.key) && <details>
+                <summary>Delete options</summary>
+                <p>ID {selection} · {inRoster(selection)?'Roster':'Local file'}</p>
+                <button className="more-danger" onClick={deleteSelected}>Delete {nameOf(selected)} permanently</button>
+              </details>}
+            </>}
+          </section>
+          <section className="more-card">
+            <h3>Current posse · {posse.length}</h3>
+            {posse.map(h=>{
+              const id = idOf(h);
+              const status = h.rosterStatus || 'active';
+              return <div key={id} className="more-member">
+                <span><b>{nameOf(h)}</b><small>{h.heroClass || 'Hero'} · {status}</small></span>
+                <button onClick={()=>{
+                  updateHero(id,{rosterStatus:status==='active'?'benched':'active'});
+                  if (status==='active' && id===activeHeroId) setActiveHeroId(null);
+                }}>
+                  {status==='active'?'Bench':'Return to posse'}
+                </button>
+              </div>;
+            })}
+          </section>
+          <button onClick={()=>navigate('backup')}>Import heroes or restore saves</button>
+        </>)}
+      {page==='backup' && <>
+        <section className="more-card">
+          <h3>All heroes · {heroes.length}</h3>
+          <p>Includes the roster and local hero files. Adventure tracks are separate.</p>
+          <button className="more-main" onClick={exportAll}>Export all heroes</button>
+          <fieldset className="more-options" disabled={pending}>
+            <ImportButton label="Import backup" load={file=>importFile(file,true)}/>
+            <ImportButton label="Import hero" load={file=>importFile(file,false)}/>
+          </fieldset>
+          <small>Imports stay on this device. Existing IDs are skipped.</small>
+        </section>
+        <RecoveryPanel/>
+        <details className="more-card">
+          <summary>Export one hero</summary>
+          {picker}
+          <button disabled={!selected} onClick={()=>exportHero(selected)}>Export hero</button>
+        </details>
+        <details className="more-card">
+          <summary>Review possible duplicates · {duplicates.length}</summary>
+          <p>Heroes with the same name and class may be different characters. Compare them before deleting.</p>
+          {duplicates.map(h=><article key={idOf(h)}>
+            <b>{nameOf(h)} · {h.heroClass}</b>
+            <p>Level {h.level || 1} · {h.xp || 0} XP · {inRoster(idOf(h))?'Roster':'Local file'}</p>
+            <small>ID {idOf(h)}</small>
+            <button onClick={()=>{select(idOf(h));navigate('heroes');}}>Review hero</button>
+          </article>)}
+        </details>
+        <button onClick={()=>{refresh();say('Local files rescanned.');}}>Rescan local files</button>
+      </>}
+    </>}
+  </div>;
 }
