@@ -3,7 +3,7 @@
 //
 // Ranged: kind, range, shots, damage (flat bonus), hitDie / damageDie (default 6;
 //   'Peril' = Peril Die), critOn (default 6), ignoresDefense, ignoresArmor,
-//   offHand (extra stats when fired from the off hand), modes (pick one),
+//   bothHands (extra stats when the other hand is empty), modes (pick one),
 //   cost (paid to fire), check (what still needs confirming on the card).
 // Melee weapons roll the Hero's Combat, so only their special rules are here.
 const D8_GUN = { hitDie: 8, damageDie: 8, critOn: 6 };
@@ -48,7 +48,7 @@ export const WEAPONS = {
   mine_void_scroll: { kind: 'scroll', range: 12, shots: 2, allCrit: true, free: 'fight', note: 'Discard it after this attack. Any Hit counts as a Critical Hit.' },
   mine_dead_man_s_iron: { kind: 'pistol', range: 6, shots: 3 },
   mine_lost_army_hell_musket: { kind: 'rifle', range: 10, shots: 1, damage: 1, damageDie: 8 },
-  mine_masterclass_revolver: { kind: 'pistol', range: 8, shots: 2, offHand: { shots: 1, damage: 1, ignoresArmor: true } },
+  mine_masterclass_revolver: { kind: 'pistol', range: 8, shots: 2, bothHands: { shots: 1, damage: 1, ignoresArmor: true } },
   mine_brace_of_dark_stone_pistols: { kind: 'pistol', range: 6, shots: 4, damageDie: 'Peril' },
   mine_lost_army_pistol: { kind: 'pistol', range: 7, shots: 1, damageDie: 8 },
   mine_hell_pistol: { kind: 'pistol', range: 6, shots: 2 },

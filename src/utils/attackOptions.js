@@ -162,9 +162,9 @@ export function getAttackOptions(hero, target = null) {
           : { label: w.item.name, change: ['Spirit', 'Agility'].includes(p.shots) ? `${Number(stats[p.shots]) || 0} shots (your ${p.shots})` : `${p.shots} shots` }],
       };
       if (part.damage) part.why.push({ label: part.name, change: `${signed(part.damage)} Damage` });
-      if (type === 'ranged' && w.slot === 'Off Hand' && p.offHand) {
-        part.dice += p.offHand.shots || 0; part.damage += p.offHand.damage || 0; part.ignoresArmor ||= !!p.offHand.ignoresArmor;
-        part.why.push({ label: `${part.name} in the off hand`, change: `${signed(p.offHand.shots)} shot, ${signed(p.offHand.damage)} Damage` });
+      if (type === 'ranged' && p.bothHands && !gear.some((g) => g !== w && g.slot !== w.slot && HANDS.includes(g.slot))) {
+        part.dice += p.bothHands.shots || 0; part.damage += p.bothHands.damage || 0; part.ignoresArmor ||= !!p.bothHands.ignoresArmor;
+        part.why.push({ label: `${part.name} in both hands`, change: `${signed(p.bothHands.shots)} shot, ${signed(p.bothHands.damage)} Damage` });
       }
       if (type === 'ranged' && rules.shotsDeltaRanged) {
         part.dice += rules.shotsDeltaRanged; part.why.push({ label: 'Injury', change: `${signed(rules.shotsDeltaRanged)} shot` });

@@ -1,16 +1,16 @@
 // Items a Hero owns are copies of the card. When a card was typed in wrong and
 // later corrected, this brings the printed parts of the copies up to date, once.
 import { cardIdOf, isRealItem } from './items.js';
-import { CARD_REV, CORRECTED } from '../data/items/printedFixes.js';
+import { cardRevOf, CORRECTED } from '../data/items/printedFixes.js';
 import '../data/items/gearCards.js';
 import '../data/items/mineArtifacts.js';
 import '../data/items/otherWorldArtifacts.js';
 
 function update(item) {
-  if (!isRealItem(item) || item.cardRev >= CARD_REV) return item;
+  if (!isRealItem(item) || item.cardRev >= cardRevOf(item)) return item;
   const change = CORRECTED.get(cardIdOf(item));
   if (!change) return item;
-  const next = { ...item, ...change, cardRev: CARD_REV };
+  const next = { ...item, ...change, cardRev: cardRevOf(item) };
   for (const k of Object.keys(change)) if (change[k] === undefined) delete next[k];
   // Never take away a slot that already holds an upgrade.
   const used = item.upgrades?.length || 0;

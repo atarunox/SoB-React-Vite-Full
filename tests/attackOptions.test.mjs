@@ -152,3 +152,11 @@ test('every weapon in the decks produces a usable attack', () => {
     }
   }
 });
+
+test('the Masterclass Revolver gets its bonus with the other hand empty, not beside a second weapon', () => {
+  const gun = get('mine_masterclass_revolver');
+  const shot = (gear) => getAttackOptions(hero({ gear }), enemy()).find((o) => o.type === 'ranged' && o.parts.length === 1 && o.parts[0].weaponId === gun.id).parts[0];
+  assert.deepEqual([shot({ 'Main Hand': gun }).dice, shot({ 'Main Hand': gun }).damage, shot({ 'Main Hand': gun }).ignoresArmor], [3, 1, true]);
+  const pair = shot({ 'Main Hand': get('mine_hell_sword'), 'Off Hand': gun });
+  assert.deepEqual([pair.dice, pair.damage, pair.ignoresArmor], [2, 0, false]);
+});

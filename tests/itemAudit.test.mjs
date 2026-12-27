@@ -53,4 +53,7 @@ test('items a hero already owns pick up corrected cards once, and keep their upg
   assert.equal(patch.inventory[1].upgradeSlots, 2);
   assert.equal(ownedItemsPatch({ ...hero, ...patch }), null, 'only once');
   assert.equal(ownedItemsPatch({ gear: {}, inventory: [] }), null);
+  // A card corrected a second time reaches copies already on the first correction.
+  const statue = ownedItemsPatch({ gear: {}, inventory: [{ id: 's', cardId: 'mine_horrific_statue', name: 'Horrific Statue', weight: 1, cardRev: 1 }] }).inventory[0];
+  assert.deepEqual([statue.weight, statue.cardRev], [0, 2]);
 });

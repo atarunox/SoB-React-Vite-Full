@@ -6,6 +6,10 @@
 /** What changed on each corrected card, by card id. Heroes own copies, so utils/ownedItems.js uses this to update them. */
 export const CORRECTED = new Map();
 export const CARD_REV = 1;
+/** Corrected again later: owned copies already on revision 1 get these too. */
+export const LATER = { 'Masterclass Revolver': 2, 'Horrific Statue': 2 };
+export const cardRevOf = (item) => LATER[item?.name] || CARD_REV;
+
 function correct(it, fix) {
   const before = { ...it };
   Object.assign(it, fix);
@@ -14,7 +18,7 @@ function correct(it, fix) {
   for (const k of new Set([...Object.keys(before), ...Object.keys(it)])) if (JSON.stringify(before[k]) !== JSON.stringify(it[k])) change[k] = it[k];
   if (!Object.keys(change).length || !it.id) return;
   CORRECTED.set(it.id, change);
-  it.cardRev = CARD_REV;
+  it.cardRev = cardRevOf(it);
 }
 
 const none = { weight: 0 };
@@ -54,9 +58,10 @@ export const NEW_GEAR = [
 
 const MINE_SLOTS = { 'Trederran Trench Pistol': 1, 'Brace of Dark Stone Pistols': 1, 'Black Fang Hatchet': 1, 'Masterclass Revolver': 3, 'Hell Pistol': 1, 'Hell Sword': 1, 'Book of the Occult': 1 };
 const MINE_STONE = { 'Dark Stone Gloves': 1, 'Dark Stone Prism': 1, 'Crushed Dark Stone': 1, 'Brace of Dark Stone Pistols': 2, 'Shadow Shard': 2, 'Horrific Statue': 1, 'Void Hood': 1, 'Void Lantern': 1, 'Amulet of Trondo': 1, 'Phase Dagger': 1, 'Void Catcher': 1 };
-const MINE_LIGHT = ['Hell Bullets', 'Jewel of the Void', 'Void Scroll', 'Scroll of Flames', 'Vial of Brimstone Ash', 'Life Water', 'Liquid Sunlight', "Angel's Tears", 'Soul Shard', 'Soul Parasite', 'Crushed Dark Stone', 'Ring of Zu', 'Divine Scroll of Protection', 'Void Lantern', 'Otherworld Artifact'];
+const MINE_LIGHT = ['Horrific Statue', 'Hell Bullets', 'Jewel of the Void', 'Void Scroll', 'Scroll of Flames', 'Vial of Brimstone Ash', 'Life Water', 'Liquid Sunlight', "Angel's Tears", 'Soul Shard', 'Soul Parasite', 'Crushed Dark Stone', 'Ring of Zu', 'Divine Scroll of Protection', 'Void Lantern', 'Otherworld Artifact'];
 const MINE_FIXES = {
   'Book of the Occult': { value: 125 },
+  'Masterclass Revolver': { effects: ['Range 8; Shots 2.', 'If equipped in both hands (nothing in the other hand), +1 Shot, +1 Damage, and ignores Armor.'] },
   'Void Lantern': { effects: ['Use 2 Peril Dice for Hold Back the Darkness tests.', "If doubles are rolled, you also take D6 Horror Hits and every other Hero takes 1 Horror Hit, as the Lantern's light shows you glimpses into the Void.", 'Limit one Light Source in the Hero Posse.'] },
   'Phase Dagger': { effects: ['Take 1 Corruption Hit to use.', 'Free Attack (Once per Fight): 1 Combat. Ignores Defense. Uses the Peril Die for Damage.'] },
   'Hellfire Ring': { effects: ['Once per Adventure, you may make the following Free Attack:', 'Choose any space on your Map Tile. Every model in and adjacent to that space takes a Hit causing 2D6 Damage.'] },

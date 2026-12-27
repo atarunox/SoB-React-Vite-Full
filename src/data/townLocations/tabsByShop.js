@@ -58,6 +58,7 @@ const orTags = (...tags) => (entry) =>
 // ---------------- Church ----------------
 import churchRituals from './FrontierTown/Church/churchRituals.js';
 import churchBlessedAuras from './FrontierTown/Church/churchBlessedAuras.js';
+import churchTokens from './FrontierTown/Church/churchTokens.js';
 import churchItems from './FrontierTown/Church/churchItems.js';
 import churchSacredOrderItems from './FrontierTown/Church/churchSacredOrderItems.js';
 import churchHexServices from './FrontierTown/Church/churchHexServices.js';
@@ -165,6 +166,7 @@ export const makeTabsByShop = (ctx) => ({
   church: catList(
     cat('rituals', 'Holy Rituals', churchRituals, ctx),
     cat('auras', 'Blessed Auras', churchBlessedAuras, ctx),
+    cat('tokens', 'Side Bag Tokens', churchTokens, ctx),
     cat('items', 'Holy Gear', churchItems, ctx),
     cat('sacred', 'Sacred Order (Holy Only)', churchSacredOrderItems, ctx),
     cat('hexServices', 'Hexcrawl Services', churchHexServices, ctx),
