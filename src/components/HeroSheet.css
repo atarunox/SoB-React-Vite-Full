@@ -64,7 +64,8 @@
 .dim-stat {text-decoration:line-through;color:#69513e}
 .special-toggle input[type=checkbox] {width:22px;min-width:22px;min-height:22px;margin:0}
 .action-sheet section h3 {margin:16px 0 6px}
-.dashboard-tools.more-actions {order:2}
+.more-actions {order:2}
+.more-actions .btn {width:100%;min-height:44px}
 .dashboard-tools .btn {padding-inline:4px}
 @media (max-width:355px) {
   .action-sheet .sheet-body {padding-inline:7px}

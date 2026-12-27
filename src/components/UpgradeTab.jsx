@@ -117,10 +117,10 @@ function SkillTree({hero, tree, save}) {
   </>;
 }
 
-export default function UpgradeTab({hero}) {
+export default function UpgradeTab({hero, showChart=false}) {
   const {updateHero} = usePosse();
   const heroId = hero.id || hero.localId;
-  const [chart,setChart] = useState(false);
+  const [chart,setChart] = useState(showChart);
   const level = Number(hero.level) || 1;
   const save = patch => updateHero(heroId,patch);
   function applyLevel(build) {

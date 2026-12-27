@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import SkillSwap from './SkillSwap';
 import { capGains } from '../utils/skillCap';
-import { LEVEL_RESULTS, levelParts, parseReward, rewardText, rollLevelResult, takenResults } from '../utils/progression';
+import { LEVEL_RESULTS, levelParts, nextLevelXp, parseReward, rewardText, rollLevelResult, takenResults } from '../utils/progression';
 
 const sides = (amount) => Number(String(amount).slice(1));
 const isDie = (amount) => /^D\d+$/.test(amount);
@@ -95,6 +95,7 @@ function Reward({entry, label, hero, apply}) {
 function LevelUp({chart,hero,updateHero}) {
   const level = Number(hero.level) || 1;
   const taken = takenResults(hero);
+  const need = nextLevelXp(hero);
   const [typed,setTyped] = useState('');
   const [rolled,setRolled] = useState(null);
   const [levelUp,setLevelUp] = useState(true);
@@ -124,6 +125,7 @@ function LevelUp({chart,hero,updateHero}) {
   if (taken.length===LEVEL_RESULTS.length) return <p>This Hero has every result on the chart.</p>;
   return <section className="upgrade-level next" aria-label="Level up"><div className="level-body">
     <h3>Level {level} → {level+1}</h3>
+    {need!=null && <p>{Number(hero.xp) || 0} / {need} XP{Number(hero.xp)>=need?' · Ready':' · Not enough yet'}</p>}
     <p>Roll 2D6 on your class chart. You can't gain the same result twice.</p>
     <div className="upgrade-actions">
       <input type="number" inputMode="numeric" min="2" max="12" aria-label="2D6 result" placeholder="2D6"

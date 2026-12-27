@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import React, { useRef, useState, useEffect } from 'react';
 import LayoutEditor from './LayoutEditor';
 import ChartNews from './ChartNews';
+import { canLevelUp, nextLevelXp } from '../utils/progression';
+import { isDead } from '../utils/heroConditions';
 import { readLayout, movement } from '../utils/dashboardLayout.mjs';
 import { ResourceBars, Supplies, HeroNumbers } from './HeroDashboard';
 import IncomingHits from './IncomingHits';
@@ -237,7 +239,7 @@ const resolveThresholdFromAnySource = (statKey, merged = {}, brk = {}) => {
   );
 };
 
-export default function StatsTab({diceMode,undoSlot, detailSlot,heldHits,setHeldHits}) {
+export default function StatsTab({diceMode,undoSlot, detailSlot, levelUp, heldHits,setHeldHits}) {
   const { hero: activeHero, updateHero } = useHero();
   const { statsScale } = useUIScale();
 
@@ -599,6 +601,8 @@ export default function StatsTab({diceMode,undoSlot, detailSlot,heldHits,setHeld
       {detailSlot && createPortal(
         <button aria-expanded={showDetails} onClick={()=>setShowDetails(v=>!v)}>{showDetails ? 'Hide details' : 'Detailed stats'}</button>, detailSlot)}
       <ChartNews hero={activeHero} />
+      {canLevelUp(activeHero) && !isDead(activeHero) && <button className="level-ready" onClick={levelUp}>
+        Ready to level up · {curXP} XP</button>}
       {redoStack.length > 0 && (
         <div className="flex justify-end mb-2 gap-2 flex-wrap">
           <button
@@ -798,6 +802,7 @@ export default function StatsTab({diceMode,undoSlot, detailSlot,heldHits,setHeld
           <div className="flex-1 p-2 sm:p-3 rounded-xl border border-[#8b6b46] bg-[#f5ebd8] shadow-md text-center">
             <div className="font-bold text-[#3b2f1d] text-sm sm:text-base md:text-lg">XP</div>
             <div className="text-lg sm:text-xl md:text-2xl font-black my-1 sm:my-2 text-[#1f1f1f]">{curXP}</div>
+            {nextLevelXp(activeHero) != null && <div className="text-sm mb-1">Level {(Number(activeHero.level) || 1) + 1} at {nextLevelXp(activeHero)}</div>}
             <div className="flex justify-center gap-2">
               <button
                 className="btn btn-sm px-2 sm:px-3"

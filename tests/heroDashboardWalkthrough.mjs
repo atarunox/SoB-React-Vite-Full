@@ -20,7 +20,8 @@ export async function heroDashboard(page,click) {
     assert.equal(await page.locator(`[data-stat="${name}"] .hero-token:not(.empty)`).count(),initial[index]);
   }
   for (const name of ['Dark Stone','Scrap','Tech']) {
-    const total = page.locator(`.hero-supply[data-stat="${name}"] strong`);
+    const tile = page.locator(`.hero-supply[data-stat="${name}"]`), total = tile.locator('strong');
+    await tile.click();
     const before = Number(await total.innerText());
     await click(page,'Increase '+name);
     assert.equal(Number(await total.innerText()),before+1);

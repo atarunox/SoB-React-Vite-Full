@@ -55,6 +55,11 @@ test('level rewards count and undo cleanly', () => {
   assert.equal(P.levelParts({ name: 'Dark Stone Resistance', description: 'You can now hold 2 more Corruption Points before getting a Mutation.' })[0].options[0].amount, 2);
 });
 
+test('XP says when the next level is ready', () => {
+  assert.deepEqual([[1, 499], [1, 500], [2, 999], [2, 1000], [7, 8000], [8, 9999]].map(([level, xp]) => P.canLevelUp({ level, xp })), [false, true, false, true, true, false]);
+  assert.deepEqual([P.nextLevelXp({}), P.nextLevelXp({ level: 8 })], [500, null]);
+});
+
 test('levelling rolls 2D6 and never repeats a result', () => {
   const hero = make({ levelTrack: { 7: true }, levelBonuses: { 7: { v: 2, effects: {} }, 9: { manual: true } } });
   assert.deepEqual(P.takenResults(hero), [7, 9]);

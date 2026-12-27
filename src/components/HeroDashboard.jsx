@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useState} from 'react';
 import './HeroDashboard.css';
 import gritToken from '../assets/tokens/grit.jpg';
 import corruptionToken from '../assets/tokens/corruption.jpg';
@@ -45,14 +45,23 @@ export function ResourceBars({resources, change}) {
   </section>;
 }
 
+// One short row. Tap a token to change its count, so the actions stay in view.
 export function Supplies({supplies, change}) {
-  return <section className="hero-supplies" aria-label="Dark Stone, Scrap and Tech">
-    {supplies.map(([name,value])=><div className="hero-supply" data-stat={name} key={name}>
-      <span>{name}</span>
-      <div><Token name={name} empty={!value}/><strong>{value}</strong></div>
-      <button aria-label={'Decrease '+name} disabled={value<=0} onClick={()=>change(name,value-1)}>−</button>
-      <button aria-label={'Increase '+name} onClick={()=>change(name,value+1)}>+</button>
-    </div>)}
+  const [open,setOpen] = useState('');
+  const row = supplies.find(([name])=>name===open);
+  return <section aria-label="Dark Stone, Scrap and Tech">
+    <div className="hero-supplies">
+      {supplies.map(([name,value])=><button className="hero-supply" data-stat={name} key={name}
+        aria-label={name+' '+value} aria-expanded={open===name} onClick={()=>setOpen(open===name?'':name)}>
+        <Token name={name} empty={!value}/>
+        <span>{name}<strong>{value}</strong></span>
+      </button>)}
+    </div>
+    {row && <div className="supply-change">
+      <button aria-label={'Decrease '+open} disabled={row[1]<=0} onClick={()=>change(open,row[1]-1)}>−</button>
+      <span>{open}</span>
+      <button aria-label={'Increase '+open} onClick={()=>change(open,row[1]+1)}>+</button>
+    </div>}
   </section>;
 }
 
