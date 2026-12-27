@@ -11,8 +11,8 @@ export default [
     tags: ['Service', 'Trade', 'Dark Stone'],
     cost: 'Free',
     description:
-      'You may sell Dark Stone shards on the Streets for D6 \u00d7 $20 each. Roll for each shard individually as they vary in size, weight, and value.',
-    effect: 'Sell Dark Stone for D6 \u00d7 $20 per shard (rolled individually).',
+      'You may sell Dark Stone shards on the Streets for Peril Die \u00d7 $20 each. Roll for each shard individually as they vary in size, weight, and value.',
+    effect: 'Sell Dark Stone for Peril Die \u00d7 $20 per shard (rolled individually).',
   },
 
   // ── Visit Shady Alien Saloon ──────────────────────────────────────────
@@ -22,6 +22,7 @@ export default [
     category: 'Service',
     type: 'Saloon',
     tags: ['Service', 'Saloon', 'Entertainment'],
+    limit: 'Once per Visit',
     cost: { gold: 10 },
     description: 'Belly up to the bar at the Shady Alien Saloon.',
     effect: 'Heal D6 Sanity and gain 5 XP.',
@@ -37,13 +38,13 @@ export default [
     limit: 'Once per Visit',
     description: 'Watch an exotic alien dancer perform at the Shady Alien Saloon.',
     effect:
-      'Gain 10 XP and make a Lore 4+ test (roll a number of dice equal to your Lore). If successful, you may Recover a Grit. If failed, take 1 Corruption Hit.',
+      'Gain 10 XP and make a Lore 5+ test (roll a number of dice equal to your Lore). If successful, you may Recover a Grit. If failed, take 1 Corruption Hit.',
   },
 
   // ── Gambling ──────────────────────────────────────────────────────────
   {
     id: 'dm_slot_pot',
-    name: 'Slot-Pot',
+    name: 'Slot-Pok',
     category: 'Service',
     type: 'Gambling',
     tags: ['Service', 'Gambling'],
@@ -52,12 +53,12 @@ export default [
     description:
       'Choose a number between 1 and 6 and roll 3 dice. Grit may be used.',
     effect:
-      'For each die that rolls your number, gain $100. If all 3 dice roll your number, you\'ve hit a Full Pot \u2013 you may also draw an Artifact card. If none of the dice roll your number, you\'ve fumbled the Pot-Bot \u2013 take 1 Corruption Hit and you must pay an extra $25. If you cannot pay, roll once on the Injury Table instead.',
+      'For each die that rolls your number, gain $100. If all 3 dice roll your number, you\'ve hit a Full Slot \u2013 you may also draw an Artifact card. If none of the dice roll your number, you\'ve dumped the Pok-Pot \u2013 take 1 Corruption Hit and you must pay an extra $25. If you cannot pay, roll once on the Injury Table instead.',
   },
 
   {
     id: 'dm_eanarri_dice',
-    name: "Back Street Ean'arri Dice",
+    name: "Back Street Lan'arri Dice",
     category: 'Service',
     type: 'Gambling',
     tags: ['Service', 'Gambling'],

@@ -4,6 +4,8 @@ import { startAdventure, endPatches } from '../../utils/adventureEffects';
 import { useHouseRules } from '../../utils/houseRules';
 import { journeyChange } from '../../utils/mission.mjs';
 import { lanternOf } from '../../utils/positions';
+import { holdBack, holdBackDice } from '../../utils/holdBack';
+import DepthEventCard from './DepthEventCard';
 import AdventureJourney, { MissionSetup } from './AdventureJourney';
 import React, { useState, useMemo, useCallback } from 'react';
 import { ruinousNightmareDeck } from '../../data/ruinousNightmares';
@@ -66,7 +68,7 @@ function RollResult({ lastRoll }) {
     <div className={`rounded-lg p-3 text-sm font-medium ${lastRoll.success ? 'bg-green-100 border border-green-300 text-green-800' : 'bg-red-100 border border-red-300 text-red-800'}`}>
       <div className="flex items-center justify-between">
         <span>
-          {lastRoll.success ? 'Darkness held!' : 'Darkness advances!'}
+          {lastRoll.double ? `Double ${lastRoll.double}s! Depth Event. Darkness does not move.` : lastRoll.success ? 'Darkness held!' : 'Darkness advances!'}
           {' '}Rolled <strong>{lastRoll.roll}</strong> vs {lastRoll.threshold}+
           {lastRoll.diceType === 'peril' && ' (Peril Die)'}
         </span>
@@ -87,7 +89,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
   const adventure = useAdventure();
   const { battle } = useCombatState();
   if (!adventure) return null;
-  const { state, updateAdventure, advanceDepth, retreatDepth, advanceDarkness, retreatDarkness, rollHBtD, resetAdventure, endAdventure } = adventure;
+  const { state, updateAdventure, advanceDepth, retreatDepth, advanceDarkness, retreatDarkness, resetAdventure, endAdventure } = adventure;
   const { posse: roster, updateHero } = usePosse();
   const [showConfig, setShowConfig] = useState(false);
   const [configDraft, setConfigDraft] = useState({});
@@ -119,12 +121,15 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
   const usesPerilDie = lanternAbility?.perilDie || false;
 
   const manual = diceMode === 'manual';
+  const rollDarkness = useCallback(async (dice, reroll = false) => {
+    const rolled = dice || await holdBackDice(usesPerilDie);
+    updateAdventure(prev => holdBack(prev, rolled, { rolledBy: currentBearer?.heroName || 'DM', peril: usesPerilDie, reroll }));
+  }, [updateAdventure, currentBearer, usesPerilDie]);
   const handleRoll = useCallback(() => {
     const dice = manual && exploreDice(2,'Hold Back the Darkness',usesPerilDie);
     if (manual && !dice) return;
-    const bearerName = currentBearer?.heroName || 'DM';
-    rollHBtD(bearerName, usesPerilDie ? 'peril' : null, dice);
-  }, [rollHBtD, currentBearer, usesPerilDie, manual]);
+    rollDarkness(dice);
+  }, [rollDarkness, usesPerilDie, manual]);
 
   const { startingGrit } = useHouseRules();
   const [startNotes, setStartNotes] = useState([]);
@@ -183,10 +188,8 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
 
     setLanternUsedThisTurn(true);
 
-    // Reroll
-    const bearerName = currentBearer.heroName || 'DM';
-    rollHBtD(bearerName, usesPerilDie ? 'peril' : null, dice);
-  }, [currentBearer, lanternAbility, posse, updateHero, rollHBtD, usesPerilDie, manual]);
+    rollDarkness(dice, true);
+  }, [currentBearer, lanternAbility, posse, updateHero, rollDarkness, usesPerilDie, manual]);
 
   const missionFailed = state.darkness <= 0 && state.active;
   const dangerZone = state.darkness <= 2 && state.darkness > 0 && state.active;
@@ -319,6 +322,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
         </button>
         <p>{currentBearer?.heroName || 'DM'} · {usesPerilDie ? '2 Peril dice' : '2D6'} · Target {state.hbtdThreshold}+</p>
         <RollResult lastRoll={state.lastRoll} />
+        {state.lastRoll?.double && <DepthEventCard world={world} number={state.lastRoll.double} stamp={state.lastRoll.timestamp} />}
         {lanternAbility && <p>{lanternAbility.desc}</p>}
         {lanternAbility?.reroll && state.lastRoll && !lanternUsedThisTurn &&
           <button className="btn w-full" onClick={handleRerollHBtD} disabled={missionFailed}>

@@ -38,7 +38,7 @@ export default [
     weight: 1,                  // per your note
     effects: [
       'Ignore 2 Unwanted Attention markers.',
-      'Once per Fight, move +2 spaces for free on an Escape test and choose the route.'
+      'Once per Fight, you may roll 2 extra dice for an Escape test and choose which roll to use.'
     ]
   },
 
@@ -84,7 +84,7 @@ export default [
       'Free Attack once per turn.',
       'Range: 3',
       'Shots: 1',
-      'Critical on 5 or 6.'
+      'Critical Hit on 4, 5, or 6.'
     ]
   },
 
@@ -110,7 +110,7 @@ export default [
     slot: 'Hand Weapon',
     cost: { gold: 4800 },
     upgradeSlots: 1,            // per your note
-    weight: 1,                  // per your note
+    weight: 2,                  // per your note
     hands: 3,                   // takes 3 hands
     effects: [
       '+1 Combat for each adjacent Enemy.',

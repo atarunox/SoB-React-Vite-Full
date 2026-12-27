@@ -1,6 +1,7 @@
 // Buttons for card text: "Every Hero takes 3 Horror Hits" → { kind:'horror', amount:'3' }.
 // Nothing is applied until the DM taps it, because who is hit and "for each..."
 // depend on the table.
+import { getConditionRules } from './conditionRules.js';
 import { rollSpec } from './enemyAttack.js';
 import { resolveCorruptionHits, resolveDefensePerHitThenArmorPerWound, resolveWillpowerPerHitThenSpiritArmorPerWound } from './combatResolution.js';
 import { calculateCurrentStats } from './calculateStats.js';
@@ -105,6 +106,7 @@ export async function applyAction({ hero, action, times = 1, ui }) {
   } else if (action.kind === 'corruption') log.push(...(await resolveCorruptionHits(save)).log);
   else if (action.kind === 'wounds') patch.currentHealth = Math.max(0, health - n);
   else if (action.kind === 'sanity') patch.currentSanity = Math.max(0, sanity - n);
+  else if (action.kind === 'corruptionPoint' && getConditionRules(hero).immuneToCorruption) log.push('Immune to Corruption: no effect.');
   else if (action.kind === 'corruptionPoint') patch.currentCorruption = num('currentCorruption') + n;
   else if (action.kind === 'removeCorruption') patch.currentCorruption = Math.max(0, num('currentCorruption') - n);
   else if (action.kind === 'heal') patch.currentHealth = Math.min(num('maxHealth', 10), health + n);

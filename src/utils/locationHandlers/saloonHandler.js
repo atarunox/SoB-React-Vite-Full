@@ -102,7 +102,7 @@ export function display(roll) {
         title: 'Song and Dance',
         lore: 'One of the saloon girls catches your eye and leads you to a back room.',
         effect:
-          'Make a Luck 5+ test. If passed, regain D3 Health. If failed, you are knocked out and lose D6×$25; your Saloon visit ends immediately.',
+          'Make a Luck 5+ test. If passed, gain D3 Health permanently. If failed, you are knocked out and lose D6×$25; your Saloon visit ends immediately.',
       };
     case 11:
       return {
@@ -401,7 +401,7 @@ export async function apply(roll, ctx) {
     return { log };
   }
 
-  // 10: Song and Dance – Luck 5+: heal D3; fail: lose D6x$25 and visit ends
+  // 10: Song and Dance – Luck 5+: gain D3 Health; fail: lose D6x$25 and visit ends
   if (roll === 10) {
     const lore10 = `SONG AND DANCE\n${info.lore}`;
     const result = await ctx.doSkillCheck(id, {
@@ -412,19 +412,17 @@ export async function apply(roll, ctx) {
     if (checkLine) log.push(checkLine);
     const passed = result?.passed ?? result;
     if (passed) {
-      const healRoll = await ctxD3(ctx, 'Song and Dance — Roll 1d3 for healing');
+      const healRoll = await ctxD3(ctx, 'Song and Dance — Roll 1d3 for Health gained');
       ctx.updateHero?.(id, (h) => {
-        const max = h.maxHealth ?? h.max_health ?? 10;
-        const cur = h.currentHealth ?? h.health ?? max;
-        const hp = Math.min(max, cur + healRoll);
-        return { ...h, currentHealth: hp };
+        const max = Number(h.maxHealth ?? 10), cur = Number(h.currentHealth ?? max);
+        return { ...h, maxHealth: max + healRoll, currentHealth: cur + healRoll };
       });
-      const healLine = `Rolled [${healRoll}] for healing (D3).`;
+      const healLine = `Rolled [${healRoll}] (D3).`;
       log.push(healLine);
-      const outcome = `You are reinvigorated by her comforting presence. Regain ${healRoll} Health.`;
+      const outcome = `You are reinvigorated by her comforting presence. Gain +${healRoll} Max Health.`;
       log.push(outcome);
       await showResult(ctx, 'SONG AND DANCE — Result', [checkLine, healLine, '', outcome]);
-      ctx.toast?.(`Song and Dance: regain ${healRoll} Health.`);
+      ctx.toast?.(`Song and Dance: +${healRoll} Max Health.`);
     } else {
       const costRoll = await ctxD6(ctx, 'Song and Dance — Roll 1d6 for gold lost (×$25)');
       const cost = costRoll * 25;

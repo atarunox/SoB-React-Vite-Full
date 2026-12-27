@@ -1,21 +1,26 @@
 import React, { useRef, useState } from 'react';
 import { usePosse } from '../../context/PosseContext';
 import { useAdventure } from '../../context/AdventureContext';
+import { chartSet, setHouseRule, useHouseRules } from '../../utils/houseRules';
 import { applyConditionMax, chartResult, inflictPatch, owedRolls, rollChart } from '../../utils/heroConditions';
 import { getConditionRules } from '../../utils/conditionRules';
 import '../ConditionsTab.css';
 
-const valid = value => /^[1-6]{2}$/.test(value);
 const idOf = hero => hero?.id || hero?.localId;
 const nameOf = hero => hero.name || hero.heroName || hero.heroClass || 'Hero';
 
 export default function DMChartPanel({ hero:fixedHero, embedded=false, player=false }) {
   const {posse,updateHero,getLatestHero} = usePosse();
-  const playerCharts = useAdventure()?.state?.playerCharts;
+  const adventure = useAdventure();
+  const playerCharts = adventure?.state?.playerCharts;
   const [picked,setPicked] = useState('');
   const id = idOf(fixedHero) || picked;
   const hero = (posse || []).find(h=>idOf(h)===id);
   const [type,setType] = useState(()=>owedRolls(fixedHero)[0]?.type || 'Injury');
+  const rules = useHouseRules();
+  const printed = type!=='Mutation' && chartSet(rules, adventure?.state)==='2d6';
+  const valid = value => printed ? /^([1-9]|1[0-2])$/.test(value) : /^[1-6]{2}$/.test(value);
+  const dice = printed ? '2D6' : 'D66';
   const [rolls,setRolls] = useState(['']);
   const [resolved,setResolved] = useState(null);
   const [confirm,setConfirm] = useState(null);
@@ -27,7 +32,7 @@ export default function DMChartPanel({ hero:fixedHero, embedded=false, player=fa
   const lowRoll = getConditionRules(hero || {}).lowRolls.has(type);
   const duplicate = rolls.length===2 && rolls[0]===rolls[1] && valid(rolls[0]);
   const results = resolved?.results || rolls.map((roll,i)=>valid(roll) && !(i===1 && duplicate)
-    ? chartResult(hero || {},type,Number(roll)) : null);
+    ? chartResult(hero || {},type,Number(roll),printed) : null);
 
   function reset() {
     setRolls(['']);
@@ -41,15 +46,15 @@ export default function DMChartPanel({ hero:fixedHero, embedded=false, player=fa
     setRolls(prev=>prev.map((r,i)=>i===index?value:r));
   }
   function roll(index) {
-    let value = String(rollChart(hero,type));
-    for (let i=0;i<12 && value===rolls[1-index];i++) value=String(rollChart(hero,type));
+    let value = String(rollChart(hero,type,Math.random,printed));
+    for (let i=0;i<12 && value===rolls[1-index];i++) value=String(rollChart(hero,type,Math.random,printed));
     enter(index,value);
   }
   async function apply(index) {
     const result = results[index];
     const latest = getLatestHero(id);
     if (!latest || !result || applied.current) return;
-    const current = chartResult(latest,type,Number(rolls[index]));
+    const current = chartResult(latest,type,Number(rolls[index]),printed);
     if (current?.entry.roll!==result.entry.roll || current?.twice!==result.twice) {
       setConfirm(null);
       return;
@@ -100,15 +105,19 @@ export default function DMChartPanel({ hero:fixedHero, embedded=false, player=fa
         <option>Injury</option><option>Madness</option><option>Mutation</option>
       </select>
     </label>
-    <small>{type!=='Mutation' && 'Hexcrawl chart. For 2D6, use your printed chart. '}Enter the tens die first, then the ones die.</small>
-    {lowRoll && <strong>Active condition · Roll two D3s for this chart.</strong>}
+    {type!=='Mutation' && !player && <div role="group" aria-label="Which chart" className="condition-row">
+      {[['2d6','Printed · 2D6'],['d66','Hexcrawl · D66']].map(([k,label])=><button key={k} type="button" aria-pressed={printed===(k==='2d6')} disabled={!!resolved}
+        className={printed===(k==='2d6')?'condition-primary':''} onClick={()=>{setHouseRule('conditionCharts',k);adventure?.updateAdventure?.({conditionCharts:k});reset();}}>{printed===(k==='2d6')?'✓ ':''}{label}</button>)}
+    </div>}
+    <small>{printed ? 'Enter the total. If told to roll a single D6, enter that number.' : 'Enter the tens die first, then the ones die.'}</small>
+    {lowRoll && <strong>Active condition · {printed ? 'Roll a single D6' : 'Roll two D3s'} for this chart.</strong>}
     {rolls.map((value,i)=><div key={i}>
       <div className="condition-roll">
-        <input type="text" inputMode="numeric" aria-label={i?'Second D66':'First D66'} placeholder={i?'Second D66':'Enter D66'}
+        <input type="text" inputMode="numeric" aria-label={(i?'Second ':'First ')+dice} placeholder={(i?'Second ':'Enter ')+dice}
           value={value} disabled={!!resolved} onChange={e=>enter(i,e.target.value)}/>
-        <button disabled={!!resolved} onClick={()=>roll(i)}>{lowRoll?'Roll two D3s':'Roll D66'}</button>
+        <button disabled={!!resolved} onClick={()=>roll(i)}>{lowRoll?(printed?'Roll a D6':'Roll two D3s'):'Roll '+dice}</button>
       </div>
-      {value && !valid(value) && <small role="status">Use two digits from 1 to 6.</small>}
+      {value && !valid(value) && <small role="status">{printed?'Use a number from 1 to 12.':'Use two digits from 1 to 6.'}</small>}
       {i===1 && duplicate && <small role="status">Choose a different second roll.</small>}
     </div>)}
     {!resolved && (rolls.length===2 ?

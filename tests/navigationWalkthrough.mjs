@@ -105,7 +105,7 @@ async function checkConditions(page,pane,size) {
   // The DM rolls in secret unless the shared option is on.
   await panel.getByText('1 chart roll owed · Injury').waitFor();
   assert.equal(await panel.getByLabel('First D66').count(),0);
-  await page.evaluate(()=>game.adventure.updateAdventure({playerCharts:true}));
+  await page.evaluate(()=>game.adventure.updateAdventure({playerCharts:true,conditionCharts:'d66'}));
   const toggle = panel.locator('.condition-open');
   await toggle.getByText('1 owed · Injury').waitFor();
   await toggle.click();
@@ -580,6 +580,11 @@ export async function navigation(page, click) {
         await checkTool();
         await mods.click();
         await click(page,'Charts');
+        // Printed 2D6 charts first, then the Hexcrawl D66 ones.
+        if (await panel.getByRole('button',{name:'Printed · 2D6',exact:true}).count()) await panel.getByRole('button',{name:'Printed · 2D6',exact:true}).click();
+        await panel.getByLabel('First 2D6').fill('8');
+        await panel.getByText('Crushed Arm',{exact:true}).waitFor();
+        await panel.getByRole('button',{name:'Hexcrawl · D66',exact:true}).click();
         const die = panel.getByLabel('First D66');
         await die.fill('17');
         await panel.getByText(/Use two digits/).waitFor();

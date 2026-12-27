@@ -4,29 +4,29 @@
 export default [
   {
     id: 'dm_desert_karuuto',
-    name: "Desert Karu'uto",
+    name: "Desert Karn'uto",
     type: 'gear',
-    cost: { gold: 950 },
+    cost: { gold: 650 },
     slot: 'Transport',
     tags: ['Transport', 'Mount', 'Alien'],
     limit: '1 Transport',
     effects: [
-      'Gain 1 XP each time you Travel.',
+      'Gain 10 XP each time you Travel.',
       'Once per Traveling to Town, you may Recover 1 Grit.',
     ],
   },
 
   {
     id: 'dm_wild_karuuto',
-    name: "Wild Karu'uto",
+    name: "Wild Karn'uto",
     type: 'gear',
-    cost: { gold: 1250 },
+    cost: { gold: 850 },
     slot: 'Transport',
     tags: ['Transport', 'Animal', 'Alien'],
     limit: '1 Transport',
     effects: [
-      'Gain 1 XP each time you Travel.',
-      'Once per Travel, you may re-roll 1 Travel Hazard die.',
+      'Gain 10 XP each time you Travel.',
+      'Once per Traveling to Town, you may use 1 Grit to Re-roll a Travel Hazard.', 'Tribal Only.',
     ],
   },
 
@@ -39,7 +39,7 @@ export default [
     tags: ['Transport', 'Vehicle', 'Tech', 'Rust'],
     limit: '1 Transport',
     effects: [
-      'When Traveling, you may take D6 fewer Travel Hazard rolls (minimum 0).',
+      'When Traveling, your Hero rolls D3 fewer Travel Hazards than normal.', 'Traveler and Showman Only.',
     ],
   },
 
@@ -47,13 +47,13 @@ export default [
     id: 'dm_scrap_wagon',
     name: 'Scrap Wagon',
     type: 'gear',
-    cost: { gold: 3500 },
+    cost: { gold: 8500 },
     slot: 'Transport',
     tags: ['Transport', 'Vehicle', 'Pack', 'Rust'],
     limit: '1 Transport',
     effects: [
-      'Can carry up to 5 Heroes.',
-      'When your Posse Travels, each Hero in the Scrap Wagon gains 1 XP and may roll one fewer Travel Hazard than normal.',
+      'Can carry up to 6 Heroes.',
+      'When your Posse Travels, each Hero in the Scrap Wagon gains 15 XP and may roll one fewer Travel Hazard than normal.',
       'Also, when setting up a Town, you may discard and re-draw one of the Random Town Locations placed.',
     ],
   },

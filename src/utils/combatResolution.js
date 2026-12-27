@@ -537,6 +537,11 @@ export async function resolveCorruptionHits({
     return { corruption: 0, log };
   }
 
+  if (getConditionRules(hero).immuneToCorruption) {
+    log.push('Immune to Corruption: no effect.');
+    return { corruption: 0, log };
+  }
+
   log.push(`--- Corruption Attack: ${incomingHits} Corruption Hit(s) ---`);
 
   // Willpower saves (per hit)

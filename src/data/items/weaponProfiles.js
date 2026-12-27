@@ -86,7 +86,7 @@ export const WEAPONS = {
   itp_war_bow: { kind: 'bow', range: 8, shots: 3, critOn: 5 },
   itp_spirit_bow: { kind: 'bow', range: 10, shots: 'Spirit', critOn: 5 },
   // Town: Mutant Quarter, Blasted Wastes
-  mq_void_child_pistol: { kind: 'pistol', range: 3, shots: 1, critOn: 5, free: 'turn', note: 'Only for a Hero with a Child of the Void Mutation.' },
+  mq_void_child_pistol: { kind: 'pistol', range: 3, shots: 1, critOn: 4, free: 'turn', note: 'Only for a Hero with a Child of the Void Mutation.' },
   mq_brace_three_pistols: { kind: 'pistol', range: 6, shots: 5 },
   mo_scrap_thrower: { kind: 'rifle', range: 10, shots: 2, damage: 2, note: 'Discard 1 Scrap for each Shot fired. Every model adjacent to the target takes 1 Hit doing D6-1 Damage.' },
   // Melee Free Attacks. They use their own Combat, not the Hero's (core rulebook).

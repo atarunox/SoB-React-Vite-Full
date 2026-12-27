@@ -15,6 +15,10 @@ export const DEFAULT_HOUSE_RULES = {
   // hero's full max Grit ('max', house rule).
   startingGrit: 'one',
 
+  // Injury and Madness: the printed 2D6 charts ('2d6') or the Hexcrawl D66 charts
+  // ('d66'). null follows the Hexcrawl switch.
+  conditionCharts: null,
+
   // Hexcrawl mode (fan-made overland campaign layer). Off by default; when on,
   // the DM gets a Hexcrawl panel. Settings below are customizable.
   hexEnabled: false,
@@ -33,6 +37,9 @@ export function getHouseRules() {
     return { ...DEFAULT_HOUSE_RULES };
   }
 }
+
+/** '2d6' (printed) or 'd66' (Hexcrawl). The DM's choice, shared with the Adventure, comes first. */
+export const chartSet = (rules, adventure) => adventure?.conditionCharts || rules.conditionCharts || (rules.hexEnabled ? 'd66' : '2d6');
 
 export function setHouseRule(key, value) {
   const next = { ...getHouseRules(), [key]: value };

@@ -1,4 +1,6 @@
 import React, { useMemo } from 'react';
+import { holdBack, holdBackDice } from '../utils/holdBack';
+import { depthChart } from '../data/charts/depthEvents';
 import { useAdventure } from '../context/AdventureContext';
 import { useHero } from '../context/HeroContext';
 import { usePosse } from '../context/PosseContext';
@@ -34,7 +36,7 @@ function TrackSpaceMini({ index, depth, darkness, trackLength, gdSpaces, bsSpace
 }
 
 export default function AdventureTrackView() {
-  const { state, rollHBtD } = useAdventure();
+  const { state, updateAdventure } = useAdventure();
   const {world} = useWorld();
   const m = state.mission;
   const { activeHeroId } = useHero();
@@ -120,7 +122,7 @@ export default function AdventureTrackView() {
       {rollRecent && lastRoll && (
         <div className={`text-sm rounded px-2 py-1 ${lastRoll.success ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
           {lastRoll.rolledBy} rolled <strong>{lastRoll.roll}</strong> vs {lastRoll.threshold}+
-          — {lastRoll.success ? 'Held!' : 'Darkness advances!'}
+          — {lastRoll.double ? `Double ${lastRoll.double}s: Depth Event${depthChart(world)?.[lastRoll.double - 1] ? ' · ' + depthChart(world)[lastRoll.double - 1].name : ''}. Darkness does not move.` : lastRoll.success ? 'Held!' : 'Darkness advances!'}
         </div>
       )}
 
@@ -128,7 +130,10 @@ export default function AdventureTrackView() {
       {(isLanternBearer || (hasLantern && !state.lanternBearerId)) && !missionFailed && (
         <button
           className="btn btn-sm btn-warning w-full font-semibold min-h-[44px]"
-          onClick={() => rollHBtD(activeHero?.name || 'Hero', usesPerilDie ? 'peril' : null)}
+          onClick={async () => {
+            const dice = await holdBackDice(usesPerilDie);
+            updateAdventure(prev => holdBack(prev, dice, { rolledBy: activeHero?.name || 'Hero', peril: usesPerilDie }));
+          }}
         >
           Roll Hold Back the Darkness
           {usesPerilDie && ' (Peril Die)'}

@@ -23,7 +23,7 @@ export default {
       lore:
         "A Preacher collapses as a demonic force overwhelms him. Rising once more, he stares into your soul.",
       effect:
-        "Take D6 Horror Hits; any Sanity lost is permanent. Church closed until after the next Adventure."
+        "Take D6 Horror Hits; any Sanity lost is permanent."
     },
 
     {

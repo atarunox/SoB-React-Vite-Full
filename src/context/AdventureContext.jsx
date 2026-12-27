@@ -203,6 +203,7 @@ export function AdventureProvider({ children }) {
       mission: newMission(config),
       // Persist the shared chart policy in the same write as the new track.
       playerCharts: current.current.playerCharts === true,
+      conditionCharts: current.current.conditionCharts || null,
     };
     updateAdventure(next, true);
   }, [updateAdventure]);

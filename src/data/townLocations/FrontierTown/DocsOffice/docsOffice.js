@@ -101,7 +101,7 @@ export default {
       lore:
         "Using a new alien device, the Doc waves it over you and you feel… incredible.",
       effect:
-        "Roll a D6 for any number of Injuries, Mutations, or Parasites. On 4+, remove it. On 1, take a Corruption point."
+        "Roll a D6 for any number of Injuries, Mutations, or Parasites. On 3+, remove it. On 1, take a Corruption point, with no Willpower save."
     }
   ]
 };

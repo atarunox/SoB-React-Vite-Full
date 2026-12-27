@@ -35,7 +35,7 @@ import { useWorld } from '../../context/WorldContext';
 import { ENEMY_CARDS } from '../../data/enemyCards';
 import { WORLD_CARDS_BY_CAMPAIGN } from '../../data/worldCards';
 import { getActiveModifiers } from '../../utils/dynamicModifiers';
-import { useHouseRules, setHouseRule } from '../../utils/houseRules';
+import { chartSet, useHouseRules, setHouseRule } from '../../utils/houseRules';
 import { filterHexWorlds } from '../../utils/hexContent';
 
 // --- Small wrappers to embed drawers and respect current world -------------
@@ -114,7 +114,7 @@ function OptionsPanel({
   }[k] || k);
 
   const houseRules = useHouseRules();
-  const {state:{playerCharts},updateAdventure} = useAdventure();
+  const {state:{playerCharts,conditionCharts},updateAdventure} = useAdventure();
   const RadioRule = ({ label, help, ruleKey, options }) => (
     <div role="radiogroup" aria-label={label}>
       <div className="font-semibold">{label}</div>
@@ -168,7 +168,7 @@ function OptionsPanel({
             {[[false,'DM rolls in secret, then sends the result'],[true,'Players roll on their own Hero sheet']].map(([value,label])=>
               <label key={label} className="flex min-h-[44px] items-center gap-2 cursor-pointer">
                 <input type="radio" className="radio radio-sm" name="playerCharts" checked={!!playerCharts===value}
-                  onChange={()=>updateAdventure({playerCharts:value})}/>
+                  onChange={()=>updateAdventure({playerCharts:value,conditionCharts:chartSet(houseRules,{conditionCharts})})}/>
                 <span className="text-sm">{label}</span>
               </label>)}
           </div>

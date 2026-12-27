@@ -50,7 +50,7 @@ const smugglersDenItems = [
     type: 'Gear',
     slot: 'Gun',
     cost: { gold: 3000 },
-    upgradeSlots: 2,
+    upgradeSlots: 1,
     weight: 1,
     twoHanded: false,
     tags: ['Gun', 'Pistol', 'Light', 'PerformerOrOutlawOrShowmanOnly', 'Limit1'],

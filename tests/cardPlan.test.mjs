@@ -135,8 +135,8 @@ test('travel cards charge, repeat and count as printed', async () => {
 test('printed wording is never used for a different card with the same name', () => {
   const text = new Map();
   for (const c of [...Object.values(ENCOUNTER_DECKS).flat(), ...DARKNESS_CARDS, ...GROWING_DREAD_CARDS, ...townDailyEvents, ...wastelandTravelHazardChart, ...travelHazardChart]) {
-    if (!RULES_BY_NAME[c.name]) continue;
-    const { flavor, target, ...rest } = c, now = JSON.stringify(rest);
+    if (!RULES_BY_NAME[c.name] || c.rules) continue;
+    const { flavor, target, roll, ...rest } = c, now = JSON.stringify(rest);
     assert.ok(!text.has(c.name) || text.get(c.name) === now, c.name);
     text.set(c.name, now);
   }

@@ -5,15 +5,21 @@ import { progressionEffects } from './progression.js';
 import { injuryChart } from '../components/DM/charts/injuryChart.js';
 import { madnessChart } from '../components/DM/charts/madnessChart.js';
 import { mutationChart } from '../components/DM/charts/mutationChart.js';
+import { CORE_CHARTS } from '../components/DM/charts/coreCharts.js';
 
 export const CHARTS = { Injury: injuryChart, Madness: madnessChart, Mutation: mutationChart };
+export { CORE_CHARTS };
 const key = (s) => String(s ?? '').trim().toLowerCase();
 const typeName = (s) => ({ injury: 'Injury', injuries: 'Injury', madness: 'Madness', mutation: 'Mutation', mutations: 'Mutation' })[key(s)];
 
-export function chartEntry(type, name, roll) {
+/** `chart: '2D6'` marks a result from the printed charts, where some names mean something else. */
+export function chartEntry(type, name, roll, chart) {
+  const core = (typeName(type) ? [CORE_CHARTS[typeName(type)]] : Object.values(CORE_CHARTS)).filter(Boolean).flat();
+  const printed = core.find((e) => (name ? key(e.name) === key(name) : chart === '2D6' && e.roll === Number(roll)));
+  if (chart === '2D6' && printed) return printed;
   const charts = typeName(type) ? [CHARTS[typeName(type)]] : Object.values(CHARTS);
   const byName = name && charts.map((c) => c.find((e) => key(e.name) === key(name))).find(Boolean);
-  return byName || (!name && typeName(type) && charts[0].find((e) => e.roll === Number(roll))) || null;
+  return byName || printed || (!name && typeName(type) && charts[0].find((e) => e.roll === Number(roll))) || null;
 }
 
 export function activeConditions(hero = {}) {
@@ -28,7 +34,7 @@ export function activeConditions(hero = {}) {
       if (id) seen.add(id);
       const type = typeName(bucket) ?? typeName(c.type);
       // Temporary and permanent Town effects carry their own numbers.
-      const entry = type || !bucket ? chartEntry(type, c.name, c.roll) : null;
+      const entry = type || !bucket ? chartEntry(type, c.name, c.roll, c.chart) : null;
       if (!entry) { out.push({ ...c, type: type ?? c.type }); continue; }
       const slots = Array.isArray(c.resolvedForbid) ? c.resolvedForbid : [];
       out.push({

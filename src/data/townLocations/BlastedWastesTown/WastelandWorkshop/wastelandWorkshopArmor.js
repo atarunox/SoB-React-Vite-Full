@@ -11,7 +11,7 @@ export default [
     slot: 'Clothing (Torso)',
     tags: ['Gear', 'Rust', 'Clothing', 'Torso'],
     weight: 1,
-    upgradeSlots: 6,
+    upgradeSlots: 5,
     effects: [
       'When purchased, place 6 free Scrap Tokens on this Item as Scrap Armor Markers.',
       'Discard a Scrap Armor Marker from here at any time to prevent up to 3 Wounds you would take.',

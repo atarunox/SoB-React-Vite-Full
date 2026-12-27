@@ -35,7 +35,7 @@ export default {
       roll: 5,
       name: 'Little Thief',
       effect:
-        'Make an Agility 5+ test to catch a mutant street urchin. Pass: gain 20 XP. Fail: discard 3 Side Bag Tokens OR D3 Dark Stone (your choice).',
+        'Make an Agility 5+ test to catch a mutant street urchin. Pass: gain 20 XP. Fail: discard D3 Side Bag Tokens OR D3 Dark Stone (your choice).',
       lore:
         'A young mutant bumps into you, vanishing into the crowd with whatever she lifted from your pockets.',
     },
@@ -49,7 +49,7 @@ export default {
     },
     {
       roll: 7,
-      name: 'Ricketty Buildings and Deformities Galore',
+      name: 'Rickety Buildings and Deformities Galore',
       effect: 'No Event.',
       lore:
         'Crooked shacks and twisted bodies are just the scenery in this part of town.',
@@ -82,7 +82,7 @@ export default {
       roll: 11,
       name: 'Preaching the Faith',
       effect:
-        'Until the end of your next Adventure you gain the Mutant and Holy keywords, Spirit Armor 5+, and you are Immune to Corruption Hits/Corruption Points.',
+        'Until the end of your next Adventure you gain Spirit Armor 5+ and are Immune to Corruption Hits/Corruption Points.',
       lore:
         'A heavily mutated preacher delivers a blazing sermon, cloaking you in a strange yet powerful blessing.',
     },

@@ -74,7 +74,7 @@ export default {
       roll: 10,
       name: 'Song and Dance',
       effect:
-        'Make a Luck 5+ test. Pass: Heal D3 Health. Fail: you are knocked out and robbed; lose D6×$25 and your visit to the Saloon ends immediately.',
+        'Make a Luck 5+ test. Pass: gain D3 Health permanently. Fail: you are knocked out and robbed; lose D6×$25 and your visit to the Saloon ends immediately.',
       lore:
         'A saloon girl leads you upstairs for some “company”; whether you wake up refreshed or fleeced is another matter.',
     },

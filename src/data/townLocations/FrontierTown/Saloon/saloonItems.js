@@ -12,7 +12,6 @@ export default [
     cost: { gold: 50 },
     tags: ['Everyone', 'Whiskey', 'Token'],
     effects: ['Gain 1 Whiskey Token.'],
-    limit: 2, // common house rule cap; remove if you don’t want a limit here
   },
   {
     id: 'saloon_cask',
@@ -74,7 +73,7 @@ export default [
     name: 'Dark Stone Shiv',
     type: 'Gear',
     slot: 'Hand Weapon',
-    cost: { gold: 0 },
+    cost: { gold: 0, darkStone: 1 },
     weight: 0,
     upgradeSlots: 0,
     darkStone: true,
@@ -100,11 +99,11 @@ export default [
     name: 'Dark Stone Corset',
     type: 'Gear',
     slot: 'Torso',
-    cost: { gold: 3200 },
+    cost: { gold: 3200, darkStone: 8 },
     weight: 1,
     upgradeSlots: 0,
     darkStone: true,
-    contains: { darkStone: 1 }, // per your spec (note: card shows more, but honoring your request)
+    contains: { darkStone: 1 },
     tags: ['SaloonGirlOnly', 'Troupe', 'Clothing', 'Dark Stone'],
     effects: ['Armor 5+', '+1 Max Grit'],
   },

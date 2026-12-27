@@ -1,6 +1,9 @@
 // src/utils/upgradeSlots.js
 import { isRealItem } from './items.js';
 
+/** Most Upgrades fill one slot. A few print two. */
+const slotsNeeded = (upgrade) => Number(upgrade?.slotsNeeded) || 1;
+
 /**
  * Count how many upgrade slots remain on an item.
  * Expects:
@@ -9,13 +12,13 @@ import { isRealItem } from './items.js';
  */
 export function slotsRemaining(item = {}) {
   const total = Number(item.upgradeSlots ?? 0);
-  const used  = Array.isArray(item.upgrades) ? item.upgrades.length : 0;
+  const used  = Array.isArray(item.upgrades) ? item.upgrades.reduce((n, u) => n + slotsNeeded(u), 0) : 0;
   return Math.max(0, total - used);
 }
 
 /** Quick predicate: can this item accept another upgrade right now? */
-export function canAcceptUpgrade(item) {
-  return slotsRemaining(item) > 0;
+export function canAcceptUpgrade(item, upgrade) {
+  return slotsRemaining(item) >= slotsNeeded(upgrade);
 }
 
 /**
@@ -39,6 +42,7 @@ export function applyUpgrade(item, upgrade) {
       // Shop upgrades call these `modifiers`. Range only affects its own Gun.
       mods: upgrade.mods ?? withoutRange(upgrade.modifiers),
       ...(upgrade.tags ? { tags: upgrade.tags } : {}),
+      ...(upgrade.slotsNeeded ? { slotsNeeded: upgrade.slotsNeeded } : {}),
     }
   ];
 
@@ -60,7 +64,8 @@ const kindTags = (u) => (u?.tags || []).map((t) => String(t).toLowerCase()).filt
 
 /** Can this bought upgrade go on this item? */
 export function canAttach(upgrade, item) {
-  if (!isRealItem(item) || isUpgrade(item) || !canAcceptUpgrade(item)) return false;
+  if (!isRealItem(item) || isUpgrade(item) || !canAcceptUpgrade(item, upgrade)) return false;
+  if (upgrade.twoHandedOnly && !item.twoHanded) return false;
   const applied = item.upgrades || [];
   if (applied.some((u) => u.name === upgrade.name || kindTags(u).some((t) => kindTags(upgrade).includes(t)))) return false;
   const targets = [].concat(upgrade.attachTo || upgrade.requires || 'Any').map((t) => String(t).toLowerCase());

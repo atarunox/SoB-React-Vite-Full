@@ -35,7 +35,7 @@ function records(hero) {
       seen.get(id).sources.push(source);
       return;
     }
-    const chart = types[group] && chartEntry(types[group],value.name,value.roll);
+    const chart = types[group] && chartEntry(types[group],value.name,value.roll,value.chart);
     const data = chart ? {...chart,...value,roll:value.roll,name:chart.name,effects:chart.effects,rules:chart.rules,
       effectText:value.effectText || value.effect || chart.effect} : value;
     const title = note && data.kind==='MaxChange'

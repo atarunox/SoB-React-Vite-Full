@@ -56,6 +56,7 @@ export function getConditionRules(hero = {}) {
     firstRoundInitiativeDelta: 0,  // first round of a Fight
     lowRolls: new Set(),           // charts rolled with D3x10+D3
     noWillpowerVsCorruption: false,
+    immuneToCorruption: false,         // Corruption Hits and Points
     startEachHitExtraWound: false,     // +1 Wound from each source
     extraSanityDamageOnSource: false,  // +1 Sanity Damage from each source
     dsCorruptionOn123IsTwoHits: false,

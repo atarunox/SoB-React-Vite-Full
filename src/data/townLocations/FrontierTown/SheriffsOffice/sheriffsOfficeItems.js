@@ -37,7 +37,7 @@ export default [
     upgradeSlots: 0,
     tags: ['Gear', 'FrontierOrLawOnly'],
     effects: [
-      'Free Attack (Once per Adventure): Take D3 Corruption Hits to do D6 Wounds to an adjacent model, ignoring Defense.',
+      'Free Attack (Once per Adventure): Take D3 Corruption Hits to do Peril Die Wounds to an adjacent model, ignoring Defense.',
     ],
   },
   {
@@ -129,12 +129,12 @@ export default [
   },
   {
     id: 'so_executioners_shotgun',
-    name: "Executioner's Shotgun",
+    name: "Executioner Shotgun",
     type: 'Gear',
     slot: 'Gun',
     cost: { gold: 2400 },
     weight: 1,
-    upgradeSlots: 1,
+    upgradeSlots: 0,
     twoHanded: true,
     darkStone: 1, // contains 1 DS
     tags: ['Gear', 'Gun', 'Shotgun'],

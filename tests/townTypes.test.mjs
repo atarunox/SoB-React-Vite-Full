@@ -37,7 +37,9 @@ test('Town types change prices, close Locations and reset', () => {
   assert.deepEqual(townRules({ townType: 'river' }).price('saloon', { gold: 20, darkStone: 1 }), { gold: 30, darkStone: 1 });
   assert.match(townRules({ townType: 'outlaw' }).closed('sheriffsOffice'), /never/);
   assert.match(townRules({ townType: 'ruins', townDestroyed: ['saloon'] }).closed('saloon'), /destroyed/);
-  assert.equal(townRules({ ...noTown, townDestroyed: ['saloon'] }).closed('saloon'), null);
+  assert.match(townRules({ ...noTown, townDestroyed: ['saloon'] }).closed('saloon'), /closed/);
+  assert.equal(townRules({ townDestroyed: ['saloon'], ...noTown }).closed('saloon'), null);
+  assert.deepEqual([townRules({ townPriceUp: 50 }).price('saloon', 100), townRules({ townType: 'mining', townPriceUp: 50 }).price('generalStore', { gold: 100 }).gold], [150, 125]);
   assert.equal(townRules(undefined).price('saloon', 5), 5);
 });
 

@@ -61,13 +61,14 @@ export default [
   // ── Gun Upgrades ───────────────────────────────────────────────────────
   {
     id: 'ww_axe_blade_attachment',
+    twoHandedOnly: true,
     name: 'Axe Blade Attachment',
     type: 'upgrade',
     cost: { scrap: 10 },
     tags: ['Upgrade', 'Bayonet', 'Rust'],
     requires: 'Gun',
     effects: [
-      'Attach to any Gun.',
+      'Attach to any two-handed Gun.',
       'Bonus: Once per turn, you may add +1 Damage to one of your Hits against an adjacent model. +1 Combat.',
     ],
     modifiers: { combat: 1 },
@@ -75,26 +76,30 @@ export default [
 
   {
     id: 'ww_chain_blade_attachment',
+    twoHandedOnly: true,
+    slotsNeeded: 2,
     name: 'Chain Blade Attachment',
     type: 'upgrade',
     cost: { scrap: 15, tech: 2 },
     tags: ['Upgrade', 'Bayonet', 'Rust', 'Tech'],
     requires: 'Gun',
     effects: [
-      'Attach to any Gun.',
+      'Attach to any two-handed Gun.',
       'Bonus: Once per turn, add a Bleeding Marker to an adjacent model you just wounded.',
     ],
   },
 
   {
     id: 'ww_desert_scope',
+    twoHandedOnly: true,
+    slotsNeeded: 2,
     name: 'Desert Scope',
     type: 'upgrade',
     cost: { scrap: 3, tech: 3 },
     tags: ['Upgrade', 'Scope', 'Rust', 'Tech'],
     requires: 'Gun',
     effects: [
-      'Attach to any Gun.',
+      'Attach to any two-handed Gun.',
       'Bonus: +2 Range and once per Attack with this Gun, you may Re-roll one missed To Hit roll (even if it was already Re-rolled).',
     ],
     modifiers: { range: 2 },

@@ -59,12 +59,12 @@ export default [
     id: 'down_a_dark_road',
     name: 'Down a Dark Road',
     type: 'Service',
-    cost: { gold: 0 },
+    cost: { gold: 500 },
     tags: ['AllHeroes', 'PermanentBonus'],
     rules: {
       text: [
-        'Gain +1 Luck (permanent) and the Outlaw keyword.',
-        'Mark this on your sheet. Some locations and gear check for the Outlaw keyword.',
+        'Gain +1 Luck and the Keyword Outlaw. Not available to Outlaw Heroes.',
+        'Any time you visit the Church (or Church Tent), roll a D6. On the roll of 1 or 2, you lose this bonus.',
       ],
       handler: 'performDownDarkRoad' // <-- NEW
     }

@@ -32,7 +32,7 @@ export default [
 
   {
     id: 'mo_sevorei_crumble',
-    name: 'Sevorei Crumble',
+    name: 'Sevorri Crumble',
     type: 'gear',
     cost: { gold: 250 },
     slot: 'Fungus',
@@ -48,7 +48,7 @@ export default [
 
   {
     id: 'mo_veya_shrooms',
-    name: "Ve'Ya Shrooms",
+    name: "Ve'ta Shrooms",
     type: 'gear',
     cost: { gold: 250 },
     slot: 'Fungus',

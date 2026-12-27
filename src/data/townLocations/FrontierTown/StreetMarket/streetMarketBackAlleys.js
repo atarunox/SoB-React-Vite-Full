@@ -12,7 +12,7 @@ const streetMarketBackAlleys = [
       limitPerVisit: 1,
     },
     effects: [
-      'Heal Wounds/Sanity (any mix) and gain 10 XP.',
+      'Heal Peril Die Wounds/Sanity (any mix) and gain 10 XP.',
       'You may also spend 1 Grit in an attempt to remove any Parasites you have. Roll 2D6 for each Parasite. On the roll of 10+, it detaches from you in the warm water and moves on (discard).',
     ],
   },
@@ -24,7 +24,7 @@ const streetMarketBackAlleys = [
     type: 'Service',
     tags: ['Service', 'Dark Stone'],
     // presentation only — actual gold is computed per shard
-    cost: { note: 'Sell shards for $20 each' },
+    cost: { note: 'Sell shards for Peril Die x $20 each' },
     rules: {
       ui: {
         action: 'sellDarkStone',
@@ -35,7 +35,7 @@ const streetMarketBackAlleys = [
       pricePerShard: 20,
     },
     effects: [
-      'You may sell Dark Stone shards on the Streets for $20 each.',
+      'You may sell Dark Stone shards on the Streets for Peril Die x $20 each.',
       'Roll for each shard individually as they vary in size, weight, and value.',
     ],
   },

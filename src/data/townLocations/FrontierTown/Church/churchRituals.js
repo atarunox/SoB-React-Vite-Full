@@ -1,6 +1,6 @@
 // Church rituals. Each follows the text on its card.
 import { loadTownState } from '../../../../utils/townState.js';
-import { ailments, isDead, markCondition, removeCondition, revivePatch } from '../../../../utils/heroConditions.js';
+import { ailments, isDead, killPatch, markCondition, removeCondition, revivePatch } from '../../../../utils/heroConditions.js';
 import { banishCorruption } from '../../../../utils/locationHandlers/blastedWastesServices.js';
 
 const num = (v) => Number(v) || 0;
@@ -34,8 +34,14 @@ async function exorcism(ctx) {
   const cost = die * 50;
   if (num(ctx.getHero().gold) < cost) return stop(`The cost is $${cost}. You have $${num(ctx.getHero().gold)}.`);
   ctx.updateHero((h) => ({ gold: num(h.gold) - cost }));
-  const [r] = await ctx.roll(1, 6, 'Exorcism: result (D6)');
-  const log = [`Paid $${cost}. Rolled ${r}.`];
+  const [die2] = await ctx.roll(1, 6, 'Exorcism: result (D6)');
+  const r = die2 - (chosen.rules?.exorcismHarderMinus1 ? 1 : 0);
+  const harder = chosen.rules?.exorcismHarderMinus1 ? 1 : 0;
+  const log = [`Paid $${cost}. Rolled ${die2}${harder ? ` - 1 (${chosen.name})` : ''}.`];
+  if (r === 0) {
+    ctx.updateHero(() => killPatch());
+    log.push('Dead! A demon consumes your Hero from within.');
+  } else
   if (r === 1) {
     ctx.updateHero((h) => markCondition(h, 'madness', chosen, { exorcismLocked: true }) || {});
     log.push(`${chosen.name} is Too Far Gone. The Church can never remove it.`);
@@ -62,8 +68,11 @@ async function resurrection(ctx) {
   const cost = 500 * levelOf(target);
   if (num(me.gold) < cost) return stop(`This costs $${cost}. You have $${num(me.gold)}.`);
   ctx.updateHero((h) => ({ gold: num(h.gold) - cost }));
-  ctx.updateOther(idOf(target), (h) => revivePatch(h, 1));
-  return { used: true, log: [`Paid $${cost}. ${target.name} returns to life with 1 Health.`] };
+  ctx.updateOther(idOf(target), (h) => {
+    const grit = Math.max(1, num(h.maxGrit ?? h.Grit ?? 2) - 1);
+    return { ...revivePatch(h, 1), Grit: grit, ...(h.maxGrit != null ? { maxGrit: grit } : {}) };
+  });
+  return { used: true, log: [`Paid $${cost}. ${target.name} returns to life with 1 Health and -1 Max Grit (minimum 1).`] };
 }
 
 // ----------------------- UI-facing rituals list ----------------------------
@@ -77,7 +86,7 @@ export const churchRituals = [
     cost: 0, // display-only; TownTab shows "D6 × $50"
     limit: 'One Exorcism attempt per Madness',
     resultTable: {
-      '1': 'Dead! (Madness becomes Too Far Gone for Church Exorcism)',
+      '1': 'Too Far Gone. It can never be Healed through Exorcism at the Church.',
       '2-3': 'Failed (refund half cost)',
       '4-5': 'Success! Madness healed',
       '6+': 'Remarkable Recovery! Madness healed and +2 Max Sanity',
@@ -103,7 +112,7 @@ export const churchRituals = [
     name: 'Resurrection',
     type: 'Ritual',
     cost: 0, // display-only; TownTab shows "$500 × target level"
-    effect: 'Pay $500 × target level. Return to life at 1 Health.',
+    effect: 'Pay $500 × target level. Bring any dead Hero back to life. That Hero is now -1 Max Grit (minimum 1).',
     rules: {
       ui: { requiresLevelPrompt: true },
     },

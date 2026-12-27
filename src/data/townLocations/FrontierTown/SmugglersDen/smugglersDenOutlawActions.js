@@ -16,7 +16,7 @@ const smugglersDenOutlawActions = {
         text: [
           'Make a Cunning 5+ test to rob the Town bank with a local group of Outlaws.',
           'You may discard an Explosive to gain +3 Cunning for this test.',
-          'Success: gain D6×$50 and XP (GM decides). For each 1 rolled during the heist, take D6 Hits.',
+          'Success: gain your Luck x $50 for each 5+ rolled. For each 1 rolled, take D6 Hits.',
           'If arrested, you are set to hang. Make an Agility 4+ test to escape into the crowd (gain 25 XP, your Town Stay ends).',
           'If failed, your Hero is killed the following dawn (the posse may attempt The Hanging High Town Adventure to rescue).',
         ],
@@ -33,8 +33,8 @@ const smugglersDenOutlawActions = {
         text: [
           'Take 1 Corruption Hit.',
           'Make an Agility 5+ test to ride out with rustlers.',
-          'Success: gain cash based on results (e.g., $50 per qualifying roll, bonuses if mounted/Transport).',
-          'Failure: the herd scatters—you take some lumps and ride back worse for wear.',
+          'You are +2 Agility if you have a Transport Item. Success: gain $50 for each 5 rolled and $200 for each 6 rolled.',
+          'Failure: take 2D6 Wounds, ignoring Defense.',
         ],
         outlawOnly: true,
         oncePerTownStay: true,

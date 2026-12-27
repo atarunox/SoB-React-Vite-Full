@@ -5,9 +5,9 @@ import { normalizeConditionsObject, withConditionAppended } from './mergeConditi
 import { calculateCurrentStats, gearPools } from './calculateStats.js';
 import { getConditionRules } from './conditionRules.js';
 import { equippedItems, darkStoneCarried } from './items.js';
-import { activeConditions, CHARTS, chartEntry, conditionMax } from './conditionList.js';
+import { activeConditions, CHARTS, chartEntry, conditionMax, CORE_CHARTS } from './conditionList.js';
 
-export { activeConditions, CHARTS, chartEntry, conditionMax };
+export { activeConditions, CHARTS, chartEntry, conditionMax, CORE_CHARTS };
 
 export const MUTATION_OWED = 'Mutation — Roll Needed';
 const TYPES = { injury: 'Injury', madness: 'Madness', mutation: 'Mutation' };
@@ -86,9 +86,10 @@ export function owePatch(hero, chart, source = 'Town') {
   return { chartRolls: [...(Array.isArray(hero?.chartRolls) ? hero.chartRolls : []), { type, source }] };
 }
 
-/** D66, or D3x10+D3 with Internal Bleeding (Injury) or Delusions (Madness). */
-export function rollChart(hero, type, random = Math.random) {
+/** D66, or D3x10+D3 with Internal Bleeding (Injury) or Delusions (Madness). The printed chart uses 2D6, or a single D6. */
+export function rollChart(hero, type, random = Math.random, printed = false) {
   const low = getConditionRules(hero || {}).lowRolls.has(type);
+  if (printed && CORE_CHARTS[type]) { const d = () => 1 + Math.floor(random() * 6); return low ? d() : d() + d(); }
   const die = () => 1 + Math.floor(random() * (low ? 3 : 6));
   return die() * 10 + die();
 }
@@ -97,9 +98,10 @@ export function rollChart(hero, type, random = Math.random) {
  * The chart result for a roll. Injury and Madness: a result the hero already has
  * moves up the chart to the next lower number. Mutation: rolling one twice is death.
  */
-export function chartResult(hero, type, roll) {
-  const chart = [...CHARTS[type]].sort((a, b) => a.roll - b.roll);
-  const at = chart.findIndex((e) => e.roll === Number(roll));
+export function chartResult(hero, type, roll, printed = false) {
+  const core = printed && CORE_CHARTS[type];
+  const chart = [...(core || CHARTS[type])].sort((a, b) => a.roll - b.roll);
+  const at = chart.findIndex((e) => e.roll === (core ? Math.max(2, Number(roll)) : Number(roll)));
   if (at < 0) return null;
   const has = (e) => activeConditions(hero).some((c) => c.type === type && c.name === e.name);
   if (type === 'Mutation') return { entry: chart[at], twice: has(chart[at]) };
@@ -112,10 +114,12 @@ export function chartResult(hero, type, roll) {
 export function inflictPatch(hero, type, entry, id = globalThis.crypto?.randomUUID?.() ?? String(Date.now())) {
   const condition = {
     id: `${type.toLowerCase()}_${id}_${entry.roll}`, type, roll: entry.roll, name: entry.name,
-    flavor: entry.flavor, effectText: entry.effect, addedAt: Date.now(),
-    ...(/until the (end of the|start of your next|next) (adventure|mission)|until next adventure/i.test(entry.effect) ? { temporary: true } : {}),
+    flavor: entry.flavor, effectText: entry.effect, addedAt: Date.now(), ...(entry.chart ? { chart: entry.chart } : {}),
+    ...(/until the (end of the|start of (?:your|the) next|next) (adventure|mission)|until next adventure/i.test(entry.effect) ? { temporary: true } : {}),
   };
-  const patch = { conditions: withConditionAppended(hero.conditions, type.toLowerCase(), condition) };
+  // "No long lasting effect" is not an Injury the Hero has.
+  const lasts = !/^(there is )?no (long )?lasting/i.test(entry.effect || '');
+  const patch = { conditions: lasts ? withConditionAppended(hero.conditions, type.toLowerCase(), condition) : normalizeConditionsObject(hero.conditions) };
 
   // Settle one owed roll. Corruption overflow already discarded its points.
   const owed = (hero.mutations ?? []).findIndex((m) => m && m.name === MUTATION_OWED && !m.removed);
@@ -152,7 +156,7 @@ export function ailments(hero, kinds) {
 function editCondition(hero, kind, pick, change) {
   const key = String(kind).toLowerCase();
   if (!FIELDS[key]) return null;
-  const nameOf = (c) => (typeof c === 'string' ? c : chartEntry(TYPES[key], c.name, c.roll)?.name ?? c.name);
+  const nameOf = (c) => (typeof c === 'string' ? c : chartEntry(TYPES[key], c.name, c.roll, c.chart)?.name ?? c.name);
   const same = (c) => c && !c.removed && !c.surgeryLocked && (pick?.id != null ? c.id === pick.id : !!pick?.name && nameOf(c) === pick.name);
   const edit = (list) => {
     const at = Array.isArray(list) ? list.findIndex(same) : -1;

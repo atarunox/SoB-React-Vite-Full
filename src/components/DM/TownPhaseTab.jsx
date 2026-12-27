@@ -39,14 +39,15 @@ export default function TownPhaseTab({ posse = [], updateHero }) {
         {[[false, 'Frontier chart'], [true, 'Wasteland chart']].map(([v, label]) => <button key={label} aria-pressed={wastes === v}
           className={'btn min-h-[44px]' + (wastes === v ? ' btn-primary' : '')} onClick={() => setPicked(v)}>{wastes === v ? '✓ ' : ''}{label}</button>)}
       </div>
-      {!wastes && <p className="text-sm">The app only has 2 sample Frontier Travel Hazards. Use your printed chart until it is added.</p>}
       <div className="town-pair">
         <button className="btn btn-primary" onClick={rollHazard}>Roll Travel Hazard</button>
         <button className="btn btn-secondary" onClick={rollTrait}>Roll Town Trait</button>
       </div>
       {hazardRolled && (
         <div className="mt-2 p-2 bg-yellow-50 border rounded">
-          <strong>Travel Hazard:</strong> {hazardRolled.name} — <span className="italic">{hazardRolled.effect}</span>
+          <strong>Travel Hazard:</strong> {hazardRolled.roll} · {hazardRolled.name}
+          {hazardRolled.flavor && <p className="italic">{hazardRolled.flavor}</p>}
+          <p className="whitespace-pre-line">{hazardRolled.effect}</p>
           <CardActions key={hazardRolled.name + hazardRolled.drawn} card={hazardRolled} />
         </div>
       )}

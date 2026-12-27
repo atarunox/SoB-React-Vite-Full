@@ -13,6 +13,7 @@ export async function checkCharts(player,dm,raceCommits) {
   const panel=dm.locator('.chart-tool:visible');
   const news=player.locator('.condition-news:visible');
   await panel.getByLabel('Hero',{exact:true}).selectOption('keyword-test');
+  await press(panel,'Hexcrawl · D66');
   const die=panel.getByLabel('First D66');
   await die.fill('23');
   await panel.getByText('Gouged Eye',{exact:true}).waitFor();

@@ -8,7 +8,6 @@ const docsOfficeItems = [
     tags: ['Bandages', 'Tokens'],
     effect: 'Gain 1 Bandages Token',
     grantsToken: { type: 'Bandages', amount: 1 },
-    purchaseLimitPerVisit: 2,
   },
   {
     id: 'doc_healing_herbs_token',
@@ -18,7 +17,6 @@ const docsOfficeItems = [
     tags: ['Plant', 'Tokens'],
     effect: 'Gain 1 Herbs Token',
     grantsToken: { type: 'Herbs', amount: 1 },
-    purchaseLimitPerVisit: 2,
   },
   {
     id: 'doc_tonic_token',
@@ -28,7 +26,6 @@ const docsOfficeItems = [
     tags: ['Tonic', 'Tokens'],
     effect: 'Gain 1 Tonic Token',
     grantsToken: { type: 'Tonic', amount: 1 },
-    purchaseLimitPerVisit: 2,
   },
 
   // --- Regular gear ---

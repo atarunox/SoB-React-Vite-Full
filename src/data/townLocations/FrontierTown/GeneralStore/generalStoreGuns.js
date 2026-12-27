@@ -28,7 +28,7 @@ const generalStoreGuns = {
       cost: { gold: 500 },
       weight: 1,
       twoHanded: false,
-      upgradeSlots: 1,
+      upgradeSlots: 2,
       tags: ['Gun', 'Pistol'],
       effects: [
         'Range: 6  |  Shots: 2'
@@ -57,7 +57,7 @@ const generalStoreGuns = {
       cost: { gold: 2450 },
       weight: 1,
       twoHanded: false,
-      upgradeSlots: 2,
+      upgradeSlots: 1,
       tags: ['Gun', 'Pistol'],
       effects: [
         'Range: 7  |  Shots: 3'
@@ -94,7 +94,7 @@ const generalStoreGuns = {
       cost: { gold: 1200 },
       weight: 1,
       twoHanded: true,              // <-- per your rule
-      upgradeSlots: 2,
+      upgradeSlots: 1,
       tags: ['Gun', 'Shotgun'],
       effects: [
         'Range: 5  |  Shots: 1',
@@ -109,7 +109,7 @@ const generalStoreGuns = {
       cost: { gold: 2800 },
       weight: 2,
       twoHanded: true,              // <-- per your rule
-      upgradeSlots: 2,
+      upgradeSlots: 1,
       tags: ['Gun', 'Shotgun'],
       effects: [
         'Range: 4  |  Shots: 2',
@@ -124,7 +124,7 @@ const generalStoreGuns = {
       cost: { gold: 1500 },
       weight: 1,
       twoHanded: true,              // <-- per your rule
-      upgradeSlots: 1,
+      upgradeSlots: 3,
       tags: ['Gun', 'Rifle'],
       effects: [
         'Range: 12  |  Shots: 1',

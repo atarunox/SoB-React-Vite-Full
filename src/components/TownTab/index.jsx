@@ -56,7 +56,7 @@ import {
 import { performOutpostBankService } from '../../utils/locationHandlers/frontierOutpostBankServices';
 import { performOutpostTrainingService } from '../../utils/locationHandlers/frontierOutpostTrainingServices';
 import { performFrontierOutpostBounty } from "../../utils/locationHandlers/frontierOutpostBountiesHandler";
-import { offerGritReroll } from '../../utils/diceHelpers.js';
+import { offerGritReroll, rollPeril } from '../../utils/diceHelpers.js';
 
 
 
@@ -820,8 +820,7 @@ const foWorldArtifactOffer =
   const daily = dailyRules(adventure?.townDaily);
   const eventDice = (shopId) => ({
     dice: daily.eventDice,
-    delta: getConditionRules(hero).locationEventDelta + (Number(hero.adventureDebuffs?.locationEventMod) || 0) + (daily.eventDelta || 0)
-      + (shopId === 'campSite' ? Number(state?.stayMods?.hazardRollMod) || 0 : 0),
+    delta: getConditionRules(hero).locationEventDelta + (Number(hero.adventureDebuffs?.locationEventMod) || 0) + (daily.eventDelta || 0),
   });
   const handleOpenLocation = (shopId) => {
     setOpenLocationId(shopId);
@@ -907,6 +906,16 @@ const foWorldArtifactOffer =
           `Your faith holds. You keep your Conversion blessing.`
         );
       }
+    }
+
+    // Church: second thoughts about going Down a Dark Road
+    const darkRoad = (hero.conditions?.other || []).filter((c) => c?.id === 'cond_down_dark_road' && !c.removed);
+    if (shopId === 'church' && darkRoad.length) {
+      const goAhead = await confirmTown('You went Down a Dark Road (+1 Luck, Outlaw).\n\nVisiting the Church means rolling a D6. On a 1 or 2 you lose this bonus.\n\nDo you still want to visit the Church?');
+      if (!goAhead) return;
+      const roll = Math.floor(Math.random() * 6) + 1;
+      if (roll <= 2) updateHero({ id: heroId, keywords: removeKeyword(hero, 'Outlaw'), conditions: { ...hero.conditions, other: hero.conditions.other.filter((c) => !darkRoad.includes(c)) } });
+      notice(`Rolled ${roll}. ${roll <= 2 ? 'You have second thoughts: -1 Luck and the Outlaw keyword removed.' : 'You keep the +1 Luck and the Outlaw keyword.'}`);
     }
 
     const id = heroId;
@@ -2800,6 +2809,14 @@ const foWorldArtifactOffer =
       buy(hero.id || hero.localId, costObj, (h) => ({ sidebags: nextSideBag(h, type, amount) }));
 
       incVisitCount(itemId);
+      return;
+    }
+
+    // Loose Scrap goes to the Hero's Scrap, not into the inventory.
+    if (item.id === 'mo_scrap_heap') {
+      const got = rollPeril();
+      buy(hero.id || hero.localId, costObj, (h) => ({ scrap: (Number(h.scrap) || 0) + got }));
+      notice(`You gain ${got} Scrap Tokens (Peril Die).`);
       return;
     }
 

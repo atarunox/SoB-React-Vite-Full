@@ -2,6 +2,7 @@
 export default [
   {
     id: 'bs_upg_dark_stone_inlay',
+    slotsNeeded: 2,
     name: 'Dark Stone Inlay',
     type: 'upgrade',
     cost: { gold: 700, darkStone: 3 },
@@ -28,7 +29,7 @@ export default [
     id: 'bs_upg_dark_stone_barrel',
     name: 'Dark Stone Barrel',
     type: 'upgrade',
-    cost: { gold: 225, darkStone: 3 },
+    cost: { gold: 225, darkStone: 6 },
     tags: ['Dark Stone', 'Upgrade'],
     attachTo: ['Gun'],
     effects: ['Gun gains +4 Range.'],
@@ -89,6 +90,7 @@ export default [
 
   {
     id: 'bs_rune_regeneration',
+    slotsNeeded: 2,
     name: 'Rune of Regeneration',
     type: 'upgrade',
     cost: { gold: 1800, darkStone: 20 },

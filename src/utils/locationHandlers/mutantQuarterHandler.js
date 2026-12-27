@@ -1,4 +1,5 @@
 // src/utils/locationHandlers/mutantQuarterHandler.js
+import { appendTemporary } from '../mergeConditions.js';
 import { maxGritOf } from '../heroConditions.js';
 import { loadTownState, saveTownState } from '../../utils/townState';
 import { d6 as _d6, d3 as _d3 } from '../../utils/diceHelpers';
@@ -184,7 +185,7 @@ export async function apply(roll, ctx) {
     return { log };
   }
 
-  // 5: Little Thief — Agility 5+; pass = +20 XP; fail = lose 3 Side Bag Tokens OR D3 Dark Stone
+  // 5: Little Thief — Agility 5+; pass = +20 XP; fail = lose D3 Side Bag Tokens OR D3 Dark Stone
   if (roll === 5) {
     const lore5 = `LITTLE THIEF\n${info.lore}`;
     const result = await ctx.doSkillCheck(id, {
@@ -205,7 +206,7 @@ export async function apply(roll, ctx) {
       const choiceIdx = await ctx.promptChoice?.(
         `LITTLE THIEF\n${info.lore}\n\n${checkLine}\n\nThe thief got away! Choose what you lose:`,
         [
-          { label: 'Lose 3 Side Bag Tokens' },
+          { label: 'Lose D3 Side Bag Tokens' },
           { label: 'Lose D3 Dark Stone' },
         ]
       );
@@ -223,11 +224,12 @@ export async function apply(roll, ctx) {
         await showResult(ctx, 'LITTLE THIEF — Result', [checkLine, dsLine, '', outcome]);
         ctx.toast?.(`Little Thief: lost ${dsRoll} Dark Stone.`);
       } else {
-        log.push('Lost 3 Side Bag Tokens.');
-        const outcome = 'The thief made off with 3 of your Side Bag Tokens!';
+        const lost = await ctxD3(ctx, 'Little Thief — Roll D3 for Side Bag Tokens lost');
+        log.push(`Lost ${lost} Side Bag Token${lost === 1 ? '' : 's'}.`);
+        const outcome = `The thief made off with ${lost} of your Side Bag Tokens! Remove them yourself.`;
         log.push(outcome);
         await showResult(ctx, 'LITTLE THIEF — Result', [checkLine, '', outcome]);
-        ctx.toast?.('Little Thief: lost 3 Side Bag Tokens. Remove them manually.');
+        ctx.toast?.(`Little Thief: lost ${lost} Side Bag Tokens. Remove them yourself.`);
       }
     }
     return { log };
@@ -435,27 +437,16 @@ export async function apply(roll, ctx) {
     return { log };
   }
 
-  // 11: Preaching the Faith — +1 Spirit next Adventure, remove 2 Corruption Hits
+  // 11: Preaching the Faith — Spirit Armor 5+ and Immune to Corruption until the end of the next Adventure
   if (roll === 11) {
-    ctx.updateHero?.(id, (h) => {
-      const nextCorruption = Math.max(0, (h.currentCorruption ?? h.corruption ?? 0) - 2);
-      return {
-        ...h,
-        currentCorruption: nextCorruption,
-        adventureBuffs: {
-          ...(h.adventureBuffs || {}),
-          Spirit: ((h.adventureBuffs?.Spirit) || 0) + 1,
-          source: 'Preaching the Faith (Mutant Quarter)',
-        },
-      };
-    });
-
-    const outcome = 'A heavily mutated preacher delivers a blazing sermon, cloaking you in a powerful blessing.';
-    const effects = '+1 Spirit for next Adventure. 2 Corruption Hits removed.';
-    log.push(outcome);
-    log.push(effects);
+    ctx.updateHero?.(id, (h) => ({ ...h, conditions: appendTemporary(h.conditions, { id: `preaching_faith_${Date.now()}`, name: 'Preaching the Faith', source: 'Mutant Quarter',
+      duration: 'nextAdventure', active: true, effects: { 'Spirit Armor': '5+' }, rules: { immuneToCorruption: true },
+      effectText: 'Until the end of the next Adventure: Spirit Armor 5+ and Immune to Corruption Hits and Corruption Points.' }) }));
+    const outcome = 'A deeply mutated Preacher bestows a powerful blessing upon you!';
+    const effects = 'Until the end of the next Adventure, you gain Spirit Armor 5+ and are Immune to Corruption Hits and Corruption Points.';
+    log.push(outcome, effects);
     await showResult(ctx, 'PREACHING THE FAITH — Result', [outcome, '', effects]);
-    ctx.toast?.('Preaching the Faith: +1 Spirit next Adventure, -2 Corruption Hits.');
+    ctx.toast?.('Preaching the Faith: Spirit Armor 5+, Immune to Corruption.');
     return { log };
   }
 

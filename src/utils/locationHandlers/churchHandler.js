@@ -1,4 +1,5 @@
 // src/utils/locationHandlers/churchHandler.js
+import { applyAction } from '../cardEffects.js';
 import { loadTownState, saveTownState } from '../../utils/townState';
 import { makeMaxChangeNote, pushConditionNote } from '../../utils/conditionNotes';
 import { getEventDisplay } from '../locationEventText';
@@ -261,43 +262,27 @@ async function apply(roll, ctx) {
       return { log };
     }
 
-    // 3: Possession — D6 Horror Hits; any Sanity lost is permanent. Church closes.
+    // 3: Possession — D6 Horror Hits; any Sanity lost is permanent.
     case 3: {
       const hero = getHero?.(activeId);
       const heroName = hero?.name || 'Hero';
-
       const horrorHits = await ctxD6(ctx, 'Possession — Roll 1d6 for Horror Hits');
       const hitsLine = `Rolled [${horrorHits}] for Horror Hits.`;
       log.push(hitsLine);
-
-      let sanityLost = 0;
+      const { patch, log: saves } = await applyAction({ hero, action: { kind: 'horror', amount: String(horrorHits) }, ui: { roll: ctx.roll, promptChoice: ctx.promptChoice } });
+      log.push(...saves);
+      const before = Number(hero?.currentSanity ?? hero?.maxSanity ?? 0);
+      const sanityLost = Math.max(0, before - Number(patch.currentSanity ?? before));
       updateHero?.(activeId, (h) => {
-        const curSanity = Number(h.currentSanity ?? h.sanity ?? 0);
-        const prevMax = Number(h.maxSanity ?? h.SanityMax ?? 0);
-        sanityLost = Math.min(horrorHits, curSanity);
-        const nextCur = Math.max(0, curSanity - horrorHits);
-        const newMax = Math.max(0, prevMax - sanityLost);
-        const next = { ...h, currentSanity: nextCur, maxSanity: newMax };
-        const note = makeMaxChangeNote({
-          stat: 'Max Sanity',
-          delta: newMax - prevMax,
-          newMax,
-          source: 'Church Event 3',
-          reason: `Possession; took ${horrorHits} Horror Hits, lost ${sanityLost} Sanity permanently`,
-        });
-        return pushConditionNote(next, note);
+        const prevMax = Number(h.maxSanity ?? 0), newMax = Math.max(0, prevMax - sanityLost);
+        const next = { ...h, ...patch, maxSanity: newMax };
+        return sanityLost ? pushConditionNote(next, makeMaxChangeNote({ stat: 'Max Sanity', delta: newMax - prevMax, newMax, source: 'Church Event 3',
+          reason: `Possession; took ${horrorHits} Horror Hits, lost ${sanityLost} Sanity permanently` })) : next;
       });
-
-      const outcome = `${heroName} took ${horrorHits} Horror Hits.\nSanity lost: ${sanityLost}\nMax Sanity permanently reduced by ${sanityLost}.`;
+      const outcome = `${heroName} took ${horrorHits} Horror Hits and lost ${sanityLost} Sanity permanently.`;
       log.push(outcome);
-      await showResult(ctx, 'POSSESSION — Result', [
-        '"A Preacher collapses as a demonic force overwhelms him. Rising once more, he stares into your soul."',
-        '', hitsLine, '', outcome,
-      ]);
-      toast?.(`Possession — ${heroName} took ${horrorHits} Horror Hits, lost ${sanityLost} Sanity permanently.`);
-      patchStayMods({ churchClosed: true });
-      log.push('The Church is closed until after the next Adventure.');
-      toast?.('The Church is closed until after the next Adventure.');
+      await showResult(ctx, 'POSSESSION — Result', ['"A Preacher collapses as a demonic force overwhelms him. Rising once more, he stares into your soul."', '', hitsLine, ...saves, '', outcome]);
+      toast?.(`Possession — ${outcome}`);
       return { log };
     }
 

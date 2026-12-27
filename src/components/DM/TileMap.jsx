@@ -18,6 +18,7 @@ import { eagleEye, scavenged, tileMarks } from '../../utils/tileCards';
 
 // The encounter cards are only loaded when someone reads one.
 const TileReminder = React.lazy(() => import('./TileReminder'));
+const ScavengeDraw = React.lazy(() => import('./ScavengeDraw'));
 
 const idOf = (h) => h.id || h.localId;
 
@@ -166,6 +167,7 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
         {(!only || here) && <div className="tile-row">
           {scavs[n].done < scavs[n].max && <button type="button" className="btn" aria-label={`Mark tile ${n} Scavenged`} onClick={() => updateAdventure(scavengePatch(state, n, party.length, 1, eagleEye(party)))}>Mark Scavenged{scavs[n].max > 1 && ` (${scavs[n].done} of ${scavs[n].max})`}</button>}
           {scavs[n].done > 0 && <button type="button" className="btn tile-scav" aria-label={`Undo Scavenged on tile ${n}`} onClick={() => updateAdventure(scavengePatch(state, n, party.length, -1, eagleEye(party)))}>{scavs[n].done >= scavs[n].max && '✓ Scavenged · '}Undo</button>}
+          {!only && !active && <React.Suspense fallback={null}><ScavengeDraw /></React.Suspense>}
         </div>}
         {only && !here && scavs[n].done > 0 && <p>Scavenged{scavs[n].max > 1 && ` ${scavs[n].done} of ${scavs[n].max} times`}</p>}
         {active && <div className="tile-row">

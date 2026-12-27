@@ -362,7 +362,7 @@ export async function performWastesService(id, ctx) {
       if (!have) return stop('You have no Dark Stone to sell.');
       const n = Math.max(0, Math.min(have, Math.floor(await ctx.promptNumber(`Sell how many Dark Stone? (0 to ${have})`, { min: 0, max: have, initial: have }))));
       if (!n) return stop('Nothing was sold.');
-      const dice = await roll(n, 'Dark Stone: D6 x $20 for each shard');
+      const dice = (await roll(n, 'Dark Stone: Peril Die x $20 for each shard (1-2 is 3, 3-4 is 4)')).map((d) => [3, 3, 4, 4, 5, 6][d - 1]);
       ctx.updateHero((h) => ({ darkStone: Math.max(0, num(h.darkStone) - n), gold: num(h.gold) + sum(dice) * 20 }));
       return { used: true, log: [`Sold ${n} Dark Stone. Rolled ${dice.join(', ')} x $20 = $${sum(dice) * 20}.`] };
     }
@@ -375,7 +375,7 @@ export async function performWastesService(id, ctx) {
     case 'dm_alien_dancer':
       if (gold < 20) return short(20);
       pay(20); gain('xp', 10); log.push('Paid $20. Gain 10 XP.');
-      if (await test(log, 'Lore', 4)) recoverGrit(log, 1);
+      if (await test(log, 'Lore', 5)) recoverGrit(log, 1);
       else await effect(log, 'corruption', 1);
       return { used: true, log };
     case 'arena_bet': return betOnMatch(ctx);

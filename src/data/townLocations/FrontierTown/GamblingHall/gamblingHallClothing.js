@@ -59,7 +59,7 @@ export default [
     weight: 0,
     effects: [
       '+1 Move',
-      'Once per Adventure, you may change any die you just rolled into a 6.',
+      'Once per Adventure, you may cancel a single Hit against you.',
     ],
   },
 

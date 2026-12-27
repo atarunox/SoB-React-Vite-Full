@@ -4,7 +4,7 @@
 export default [
   {
     id: 'dm_alien_chow',
-    name: 'Alien Chow',
+    name: 'Alien Chew',
     type: 'gear',
     cost: { gold: 50 },
     slot: 'Consumable',
@@ -20,11 +20,12 @@ export default [
     id: 'dm_scavengers_goggles',
     name: "Scavenger's Goggles",
     type: 'gear',
+    weight: 1,
     cost: { gold: 100 },
     slot: 'Eyes',
     tags: ['Gear', 'Clothing', 'Eyes'],
     effects: [
-      'Any time you draw a Scavenge card, other than while Mining or at Locations in the Blasted Wastes, you also find 1 Scrap Token.',
+      'Any time you draw a Scavenge card other than Nothing Here in the Blasted Wastes, you also find 1 Scrap Token.',
     ],
   },
 
@@ -32,11 +33,12 @@ export default [
     id: 'dm_wasteland_head_wrap',
     name: 'Wasteland Head Wrap',
     type: 'gear',
+    weight: 1,
     cost: { gold: 400 },
     slot: 'Face',
     tags: ['Gear', 'Clothing', 'Face'],
     effects: [
-      'You may ignore Corruption Hits from Hold Back the Darkness tokens in the Blasted Wastes.',
+      'You may ignore Corruption Hits from Hold Back the Darkness tests in the Blasted Wastes.',
       '+2 Sanity.',
     ],
     modifiers: { sanity: 2 },
@@ -46,11 +48,12 @@ export default [
     id: 'dm_water_finder',
     name: 'Water Finder',
     type: 'gear',
-    cost: { gold: 925 },
+    weight: 1,
+    cost: { gold: 875 },
     slot: 'Gear',
     tags: ['Gear', 'Tech'],
     effects: [
-      'Once per Adventure, you may Heal 3D6 Wounds from every Hero on your Map Tile (except while in a Fight).',
+      'Once per Adventure, you may Heal D8 Wounds from every Hero on your Map Tile (except while in a Fight).',
     ],
   },
 ];

@@ -10,6 +10,7 @@ const idolItems = [
     "cost": {
       "gold": 500
     },
+    "weight": 1,
     "slot": "Hat",
     "tags": [
       "Gear",
@@ -36,6 +37,7 @@ const idolItems = [
     "cost": {
       "gold": 100
     },
+    "weight": 1,
     "slot": "Charm",
     "tags": [
       "Gear",
@@ -77,6 +79,7 @@ const idolItems = [
     "cost": {
       "gold": 800
     },
+    "weight": 1,
     "slot": "Charm",
     "tags": [
       "Artifact",
@@ -96,13 +99,14 @@ const idolItems = [
     "cost": {
       "gold": 1250
     },
+    "weight": 1,
     "slot": "Hand Weapon",
     "tags": [
       "Gear",
       "Hand Weapon",
       "Blade"
     ],
-    "upgradeSlots": 3,
+    "upgradeSlots": 1,
     "effects": [
       "+1 Combat.",
       "+1 Damage against Beast Enemies."
@@ -119,6 +123,7 @@ const idolItems = [
     "cost": {
       "gold": 650
     },
+    "weight": 1,
     "slot": "Face",
     "tags": [
       "Gear",
@@ -158,6 +163,7 @@ const idolItems = [
     "id": "temple_necklace_star_gods",
     "name": "Necklace of the Star Gods",
     "type": "gear",
+    "darkStone": true,
     "cost": {
       "gold": 1200
     },
@@ -206,7 +212,7 @@ const idolItems = [
       "Medical",
       "Tech"
     ],
-    "upgradeSlots": 3,
+    "upgradeSlots": 2,
     "limit": "2 (for different Injuries/Mutations)",
     "effects": [
       "With gears, servos, and pistons in place, you feel good as new...better even!",
@@ -236,6 +242,7 @@ const idolItems = [
     "cost": {
       "gold": 600
     },
+    "weight": 1,
     "slot": "Charm",
     "tags": [
       "Artifact",
@@ -254,6 +261,7 @@ const idolItems = [
     "cost": {
       "gold": 450
     },
+    "weight": 1,
     "slot": "Face",
     "tags": [
       "Gear",
@@ -285,6 +293,7 @@ const idolItems = [
     "id": "temple_talisman_of_void",
     "name": "Talisman of the Void",
     "type": "gear",
+    "darkStone": true,
     "cost": {
       "gold": 100
     },

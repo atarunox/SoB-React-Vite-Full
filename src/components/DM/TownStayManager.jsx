@@ -9,6 +9,9 @@
 
 import { newTownDay, noTown, townRules } from '../../utils/townTypes';
 import TownVisitPanel from './TownVisitPanel';
+import HazardRoll from './HazardRoll';
+import { CAMP_HAZARDS, TOWN_EVENTS } from '../../data/charts/townHazards';
+import { FRONTIER_TOWN_IDS, shopDataById } from '../../data/shopDataByID';
 import { useAdventure } from '../../context/AdventureContext';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
@@ -74,6 +77,16 @@ export default function TownStayManager({ posse = [], updateHero, travel, childr
   // Rail Town's Fresh Supplies are discarded if nobody bought them that day.
   const clearDaily = () => updateAdventure(s => ({...s, ...newTownDay, townOffers:(s.townOffers || []).filter(o => o.kind !== 'supplies')}));
   const eventDice = townRules(adventure).eventDice;
+  const shut = adventure.townDestroyed || [];
+  const [shutLog, setShutLog] = useState(null);
+  const closeRandom = (result, stamp) => {
+    const open = FRONTIER_TOWN_IDS.filter(id => id !== 'campSite' && !townRules(adventure).closed(id)), hit = [];
+    const roll = 1 + Math.floor(Math.random() * 6), count = result.destroy === 'D3' ? Math.ceil(roll / 2) : 1;
+    for (let i = 0; i < count && open.length; i++) hit.push(...open.splice(Math.floor(Math.random() * open.length), 1));
+    updateAdventure({ townDestroyed: [...new Set([...shut, ...hit, ...(result.camp ? ['campSite'] : [])])] });
+    setShutLog({ stamp, text: `${result.closes ? 'Closed' : 'Burned down'}: ${[...hit, ...(result.camp ? ['campSite'] : [])].map(id => (id === 'campSite' ? 'Camp Site' : shopDataById[id]?.name || id)).join(', ') || 'nothing left'}.` });
+  };
+  const chartMod = Number(loadTownState().stayMods?.hazardRollMod) || 0;
   const [ts, setTs] = useState(loadTownState);
   const [lastDarknessRoll, setLastDarknessRoll] = useState(null);
   const [showLodging, setShowLodging] = useState(false);
@@ -354,10 +367,23 @@ export default function TownStayManager({ posse = [], updateHero, travel, childr
           }`}>
             {!lastDarknessRoll.skipped && <>Rolled <strong>[{(lastDarknessRoll.rolls || [lastDarknessRoll.roll]).join(', ')}]</strong> vs track level {lastDarknessRoll.trackWas} —{' '}</>}
             {lastDarknessRoll.skipped ? 'The Sound of Bugles: no Town Event roll today.' : lastDarknessRoll.townEvent
-              ? `TOWN EVENT!${lastDarknessRoll.events > 1 ? ' Both dice: two events!' : ''} Roll 2D6${ts.stayMods?.hazardRollMod ? ' - 1 (Ambushed Caravan)' : ''} on your printed Town Event Chart. Track resets to 1.`
+              ? `TOWN EVENT!${lastDarknessRoll.events > 1 ? ' Both dice: two events!' : ''} Roll 2D6${ts.stayMods?.hazardRollMod ? ' - 1 (Ambushed Caravan)' : ''} on the Town Event Chart below. Track resets to 1.`
               : `Safe! Track advances to ${lastDarknessRoll.newLevel}.`}
           </div>
         )}
+
+        {active && <div className="mt-3"><h4 className="font-bold">Town Event Chart</h4>
+          <HazardRoll chart={TOWN_EVENTS} label="Town Event" mod={chartMod} modText="Ambushed Caravan">
+            {(result, stamp) => <>
+              {result.destroy && (shutLog?.stamp === stamp ? <p role="status">{shutLog.text}</p> :
+                <button type="button" className="btn min-h-[44px]" onClick={() => closeRandom(result, stamp)}>{result.closes ? 'Close a Random Location' : 'Burn down D3 Random Locations'}</button>)}
+              {result.prices && (shutLog?.stamp === stamp ? <p role="status">{shutLog.text}</p> :
+                <button type="button" className="btn min-h-[44px]" onClick={() => { updateAdventure({ townPriceUp: (Number(adventure.townPriceUp) || 0) + result.prices }); setShutLog({ stamp, text: 'Shop prices raised by $50. Add $50 to services yourself.' }); }}>Raise all shop prices $50</button>)}
+            </>}
+          </HazardRoll></div>}
+        {!adventure.townType && shut.length > 0 && <div className="mt-2"><p className="font-semibold">Closed Locations</p><p className="text-sm">Tap one to open it again.</p>
+          <div className="flex flex-wrap gap-2">{shut.map(id => <button key={id} type="button" className="btn min-h-[44px]" onClick={() => updateAdventure({ townDestroyed: shut.filter(x => x !== id) })}>{id === 'campSite' ? 'Camp Site' : shopDataById[id]?.name || id}</button>)}</div></div>}
+        {Number(adventure.townPriceUp) > 0 && <p className="mt-2 text-sm">Shop prices are +${adventure.townPriceUp}. <button type="button" className="btn min-h-[44px]" onClick={() => updateAdventure({ townPriceUp: 0 })}>Back to normal</button></p>}
 
         {darknessFull && active && (
           <div className="mt-2 p-2 bg-red-100 border border-red-300 rounded text-sm text-red-800 font-medium">
@@ -365,6 +391,13 @@ export default function TownStayManager({ posse = [], updateHero, travel, childr
           </div>
         )}
       </div>
+
+      {/* ====== CAMP SITE HAZARD ====== */}
+      {active && <div className="town-box">
+        <h3>Camp Site Hazard</h3>
+        <p className="text-sm">Every Hero that sleeps at the Camp Site rolls once before their Day in Town. A Hero with a Tent adds 1.</p>
+        <HazardRoll chart={CAMP_HAZARDS} label="Camp Hazard" mod={chartMod} modText="Ambushed Caravan" />
+      </div>}
 
       {/* ====== DAY CONTROLS ====== */}
       {active && (
@@ -569,7 +602,7 @@ export default function TownStayManager({ posse = [], updateHero, travel, childr
             </h3>
             <p className="text-sm text-gray-600 mb-3">
               Hotel costs $10 per hero (safe, no hazard roll).
-              Camp is free but each hero must roll 2D6 on the Camp Site Hazard Chart.
+              Camp is free but each hero must roll on the Camp Site Hazard Chart in this Town tab.
             </p>
             <div className="space-y-2">
               {posse.map(h => {

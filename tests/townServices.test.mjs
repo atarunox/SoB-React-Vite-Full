@@ -34,11 +34,11 @@ const names = (h, k) => (h.conditions[k] || []).map((c) => c.name);
 test('Desert Marketplace pays, heals and gambles by the card', async () => {
   let t = table(make(), [6, 1, 4], { numbers: [3] });
   await W.performWastesService('dm_sell_dark_stone', t.ctx);
-  assert.deepEqual([t.hero.darkStone, t.hero.gold], [3, 1220]);
+  assert.deepEqual([t.hero.darkStone, t.hero.gold], [3, 1260]);
   t = table(make(), [4]);
   await W.performWastesService('dm_get_a_drink', t.ctx);
   assert.deepEqual([t.hero.gold, t.hero.currentSanity, t.hero.xp], [990, 10, 5]);
-  t = table(make(), [4, 1, 1]);
+  t = table(make(), [5, 1, 1]);
   await W.performWastesService('dm_alien_dancer', t.ctx);
   assert.deepEqual([t.hero.gold, t.hero.xp, t.hero.currentGrit, t.hero.currentCorruption], [980, 10, 1, 3]);
   t = table(make(), [1, 1, 1, 5]);
@@ -126,7 +126,7 @@ test('robbers who are caught are Wanted, hanged and out of Town', async () => {
   await exec(t.hero, t.posseApi, t.ui);
   assert.ok(C.isDead(t.hero) && t.hero.hanged && C.isWanted(t.hero));
   assert.match(localStorage.getItem('sob_town_state_v3') ?? '', /ejectedHeroes":\{"a":true/);
-  t = table(make(), [1, 1, 6, 6, 1, 5, 2, 3]);
+  t = table(make(), [1, 1, 6, 6, 1, 2, 1, 5, 5, 2, 3]);
   await exec(t.hero, t.posseApi, t.ui);
   assert.deepEqual([t.hero.currentHealth, t.hero.gold, t.hero.unwantedAttention], [9, 1500, 2]);
   t = table(make(), Array(9).fill(2));

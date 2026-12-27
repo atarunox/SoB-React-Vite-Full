@@ -323,6 +323,8 @@ export async function performDownDarkRoad({ hero, posseApi, ui }) {
     };
   }
 
+  if (num(hero?.gold, 0) < 500) return { actions: [], ui: { title: 'Down a Dark Road', outcome: [`This costs $500. You have $${num(hero?.gold, 0)}.`] } };
+
   const cond = {
     id: 'cond_down_dark_road',
     name: 'Down a Dark Road',
@@ -338,12 +340,13 @@ export async function performDownDarkRoad({ hero, posseApi, ui }) {
   const nextConds = withConditionAppended(prevConds, 'other', cond);
   const nextKeywords = addKeyword(hero?.keywords || [], 'Outlaw');
 
-  const actions = [{ type: 'update', conditions: nextConds, keywords: nextKeywords }];
+  const actions = [{ type: 'update', conditions: nextConds, keywords: nextKeywords, gold: num(hero?.gold, 0) - 500 }];
 
   return {
     actions,
     ui: { title: 'Down a Dark Road', outcome: [
       '\u201CWelcome to the club!\u201D',
+      'Paid $500.',
       'Gain <b>+1 Luck</b> and the Keyword <b>Outlaw</b>.',
       'Any time you visit the Church (or Church Tent), you must roll a D6. On a 1 or 2, you have second thoughts about these bad influences, losing this bonus.',
     ] },
@@ -438,7 +441,8 @@ export async function performBankHeist({ hero, posseApi, ui }) {
     }
   }
 
-  // Always end the town stay after attempting the heist
+  // This ends the Location Visit. Only an arrested Hero has to leave Town.
+  const endVisit = () => posseApi.updateHero(id, (prev) => ({ ...prev, isDone: true, chosenLocation: null }));
   const endStay = () => {
     posseApi.updateHero(id, (prev) => ({
       ...prev,
@@ -452,9 +456,9 @@ export async function performBankHeist({ hero, posseApi, ui }) {
     const luck = clamp(getStat(hero, 'Luck'), 0, 6);
     const payout = successes * (luck * 50);
     posseApi.updateHero(id, (prev) => ({ ...prev, ...setGoldPatch(prev, payout) }));
-    endStay();
-    ui?.notify?.(`Bank Heist success: +$${payout}. Your Town Stay ends.`);
-    log.push(`Score! Gained <b>$${payout}</b> (${successes} successes \u00D7 Luck(${luck}) \u00D7 $50). <i>Town Stay ends.</i>`);
+    endVisit();
+    ui?.notify?.(`Bank Heist success: +$${payout}. Your visit here ends.`);
+    log.push(`Score! Gained <b>$${payout}</b> (${successes} successes \u00D7 Luck(${luck}) \u00D7 $50). <i>Your visit here ends.</i>`);
     return { log, actions: [], ui: { title: 'Bank Heist', outcome: log } };
   }
 
@@ -515,30 +519,23 @@ export async function performRustleCattle({ hero, posseApi, ui }) {
 
   log.push(`Agility dice (${diceCount}${hasTransport ? ' incl. +2 Transport' : ''}): [${dice.join(', ')}].`);
 
-  // Always end the town stay after the rustle attempt
-  const endStay = () => {
-    posseApi.updateHero(id, (prev) => ({
-      ...prev,
-      isDone: true,
-      chosenLocation: null,
-    }));
-    ejectHero(id);
-  };
+  // This ends the Location Visit, not the Town Stay.
+  const endVisit = () => posseApi.updateHero(id, (prev) => ({ ...prev, isDone: true, chosenLocation: null }));
 
   if (successes > 0) {
     posseApi.updateHero(id, (prev) => ({ ...prev, ...setGoldPatch(prev, payout) }));
-    endStay();
-    ui?.notify?.(`Rustle Cattle success! +$${payout} ($50 per 5+, $200 per 6+). Your Town Stay ends.`);
-    log.push(`Haul secured: <b>$${payout}</b> ($50\u00D7${fives} fives + $200\u00D7${sixes} sixes). <i>Town Stay ends.</i>`);
+    endVisit();
+    ui?.notify?.(`Rustle Cattle success! +$${payout} ($50 per 5+, $200 per 6+). Your visit here ends.`);
+    log.push(`Haul secured: <b>$${payout}</b> ($50\u00D7${fives} fives + $200\u00D7${sixes} sixes). <i>Your visit here ends.</i>`);
     return { log, actions: [], ui: { title: 'Rustle Cattle', outcome: log } };
   }
 
   const wRolls = (await ui?.roll?.(2, 6, 'Rustle Cattle \u2014 Failed! The cattle rancher gets off some good shots (2D6 Wounds, ignores Defense)')) || rollND(2, 6);
   const wounds = wRolls.reduce((a, b) => a + b, 0);
   posseApi.updateHero(id, (prev) => ({ ...prev, ...decHealthIgnoringDefense(prev, wounds) }));
-  endStay();
-  ui?.notify?.(`Rustle Cattle failed! The cattle rancher gets off some good shots, driving you away! Took ${wounds} Wounds, ignoring Defense. Your Town Stay ends.`);
-  log.push(`The cattle rancher gets off some good shots, driving you away! 2D6 = [${wRolls.join(', ')}] \u2192 Took <b>${wounds}</b> Wounds, ignoring Defense. <i>Town Stay ends.</i>`);
+  endVisit();
+  ui?.notify?.(`Rustle Cattle failed! The cattle rancher gets off some good shots, driving you away! Took ${wounds} Wounds, ignoring Defense. Your visit here ends.`);
+  log.push(`The cattle rancher gets off some good shots, driving you away! 2D6 = [${wRolls.join(', ')}] \u2192 Took <b>${wounds}</b> Wounds, ignoring Defense. <i>Your visit here ends.</i>`);
   return { log, actions: [], ui: { title: 'Rustle Cattle', outcome: log } };
 }
 

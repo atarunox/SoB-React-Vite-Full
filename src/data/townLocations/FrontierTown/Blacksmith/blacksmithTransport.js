@@ -35,7 +35,7 @@ export default [
 
   {
     id: 'bs_work_horse',
-    name: 'Work Horse',
+    name: 'Indian Horse',
     type: 'gear',
     slot: 'Transport',
     cost: { gold: 600 },

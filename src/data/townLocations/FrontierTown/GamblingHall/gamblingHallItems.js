@@ -75,7 +75,7 @@ export default [
     name: 'Rob the Cashier',
     tags: ['Service', 'OutlawOnly', 'Limit:OncePerTown'],
     description:
-      'Cunning 6+ test. Each 6 = D6×$100 +1 UA. Each 1 = 1 Hit. If fail, arrested → Lore 4+ escape or die.',
+      'Cunning 6+ test. Each 6 = D6×$100 +1 UA. Each 1 = D6 Hits. If fail, arrested → Lore 4+ escape or die.',
 
     async exec(hero, posseApi, uiApi) {
       const id = hero.id || hero.localId;
@@ -93,7 +93,7 @@ export default [
       const sixes = rolls.filter((r) => r >= 6).length;
       const ones = rolls.filter((r) => r === 1).length;
       if (ones) {
-        const hit = await applyAction({ hero: now(), action: { kind: 'hits', amount: String(ones) }, ui: uiApi });
+        const hit = await applyAction({ hero: now(), action: { kind: 'hits', amount: String((await uiApi.roll(ones, 6, 'Shootout: D6 Hits for each 1')).reduce((a, b) => a + b, 0)) }, ui: uiApi });
         change(() => hit.patch);
         log.push(...hit.log);
       }
@@ -187,7 +187,7 @@ export default [
     upgradeSlots: 0,
     tags: ['Gear', 'Charm', 'Dark Stone'],
     effects: [
-      '+1 Luck while Gambling.',
+      '+1 Luck',
       'Any time you gain Gold while Gambling, gain an extra +$50. (Limit One)',
     ],
   },

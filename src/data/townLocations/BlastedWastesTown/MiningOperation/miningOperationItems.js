@@ -51,6 +51,7 @@ export default [
     slot: 'Hand Weapon',
     tags: ['Gear', 'Hand Weapon', 'Melee'],
     weight: 1,
+    twoHanded: true,
     effects: [
       '+1 Combat.',
       'Your Melee Attacks use the D8 To Hit and are Damage +1.',
@@ -66,7 +67,8 @@ export default [
     cost: { gold: 3200 },
     slot: 'Gun',
     tags: ['Gear', 'Gun', 'Rifle', 'Rust'],
-    weight: 2,
+    weight: 1,
+    upgradeSlots: 2,
     twoHanded: true,
     range: 10,
     shots: 2,
@@ -87,7 +89,7 @@ export default [
     tags: ['Scrap', 'Tokens'],
     effects: [
       'When mining through the rock and sand, countless tons of old scrap is unearthed and piled high in the search for valuable tech and salvage.',
-      'Gain 1D6 Scrap Tokens.',
+      'Gain Peril Die Scrap Tokens.',
     ],
   },
 ];

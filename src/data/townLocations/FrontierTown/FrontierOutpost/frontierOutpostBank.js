@@ -26,7 +26,7 @@ const bankServices = [
       text: [
         'Make an **Agility 5+** test to rob the Outpost Bank.',
         'If successful, gain **D6×$50** for each **5+** rolled.',
-        'For each **1** rolled, take **D6 Damage** during the shootout.',
+        'For each **1** rolled, take **D6 Hits** during the shootout.',
         'If failed, you are arrested and set to hang in the morning. Make a **Cunning 3+** test to escape (**gain 20 XP** and leave Town during this Town Stay).',
         'If failed, you are hung at dawn — **your Hero is killed**.',
       ],

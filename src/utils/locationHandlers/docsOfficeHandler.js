@@ -91,21 +91,11 @@ export async function apply(roll, ctx) {
       await showResult(ctx, 'PLAGUE TENT — Result', [checkLine, '', outcome]);
       ctx.toast?.('Plague Tent: Luck test passed — no effect.');
     } else {
-      const corruptionRoll = await ctxD3(ctx, 'Plague Tent — Roll D3 for Corruption Hits');
-      const corruptionLine = `Rolled [${corruptionRoll}] for Corruption Hits (D3).`;
+      const corruptionRoll = await ctxD3(ctx, 'Plague Tent — Roll D3 for Corruption Points');
+      const corruptionLine = `Rolled [${corruptionRoll}] for Corruption Points (D3), with no Willpower saves.`;
       log.push(corruptionLine);
 
-      // Willpower saves per Corruption Hit
-      const hRef = (ctx.getHeroById ?? ctx.getHero)?.(id) ?? null;
-      const wpStr = String(hRef?.willpower ?? hRef?.stats?.Willpower ?? '5+');
-      const wpTarget = Number(String(wpStr).match(/\d+/)?.[0]) || 5;
-      const saveRolls = await ctx.roll?.(corruptionRoll, 6, `Willpower ${wpTarget}+ saves vs ${corruptionRoll} Corruption Hits`) || [];
-      const wpArr = Array.isArray(saveRolls) ? saveRolls : [saveRolls];
-      const wpBlocks = wpArr.filter(n => n >= wpTarget).length;
-      const unblockedCorruption = Math.max(0, corruptionRoll - wpBlocks);
-      const wpLine = `Willpower [${wpArr.join(', ')}] vs ${wpTarget}+ — ${wpBlocks} blocked, ${unblockedCorruption} corruption taken.`;
-      log.push(wpLine);
-
+      const unblockedCorruption = corruptionRoll; // No Willpower saves.
       if (unblockedCorruption > 0) {
         ctx.updateHero?.(id, (h) => {
           const maxCor = Number(h.maxCorruption ?? h.stats?.['Max Corruption'] ?? 5) || 5;
@@ -146,9 +136,9 @@ export async function apply(roll, ctx) {
       });
 
       const mutNote = unblockedCorruption > 0 ? ' Corruption overflow may trigger Mutations.' : '';
-      const outcome = `Failed! ${corruptionRoll} Corruption Hit${corruptionRoll !== 1 ? 's' : ''} — ${unblockedCorruption} after Willpower saves.${mutNote} Added "Shaken Nerves" (Max Grit cap 1 next Adventure).`;
+      const outcome = `Failed! ${corruptionRoll} Corruption Point${corruptionRoll !== 1 ? 's' : ''}.${mutNote} Added "Shaken Nerves" (Max Grit cap 1 next Adventure).`;
       log.push(outcome);
-      await showResult(ctx, 'PLAGUE TENT — Result', [checkLine, corruptionLine, wpLine, '', outcome]);
+      await showResult(ctx, 'PLAGUE TENT — Result', [checkLine, corruptionLine, '', outcome]);
       ctx.toast?.(`Plague Tent: +${unblockedCorruption} Corruption, Shaken Nerves added.`);
     }
     return { log };
@@ -212,7 +202,7 @@ export async function apply(roll, ctx) {
     return { log };
   }
 
-  // 12: Medical Miracle — Roll D6 per injury/mutation/parasite. 4+ removes it. 1 = +1 Corruption Hit.
+  // 12: Medical Miracle — Roll D6 per injury/mutation/parasite. 3+ removes it. 1 = 1 Corruption Point, no Willpower save.
   if (roll === 12) {
     const hero = (ctx.getHeroById ?? ctx.getHero)?.(id) ?? null;
     if (!hero) {
@@ -248,10 +238,10 @@ export async function apply(roll, ctx) {
     for (const t of targets) {
       const label = `${t.bucket.charAt(0).toUpperCase() + t.bucket.slice(1)}: ${t.name}`;
       const dieRoll = await ctxD6(ctx, `Medical Miracle — ${label}`);
-      const removed = dieRoll >= 4;
+      const removed = dieRoll >= 3;
       const corruption = dieRoll === 1;
 
-      const rollLine = `${label}: Rolled [${dieRoll}] — ${removed ? 'REMOVED!' : corruption ? 'No effect + Corruption Hit' : 'No effect'}`;
+      const rollLine = `${label}: Rolled [${dieRoll}] — ${removed ? 'REMOVED!' : corruption ? 'No effect + 1 Corruption Point' : 'No effect'}`;
       log.push(rollLine);
       results.push({ ...t, roll: dieRoll, removed, corruption });
     }
@@ -259,20 +249,7 @@ export async function apply(roll, ctx) {
     // Tally natural 1s for corruption hits
     const ones = results.filter(r => r.corruption).length;
 
-    // Willpower saves for Corruption Hits from natural 1s
-    let unblockedCorruption = ones;
-    let wpLine = '';
-    if (ones > 0) {
-      const hRef = (ctx.getHeroById ?? ctx.getHero)?.(id) ?? null;
-      const wpStr = String(hRef?.willpower ?? hRef?.stats?.Willpower ?? '5+');
-      const wpTarget = Number(String(wpStr).match(/\d+/)?.[0]) || 5;
-      const saveRolls = await ctx.roll?.(ones, 6, `Willpower ${wpTarget}+ saves vs ${ones} Corruption Hits`) || [];
-      const wpArr = Array.isArray(saveRolls) ? saveRolls : [saveRolls];
-      const wpBlocks = wpArr.filter(n => n >= wpTarget).length;
-      unblockedCorruption = Math.max(0, ones - wpBlocks);
-      wpLine = `Willpower [${wpArr.join(', ')}] vs ${wpTarget}+ — ${wpBlocks} blocked, ${unblockedCorruption} corruption taken.`;
-      log.push(wpLine);
-    }
+    const unblockedCorruption = ones; // No Willpower save.
 
     // Apply changes to hero
     ctx.updateHero?.(id, (h) => {
@@ -297,7 +274,7 @@ export async function apply(roll, ctx) {
       return `  ${label}: Rolled [${r.roll}] — ${r.removed ? 'Removed' : r.corruption ? 'Kept + Corruption' : 'Kept'}`;
     });
     const corruptionNote = ones > 0
-      ? `\nNatural 1s: ${ones} — ${unblockedCorruption} Corruption after Willpower saves.`
+      ? `\nNatural 1s: ${ones} — ${unblockedCorruption} Corruption Point${ones === 1 ? '' : 's'}, no Willpower save.`
       : '\nNo natural 1s — no extra Corruption.';
 
     const outcome = `Medical Miracle results:\n${summaryLines.join('\n')}${corruptionNote}`;

@@ -15,7 +15,7 @@ export default {
       lore:
         'Walking through a side street, you are pulled into the shadows and thrown to the ground! Standing over you, a masked assassin brandishes a rusty serrated blade and a contract for your life!',
       effect:
-        'Make a Luck 5+ test (roll a number of dice equal to your Luck) to break free and escape! If failed, roll once on the Injury Table, using only a single D6+1.',
+        'Make a Luck 6+ test (roll a number of dice equal to your Luck) to break free and escape! If failed, roll once on the Injury Table, using only a single D6+1.',
     },
 
     {
@@ -33,14 +33,14 @@ export default {
       lore:
         "A gang of angry looking alien thugs has decided that they don't like the way you look and begins chasing you through the market streets, with hate in their eyes!",
       effect:
-        'Make an Agility 4+ test (roll a number of dice equal to your Agility) to outrun the thugs or a Cunning 5+ test (dice = Cunning) to outwit them, taking cover until they have passed. If successful, gain 25 XP. If failed, they find you and rough you up! Take 2D6 Wounds, ignoring Defense, and your Location Visit is over.',
+        'Make an Agility 6+ test (roll a number of dice equal to your Agility) to outrun the thugs or a Cunning 5+ test (dice = Cunning) to outwit them, taking cover until they have passed. If successful, gain 25 XP. If failed, they find you and rough you up! Take 2D6 Wounds, ignoring Defense, and your Location Visit is over.',
     },
 
     {
       roll: 5,
       name: 'Street Brawl',
       lore:
-        'Broken and bitter enemies roam the streets here, fighting over scraps of food to survive. As you pick your way through the filth, a brawl breaks out and you are swept up in it.',
+        'Broken and bitter convicts roam the streets here, fighting over scraps of food to survive. As you pick your way through the filth, a brawl breaks out and you are swept up in it.',
       effect:
         'Take D6 Hits that do 2 Wounds each.',
     },
@@ -93,7 +93,7 @@ export default {
       lore:
         'Sinewy and scarred, you spy the gaze of a tough looking alien tattoo artist.',
       effect:
-        'You may get any Wasteland Tattoo here at the cost of $250 \u00d7 the number of Tattoos you already have (so the first Tattoo is free). Each Wasteland Tattoo gives you \u2013 Once per Adventure, Recover a Grit.',
+        'You may get one Wasteland Tattoo here at the cost of $250 \u00d7 the number of Tattoos you already have (so the first Tattoo is free). Each Wasteland Tattoo gives you \u2013 Once per Adventure, Recover a Grit.',
     },
 
     {
@@ -102,7 +102,7 @@ export default {
       lore:
         'An alien slave auction is running in the market square, with a row of chained and filthy looking prisoners up for sale.',
       effect:
-        'You may pay to free one of the alien slaves for 2D6 \u00d7 $100. If you do, you may either release them at a life debt, gaining +1 Corruption Resistance (you may gain 1 extra Corruption before gaining a Mutation), or take them on as an alien Ally (Only if you have the Alien Expansion \u2013 use as a Breachman Ally, but with keyword Alien, 1 less Health, and they will never charge you their normal Grit Cost to Hire as they owe you a life debt) \u2013 you must still pay to Revive them between Adventures if killed though.',
+        'You may pay to free one of the alien slaves for 2D6 \u00d7 $100. If you do, you may either release them of any life debt, gaining +1 Corruption Resistance (you may gain 1 extra Corruption before gaining a Mutation), or take them on as an alien Ally (Only if you have the Allies Expansion \u2013 use as a Henchman Ally, but with Keyword Alien, 2 x base Health, and they will never charge you their normal Cost to Hire as they owe you a life debt) \u2013 you must still pay to Revive them between Adventures if killed though.',
     },
   ],
 };

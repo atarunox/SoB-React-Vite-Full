@@ -12,9 +12,9 @@ export default [
     id: 'gs_tent',
     name: 'Tent',
     cost: 1200,
-    category: 'Clothing',
-    slot: 'Coat',
-    effects: ['+1 to Camp Site Hazard rolls.'],
+    category: 'Gear',
+    slot: 'Gear',
+    effects: ['Limit 1. You gain +1 on all Camp Site Hazard rolls.'],
   },
 
   {
@@ -23,7 +23,7 @@ export default [
     cost: 500,
     category: 'Gear',
     slot: 'Music',
-    effects: ['Spend 1 Grit to Heal 1 Sanity.'],
+    effects: ['Frontier or Traveler Only.', 'Use 1 Grit to Heal D3+1 Sanity.'],
   },
 
   {

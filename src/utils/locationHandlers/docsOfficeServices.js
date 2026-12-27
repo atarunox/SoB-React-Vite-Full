@@ -223,7 +223,8 @@ export async function performSurgery({ hero, townState, io = {}, mods = {} }) {
   // 3) outcome (compose all modifiers)
   const outcomeMod =
     Number(mods.outcomeDelta || 0) +
-    Number(mods.outcomeBonus || 0) +
+    Number(mods.outcomeBonus || 0) -
+    (/^internal bleeding$/i.test(pick.name || '') ? 1 : 0) +
     (Number(io.getSurgeryOutcomeMod?.() || 0) || 0);
 
   const rolled = (await io.roll?.(1, 6, 'Surgery Outcome'))?.[0] ?? d6();
