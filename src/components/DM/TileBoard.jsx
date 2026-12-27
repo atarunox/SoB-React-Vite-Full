@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { figureSpots, mapBox } from '../../utils/tileLayout';
+import { pieceImage } from '../../utils/tileCards';
 
 const press = (act) => ({ role: 'button', tabIndex: 0, onClick: (e) => { e.stopPropagation(); act(); },
   onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); act(); } } });
@@ -8,9 +9,11 @@ const short = (p) => (p.kind === 'hero' ? p.name.slice(0, 3) : p.name.replace(/ 
 /**
  * The explored tiles fitted together, with the figures on them.
  * onTile(n): tap a tile. onExit(from, exit): tap a free doorway while `fitting` a tile.
+ * marks: { tile: 'ready' | 'play' | 'done' } for encounters, onMark(n): tap one.
+ * basic: a small picture without zoom buttons.
  * onDoor(n, door): tap a doorway to close or open it, while `doors` is on.
  */
-export default function TileBoard({ tiles, pieces, active, picked, canPick, onPick, onTile, fitting = null, onExit, doors = false, onDoor, focus }) {
+export default function TileBoard({ tiles, pieces, active, picked, canPick, onPick, onTile, fitting = null, onExit, doors = false, onDoor, focus, marks = null, onMark, basic = false }) {
   const ref = useRef(null), drag = useRef(null);
   const [size, setSize] = useState([340, 300]);
   const [zoom, setZoom] = useState(null); // null shows as much as stays readable.
@@ -26,7 +29,7 @@ export default function TileBoard({ tiles, pieces, active, picked, canPick, onPi
 
   const box = mapBox(tiles);
   const fit = Math.min(size[0] / box.w, size[1] / box.h, 34);
-  const scale = zoom ?? Math.max(fit, 13); // Pixels for one square.
+  const scale = zoom ?? Math.max(fit, basic ? 6 : 13); // Pixels for one square.
   const w = size[0] / scale, h = size[1] / scale;
   const whole = w >= box.w - 0.01 && h >= box.h - 0.01;
   const look = tiles[(fitting ?? focus) - 1] || tiles.at(-1);
@@ -51,7 +54,7 @@ export default function TileBoard({ tiles, pieces, active, picked, canPick, onPi
 
   const figures = fitting || doors ? [] : figureSpots(tiles, pieces, r * 2);
   const top = (t) => Math.min(t.spot[1], ...figures.filter((f) => f.piece.on.length === 1 && f.piece.on[0] === t.n).map((f) => f.y));
-  return <div className="tile-board">
+  return <div className={'tile-board' + (basic ? ' basic' : '')}>
     <svg ref={ref} viewBox={`${mid[0] - w / 2} ${mid[1] - h / 2} ${w} ${h}`} role="group" aria-label={`Map of ${tiles.length} ${tiles.length === 1 ? 'tile' : 'tiles'}`}
       style={{ touchAction: whole ? 'auto' : 'none' }} onPointerDown={start} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop}>
       {tiles.map((t) => {
@@ -59,7 +62,7 @@ export default function TileBoard({ tiles, pieces, active, picked, canPick, onPi
         return <g key={t.n} className={'board-tile' + (act ? ' go' : '') + (on || fitting === t.n ? ' on' : '')}
           {...(act ? { ...press(steady(() => onTile(t.n))), 'aria-label': `Move ${active.name} to tile ${t.n}, ${t.name}` } : {})}>
           <g transform={`translate(${t.origin[0]} ${t.origin[1]}) rotate(${t.quarter * 90}) translate(${-t.pivot[0]} ${-t.pivot[1]})`}>
-            {t.id ? <image href={`/assets/images/tiles/mine/${t.id}.webp`} width={piece.w} height={piece.h} />
+            {t.id ? <image href={pieceImage(t.id)} width={piece.w} height={piece.h} />
               : <rect className="plain" x=".1" y=".1" width={piece.w - 0.2} height={piece.h - 0.2} rx=".3" />}
             {(on || fitting === t.n) && <rect className="mark" x="0" y="0" width={piece.w} height={piece.h} rx=".4" strokeWidth={px(3)} />}
           </g>
@@ -69,10 +72,14 @@ export default function TileBoard({ tiles, pieces, active, picked, canPick, onPi
         pointerEvents="none" transform={`translate(${e.at[0]} ${e.at[1]}) rotate(${e.quarter * 90})`} />))}
       {tiles.map((t) => { const y = top(t) - r - px(12); return <g key={t.n} className="board-number" pointerEvents="none">
         <circle cx={t.spot[0]} cy={y} r={px(11)} /><text x={t.spot[0]} y={y} fontSize={px(14)}>{t.n}</text></g>; })}
+      {!fitting && !doors && tiles.filter((t) => marks?.[t.n]).map((t) => { const y = top(t) - r - px(12), x = t.spot[0] + px(25), s = marks[t.n]; return <g key={t.n} className={'board-mark ' + s}
+        {...(onMark ? { ...press(steady(() => onMark(t.n))), 'aria-label': `Encounter on tile ${t.n}: ${{ ready: 'not played yet', play: 'in play', done: 'done' }[s]}` } : {})}>
+        <circle className="reach" cx={x + px(9)} cy={y - px(5)} r={px(22)} /><circle cx={x} cy={y} r={px(11)} strokeWidth={px(2)} /><text x={x} y={y} fontSize={px(14)}>{s === 'done' ? '✓' : '★'}</text></g>; })}
       {figures.map(({ piece: p, x, y }) => <g key={p.key} className={'board-figure ' + p.kind + (p.light ? ' light' : '') + (picked === p.key ? ' picked' : '')}
-        {...(canPick(p) ? { ...press(steady(() => onPick(p.key))), 'aria-label': `${p.name}, tile ${p.on.join(' and ')}`, 'aria-pressed': picked === p.key } : {})}>
+        {...(canPick(p) ? { ...press(steady(() => onPick(p.key))), 'aria-label': `${p.name}, tile ${p.on.join(' and ')}${p.horror ? ', ' + p.horror.name : ''}${p.light ? ', has the Lantern' : ''}`, 'aria-pressed': picked === p.key } : {})}>
         <circle cx={x} cy={y} r={r} strokeWidth={px(p.light || picked === p.key ? 4 : 2)} />
         <text x={x} y={y} fontSize={px(14)}>{short(p)}</text>
+        {p.horror && <g className="board-horror"><circle cx={x + r * 0.8} cy={y - r * 0.8} r={px(8)} strokeWidth={px(1.5)} /><text x={x + r * 0.8} y={y - r * 0.8} fontSize={px(11)}>{p.horror.letter}</text></g>}
       </g>)}
       {fitting && tiles.filter((t) => t.n < fitting).flatMap((t) => t.exits.filter((e) => (!e.used && !e.shut) || e.to === fitting).map((e) => <g key={t.n + '-' + e.index} className={'board-exit' + (e.used ? ' used' : '')}
         {...press(steady(() => onExit(t.n, e.index)))} aria-label={`Attach to tile ${t.n}, doorway ${e.roll || e.index + 1}`}>
@@ -81,8 +88,8 @@ export default function TileBoard({ tiles, pieces, active, picked, canPick, onPi
         {...press(steady(() => onDoor(t.n, e.index)))} aria-pressed={e.shut} aria-label={`Doorway ${e.roll || e.index + 1} of tile ${t.n}, ${e.shut ? 'closed' : 'open'}`}>
         <circle cx={e.at[0]} cy={e.at[1]} r={px(22)} /><text x={e.at[0]} y={e.at[1]} fontSize={px(13)}>{e.shut ? 'Shut' : 'Open'}</text></g>))}
     </svg>
-    <div className="board-zoom"><button type="button" className="btn" aria-label="Zoom out" onClick={() => change(1 / 1.5)}>−</button>
+    {!basic && <div className="board-zoom"><button type="button" className="btn" aria-label="Zoom out" onClick={() => change(1 / 1.5)}>−</button>
       <button type="button" className="btn" aria-label="Zoom in" onClick={() => change(1.5)}>+</button>
-      {(zoom || center) && <button type="button" className="btn" onClick={() => { setZoom(null); setCenter(null); }}>Reset</button>}</div>
+      {(zoom || center) && <button type="button" className="btn" onClick={() => { setZoom(null); setCenter(null); }}>Reset</button>}</div>}
   </div>;
 }

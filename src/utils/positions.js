@@ -7,6 +7,7 @@
 // A figure standing on the edge between two tiles is on both of them.
 import { survivors } from './battle.mjs';
 import { isRealItem } from './items.js';
+import { pieceOf } from './tileCards.js';
 import { activeConditions, isDead } from './heroConditions.js';
 
 const idOf = (h) => h?.id || h?.localId;
@@ -164,8 +165,8 @@ export function heroesFor(text = '', state, posse, tile = null) {
     const light = lanternPlace(state, posse);
     return light.length ? { label: 'Heroes away from the Lantern’s tile', ids: posse.map(idOf).filter((id) => !on(light).includes(id)) } : null;
   }
-  // Which tiles are Interior is printed on the board, not recorded here.
-  if (/interior map tile/i.test(text)) return { label: 'Heroes not on an Interior Map Tile', ids: posse.map(idOf) };
+  if (/interior map tile/i.test(text)) return { label: 'Heroes not on an Interior Map Tile',
+    ids: posse.map(idOf).filter((id) => !placeOf(state, id).some((n) => pieceOf(state.mission.tiles[n - 1]).piece.interior)) };
   if (!/\b(?:this|that) (?:map )?tile\b|\bthese \w* ?map tiles\b/i.test(text) || !/\bhero(?:es)?\b|\byou\b/i.test(text)) return null;
   const at = valid(state, [tile ?? tileCount(state)]);
   return at.length ? { label: `Heroes on tile ${at[0]}`, ids: on(at) } : null;

@@ -1,9 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { MAP_DECKS } from '../src/data/maps/index.js';
+import { pieceImage, tileMarks } from '../src/utils/tileCards.js';
+import { heroesFor } from '../src/utils/positions.js';
+import { boardPieces, horrorSign } from '../src/utils/boardPieces.js';
 import { mineCards } from '../src/data/maps/mineCards.js';
 import { TILE_PIECES } from '../src/data/maps/tilePieces.js';
-import { canTurn, doorPatch, figureSpots, fitPatch, layoutTiles, newTileFit, nudgePatch, overlaps, pieceOf, tileImage, turnPatch } from '../src/utils/tileLayout.js';
+import { canTurn, doorPatch, figureSpots, fitPatch, layoutTiles, markPatch, newTileFit, nudgePatch, overlaps, pieceOf, tileImage, turnPatch } from '../src/utils/tileLayout.js';
 import { joined } from '../src/utils/positions.js';
 
 const board = (...keys) => ({ mission: { tiles: keys.map((key) => ({ key, name: key, world: 'Mines' })) } });
@@ -17,15 +21,19 @@ test('Mines drawer and saved route both resolve the printed card and board piece
       assert.equal(pieceOf(row).id, pieceOf(card).id);
     }
   }
-  assert.equal(tileImage({world:'Jargono',name:'Cross Passage'}), '');
+  assert.match(tileImage({world:'Jargono',name:'Cross Passage'}), /jargono_cross_passage/);
+  assert.equal(tileImage({world:'Trederra',name:'Cross Passage'}), '');
 });
 
-test('every Mines card has its cut-out tile and picture', () => {
-  for (const c of mineCards) for (const turn of [0, 1]) {
-    const { id } = pieceOf({ key: c.id, world: 'Mines' }, turn);
-    assert.ok(id, c.name);
-    assert.ok(fs.existsSync(`public/assets/images/tiles/mine/${id}.webp`), id);
+test('every Map card in every world has its cut-out tile and picture', () => {
+  const seen = new Set();
+  for (const [world, deck] of Object.entries(MAP_DECKS)) for (const c of deck) for (const turn of [0, 1]) {
+    const { id } = pieceOf({ key: c.id, world, image: c.image }, turn);
+    assert.ok(id, world + ' ' + c.name);
+    assert.ok(fs.existsSync('public' + pieceImage(id)), pieceImage(id));
+    seen.add(id);
   }
+  assert.equal(seen.size, Object.keys(TILE_PIECES).length);
   // The D6 numbers beside the doorways cover 1 to 6 once, as printed.
   for (const [id, p] of Object.entries(TILE_PIECES)) {
     const dice = p.exits.filter((e) => e.roll).flatMap((e) => { const [a, b] = e.roll.split('-').map(Number); return Array.from({ length: b - a + 1 }, (_, i) => a + i); });
@@ -84,7 +92,7 @@ test('Corner Passage both ways, nudges and other worlds', () => {
   assert.equal(layoutTiles({ ...right, ...turnPatch(right, 2) })[1].id, 'corner_passage_left');
   const nudged = { ...right, ...nudgePatch(right, 2, { dx: 0.5 }) };
   close([layoutTiles(nudged)[1].door[0] - layoutTiles(right)[1].door[0]], [0.5]);
-  const jungle = layoutTiles({ mission: { tiles: [{ key: 'cross_passage', name: 'Cross Passage', world: 'Jargono' }, { key: 'x', name: 'X', world: 'Jargono' }] } });
+  const jungle = layoutTiles({ mission: { tiles: [{ key: 'cross_passage', name: 'Cross Passage', world: 'Trederra' }, { key: 'x', name: 'X', world: 'Jargono' }] } });
   assert.deepEqual(jungle.map((t) => t.id), [null, null]);
   // City of the Ancients has no Map cards of its own here, so it draws from the Mines.
   assert.equal(pieceOf({ key: 'cross_passage', world: 'City of the Ancients', image: mineCards.find((c) => c.id === 'cross_passage').image }).id, 'cross_passage');
@@ -135,4 +143,34 @@ test('a figure on an edge is drawn in the doorway', () => {
   const [a, b] = figureSpots(t, [{ key: 'a', on: [1, 2] }, { key: 'b', on: [2] }]);
   close([a.x, a.y], t[1].door);
   close([b.x, b.y], t[1].spot);
+});
+
+test('Interior tiles shelter Heroes from the weather', () => {
+  const s = { mission: { tiles: [{ key: 'scavengers_shanty', name: "Scavenger's Shanty", world: 'Blasted Wastes' }, { key: 'cross_passage', name: 'Cross Passage', world: 'Blasted Wastes' }] }, 'at:a': [1], 'at:b': [2] };
+  assert.deepEqual(heroesFor('every Hero that is not on an Interior Map Tile takes 2 Hits', s, [{ id: 'a' }, { id: 'b' }]).ids, ['b']);
+});
+
+test('advanced encounters are marked on their tile', () => {
+  const s = board('spiders_lair', 'cross_passage');
+  s.mission.tiles[0].advanced = 'Void Lair'; s.mission.encounters = [];
+  assert.deepEqual(tileMarks(s, 1).map((m) => [m.name, m.status]), [['Void Lair', 'ready']]);
+  assert.deepEqual(tileMarks(s, 2), []);
+  s.mission.encounters = [{ name: 'Void Lair', tile: 1, activeCard: JSON.stringify({ name: 'Void Lair' }) }, { name: 'Creaking Timbers', tile: 2, activeCard: '{"name":"Creaking Timbers"}' }];
+  assert.deepEqual([tileMarks(s, 1)[0].status, tileMarks(s, 1).length, tileMarks(s, 2)[0].name], ['play', 1, 'Creaking Timbers']);
+  s.mission.encounters[0].activeCard = null;
+  assert.equal(tileMarks(s, 1)[0].status, 'done');
+  // The DM can say so by hand, and placing the tile again keeps it.
+  const set = { ...s, ...markPatch(s, 1, 'play') };
+  assert.equal(tileMarks(set, 1)[0].status, 'play');
+  assert.equal(doorPatch(set, 1, 1)['fit:1'].adv, 'play');
+  assert.deepEqual(tileMarks({ mission: { encounters: [], tiles: [{ key: 'targa_cryo_chamber', world: 'Targa Plateau' }] } }, 1).map((m) => m.name), ['Cryo Tubes']);
+});
+
+test('the map shows the Lantern and how an Enemy frightens', () => {
+  const g = (abilities) => ({ id: 'g', name: 'Beast', count: 2, baseStats: { health: 3, abilities } });
+  const terror = 'Terror (2) – Any Hero starting their Activation on the same Map Tile automatically takes 2 Horror Hits.';
+  const fear = 'Fear (1) – Any Hero starting their Activation adjacent automatically takes 1 Horror Hit.';
+  assert.deepEqual([horrorSign(g([fear, terror])).letter, horrorSign(g([fear])).letter, horrorSign(g([]))], ['T', 'F', null]);
+  const pieces = boardPieces({ ...board('cross_passage'), lanternBearerId: 'b' }, [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], [g([terror])]);
+  assert.deepEqual(pieces.map((p) => [p.key, !!p.light, p.horror?.name ?? null]), [['a', false, null], ['b', true, null], ['g', false, 'Terror (2)']]);
 });

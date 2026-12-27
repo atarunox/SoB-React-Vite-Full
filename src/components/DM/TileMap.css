@@ -49,3 +49,22 @@
 .board-exit.shut circle { fill: #991b1b; }
 /* Explore keeps its buttons close, so the map there is shorter. */
 .tile-map.short .tile-board svg { height: min(34vh, 270px); }
+
+.board-horror circle { fill: #6b21a8; stroke: #fff; }
+.board-figure .board-horror circle { fill: #6b21a8; stroke: #fff; }
+.board-mark circle { fill: #fffbeb; stroke: #b45309; }
+.board-mark text { fill: #b45309; pointer-events: none; }
+.board-mark.play circle:not(.reach) { fill: #b45309; stroke: #fff; }
+.board-mark.play text { fill: #fff; }
+.board-mark.done circle:not(.reach) { fill: #e7e5e4; stroke: #78716c; }
+.board-mark.done text { fill: #57534e; }
+.board-mark circle.reach { fill: transparent; stroke: none; }
+.board-key { font-size: 14px; color: #44403c; }
+.tile-reminder { display: grid; gap: 8px; padding: 10px; border: 2px solid #b45309; border-radius: 8px; background: #fffbeb; min-width: 0; overflow-wrap: anywhere; }
+.tile-map .tile-note { width: 100%; margin-top: 8px; text-align: left; justify-content: flex-start; height: auto; }
+.tile-note small { display: block; font-size: 14px; font-weight: 400; }
+.tile-board.basic svg { height: 190px; min-height: 0; }
+.hero-map { display: grid; gap: 8px; margin-top: 14px; padding: 10px; border: 1px solid #a8a29e; border-radius: 8px; background: #fffaf0; color: #1c1917; }
+.hero-map h2 { font-size: 16px; font-weight: 700; }
+.hero-map .btn { min-height: 44px; }
+.horror-tag { margin-left: 8px; padding: 1px 6px; border-radius: 6px; background: #f3e8ff; color: #581c87; font-size: 14px; font-weight: 600; white-space: nowrap; }

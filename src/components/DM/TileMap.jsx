@@ -9,9 +9,14 @@ import { rollND } from '../../utils/diceHelpers';
 import { figurePlace, gatherPatch, joined, lanternHolder, linkKey, linksOf, movePatch, neighbours, placeKey, placeOf, tileCount, spendMatches, voicesFor } from '../../utils/positions';
 import { hearVoices } from '../../utils/voices';
 import { manualRoll } from '../IncomingHits';
-import { canTurn, doorPatch, fitPatch, layoutTiles, nudgePatch, overlaps, tileImage, turnPatch } from '../../utils/tileLayout';
+import { canTurn, doorPatch, fitPatch, layoutTiles, markPatch, nudgePatch, overlaps, tileImage, turnPatch } from '../../utils/tileLayout';
 import DrawnMapTilesRow from './DrawnMapTilesRow';
 import TileBoard from './TileBoard';
+import { boardPieces } from '../../utils/boardPieces';
+import { tileMarks } from '../../utils/tileCards';
+
+// The encounter cards are only loaded when someone reads one.
+const TileReminder = React.lazy(() => import('./TileReminder'));
 
 const idOf = (h) => h.id || h.localId;
 
@@ -33,6 +38,7 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
   const [busy, setBusy] = useState(false);
   const [fitting, fitTile] = useState(null);
   const [doors, editDoors] = useState(false);
+  const [reading, read] = useState(null); // The tile whose encounters are shown.
   const [list, showList] = useState(!short);
   const count = tileCount(state);
   if (!count) return <p>Explore a tile first.</p>;
@@ -40,13 +46,11 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
   const groups = battle.field.groups.filter((g) => survivors(g).length);
   const holder = lanternHolder(state, heroes);
 
-  const pieces = [...heroes.map((h) => ({ key: idOf(h), id: idOf(h), name: h.name || 'Hero', kind: 'hero', on: placeOf(state, idOf(h)), light: h === holder })),
-    ...groups.flatMap((g) => {
-      const alone = survivors(g).filter((f) => state[placeKey(g.id, f.index)]);
-      const rest = survivors(g).length - alone.length;
-      return [...(rest ? [{ key: g.id, id: g.id, group: g, name: `${g.name} ×${rest}`, kind: 'enemy', on: placeOf(state, g.id) }] : []),
-        ...alone.map((f) => ({ key: placeKey(g.id, f.index), id: g.id, group: g, figure: f.index, name: `${g.name} #${f.index + 1}`, kind: 'enemy', on: figurePlace(state, g, f.index) }))];
-    })];
+  const pieces = boardPieces(state, heroes, groups);
+  // Players only see what is in play. The DM also sees what the Map card promises.
+  const marksOf = (n) => tileMarks(state, n).filter((m) => !only || m.status === 'play');
+  const marks = Object.fromEntries(Array.from({ length: count }, (_, i) => [i + 1, marksOf(i + 1)]).filter(([, m]) => m.length)
+    .map(([n, m]) => [n, m.some((x) => x.status === 'play') ? 'play' : m[0].status]));
   const group = groups.find((g) => picked === g.id || String(picked).startsWith(placeKey(g.id) + ':'));
   // A single figure can be picked before it has a place of its own.
   const one = group && picked !== group.id ? Number(String(picked).split(':').at(-1)) : null;
@@ -88,10 +92,14 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
 
   return <div className={'tile-map' + (short ? ' short' : '')}>
     <TileBoard tiles={tiles} pieces={pieces} active={active} picked={picked} focus={active?.on.at(-1) ?? count} fitting={doors ? null : moving?.n ?? null} doors={!!moving && doors}
+      marks={marks} onMark={(n) => read(reading === n ? null : n)}
       onDoor={(n, door) => updateAdventure(doorPatch(state, n, door))}
       canPick={(p) => !only || p.key === only} onPick={(key) => pick(picked === key && !only ? null : key)}
       onTile={(n) => (!active.on.includes(n) || active.on.length > 1) && go(n)}
       onExit={(from, exit) => updateAdventure(fitPatch(state, moving.n, from, exit))} />
+    {(pieces.some((p) => p.horror) || Object.keys(marks).length > 0 || holder) && <p className="board-key">{[holder && 'Gold ring: Lantern', pieces.some((p) => p.horror) && 'F Fear · T Terror · U Unspeakable Terror', Object.keys(marks).length > 0 && '★ encounter, tap to read'].filter(Boolean).join(' · ')}</p>}
+    {reading && marks[reading] && <React.Suspense fallback={<p role="status">Loading…</p>}>{marksOf(reading).map((m) => <TileReminder key={m.name} mark={m} tile={reading} world={state.mission.tiles[reading - 1].world}
+      onStatus={only ? null : (adv) => updateAdventure(markPatch(state, reading, adv))} close={() => read(null)} />)}</React.Suspense>}
     {moving ? <section className="tile-fit" aria-label={`Place tile ${moving.n}`}>
       <div className="tile-row" role="group" aria-label="What to change">
         <button type="button" className="btn" aria-pressed={!doors} onClick={() => editDoors(false)}>Tiles</button>
@@ -127,7 +135,8 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
         <div className="tile-head"><b>{n}</b><span>{tile.name}{next.length > 0 && <small>Next to {next.join(', ')}</small>}</span></div>
         <div className="tile-row">{pieces.filter((p) => p.on.includes(n)).map((p) => <button key={p.key} type="button" className={'tile-piece ' + p.kind}
           aria-pressed={picked === p.key} disabled={!!only && p.key !== only} onClick={() => pick(picked === p.key && !only ? null : p.key)}>
-          {p.name}{p.light && ' · Lantern'}{p.on.length > 1 && ` · edge of ${p.on.join('/')}`}</button>)}</div>
+          {p.name}{p.light && ' · Lantern'}{p.horror && ` · ${p.horror.name}`}{p.on.length > 1 && ` · edge of ${p.on.join('/')}`}</button>)}</div>
+        {!active && marksOf(n).map((m) => <button key={m.name} type="button" className="btn tile-note" onClick={() => read(n)}>★ {m.name}<small>{{ ready: 'Advanced encounter, not played yet', play: 'In play · what it does', done: 'Done' }[m.status]}</small></button>)}
         {active && <div className="tile-row">
           {(!here || active.on.length > 1) && <button type="button" className="btn btn-primary" onClick={() => go(n)}>{here ? `Only on ${n}` : `Move to ${n}`}</button>}
           {edge && <button type="button" className="btn" onClick={() => go(n, true)}>On the edge with {active.on.find((m) => joined(state, m, n))}</button>}

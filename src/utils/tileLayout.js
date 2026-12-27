@@ -1,38 +1,18 @@
 // Fits the explored Map Tiles together the way they lie on the table.
 // Tile N keeps its place in "fit:<N>" on the shared Adventure:
-//   { from, exit, door, turn, spin, dx, dy, shut }
+//   { from, exit, door, turn, spin, dx, dy, shut, adv }
 // from/exit: the tile and doorway it was entered through. door: which of its own
 // doorways meets that one, normally the printed way in. turn: which way a Corner
 // Passage goes. shut: its closed doorways. spin (quarter turns, for a tile that is
-// not on a doorway), dx and dy (squares) are fixes made by hand.
+// not on a doorway), dx and dy (squares) are fixes made by hand. adv: where its
+// advanced encounter stands, when the DM set it (see tileMarks).
 // Doorways are numbered as in tilePieces.js, with the printed way in as the last.
 // Tiles placed on this one move with it. Everything is measured in board squares.
-import { mineCards } from '../data/maps/mineCards.js';
-import { TILE_PIECES, TILE_TURNS } from '../data/maps/tilePieces.js';
+import { pieceOf } from './tileCards.js';
 import { linkKey, linksOf, tileCount } from './positions.js';
 
 export const fitKey = (tile) => `fit:${tile}`;
 const SIDES = ['N', 'E', 'S', 'W'];
-// A world whose tiles have not been cut out yet shows a plain square.
-const PLAIN = { w: 4, h: 4, entry: [2, 4], spot: [2, 2], exits: [{ side: 'W', x: 0, y: 2, roll: '' }, { side: 'N', x: 2, y: 0, roll: '' }, { side: 'E', x: 4, y: 2, roll: '' }] };
-
-// Drawer draws store id, mission draws store key. Older saves may only have a name.
-function mineCard(row) {
-  if (!row || (row.world && !['Mines', 'City of the Ancients'].includes(row.world)
-    && !/\/maps\/mine\//.test(row.image || ''))) return;
-  return mineCards.find(c => c.id === (row.key || row.id))
-    || mineCards.find(c => c.image === row.image || c.name === row.name);
-}
-
-export const tileImage = row => row?.image || mineCard(row)?.image || '';
-
-/** { id, piece, turns } for an explored tile. `id` is null without a picture. Only the Mines are cut out so far. */
-export function pieceOf(row, turn = 0) {
-  const key = mineCard(row)?.id;
-  const turns = TILE_TURNS[key];
-  const id = turns ? turns[turn ? 1 : 0] : TILE_PIECES[key] ? key : null;
-  return { id, piece: id ? TILE_PIECES[id] : PLAIN, turns: !!turns };
-}
 
 const spinPoint = ([x, y], quarter) => [[x, y], [-y, x], [-x, -y], [y, -x]][quarter];
 const doorsOf = (piece) => [...piece.exits, { side: 'S', x: piece.entry[0], y: piece.entry[1], roll: '' }];
@@ -86,12 +66,13 @@ export function layoutTiles(state) {
 export const overlaps = (tiles, n) => { const t = tiles[n - 1]; return tiles.filter((o) => o !== t && o.n !== t.from && o.from !== t.n && overlap(o.box, t.box)).map((o) => o.n); };
 export function mapBox(tiles, pad = 0.8) {
   const b = tiles.reduce((a, t) => [Math.min(a[0], t.box[0]), Math.min(a[1], t.box[1]), Math.max(a[2], t.box[2]), Math.max(a[3], t.box[3])], [Infinity, Infinity, -Infinity, -Infinity]);
-  return { x: b[0] - pad, y: b[1] - pad, w: b[2] - b[0] + 2 * pad, h: b[3] - b[1] + 2 * pad };
+  // Room above for the numbers of the top tiles.
+  return { x: b[0] - pad, y: b[1] - pad - 1.6, w: b[2] - b[0] + 2 * pad, h: b[3] - b[1] + 2 * pad + 1.6 };
 }
 
 const saved = (state, t) => {
   const fit = state[fitKey(t.n)] || {};
-  return { from: t.from, exit: t.exit, door: fit.door ?? null, turn: t.turn, spin: fit.spin || 0, dx: fit.dx || 0, dy: fit.dy || 0, shut: Array.isArray(fit.shut) ? fit.shut : [] };
+  return { from: t.from, exit: t.exit, door: fit.door ?? null, turn: t.turn, spin: fit.spin || 0, dx: fit.dx || 0, dy: fit.dy || 0, shut: Array.isArray(fit.shut) ? fit.shut : [], ...(fit.adv ? { adv: fit.adv } : {}) };
 };
 /** Put tile n on a doorway of an earlier tile. They are now joined, so Terror and light follow. */
 export function fitPatch(state, n, from, exit) {
@@ -133,6 +114,13 @@ export function newTileFit(state, turn = 0) {
   if (n > 1 && !t.loose && !linksOf(state, n).includes(t.from)) patch[linkKey(n)] = [t.from];
   return patch;
 }
+
+/** Say where a tile's advanced encounter stands: 'ready', 'play' or 'done'. */
+export function markPatch(state, n, adv) {
+  return { [fitKey(n)]: { ...saved(state, layoutTiles(state)[n - 1]), adv } };
+}
+
+export { pieceOf, tileImage } from './tileCards.js';
 
 /** Where to draw figures: on open floor, or in the doorway for one standing on two tiles. */
 export function figureSpots(tiles, pieces, size = 1) {

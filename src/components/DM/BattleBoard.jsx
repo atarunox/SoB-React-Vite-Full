@@ -10,6 +10,10 @@ import EnemyStrike from './EnemyStrike';
 import EnemyAbilities from './EnemyAbilities';
 import './BattleBoard.css';
 import TileMap from './TileMap';
+import LanternMark from '../LanternMark';
+import {useAdventure} from '../../context/AdventureContext';
+import {lanternHolder} from '../../utils/positions';
+import {horrorSign} from '../../utils/boardPieces';
 
 const idOf=h=>h?.id || h?.localId;
 const statsFor=g=>g.modifiedStats || g.baseStats;
@@ -17,6 +21,8 @@ const resources=['Health','Sanity','Grit','Corruption'];
 export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevTurn,finish,busy,alreadyResolved,
   effectPanel,hasEffects,needsCheck,tiles,posse,diceMode,changeDice,openDrawer,nextRound}) {
   const {battle:{field,commit}}=useCombatState();
+  const {state}=useAdventure();
+  const light=lanternHolder(state,posse);
   const groups=field.groups;
   const [choice,choose]=useState({});
   const [sheet,show]=useState('');
@@ -96,7 +102,7 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
       <span>{remaining} left</span>{tileButton}{dice}</div>
     {!!turnOrder.length && <div className="battle-turns" aria-label="Turn order">
       {turnOrder.map(t=><span key={t.id} ref={current===t?turnRef:null} aria-current={t===current?'step':undefined}
-        className={done.includes(t.id)?'acted':''}>{t.initiative} · {t.name}</span>)}
+        className={done.includes(t.id)?'acted':''}>{t.initiative} · {t.name}{t.type==='hero' && light && t.id===idOf(light) && <LanternMark/>}</span>)}
     </div>}
     {hero && <div className="battle-strip">
       <select aria-label="Hero strip" value={idOf(hero)} onChange={e=>choose({...choice,hero:e.target.value})}>
@@ -123,7 +129,7 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
       {[...groups].sort((a,b)=>Number(b===actor)-Number(a===actor)).map(g=>{
         const fallen=figures(g).filter(f=>!f.alive);
         return <article key={g.id}>
-          <div className="battle-heading"><strong>{g.name} ×{survivors(g).length}</strong><span>Def {statsFor(g).defense ?? '?'}</span></div>
+          <div className="battle-heading"><strong>{g.name} ×{survivors(g).length}{horrorSign(g) && <span className="horror-tag">{horrorSign(g).name}</span>}</strong><span>Def {statsFor(g).defense ?? '?'}</span></div>
           <div className="battle-figures">{survivors(g).map(f=><button key={f.index}
             aria-pressed={g===selected && target?.index===f.index}
             onClick={()=>choose({...choice,group:g.id,figure:f.index})}>

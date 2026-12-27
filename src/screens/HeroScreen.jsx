@@ -14,7 +14,10 @@ const MiscTab = React.lazy(() => import('../components/MiscTab'));
 import PosseTab from '../components/PosseTab';
 import RecoveryPanel from '../components/RecoveryPanel';
 import HeroSelector from '../components/HeroSelector';
-import AdventureTrackView from '../components/AdventureTrackView';
+const AdventureTrackView = React.lazy(()=>import('../components/AdventureTrackView'));
+import HeroMap from '../components/HeroMap';
+import LanternMark from '../components/LanternMark';
+import {lanternHolder} from '../utils/positions';
 
 import {useAdventure} from '../context/AdventureContext';
 import {useCombatState} from '../hooks/useCombatState';
@@ -157,6 +160,8 @@ export default function HeroScreen({startDM=false}) {
     return null;
   }
   const next = suggest();
+  const light = lanternHolder(state,active);
+  const holdsLantern = !!light && (light.id || light.localId)===resolvedHeroId;
 
   if (!activeHero && !dm) return <div className="max-w-lg mx-auto bg-amber-50 p-6 text-center">
     <p className="font-bold mb-4">{posse.length ? 'Choose a hero' : 'Start your posse'}</p>
@@ -178,7 +183,8 @@ export default function HeroScreen({startDM=false}) {
         {activeHero && playerVisited && <div style={paneStyle} className={scale<1?'scaled-down':undefined}>
           {selectedTab==='Stats' ? <div className="hero-heading">
             <h1>{activeHero.name || 'Unnamed hero'} <small>· {(activeHero.heroClass || 'Hero')
-              .replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^USMarshal$/,'US Marshal')}</small></h1>
+              .replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^USMarshal$/,'US Marshal')}</small>
+              {state.active && holdsLantern && <LanternMark/>}</h1>
             <span className="hero-detail" ref={setDetailSlot}/>
             <select aria-label="Hero dice mode" value={diceMode} onChange={event=>{
               setDiceMode(event.target.value);
@@ -200,6 +206,7 @@ export default function HeroScreen({startDM=false}) {
             setHeldHits={setHeldHits}
           />
         )}
+        {selectedTab === 'Stats' && <HeroMap heroId={resolvedHeroId} open={()=>selectTab('Adventure')} />}
         {selectedTab === 'Stats' && <OnceTracker hero={activeHero} />}
 
         {selectedTab === 'Gear' && (
