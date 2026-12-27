@@ -1,5 +1,6 @@
 // src/screens/HeroScreen.jsx
 import OnceTracker from '../components/OnceTracker';
+import { shortSpace } from '../utils/depthTrack';
 import React, { useState, useRef, useLayoutEffect } from 'react';
 import { usePosse } from '../context/PosseContext';
 import { useHero } from '../context/HeroContext';
@@ -175,7 +176,7 @@ export default function HeroScreen({startDM=false}) {
     <TopBar {...{mode,setMode,dm,switchSide,setUndoSlot}} />
     <div className="status-line" aria-label="Shared status">
       <span>{world}</span>
-      {state.active ? <><span>Depth {state.depth}</span><span>Darkness {state.darkness}</span>
+      {state.active ? <><span>Posse {shortSpace(state.depth, state.trackLength)}</span><span>Darkness {shortSpace(state.darkness, state.trackLength)}</span>
         <span>{state.mission?.goal==='clues' ? 'Clues '+state.mission.clues+'/'+state.mission.target : 'Turn '+state.turn}</span></>
         : <span>{state.mission?.arrival ? 'In town' : 'Between adventures'}</span>}
     </div>

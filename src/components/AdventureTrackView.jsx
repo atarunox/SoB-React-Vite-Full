@@ -11,6 +11,7 @@ import { useWorld } from '../context/WorldContext';
 import { objectives, progress } from '../utils/mission.mjs';
 import { lanternOf, tileCount } from '../utils/positions';
 import TileMap from './DM/TileMap';
+import { darknessWon, holdTarget, shortSpace, spaceName } from '../utils/depthTrack';
 
 function TrackSpaceMini({ index, depth, darkness, trackLength, gdSpaces, bsSpaces }) {
   const isParty = index === depth;
@@ -26,7 +27,8 @@ function TrackSpaceMini({ index, depth, darkness, trackLength, gdSpaces, bsSpace
 
   return (
     <div className={`relative flex items-center justify-center h-16 rounded border text-base font-semibold ${bg}`}>
-      <span className={pastDarkness ? 'text-white' : 'text-gray-800'}>{index}</span>
+      <span className={pastDarkness ? 'text-white' : 'text-gray-800'} >{index === 0 ? 'In' : index === trackLength ? '★' : shortSpace(index, trackLength)}</span>
+      {(isGD || isBS) && <span className={'absolute bottom-1 text-xs ' + (pastDarkness ? 'text-white' : isGD ? 'text-purple-800' : 'text-red-800')}>{isGD ? 'GD' : 'BS'}</span>}
       {isParty && (
         <div className="absolute -top-1.5 w-5 h-5 rounded-full bg-blue-800 border border-blue-700 flex items-center justify-center text-white text-sm font-bold">P</div>
       )}
@@ -72,7 +74,7 @@ export default function AdventureTrackView() {
 
   if (!state.active) return null;
 
-  const missionFailed = state.darkness <= 0;
+  const missionFailed = darknessWon(state);
   const lastRoll = state.lastRoll;
   const events = missionById(state.mission?.card)?.events || world;
   const rollRecent = lastRoll && (Date.now() - (lastRoll.timestamp || 0)) < 60000;
@@ -86,7 +88,7 @@ export default function AdventureTrackView() {
       </p>
       {missionById(m?.card) && <details><summary className="flex min-h-[44px] cursor-pointer items-center font-bold">Mission rules</summary>
         <MissionText mission={missionById(m.card)} /></details>}
-      <p>Hold Back the Darkness <strong>{state.hbtdThreshold}+</strong></p>
+      <p>Hold Back the Darkness <strong>{holdTarget(state)}+</strong></p>
       <h3 className="font-bold">Depth Track</h3>
       {missionFailed && (
         <div className="bg-red-600 text-white font-bold text-center py-1.5 rounded text-sm">
@@ -113,8 +115,8 @@ export default function AdventureTrackView() {
 
       {/* Stats row */}
       <div className="flex flex-wrap gap-2 text-sm">
-        <span>P · Posse depth <strong>{state.depth}</strong></span>
-        <span>D · Darkness <strong>{state.darkness}</strong></span>
+        <span>P · Posse <strong>{spaceName(state.depth, state.trackLength)}</strong></span>
+        <span>D · Darkness <strong>{spaceName(state.darkness, state.trackLength)}</strong></span>
         {lanternBearerName && <span>Lantern: <strong>{lanternBearerName}</strong></span>}
       </div>
 

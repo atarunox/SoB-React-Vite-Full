@@ -1,6 +1,8 @@
 // Missions from Bryan's scanned leaflets (Dec 27 2026), shortened to what the table needs.
 //   steps: what happens on the way.  win / lose: carried out by CardActions, so worded like card rules.
 //   clues: Clue Icons to find.  hold: 'hard' (+1 to Hold Back the Darkness) or a fixed number.
+//   start: printed spaces the markers start on (posse: one for 1-2, 3-4 and 5-6 Heroes).  posse: 'up' or 'still' when a new tile does not move it down.
+//   flee: the Darkness moves down the track.  allDread: every space but Blood Spatter is Growing Dread.  holdBelow: target while the Posse is below the Darkness.
 //   fast: a failed roll moves the Darkness one extra space.
 //   onFail / onDouble / onClue: reminders for the moment they matter.
 // "Space 9" and so on are the numbers printed on the Depth Track, which go down toward Darkness Starts.
@@ -92,7 +94,7 @@ const list = {
     win: ['Each Hero gains 2D6 x $100.', 'Each Hero gains +1 Health.'], lose: [p('For good: Horror Hits from Beast Enemies do 1 extra Sanity Damage to each Hero.')] }],
 
   'Colonel Scafford': [
-    { name: "They're Getting Away!", setup: STD + ' Put the Darkness marker on space 10. It moves down the track, toward Darkness Starts.', goal: 'Catch up with the Darkness marker before the Scafford Gang gets away.',
+    { name: "They're Getting Away!", flee: true, start: { darkness: 10 }, setup: STD + ' Put the Darkness marker on space 10. It moves down the track, toward Darkness Starts.', goal: 'Catch up with the Darkness marker before the Scafford Gang gets away.',
       rules: [['Threat Decks: Scafford Only', 'Normal Threat decks hold only cards with a Scafford Enemy, and are reshuffled for every draw. In an OtherWorld roll a D6: 1 to 3 draw an OtherWorld Threat, 4 to 6 a normal one.'],
         ['Fleeing Darkness', 'Anything that moves the Darkness moves it down the track. It still triggers Blood Spatter and Growing Dread spaces.'], ['Gaining on Them', 'On every Clue Icon move the Posse marker forward 3 spaces.']],
       steps: [['Catching the Darkness', 'If the Posse marker is at or below the Darkness when an Exploration Token is revealed, the showdown begins. ' + LAST + 'an Epic Threat (always Scafford).'], ['They Get Away', 'If the Darkness reaches Darkness Starts, the Mission fails, even during the showdown.']],
@@ -114,13 +116,13 @@ const list = {
         ['The Ritual Chamber', 'Attach the Summoning Doors to its only exit. At the end of the first turn with a Hero inside, resolve the Growing Dread stack, then fight the Crimson Hand from the Adventure card, with a Trait card and a free Elite ability.'],
         ['Ritual Summoning', 'At the start of every turn of this Fight roll a D6 for each Clue found (at least 1, no Grit). Each 1 or 2 puts a Sanity marker by the Summoning Doors. The first turn that starts with 5 or more, an Epic Threat with an XL or larger Demon, Beast, Ancient or Void joins the Fight through the Doors.']],
       onClue: 'Draw D3 Darkness cards, +1 for each earlier Clue.', win: ['Each Hero draws 2 Loot cards.'], lose: [p('At your next Town visit, D3+1 buildings are Destroyed.')] },
-    { name: 'Captured', roll: '3-4', hold: 8, setup: 'Discard from the Map Deck until you find a Room and start there. Put the Summoning Doors on its Entrance, one Random exit as an open Door and End Caps on the rest. 2 Crimson Hand stand in the open Door as Guards. The Heroes start Tied Up. Set aside all their Items and Tokens except Personal Items. The Posse marker starts on space 6 and moves UP the track.',
+    { name: 'Captured', roll: '3-4', posse: 'up', start: { posse: 6 }, hold: 8, setup: 'Discard from the Map Deck until you find a Room and start there. Put the Summoning Doors on its Entrance, one Random exit as an open Door and End Caps on the rest. 2 Crimson Hand stand in the open Door as Guards. The Heroes start Tied Up. Set aside all their Items and Tokens except Personal Items. The Posse marker starts on space 6 and moves UP the track.',
       goal: 'Get your gear back from the Armory, then escape the Mine.',
       rules: [['Tied Up', 'A Tied Up Hero loses their Activation and Crimson Hand do not target them. At the start of each turn they may try Cunning 6+ or Strength 6+ to break free. A free Hero may give up an Attack to try this for an adjacent Hero.'],
         ['Guards', 'No Sacred Artifact. They do nothing until a Hero is free.'], ['Summoned Creatures', 'Make a Threat deck of Low cards with Void or Demon Enemies (Medium for 5 or 6 Heroes). When the Darkness reaches a Blood Spatter or Growing Dread space, one also Ambushes you (with 1 or 2 Heroes only on a D6 roll of 1 to 3).'], theme('Crimson Hand'), FIXED, NO_GATES, ['May Not Flee', 'The Heroes may not Flee.'], DREAD],
       steps: [['Finding the Armory', 'The first Clue Icon is the Armory. After the Token, take your Items and Tokens back. Roll a D6 for each Artifact (no Grit): on a 1 it is gone.'], ['Finding Clues', 'Every later Clue Icon: roll the Peril Die and move the Posse marker up that many spaces.'], ['Escaping', 'Reach the Mine Entrance space with no Enemies left. If the Darkness is ever level with or above the Posse marker, the Mission fails.']],
       win: ['Each Hero gains $200.', 'Each Hero draws 2 Loot cards.'], lose: ['Each Hero rolls once on the Mutation chart.', p('If you never found the Armory, roll a D6 for each Item and Token (no Grit). On 1 or 2 it is lost.')] },
-    { name: 'Race for the Relics', roll: '5-6', hold: 8, setup: 'Mine Entrance leading straight to a Cross Passage with a Gate on all 3 exits. Take a Cross Passage card out of the Map Deck. Put Crimson Hand markers on spaces 11 and 6 and on Darkness Starts, and an Ancient Relic above each Stage.',
+    { name: 'Race for the Relics', posse: 'still', roll: '5-6', hold: 8, setup: 'Mine Entrance leading straight to a Cross Passage with a Gate on all 3 exits. Take a Cross Passage card out of the Map Deck. Put Crimson Hand markers on spaces 11 and 6 and on Darkness Starts, and an Ancient Relic above each Stage.',
       goal: 'Find more of the 3 Relics than the Crimson Hand do.',
       rules: [theme('Crimson Hand'), FIXED, DREAD, ['No Additional Gates', 'Every other Gate is a normal Door.'], ['Race Across Three Worlds', 'The Posse marker is not used. The Stages are the Worlds behind the left, center and right Gate. On a failed Hold Back the Darkness roll, or when anything would move the Darkness, one Random Crimson Hand marker moves 1 space forward. On the last space of its Stage it takes that Relic.'],
         ['Gaining on the Crimson Hand', 'On a Clue Icon you may move one Crimson Hand marker back 1 space, not below its Stage.']],
@@ -146,7 +148,7 @@ const list = {
       win: ['Each Hero draws 2 Loot cards.', p('Each Hero may remove 1 Mutation.')], lose: ['Each Hero takes D6 Corruption Hits.'] }],
 
   'Derelict Ship': [
-    { name: "Time's Echo", roll: '1', clues: 2, setup: 'Build "The Present" and "The Past" as in the book diagram, joined by the Time Portal. Put 5 Body markers in The Present. The Posse marker starts on space 12. Each Room can be Scavenged 5 times in total.', goal: 'Find 2 Clues in The Past and stop the disaster.',
+    { name: "Time's Echo", start: { posse: 12 }, roll: '1', clues: 2, setup: 'Build "The Present" and "The Past" as in the book diagram, joined by the Time Portal. Put 5 Body markers in The Present. The Posse marker starts on space 12. Each Room can be Scavenged 5 times in total.', goal: 'Find 2 Clues in The Past and stop the disaster.',
       rules: [['Gates are Time Distortions', 'Heroes may not use Gates other than the Time Portal. A Gate adds a Clue Icon to its Token if it has none, and makes Hold Back the Darkness need 1 more.'], ['Rescue the Miners', 'Each finished Encounter Token warns one miner: remove a Body marker.'], ['Clue Tokens', 'Exploration Tokens with a Clue Icon may not be canceled or re-drawn.']],
       steps: [['First Clue', 'Encounter: add a Growing Dread card and draw a Darkness card. Attack: D3 miners are killed. Growing Dread: add an extra Growing Dread card for each Hero.'],
         ['Second Clue', 'Resolve all Growing Dread cards first. Encounter: draw a World card and fight 2 of its OtherWorld Threats. Attack: fight an Epic Threat with a free Elite ability. Growing Dread: each Hero takes D3 Horror Hits and Sanity lost is permanent. Move the Posse marker to Darkness Starts. You win if a Hero ends a turn back in The Present before the Darkness escapes.']],
@@ -159,11 +161,11 @@ const list = {
       steps: [['The Second Clue on the Ship', LAST + 'an Epic Threat.']],
       win: ['Each Hero gains 25 XP.', p('Each Hero rolls a D6.'), act('Rolled 1 to 4', 'Gain D6 x $50.'), act('Rolled 5 or 6', 'Draw 1 Mine Artifact.'), p('That Artifact is Alien: pass a Cunning 5+ test each time you want to use it (or when you Equip it, if it is Clothing). It sells for $100 more.')],
       lose: [p('Each Hero rolls a die for each point of Sanity. Each 1 is 1 Corruption Point, ignoring Willpower.')] },
-    { name: "The Captain's Log", roll: '4', setup: 'Build the fixed map from the book. Put a Random Exploration Token in each Room (2 in the Stasis Chambers) and shuffled Number Counters 1 to 6 face down in the 6 Rooms with a red X. Roll a D6: that number is the Captain\'s Log. Start on the Derelict Ship Entrance.', goal: "Find the Room with the Captain's Log.",
+    { name: "The Captain's Log", posse: 'still', roll: '4', setup: 'Build the fixed map from the book. Put a Random Exploration Token in each Room (2 in the Stasis Chambers) and shuffled Number Counters 1 to 6 face down in the 6 Rooms with a red X. Roll a D6: that number is the Captain\'s Log. Start on the Derelict Ship Entrance.', goal: "Find the Room with the Captain's Log.",
       rules: [['Posse Marker', 'It moves only when you turn over a Number Counter: as many spaces forward as the number on it.']],
       steps: [['Searching a Red X Room', 'After the Exploration Token there, turn over its Number Counter.'], ['The Right Number', 'Reveal all Growing Dread cards, then an Epic Threat Ambushes you.']],
       win: [p('Each Hero chooses one of these.'), act('Draw Loot: once for each Number Counter revealed', 'Draw 1 Loot card.'), act('Sanity (up to 3 counters revealed)', 'Gain +1 Sanity.'), act('Sanity (4 or more counters revealed)', 'Gain +D3 Sanity.')], lose: ['Each Hero loses 1 Sanity permanently.'] },
-    { name: 'Voyage of the Dead', roll: '5', setup: 'Start on the Derelict Ship side of the Mine Entrance.', goal: 'Find and seal 6 Broken Grates (8 with 5 or 6 Heroes).',
+    { name: 'Voyage of the Dead', allDread: true, roll: '5', setup: 'Start on the Derelict Ship side of the Mine Entrance.', goal: 'Find and seal 6 Broken Grates (8 with 5 or 6 Heroes).',
       rules: [['Darkness Closing In', 'Every Depth Track space that is not Blood Spatter counts as a Growing Dread space for the Darkness.'], ['Cold Dread', 'On a Clue Icon reveal all Growing Dread cards. During that Fight new ones are played at once.'], NO_GATES],
       steps: [['Finding the Entry Points', 'Every Clue Icon adds an Attack: D3+1 Broken Grates and Necronauts, 3 for 1-2 Heroes, Peril Die for 3-4, 6 for 5-6.'], ['Finishing', 'Every Grate sealed counts, wherever it came from. No Enemies or Grates may be left.']],
       onFail: 'Every space that is not Blood Spatter is a Growing Dread space.', onClue: 'Reveal the Growing Dread stack. Add D3+1 Broken Grates and Necronauts.',
@@ -210,7 +212,7 @@ const list = {
     win: ['Each Hero gains +1 Sanity.', 'Each Hero gains D6 x $50.'], lose: ['Each Hero rolls once on the Madness chart.'] }],
 
   'Undead Outlaws': [
-    { name: 'Wanted: Undead or Alive', hold: 8, setup: STD + ' Remove all Attack and Ambush Attack Exploration Tokens. Draw an Infamous Undead Outlaws card: this is the gang for the whole Mission. The Posse marker starts on space 5 for 1-2 Heroes, 10 for 3-4, 15 for 5-6.', goal: 'Defeat enough Infamous Undead Outlaws to bring the Posse marker to Darkness Starts.',
+    { name: 'Wanted: Undead or Alive', hold: 8, holdBelow: 9, posse: 'still', start: { posse: [5, 10, 15] }, setup: STD + ' Remove all Attack and Ambush Attack Exploration Tokens. Draw an Infamous Undead Outlaws card: this is the gang for the whole Mission. The Posse marker starts on space 5 for 1-2 Heroes, 10 for 3-4, 15 for 5-6.', goal: 'Defeat enough Infamous Undead Outlaws to bring the Posse marker to Darkness Starts.',
       rules: [['Hunting the Undead Outlaws', 'On every Clue Icon the gang also attacks: D3+1 for 1-2 Heroes, Peril Die for 3-4, 6 for 5-6.'], DREAD, ['Fixed Hold Back the Darkness (8+)', 'Always 8+, or 9+ while the Posse marker is below the Darkness.']],
       steps: [['Posse Marker', 'It does not move for new Map Tiles. It moves 1 space forward for each Infamous Undead Outlaw killed.'], ['Finishing', 'End a Fight with the Posse marker on Darkness Starts.']],
       onClue: 'The Undead Outlaws attack too.', win: ['Each Hero gains D6 x $100.'], lose: [p('Next Town Stay: 2 Random Buildings are Destroyed and all prices are $25 higher.')] },

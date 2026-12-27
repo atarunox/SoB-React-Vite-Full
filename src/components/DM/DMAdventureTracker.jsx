@@ -5,6 +5,7 @@ import { useHouseRules } from '../../utils/houseRules';
 import { journeyChange } from '../../utils/mission.mjs';
 import { lanternOf } from '../../utils/positions';
 import { missionById } from '../../data/missions';
+import { PRINTED_TRACK, darknessWon, holdTarget, missionStart, moveDarkness, shortSpace } from '../../utils/depthTrack';
 import { holdBack, holdBackDice } from '../../utils/holdBack';
 import DepthEventCard from './DepthEventCard';
 import AdventureJourney, { MissionSetup } from './AdventureJourney';
@@ -47,7 +48,7 @@ function TrackSpace({ index, depth, darkness, trackLength, gdSpaces, bsSpaces })
 
   return (
     <div className={`relative flex flex-col items-center justify-center w-10 h-14 rounded border text-xs font-mono shrink-0 ${bg}`}>
-      <span className={`text-xs ${pastDarkness ? 'text-white' : 'text-gray-800'}`}>{index}</span>
+      <span className={`text-xs ${pastDarkness ? 'text-white' : 'text-gray-800'}`}>{index === 0 ? 'In' : index === trackLength ? '★' : shortSpace(index, trackLength)}</span>
       {isGD && <span className="text-[10px] text-purple-800">GD</span>}
       {isBS && <span className="text-[10px] text-red-800">BS</span>}
       {isParty && (
@@ -90,7 +91,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
   const adventure = useAdventure();
   const { battle } = useCombatState();
   if (!adventure) return null;
-  const { state, updateAdventure, advanceDepth, retreatDepth, advanceDarkness, retreatDarkness, resetAdventure, endAdventure } = adventure;
+  const { state, updateAdventure, advanceDepth, retreatDepth, resetAdventure, endAdventure } = adventure;
   const { posse: roster, updateHero } = usePosse();
   const [showConfig, setShowConfig] = useState(false);
   const [configDraft, setConfigDraft] = useState({});
@@ -148,16 +149,16 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
     const config = {
       ...configDraft,
       lanternBearerId: state.lanternBearerId,
-      trackLength: configDraft.trackLength || state.trackLength,
+      ...PRINTED_TRACK, ...(configDraft.trackLength ? { trackLength: configDraft.trackLength } : {}),
       hbtdThreshold: configDraft.hbtdThreshold || normalHold,
-      growingDreadSpaces: state.growingDreadSpaces,
-      bloodSpatterSpaces: state.bloodSpatterSpaces,
       modifiers: configDraft.modifiers ?? state.modifiers ?? DEFAULT_MODIFIERS,
     };
     resetAdventure(config);
+    const start = missionStart(missionById(config.card), posse.length);
+    if (Object.keys(start).length) updateAdventure(start);
     setDrawnNightmares([]);
     setLanternUsedThisTurn(false);
-  }, [resetAdventure, configDraft, normalHold, state, posse, startingGrit, updateHero]);
+  }, [resetAdventure, updateAdventure, configDraft, normalHold, state, posse, startingGrit, updateHero]);
 
   // Reset lantern ability when turn advances
   const lastTurn = React.useRef(state.turn);
@@ -195,8 +196,8 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
     rollDarkness(dice, true);
   }, [currentBearer, lanternAbility, posse, updateHero, rollDarkness, usesPerilDie, manual]);
 
-  const missionFailed = state.darkness <= 0 && state.active;
-  const dangerZone = state.darkness <= 2 && state.darkness > 0 && state.active;
+  const missionFailed = darknessWon(state) && state.active;
+  const dangerZone = state.darkness <= 2 && !darknessWon(state) && !lastMission?.flee && state.active;
 
   // Not active — show setup screen
   if (!state.active) {
@@ -205,20 +206,20 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
         <header><h2>New adventure</h2><p>{world} · {posse.length} {posse.length===1?'hero':'heroes'}</p></header>
         <MissionSetup draft={configDraft} setDraft={setConfigDraft} previous={state.mission} normalHold={normalHold} />
         <details className="explore-box">
-          <summary>Adventure settings · {configDraft.trackLength ?? state.trackLength} spaces</summary>
+          <summary>Adventure settings · {(configDraft.trackLength ?? 16) - 1} numbered spaces</summary>
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label htmlFor={formId+'-track-length'} className="text-xs font-semibold text-gray-600">Track Length</label>
             <input id={formId+'-track-length'}
               type="number"
               className="input input-sm w-full"
-              value={configDraft.trackLength ?? state.trackLength}
-              onChange={e => setConfigDraft(p => ({ ...p, trackLength: Number(e.target.value) || 12 }))}
+              value={configDraft.trackLength ?? 16}
+              onChange={e => setConfigDraft(p => ({ ...p, trackLength: Number(e.target.value) || 16 }))}
               min={6} max={20}
             />
           </div>
           <div>
-            <label htmlFor={formId+'-darkness-target'} className="text-xs font-semibold text-gray-600">Darkness target</label>
+            <label htmlFor={formId+'-darkness-target'} className="text-xs font-semibold text-gray-600">Darkness target, first Stage</label>
             <input id={formId+'-darkness-target'}
               type="number"
               className="input input-sm w-full"
@@ -308,7 +309,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
       {/* Mission Failed */}
       {missionFailed && (
         <div className="bg-red-600 text-white font-bold text-center py-3 rounded-lg text-lg">
-          MISSION FAILED — Darkness has reached the entrance!
+          {lastMission?.flee ? 'MISSION FAILED — The Scafford Gang got away!' : lastMission?.posse === 'up' ? 'MISSION FAILED — The Darkness caught the Posse!' : 'MISSION FAILED — Darkness has reached the entrance!'}
         </div>
       )}
 
@@ -324,7 +325,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
         <button className="btn w-full" onClick={handleRoll} disabled={missionFailed}>
           {manual ? 'Enter' : 'Roll'} Hold Back the Darkness
         </button>
-        <p>{currentBearer?.heroName || 'DM'} · {usesPerilDie ? '2 Peril dice' : '2D6'} · Target {state.hbtdThreshold}+</p>
+        <p>{currentBearer?.heroName || 'DM'} · {usesPerilDie ? '2 Peril dice' : '2D6'} · Target {holdTarget(state)}+</p>
         <RollResult lastRoll={state.lastRoll} />
         {state.lastRoll?.double && <DepthEventCard world={lastMission?.events || world} number={state.lastRoll.double} stamp={state.lastRoll.timestamp} />}
         {lanternAbility && <p>{lanternAbility.desc}</p>}
@@ -378,7 +379,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
         <summary>Depth track &amp; lantern · Turn {state.turn}</summary>
       {/* Track visualization */}
       <div className="overflow-x-auto">
-        <div className="flex gap-1 py-3 min-w-max">
+        <div className="flex flex-wrap gap-x-1 gap-y-5 py-3">
           {Array.from({ length: state.trackLength + 1 }, (_, i) => (
             <TrackSpace
               key={i}
@@ -392,8 +393,8 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
           ))}
         </div>
         <div className="flex justify-between text-[10px] text-gray-400 px-1">
-          <span>Entrance</span>
-          <span>Deep</span>
+          <span>In: Mine Entrance · 7+</span><span>10 to 6 · 8+</span>
+          <span>5 to ★ Darkness Starts · 9+</span>
         </div>
       </div>
 
@@ -413,10 +414,10 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
         <div className="space-y-1">
           <span className="text-xs font-semibold text-gray-600">Darkness (manual)</span>
           <div className="flex gap-1">
-            <button className="btn btn-sm btn-outline flex-1 min-h-[44px]" onClick={() => advanceDarkness(1)}>
+            <button className="btn btn-sm btn-outline flex-1 min-h-[44px]" onClick={() => updateAdventure(prev => ({ ...prev, darkness: moveDarkness(prev, 1) }))}>
               Advance ←
             </button>
-            <button className="btn btn-sm btn-outline flex-1 min-h-[44px]" onClick={() => retreatDarkness(1)}>
+            <button className="btn btn-sm btn-outline flex-1 min-h-[44px]" onClick={() => updateAdventure(prev => ({ ...prev, darkness: moveDarkness(prev, -1) }))}>
               Retreat →
             </button>
           </div>
@@ -463,7 +464,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
               />
             </div>
             <div>
-              <label htmlFor={formId+'-hbtd-threshold'} className="text-xs font-semibold text-gray-600">HBtD Threshold</label>
+              <label htmlFor={formId+'-hbtd-threshold'} className="text-xs font-semibold text-gray-600">Target, first Stage</label>
               <input id={formId+'-hbtd-threshold'}
                 type="number"
                 className="input input-sm w-full"
@@ -474,7 +475,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
             </div>
           </div>
           <p className="text-xs text-gray-400">
-            GD spaces: {state.growingDreadSpaces.join(', ')} | BS spaces: {state.bloodSpatterSpaces.join(', ')}
+            GD spaces: {state.growingDreadSpaces.map(n => shortSpace(n, state.trackLength)).join(', ')} | BS spaces: {state.bloodSpatterSpaces.map(n => shortSpace(n, state.trackLength)).join(', ')}
           </p>
         </div>
       )}

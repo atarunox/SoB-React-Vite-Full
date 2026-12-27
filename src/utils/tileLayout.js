@@ -8,6 +8,7 @@
 // advanced encounter stands, when the DM set it (see tileMarks). scav: its Scavenged markers.
 // Doorways are numbered as in tilePieces.js, with the printed way in as the last.
 // Tiles placed on this one move with it. Everything is measured in board squares.
+import { nextDepth } from './depthTrack.js';
 import { deckOf, pieceOf, scavenged } from './tileCards.js';
 import { linkKey, linksOf, tileCount } from './positions.js';
 
@@ -130,7 +131,7 @@ export function passageBefore(state) {
   const n = tileCount(state), row = state.mission.tiles[n - 1], old = layoutTiles(state)[n - 1];
   const card = deckOf(row).find((c) => c.name === 'Cross Passage');
   if (!card) return null;
-  const depth = Math.min((state.depth || 0) + 1, state.trackLength || Infinity);
+  const depth = nextDepth(state);
   const cross = { key: card.id, id: card.id, name: card.name, image: card.image, world: row.world, advanced: '', outcome: 'Passage', cycle: row.cycle ?? 0, depth: row.depth ?? 0 };
   const before = state.mission.tiles.slice(0, -1);
   const { scav, adv } = state[fitKey(n)] || {};

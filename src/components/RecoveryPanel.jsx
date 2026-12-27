@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { spaceName } from '../utils/depthTrack';
 import { usePosse } from '../context/PosseContext';
 import { useAdventure } from '../context/AdventureContext';
 import { useHero } from '../context/HeroContext';
@@ -55,7 +56,7 @@ export default function RecoveryPanel() {
       ))}
       {tracks.map(({ time, value }) => (
         <div key={time} className="flex flex-wrap items-center justify-between gap-2 border-t py-2">
-          <span>{new Date(time).toLocaleString()} · Turn {value.turn} · Depth {value.depth} · Darkness {value.darkness}</span>
+          <span>{new Date(time).toLocaleString()} · Turn {value.turn} · Posse on {spaceName(value.depth, value.trackLength)} · Darkness on {spaceName(value.darkness, value.trackLength)}</span>
           <button className="btn" onClick={() => {
             const question = localMode ? 'Replace your current adventure track?' :
               'Replace the shared adventure track for everyone?';

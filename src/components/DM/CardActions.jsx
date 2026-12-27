@@ -2,6 +2,7 @@ import { manualRoll } from '../IncomingHits';
 import { useAdventure } from '../../context/AdventureContext';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useCombatState } from '../../hooks/useCombatState';
+import { crossed, moveDarkness as moveSpaces, shortSpace } from '../../utils/depthTrack';
 import { heroesFor } from '../../utils/positions';
 import { planCard } from '../../utils/cardPlan';
 import { runPlan } from '../../utils/runPlan';
@@ -21,7 +22,7 @@ function ByHand({ card, journeyTest, journeyRolls = [], receipts = [], saveEffec
   const ui = manual ? { ...autoUI, roll:manualRoll, peril:()=>manualRoll(1,6,'Peril',3)[0] } : autoUI;
   const { posse, updateHero, getLatestHero } = usePosse();
   const heroes = (posse || []).filter((h) => (h.rosterStatus ?? 'active') === 'active');
-  const { state, advanceDarkness } = useAdventure();
+  const { state, updateAdventure } = useAdventure();
   const parsed = useMemo(() => parseCard(card), [card]);
   const {darkness} = parsed;
   const tests = parsed.tests.filter(t => !journeyTest || t.stat !== journeyTest.stat || Number(t.target) !== journeyTest.target);
@@ -91,7 +92,7 @@ function ByHand({ card, journeyTest, journeyRolls = [], receipts = [], saveEffec
       const n = darkness === 'D3' ? (manual ? manualRoll(1,3,'Darkness')[0] : Math.ceil(rollND(1)[0]/2)) : Number(darkness);
       if (saveEffects) {
         if (!await saveEffects([{kind:'darkness',label:'Darkness',count:n}],[],n)) return setLog(['Darkness was not saved.']);
-      } else await advanceDarkness(n);
+      } else await updateAdventure(prev => ({ ...prev, darkness: moveSpaces(prev, n) }));
       setLog(['Darkness moved '+n+' forward.']);
     } catch (err) {
       setLog([err.name==='AbortError' ? 'Cancelled.' : 'Could not move Darkness.']);
@@ -270,15 +271,14 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
         plan: what, ui, heroes: about.map((h) => getLatestHero(idOf(h)) || h),
         picks: Object.fromEntries(what.asks.map((a) => [a.id, answer(a, from, about)])),
         ...(trigger ? {} : { given, givenDie: die }),
-        board: { darkness: state.darkness, dread: growingDreadHand.length, passed: spaces.filter((n) => n > state.darkness).length },
+        board: { darkness: state.trackLength - state.darkness, dread: growingDreadHand.length, passed: spaces.filter((n) => n > state.darkness).length },
       });
       const track = {};
       if (result.darkness && state.active) {
-        track.darkness = Math.max(0, Math.min(state.trackLength, state.darkness - result.darkness));
-        for (let at = state.darkness - 1; at >= track.darkness; at--) {
-          if (state.growingDreadSpaces?.includes(at)) result.notes.push(`Darkness reached space ${at}, a Growing Dread space.`);
-          if (state.bloodSpatterSpaces?.includes(at)) result.notes.push(`Darkness reached space ${at}, a Blood Spatter space.`);
-        }
+        track.darkness = moveSpaces(state, result.darkness);
+        const over = result.darkness > 0 ? crossed(state, state.darkness, track.darkness) : { dread: [], blood: [] };
+        for (const at of over.dread) result.notes.push(`Darkness reached space ${shortSpace(at, state.trackLength)}, a Growing Dread space.`);
+        for (const at of over.blood) result.notes.push(`Darkness reached space ${shortSpace(at, state.trackLength)}, a Blood Spatter space.`);
       }
       if (result.depth && state.active) track.depth = Math.max(0, Math.min(state.trackLength, state.depth + result.depth));
       const { loot, left, ids } = drawRewards(registry, result.draws, world, scannedLoot);

@@ -24,6 +24,9 @@ function correct(it, fix) {
 const none = { weight: 0 };
 
 export const GEAR_FIXES = {
+  // The replacement rules are on the Hero leaflets.
+  'Collection Jar': { restrictions: ["If lost, buy another for $800 at the Doc's Office"] },
+  Lasso: { effects: ['Once per Fight, at any time, choose an Enemy within Range 5 and Line of Sight to Rope.', 'While Roped, that Enemy may not move and is -1 Combat and -1 Defense.', "At the start of each of that Enemy's Activations, make a Strength 5+ test to keep it Roped (6+ if Large, or 6+ with 2 successes if Extra Large or bigger). If failed, it is released.", 'Enemies that can move through other models break free automatically.'], restrictions: ['Limit 1', 'Cowboy Only', 'May not be sold, given away or chosen as an Item to discard. If lost, replaced free at the start of any Town Stay'] },
   'Dark Fragment': { slot: 'Misc', value: 0, darkStone: 2, tags: ['Gear', 'Cynder', 'Magik', 'Darkness'] },
   "Fallen Gunfighter's Pistol": { effects: ['Range 6', 'Shots 3', "Once per turn, you may take 3 Wounds, ignoring Defense, to add +2 Damage to a Hit with the Fallen Gunfighter's Pistol."], darkStone: true },
   'Gunpowder Keg': { effects: ['Discard to throw, just like Dynamite. After any Bounce, any models in the same and adjacent spaces take Peril Die Wounds, ignoring Defense. Any other models on the same Map Tile take 2 Hits from falling debris.'] },

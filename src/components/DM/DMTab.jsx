@@ -1,4 +1,5 @@
 import './Tools.css';
+import { spaceName } from '../../utils/depthTrack';
 import { useAdventure } from '../../context/AdventureContext';
 // src/components/DM/DMTab.jsx
 import React, { useState, useEffect, useMemo } from 'react';
@@ -72,7 +73,7 @@ function ExploreDeck({ map = false, ...props }) {
           </span>
         </summary>
         {map && image && <img className="w-full max-h-80 object-contain" src={image} alt={tile.name} />}
-        <p>{map ? 'Depth '+item.depth : tile?.name}</p>
+        <p>{map ? 'Posse on '+spaceName(item.depth, state.trackLength) : tile?.name}</p>
         {!map && item.rolls?.map(r=><p key={r.id}>{r.name} · [{r.dice.join(', ')}] · {r.successes?'Passed':'Failed'} · +{r.xp} XP</p>)}
         {!map && item.die && <p>Encounter roll · {item.die}</p>}
       </details>;

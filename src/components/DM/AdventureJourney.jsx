@@ -20,6 +20,7 @@ import { victory } from '../../utils/battle.mjs';
 import { drawCard, journeyChange, objectives, progress, rollCheck, skillTest, tableResult } from '../../utils/mission.mjs';
 import { endAdventure } from '../../utils/adventureEffects';
 import { explorePatch, placeKey } from '../../utils/positions';
+import { darknessWon, moveDarkness, nextDepth } from '../../utils/depthTrack';
 import { needsPassage, newTileFit, passageBefore, tileImage } from '../../utils/tileLayout';
 import TileMap from './TileMap';
 import MissionCard, { MissionPicker } from './MissionCard';
@@ -79,7 +80,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
   const advanced = advancedEncounter(last?.advanced, encounters);
   const fighting = !!field.groups.length;
   const loot = field.loot.some(c => !c.claimedBy);
-  const failed = state.darkness <= 0;
+  const failed = darknessWon(state);
   const ready = m.goal === 'free' || progress(m) >= m.target;
   const rolls = p?.rolls || [];
   const applied = receipt.applied;
@@ -109,7 +110,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
 
   function saveEffects(entries, patches, move = 0) {
     const effects = [...(receipt.effects || []), ...entries];
-    const track = move ? {darkness:Math.max(0,state.darkness-move)} : {};
+    const track = move ? {darkness:moveDarkness(state,move)} : {};
     return save({},track,patches,null,{effects});
   }
 
@@ -128,7 +129,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
 
   function explore() {
     const {card:tile,entry} = drawCard(tiles,m.tiles,region);
-    const depth = Math.min(state.depth + 1,state.trackLength);
+    const depth = nextDepth(state);
     const row = {...entry,depth,image:tile.image || '',advanced:tile.advancedEncounter?.name || '',...(tile.note ? {note:tile.note} : {})};
     const places = explorePatch(state,posse);
     // Corner Passage: 1-3 goes left, 4-6 goes right.

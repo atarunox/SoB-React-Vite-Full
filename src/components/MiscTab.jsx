@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { spaceName } from '../utils/depthTrack';
 import RecoveryPanel from './RecoveryPanel';
 import { usePosse } from '../context/PosseContext';
 import { useAdventure } from '../context/AdventureContext';
@@ -98,7 +99,7 @@ function ActiveEffects() {
   return <>
     <div className="more-card">
       <h3>Adventure track</h3>
-      {state.active ? <p>Depth {state.depth} · Darkness {state.darkness} · Turn {state.turn}</p> : <p>Between adventures</p>}
+      {state.active ? <p>Posse on {spaceName(state.depth, state.trackLength)} · Darkness on {spaceName(state.darkness, state.trackLength)} · Turn {state.turn}</p> : <p>Between adventures</p>}
     </div>
     <p>Revealed effects on this device. Held and face-down cards stay hidden.</p>
     {[['Darkness',darknessActive],['Growing Dread',growingDreadActive]].map(([title,cards])=>{
