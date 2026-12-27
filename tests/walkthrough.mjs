@@ -131,6 +131,8 @@ try {
   await a.getByLabel('Hero Name').fill('Test Ranger');
   await a.getByLabel('Class',{exact:true}).selectOption({label:'Bandida'});
   await a.getByLabel('Class Card').selectOption({label:'Twin Guns'});
+  // Keep the boots test deterministic. Random Personal Items can grant Move.
+  await a.getByRole('combobox',{name:'Personal Item',exact:true}).selectOption('personal_shackles');
   await click(a, 'Create Hero');
   // Capture both fields together. Sync may temporarily clear the selection.
   const created = await (await a.waitForFunction(() => {
