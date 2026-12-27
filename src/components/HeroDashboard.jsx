@@ -2,6 +2,9 @@ import React from 'react';
 import './HeroDashboard.css';
 import gritToken from '../assets/tokens/grit.jpg';
 import corruptionToken from '../assets/tokens/corruption.jpg';
+import darkStoneToken from '../assets/tokens/darkstone.jpg';
+import scrapToken from '../assets/tokens/scrap.jpg';
+import techToken from '../assets/tokens/tech.jpg';
 
 const icons = {
   Health:'M12 21C9 18 2 13 2 7.5A5.5 5.5 0 0 1 12 4.7 5.5 5.5 0 0 1 22 7.5C22 13 15 18 12 21Z',
@@ -9,17 +12,11 @@ const icons = {
 };
 
 // Photos of the printed tokens, small enough to be built in and work offline.
-// Any token without one uses the shape drawn below.
-const tokenArt = {Grit:gritToken, Corruption:corruptionToken};
-const tokenShapes = {
-  Scrap:'M10.7 4h2.6l.4 2.1 1.5.6 1.8-1.2 1.8 1.8-1.2 1.8.6 1.5 2.1.4v2.6l-2.1.4-.6 1.5 1.2 1.8-1.8 1.8-1.8-1.2-1.5.6-.4 2.1h-2.6l-.4-2.1-1.5-.6L7 19.1l-1.8-1.8 1.2-1.8-.6-1.5-2.1-.4V11l2.1-.4.6-1.5-1.2-1.8L7 5.5l1.8 1.2 1.5-.6ZM12 9.3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
-  Tech:'M13.5 3.5 6 13.5h5l-1.5 7.5L18 10.5h-5.2Z',
-};
+const tokenArt = {Grit:gritToken, Corruption:corruptionToken, 'Dark Stone':darkStoneToken, Scrap:scrapToken, Tech:techToken};
 
 export function Token({name, empty=false}) {
   return <span className={'hero-token'+(empty?' empty':'')} data-token={name} aria-hidden="true">
-    {tokenArt[name] ? <img src={tokenArt[name]} alt=""/> :
-      <svg viewBox="0 0 24 24"><path fillRule="evenodd" d={tokenShapes[name]}/></svg>}
+    <img src={tokenArt[name]} alt=""/>
   </span>;
 }
 
@@ -49,10 +46,10 @@ export function ResourceBars({resources, change}) {
 }
 
 export function Supplies({supplies, change}) {
-  return <section className="hero-supplies" aria-label="Scrap and Tech">
+  return <section className="hero-supplies" aria-label="Dark Stone, Scrap and Tech">
     {supplies.map(([name,value])=><div className="hero-supply" data-stat={name} key={name}>
-      <Token name={name} empty={!value}/>
-      <div><span>{name}</span><strong>{value}</strong></div>
+      <span>{name}</span>
+      <div><Token name={name} empty={!value}/><strong>{value}</strong></div>
       <button aria-label={'Decrease '+name} disabled={value<=0} onClick={()=>change(name,value-1)}>−</button>
       <button aria-label={'Increase '+name} onClick={()=>change(name,value+1)}>+</button>
     </div>)}
