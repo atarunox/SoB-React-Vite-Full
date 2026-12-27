@@ -224,6 +224,8 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
 
   function changeOwner(hero, card, sign) {
     const patch = { id: hero.id || hero.localId };
+    // XP printed on the Loot card. It moves with the card.
+    if (card.lootXp) patch.xp = Math.max(0, n(hero.xp) + sign * n(card.lootXp));
     if (card.resolvedResources) {
       for (const [field, amount] of Object.entries(deltaFromResolved(card.resolvedResources))) {
         patch[field] = n(hero[field]) + sign * amount;
@@ -362,7 +364,7 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {lootPool.map((card, idx) => (
           <div key={idx} className="reward-hero">
-            <div className="reward-line"><strong>{card.name}</strong><small>For {card.drawnFor}</small></div>
+            <div className="reward-line"><strong>{card.name}</strong><small>{card.lootXp ? `${card.lootXp} XP · ` : ''}For {card.drawnFor}</small></div>
 
             {card._isExpanded && card._sourceLootName && (
               <div className="text-xs mt-1 opacity-70">

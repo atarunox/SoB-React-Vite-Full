@@ -44,6 +44,8 @@ const DISPLAY_LABELS = {
       ? 'Mana'
       : hasClass(hero, 'Gambler')
       ? 'Fortune'
+      : hasClass(hero, 'Preacher')
+      ? 'Faith'
       : 'Special',
 };
 

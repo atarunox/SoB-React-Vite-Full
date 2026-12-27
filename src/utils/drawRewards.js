@@ -44,7 +44,7 @@ const textOf = (card) => `${card?.name || ""} ${card?.effect || ""}`.toLowerCase
 const isGearDrawCard = (card) => /draw\s+(a\s+)?gear\s+card/.test(textOf(card));
 const isArtifactDrawCard = (card) => /draw\s+(an?\s+)?artifact/.test(textOf(card));
 
-function makeExpandedItemEntry(item, kind, sourceLootName, drawnFor) {
+function makeExpandedItemEntry(item, kind, sourceLootName, drawnFor, lootXp = 0) {
   const instanceId = `${item.id}::${Date.now()}::${Math.random().toString(36).slice(2,8)}`;
   return {
     ...item,
@@ -53,6 +53,7 @@ function makeExpandedItemEntry(item, kind, sourceLootName, drawnFor) {
     claimedBy: null,
     resolvedResources: null,
     _isExpanded: true,
+    lootXp,
     _sourceLootName: sourceLootName,
     _instanceId: instanceId,
   };
@@ -72,7 +73,8 @@ export function expandLoot(deck, baseCard, drawnFor, worldName) {
         item,
         inMines ? "Gear" : "Artifact",
         `${baseCard.name} (${inMines ? "Mines" : normalizeWorldKey(worldName)})`,
-        drawnFor
+        drawnFor,
+        baseCard.xp
       );
     }
   }
@@ -87,7 +89,8 @@ export function expandLoot(deck, baseCard, drawnFor, worldName) {
         item,
         inMines ? "Artifact" : "Gear",
         `${baseCard.name} (${inMines ? "Mines" : "Other World"})`,
-        drawnFor
+        drawnFor,
+        baseCard.xp
       );
     }
   }
@@ -95,6 +98,7 @@ export function expandLoot(deck, baseCard, drawnFor, worldName) {
   // Normal loot card (kept as-is)
   return {
     ...baseCard,
+    lootXp: baseCard.xp || 0,
     drawnFor,
     claimedBy: null,
     resolvedResources: null,

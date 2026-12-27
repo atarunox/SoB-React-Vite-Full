@@ -42,7 +42,11 @@ function SkillSheet({hero, skill, learned, earlier, close, change}) {
   </dialog>;
 }
 
-function SkillTree({hero, tree, save}) {
+// The charts are typed in row by row, as printed. A path is one column, read downwards.
+export const asPaths = rows => (rows[0] || []).map((_,i)=>rows.map(row=>row?.[i] || null));
+
+function SkillTree({hero, tree:rows, save}) {
+  const tree = asPaths(rows);
   const paths = tree.map((path,i)=>({index:i,skills:path.filter(Boolean)})).filter(p=>p.skills.length);
   const [preview,setPreview] = useState(null);
   const chosen = paths.flatMap(p=>p.skills).filter(s=>known(hero,s));

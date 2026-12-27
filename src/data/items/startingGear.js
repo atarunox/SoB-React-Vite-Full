@@ -76,6 +76,10 @@ export const CLASS_STARTING_GEAR = {
   jargononative: { items: ['tribal_shield', 'dark_stone_blade'], source: 'printed Hero sheet' },
   trederranveteran: { items: ['veterans_breath_mask', 'worn_trench_coat', 'trusty_trench_pistol'], source: 'printed Hero sheet' },
   orphan: { items: ['pistol_standard'], source: 'printed Hero sheet' },
+  indianscout: { items: ['starting_carbine', 'indian_hatchet'], source: 'printed Hero sheet' },
+  lawman: { items: ['starting_peacekeeper', 'sheriff_badge'], source: 'printed Hero sheet' },
+  preacher: { items: ['holy_book_combat'], source: 'printed Hero sheet' },
+  rancher: { items: ['hunting_rifle'], source: 'printed Hero sheet' },
   wanderingsamurai: { items: ['wanderers_katana'], source: 'printed Hero sheet' },
 };
 

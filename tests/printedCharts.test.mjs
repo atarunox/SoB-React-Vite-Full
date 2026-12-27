@@ -100,11 +100,11 @@ test('two-slot Upgrades need two open slots, Immune stops Corruption', async () 
 test('the 12 Scavenge cards pay the Hero that Scavenged and nobody else', async () => {
   assert.equal(SCAVENGE_CARDS.length, 12);
   const run = async (name, list) => runPlan({ plan: planCard(SCAVENGE_CARDS.find((c) => c.name === name)).triggers[0], heroes: [hero({ currentGrit: 0 }), hero({ id: 'b', name: 'Bob' })], ui: dice(list), picks: { some: ['a'] } });
-  const gold = await run('$50', []);
+  const gold = await run('Small Find', []);
   assert.deepEqual(gold.patches.map((p) => [p.id, p.xp, p.gold]), [['a', 10, 550]]);
-  const horror = await run('Horror', [1, 5, 1]);
+  const horror = await run('Hideous Discovery', [1, 5, 1]);
   assert.deepEqual(horror.patches.map((p) => [p.id, p.currentSanity]), [['a', 8]]);
-  assert.equal((await run('Roll a D6', [2])).patches[0].darkStone, 1);
-  assert.equal((await run('Roll a D6', [5])).draws[0].deck, 'Gear');
-  assert.equal((await run('Growing Dread', [])).dread, 1);
+  assert.equal((await run('Something Shiny', [2])).patches[0].darkStone, 1);
+  assert.equal((await run('Something Shiny', [5])).draws[0].deck, 'Gear');
+  assert.equal((await run('Chilling Dread', [])).dread, 1);
 });

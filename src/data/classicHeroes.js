@@ -1,5 +1,5 @@
 // Read off the printed Hero sheets in Bryan's scans. Rules are condensed.
-// Still to scan: Outlaw, Gambler, Preacher, Indian Scout, Law Man and Rancher.
+// Still to scan: Outlaw and Gambler.
 const hero = (skills, [ranged, melee], combat, maxGrit, [health, defense], [sanity, willpower], keywords, abilities, extra = {}) => {
   const [Agility, Cunning, Spirit, Strength, Lore, Luck, Initiative] = skills;
   return {
@@ -55,6 +55,18 @@ export const CLASSIC_HEROES = {
     'Distrustful: -1 Initiative for every Hero adjacent at the start of the turn (minimum 1).',
     'Danger Magnet: All Enemies gain 1 Elite ability for free. When traveling to Town, always adds an extra D3 Traveling Hazards.',
     "Drifter's Secret (Immortal): At the start of every Adventure, roll 2D6 for each Injury, Curse, Parasite, or Mutation. On 7 or higher, it is healed (not Madness). Any time the Hero would be killed, they are dead only for the rest of the Adventure/Town Stay. At the start of the next Adventure they return to life, roll once on the Madness Chart, and start that Adventure with no Grit."]),
+  'Indian Scout': hero([3, 2, 3, 2, 3, 2, 5], ['4+', '4+'], 2, 2, [10, '4+'], [10, '4+'], ['Scout', 'Tribal'], [
+    'Tracker: Once per Adventure, you may discard and Re-draw an Exploration Token or Encounter card just revealed.',
+    'Fast: +1 Move.'], { move: 1 }),
+  Lawman: hero([2, 4, 1, 3, 2, 3, 4], ['4+', '4+'], 2, 2, [12, '4+'], [12, '4+'], ['Law', 'Frontier'], [
+    'Laying Down the Law: Once per Attack, you may Re-roll one To Hit roll.']),
+  Preacher: hero([1, 2, 4, 3, 3, 2, 2], ['5+', '4+'], 2, 2, [12, '5+'], [10, '3+'], ['Holy'], [
+    'Faith 2.',
+    'Holy Man: May not use Guns. Starts with 1 Blessing Sermon (draw 2, choose 1), 1 Judgment Sermon (draw 2, choose 1), and the Faith Healing Blessing Sermon.',
+    'Scourge of the Dead: You are +1 Damage on all of your Attacks against Undead Enemies.'], { special: 2 }),
+  Rancher: hero([2, 2, 3, 3, 4, 1, 3], ['4+', '4+'], 2, 2, [14, '4+'], [10, '4+'], ['Frontier'], [
+    'Rapid Shot: Any time you kill an Enemy with a two-handed Gun, you immediately gain +1 Shot with that Gun.',
+    'Evasion: You may roll 2 dice for Escape tests and pick the highest roll.']),
 };
 
 // What the app gave these classes before the sheets were scanned (cardRev 1). Only used

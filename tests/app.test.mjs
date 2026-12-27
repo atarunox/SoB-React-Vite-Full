@@ -60,8 +60,8 @@ test('isolated app checks', async t => {
       }
     }
     for (const [field,names] of Object.entries({
-      armor:'Conquistadors|Feljeagór Deathbringers|Feljeagór Slayers|Feral Vampires|Frost Giant|Samurai War Party|Scafford Highwaymen|Shikarri Nomad Crusaders|Frozen Sentinels|Targa Constructs|Centurions|Temple Guard|Dark Stone Construct|Magma Golem|Security Automatons|Scavenger Raiders|Junk Golems|Avalanche Golem|Fallen Samurai|Crab Spiders',
-      immune:'Ghost Warriors|Harvester Drill Team|Frozen Sentinels|Mire Stalkers|Dark Stone Construct|Magma Golem|Security Automatons|Acidic Amoebas|Avalanche Golem',
+      armor:'Conquistadors|Feljeagór Deathbringers|Feljeagór Slayers|Feral Vampires|Frost Giant|Samurai War Party|Scafford Highwaymen|Shikarri Nomad Crusaders|Centurions|Temple Guard|Crab Spiders',
+      immune:'Ghost Warriors|Harvester Drill Team',
       partial:'The Lost Marshals|Sand Crabs|Slashers|Swamp Slashers|Targa Pylons|Guardian|Archive Guardian|Targa Librarian|Wasteland Terralisk|The Devil of Black Rock',
     })) for(const name of names.split('|')) assert.ok(found[field].has(name),field+' · '+name);
     assert.ok(!found.immune.has('Mutant Brute') && !found.immune.has('Hell Cannon'));

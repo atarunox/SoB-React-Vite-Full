@@ -249,7 +249,7 @@ try {
   await a.waitForFunction(() => !game.adventure.state.active);
   let totalWrites = writes.length;
   await a.reload();
-  await a.waitForFunction(() => window.game?.active.hero?.xp === 105);
+  await a.waitForFunction(() => window.game?.active.hero?.xp === 165);
   await click(a, 'Stats');
   assert.equal(await a.evaluate(() => game.active.hero.gear.Feet?.id), 'hx_clockwork_boots');
   assert.equal(await move(), 'D6+2');

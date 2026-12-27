@@ -83,7 +83,7 @@ export async function journey(a,b,click,raceCommits) {
   await raceCommits([a,b].map(page => () =>
     page.getByRole('button',{name:'Resolve encounter',exact:true}).evaluate(el => el.click())));
   for (const page of [a,b]) {
-    await page.waitForFunction(() => game.posse.posse.find(h => h.name === 'Test Ranger').xp === 130);
+    await page.waitForFunction(() => game.posse.posse.find(h => h.name === 'Test Ranger').xp === 190);
     assert.equal(await page.evaluate(() => game.adventure.state.mission.encounters.length),1);
     await page.evaluate(() => {
       localStorage.setItem('sob_town_state_v3',JSON.stringify({version:3,day:4,visitByDay:{4:{old:true}},
@@ -129,7 +129,7 @@ export async function journey(a,b,click,raceCommits) {
   await click(b,'Resolve encounter');
   await a.waitForFunction(n=>game.adventure.state.darkness===n-1,beforePayout.darkness);
   await a.waitForFunction(()=>!game.adventure.state.mission.pending);
-  assert.equal(await a.evaluate(()=>game.posse.posse.find(h=>h.name==='Test Ranger').xp),130);
+  assert.equal(await a.evaluate(()=>game.posse.posse.find(h=>h.name==='Test Ranger').xp),190);
   console.log('Concurrent wounds, declined repeat and restored XP verified on both clients.');
   await click(b,'Return to town');
   await click(b,'Town');
@@ -170,7 +170,7 @@ export async function journey(a,b,click,raceCommits) {
     localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key)), day:2}));
   });
   await a.reload();
-  await a.waitForFunction(() => window.game?.adventure.state.mission?.arrival && game.active.hero?.xp === 130);
+  await a.waitForFunction(() => window.game?.adventure.state.mission?.arrival && game.active.hero?.xp === 190);
   assert.equal(await a.evaluate(() => JSON.parse(localStorage.getItem('sob_town_state_v3')).day),2);
   await a.getByRole('group',{name:'Switch view'}).getByRole('button',{name:'Hero'}).click();
   await click(a,'Play');

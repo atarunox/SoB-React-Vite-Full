@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'vite';
+import fs from 'node:fs';
 import {enemyMechanics} from '../src/utils/enemyMechanics.js';
 
 let server, find;
@@ -9,7 +10,9 @@ test.before(async () => {
     server:{middlewareMode:true, hmr:false, watch:null}, optimizeDeps:{noDiscovery:true}});
   const {ENEMY_CARDS} = await server.ssrLoadModule('/src/data/enemyCards/index.js');
   const {normalizeEnemyData} = await server.ssrLoadModule('/src/utils/enemyUtils.js');
-  const all = Object.values(ENEMY_CARDS).flat();
+  // Made-up enemies the app used to list. Kept here because their wording exercises the text reader.
+  const samples = JSON.parse(fs.readFileSync(new URL('./fixtures/sampleEnemies.json', import.meta.url)));
+  const all = [...Object.values(ENEMY_CARDS).flat(), ...samples];
   find = (name, brutal = false) => {
     const card = all.find(e => e.name === name);
     assert.ok(card, name);

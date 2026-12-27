@@ -25,7 +25,7 @@ import { getConditionRules } from './conditionRules.js';
 import { activeKeywords } from './keywords.js';
 import { cardIdOf, equippedItems, HANDS } from './items.js';
 import { WEAPONS } from '../data/items/weaponProfiles.js';
-import { ITEM_EFFECTS, UPGRADE_EFFECTS, SKILL_EFFECTS, CLASS_CARD_EFFECTS } from '../data/attackEffects.js';
+import { ITEM_EFFECTS, UPGRADE_EFFECTS, SKILL_EFFECTS, CLASS_CARD_EFFECTS, SHEET_EFFECTS } from '../data/attackEffects.js';
 
 const SIZES = ['small', 'medium', 'large', 'extra large', 'xxl', 'massive'];
 const threshold = (v) => Number(String(v ?? '').match(/\d+/)?.[0]) || null;
@@ -78,6 +78,8 @@ function collectEffects(hero, gear) {
     for (const up of item.upgrades || []) add(UPGRADE_EFFECTS[up?.name], `${up?.name} (${item.name})`, item, `upgrade ${up?.id || up?.name}@${item.id}`);
   }
   for (const skill of hero.upgradeTree || []) add(SKILL_EFFECTS[skill?.name], skill?.name, null, `skill ${skill?.name}`);
+  const sheet = SHEET_EFFECTS[String(hero.heroClass || '').toLowerCase().replace(/[^a-z]/g, '').replace(/^usmarshall$/, 'usmarshal')];
+  if (sheet) add(sheet.effects, sheet.name, null, `sheet ${sheet.name}`);
   for (const card of classCardsOf(hero)) add(CLASS_CARD_EFFECTS[card.name], card.name, null, `card ${card.name}`);
   return list;
 }

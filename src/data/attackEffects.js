@@ -198,11 +198,11 @@ export const SKILL_EFFECTS = {
   'Call Your Shot': [{ on: 'gun', note: 'Choose a number first. Each die that rolls it does 1 extra Damage, ignoring Defense, even on a miss.' }],
   Killer: [{ on: 'gun', note: 'You may use up to 2 Six-Shooter Shots on each Hit.' }],
   'Legend of the West': [{ ask: 'Use 2 Grit: add your Hero Level to one Hit', damage: (c) => Number(c.hero.level) || 1, perHit: true, cost: { grit: 2 }, limit: 'fight' }],
-  // Indian Scout
-  'Ambush Hunter': [{ on: 'ranged', ask: 'Target has not Activated yet this turn', damage: 1 }],
-  'Tomahawk Mastery': [{ on: 'melee', ask: 'Moved at least 3 spaces this turn', damage: 1 }],
-  'Eagle Eye': [{ on: 'ranged', range: 2, note: 'To Hit rolls of 6 do double Damage.' }],
-  'Shadow Stalker': [{ damage: 1 }],
+  // Cowboy
+  'Frontier Rivals': [{ vs: ['Tribal', 'Outlaw', 'Beast'], damage: 1 }],
+  'Take a Swing': [{ on: 'melee', note: 'Once per turn, use 1 Grit to make a Melee Attack with your Basic Combat (no Items) as well as your normal Ranged Attack.' }],
+  'Sucker Punch': [{ on: 'melee', note: 'Once per turn, use 1 Grit to use your Strength value as Damage for a Combat Hit instead of rolling.' }],
+  '“Who Wants to Live Forever?”': [{ note: 'This Activation, extra Shots with a one-handed Gun or extra Combat for the Horror Hits you took from Fear or Terror this turn. See the card.' }],
   // Jargono Native
   'Stealth Strike': [{ critDamage: 1 }],
   'Jumping Attack': [{ on: 'melee', ask: 'Spend 2 unused Move: +1 Damage to one Hit', damage: 1, perHit: true, max: 6, limit: 'fight' }],
@@ -217,7 +217,7 @@ export const SKILL_EFFECTS = {
   ],
   // Orphan
   'Toe-to-Toe': [{ size: 'Large', ask: 'You are adjacent to it', damage: 1, critDamage: 1 }],
-  'Lash Out': [{ ask: 'Use 1 Grit: +1 Damage to one Hit', damage: 1, perHit: true, cost: { grit: 1 } }],
+  'Lash Out': [{ ask: 'Use 2 Grit: add a Peril Die of Damage to one Hit', damageDice: 'Peril', perHit: true, cost: { grit: 2 } }],
   'Sneak Attack': [{ ask: 'It is the only Enemy adjacent to you', damage: 2 }],
   // Outlaw
   'Guns Blazing': [{ on: 'pistol', note: 'With an Outlaw Pistol, each 6 can count as 2 Hits instead of a Critical Hit.' }],
@@ -250,6 +250,15 @@ export const SKILL_EFFECTS = {
   'Control Discipline': [{ on: 'melee', when: hasBlade, ask: 'Use the D8 for Combat Damage', damageDie: 8 }],
   'Power Discipline': [{ on: 'melee', when: hasBlade, ask: 'Spend 5 Fury: +D6 Damage to one Hit', damageDice: 'D6', perHit: true, cost: { fury: 5 }, limit: 'turn' }],
   'Flashing Steel': [{ on: 'melee', when: hasBlade, damage: 1 }],
+};
+
+// Printed on the Hero sheet itself, by class name in lower case with no spaces.
+export const SHEET_EFFECTS = {
+  jargononative: { name: "Hunter's Reflexes", effects: [{ vs: ['Beast'], damage: 1 }] },
+  preacher: { name: 'Scourge of the Dead', effects: [undead(1)] },
+  lawman: { name: 'Laying Down the Law', effects: [{ note: 'Once per Attack, you may Re-roll one To Hit roll.' }] },
+  rancher: { name: 'Rapid Shot', effects: [{ on: 'gun', note: 'Each Enemy you kill with a two-handed Gun gives +1 Shot with that Gun.' }] },
+  usmarshal: { name: 'Double-Shot', effects: [{ on: 'shotgun', note: 'Once per turn, when you kill an Enemy with a Shotgun, you gain +1 Shot with it.' }] },
 };
 
 // Starting class cards and Trederran factions. Kept apart because some share a

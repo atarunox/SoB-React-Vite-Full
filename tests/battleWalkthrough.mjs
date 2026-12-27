@@ -215,7 +215,8 @@ export async function battle(page, observer, click) {
   await page.getByText(/0 unclaimed · 2 distributed/).waitFor();
   await button('Fight results');
   await page.getByText('XP awarded',{exact:true}).waitFor();
-  assert.equal(await page.evaluate(() => game.active.hero.xp),105);
+  // 105 from the fight and 20 for each of the three Loot cards each Hero kept.
+  assert.deepEqual(await page.evaluate(() => [game.active.hero.xp, game.posse.posse.find(h => h.id === "marshal").xp]),[165,135]);
   await button('Close fight');
   await observer.getByText('No active fight.',{exact:false}).waitFor();
   assert.equal(await observer.evaluate(() => game.adventure.state.active), true);

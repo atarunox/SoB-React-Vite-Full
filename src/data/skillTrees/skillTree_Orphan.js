@@ -14,7 +14,7 @@ const orphanUpgradeChart = [
   [
     { name: "Dodge", description: "Once per turn, use 1 Grit to ignore a single Enemy Hit against you (before you roll for Defense)." },
     { name: "Over Your Head", description: "While there are no other Heroes on your Map Tile, you are: Defense 3+", bonus: "+1 Grit" },
-    { name: "Lash Out", description: "Use 1 Grit to add 1 Damage to one of your Hits.", bonus: "+1 Strength" },
+    { name: "Lash Out", description: "Use 2 Grit to add a Peril Die of Damage to one of your Hits.", bonus: "+1 Strength" },
     { name: "Something to Prove", description: "Any time you kill an Enemy, gain +10 XP (or +50 XP if Large or bigger).", bonus: "+3 Health" }
   ],
   [

@@ -1,0 +1,448 @@
+[
+ {
+  "name": "Nerve Clusters",
+  "keywords": [
+   "Beast",
+   "Organic",
+   "Void"
+  ],
+  "initiative": 1,
+  "Size": "Large",
+  "health": 12,
+  "defense": 4,
+  "move": 0,
+  "escape": "4+",
+  "xp": 20,
+  "melee": {
+   "toHit": "4+",
+   "damage": 3
+  },
+  "ranged": {
+   "toHit": "4+",
+   "damage": 3
+  },
+  "abilities": [
+   "Psychic Shock – Ranged Attack: Range 6, Shots 2, Damage 3. This Attack targets Willpower instead of Defense.",
+   "Stationary – Cannot Move. All enemies within 6 spaces gain +1 Initiative while this enemy is alive.",
+   "Neural Feedback – When a Hero within 3 spaces uses Grit, roll a D6: on 4+, that Hero takes 2 Horror Hits.",
+   "Synapse Web – At the start of each Enemy Phase, choose 1 enemy model within 6 spaces. That model heals D3 Wounds."
+  ],
+  "eliteChart": [
+   "Overwhelming Signal – Psychic Shock gains +1 Shot and +1 Damage.",
+   "Pain Relay – When this enemy takes Damage, all Heroes within 3 spaces take 1 Horror Hit.",
+   "Hardened Node – +4 Health and Armor 5+.",
+   "Domination Pulse – Once per fight, at the start of the Enemy Phase, each Hero within 6 spaces must pass Willpower 5+ or lose their next Action.",
+   "Regenerative Core – At the start of each Enemy Phase, heals 2 Wounds.",
+   "Cascade Failure – On death, all enemy models on the board take D3 Wounds and lose their Synapse Web bonus. All Heroes within 3 spaces take 2 Corruption Hits."
+  ]
+ },
+ {
+  "name": "Gastric Horror",
+  "keywords": [
+   "Beast",
+   "Organic",
+   "OtherWorld"
+  ],
+  "initiative": 3,
+  "Size": "Large",
+  "health": 18,
+  "defense": 3,
+  "move": 4,
+  "escape": "5+",
+  "xp": 30,
+  "melee": {
+   "toHit": "3+",
+   "damage": 5
+  },
+  "ranged": null,
+  "abilities": [
+   "Swallow Whole – On a To Hit roll of 6, the target Hero is Swallowed. A Swallowed Hero cannot Act and takes D3 Wounds at the start of each Enemy Phase, ignoring Defense. Other Heroes may attack the Gastric Horror to free the Swallowed Hero (freed when it takes 5+ Wounds in a single turn).",
+   "Bile Spray – Once per fight, all Heroes within 3 spaces take D6 Wounds. Armor is reduced by 1 for each Hero Hit for the remainder of the fight.",
+   "Massive Bulk – Takes up a 2x2 space. Cannot be pushed, pulled, or moved by any Hero ability.",
+   "Regeneration – At the start of each Enemy Phase, heals D3 Wounds."
+  ],
+  "eliteChart": [
+   "Iron Stomach – Swallowed Heroes take D6 Wounds instead of D3 each Enemy Phase.",
+   "Thick Hide – Armor 4+. Reduce all Damage from Ranged Attacks by 1.",
+   "Thrashing Fury – +1 Combat. May attack two different adjacent targets each Activation.",
+   "Putrid Stench – All Heroes within 2 spaces suffer -1 to all To Hit and Defense rolls.",
+   "Corrosive Innards – Heroes freed from Swallow take an additional D3 Corruption Hits.",
+   "Apex Predator – +4 Health, +1 Damage. Immune to Horror Hits and Snare effects."
+  ]
+ },
+ {
+  "name": "Lava Serpents",
+  "keywords": [
+   "Elemental",
+   "Beast",
+   "OtherWorld"
+  ],
+  "initiative": 4,
+  "Size": "Large",
+  "health": 12,
+  "defense": 4,
+  "move": 5,
+  "escape": "4+",
+  "xp": 25,
+  "melee": {
+   "toHit": "3+",
+   "damage": 5
+  },
+  "ranged": null,
+  "abilities": [
+   "Constrict – On a To Hit roll of 6, the target Hero is Grabbed and cannot Move or Escape until they pass a Strength 5+ test at the start of their Activation.",
+   "Molten Body – Any Hero that makes a Melee Attack against this enemy takes 1 Wound ignoring Defense.",
+   "Burrow – May move through walls and terrain; when emerging adjacent to a Hero, that Hero must pass Agility 4+ or take 2 Wounds.",
+   "Fire Immunity – Immune to Fire and Explosive Damage."
+  ],
+  "eliteChart": [
+   "Obsidian Scales – Armor 4+; reduce all Damage taken by 1 (minimum 1).",
+   "Magma Blood – When this enemy takes a Wound, all adjacent Heroes take 1 Wound ignoring Defense.",
+   "Crushing Coils – Grabbed Heroes take D3 Wounds at the start of each turn instead of being unable to Act.",
+   "Volcanic Fury – +2 Combat; +1 Damage.",
+   "Lava Spit – Gains a Ranged Attack: Range 6, Shots 1, Damage 4, To Hit 5+.",
+   "Ancient Serpent – +4 Health; immune to Critical Hits."
+  ]
+ },
+ {
+  "name": "Dire Werewolf",
+  "keywords": [
+   "Beast",
+   "Cursed"
+  ],
+  "initiative": 6,
+  "Size": "Large",
+  "health": 14,
+  "defense": 4,
+  "move": 7,
+  "escape": "3+",
+  "xp": 25,
+  "melee": {
+   "toHit": "3+",
+   "damage": 5
+  },
+  "ranged": null,
+  "abilities": [
+   "Lycanthropic Frenzy: Gains +1 Combat for each Wound it has taken (max +3).",
+   "Savage Bite: To Hit rolls of 6 cause Bleeding Marker and an additional Wound ignoring Defense.",
+   "Predator's Howl: At the start of the Enemy Phase, all Heroes within 4 spaces take 2 Horror Hits.",
+   "Regeneration: At the start of each Enemy turn, heals 1 Wound. Silver weapons ignore this ability."
+  ],
+  "eliteChart": [
+   "Alpha of the Pack – +3 Health; all other Beast enemies on the board gain +1 Move.",
+   "Moonlit Rage – +2 Damage on the first Attack each turn.",
+   "Thick Fur – Armor 5+; immune to Cold and Bleeding effects.",
+   "Terrifying Presence – Heroes adjacent must pass Willpower 5+ or lose 1 Action on their next Activation.",
+   "Supernatural Speed – May make a free Move of 3 spaces after Attacking.",
+   "Curse of the Bite – Any Hero reduced to 0 Health by this enemy gains a Lycanthropy Mutation token."
+  ]
+ },
+ {
+  "name": "Bog Zombies",
+  "keywords": [
+   "Undead",
+   "Swamp"
+  ],
+  "initiative": 2,
+  "Size": "Medium",
+  "health": 6,
+  "defense": 5,
+  "move": 4,
+  "escape": "5+",
+  "xp": 10,
+  "melee": {
+   "toHit": "5+",
+   "damage": 3
+  },
+  "ranged": null,
+  "abilities": [
+   "Shambling Horde: For every 3 Bog Zombies on the board, all Bog Zombies gain +1 Combat.",
+   "Risen from the Muck: When a Bog Zombie is killed, roll a D6: on a 5+, it returns to play with 1 Health in the same space.",
+   "Grave Rot: Heroes Hit by a Bog Zombie must pass a Spirit 4+ test or gain a Poison token.",
+   "Fearless Dead: Immune to all Horror and Sanity effects."
+  ],
+  "eliteChart": [
+   "Waterlogged Flesh -- Reduce all Damage taken by 1 (minimum 1).",
+   "Endless Rising -- The Risen from the Muck ability now triggers on a 4+ instead of 5+.",
+   "Grasping Hands -- Adjacent Heroes suffer -1 to all Escape rolls.",
+   "Swamp Gas -- At the end of each Enemy turn, all Heroes within 2 spaces take 1 Wound, ignoring Defense.",
+   "Bloated Corpse -- +4 Health; on death, all adjacent Heroes take D3 Wounds ignoring Armor.",
+   "Relentless Advance -- +2 Move; Bog Zombies ignore Rough terrain."
+  ]
+ },
+ {
+  "name": "Cave Trolls",
+  "keywords": [
+   "Beast",
+   "OtherWorld"
+  ],
+  "initiative": 2,
+  "Size": "Large",
+  "health": 14,
+  "defense": 4,
+  "move": 4,
+  "escape": "5+",
+  "xp": 25,
+  "melee": {
+   "toHit": "3+",
+   "damage": 5
+  },
+  "ranged": null,
+  "abilities": [
+   "Regeneration – At the end of each Enemy Phase, heals D3 Wounds.",
+   "Massive Club – Hits push the target 2 spaces away; any model in the path takes 2 Wounds ignoring Defense.",
+   "Thick Hide – Reduce all Damage by 1 (minimum 1).",
+   "Savage Hunger – Gains +1 Damage against targets with half or less of their starting Health."
+  ],
+  "eliteChart": [
+   "Ancient Troll – +4 Health, +1 Defense.",
+   "Boulder Toss – Gains Ranged Attack: Range 5, Shots 1, To Hit 5+, Damage D6.",
+   "Regenerative Fury – Heals D6 Wounds instead of D3 at end of Enemy Phase.",
+   "Bone Armor – Armor 5+; Immune to Critical Hits.",
+   "Berserker Rage – When reduced to half Health or below, gains +2 Combat and +2 Damage.",
+   "Territorial Roar – At start of fight, all Heroes take 2 Horror Hits and must pass Willpower 4+ or lose 1 Initiative."
+  ]
+ },
+ {
+  "name": "Rock Elementals",
+  "keywords": [
+   "Elemental",
+   "OtherWorld"
+  ],
+  "initiative": 1,
+  "Size": "Large",
+  "health": 16,
+  "defense": 3,
+  "move": 3,
+  "escape": "5+",
+  "xp": 25,
+  "melee": {
+   "toHit": "4+",
+   "damage": 6
+  },
+  "ranged": null,
+  "abilities": [
+   "Stone Form – Immune to Poison, Bleeding, and Corruption Hits. Reduce all Damage by 2 (minimum 1).",
+   "Quake Slam – At start of Activation, all Heroes within 2 spaces must pass Agility 5+ or fall Prone.",
+   "Crumbling Fists – Ignore Armor on To Hit rolls of 5 or 6.",
+   "Earthen Resilience – Immune to Horror Hits and Sanity Damage."
+  ],
+  "eliteChart": [
+   "Obsidian Core – +4 Health; Armor 4+.",
+   "Seismic Stomp – Quake Slam range increased to 3 spaces; affected Heroes also take 1 Wound.",
+   "Living Mountain – +2 Damage; cannot be pushed or moved by any effect.",
+   "Crystal Shards – On death, all Heroes within 3 spaces take D6 Wounds ignoring Defense.",
+   "Mineral Absorption – At end of each turn, if adjacent to a wall, heals 2 Wounds.",
+   "Tectonic Fury – Gains +1 Combat for each Rock Elemental on the board (max +3)."
+  ]
+ },
+ {
+  "name": "Razorback Mountain Beasts",
+  "keywords": [
+   "Beast"
+  ],
+  "initiative": 4,
+  "Size": "Medium",
+  "health": 8,
+  "defense": 4,
+  "move": 6,
+  "escape": "4+",
+  "xp": 15,
+  "melee": {
+   "toHit": "4+",
+   "damage": 4
+  },
+  "ranged": null,
+  "abilities": [
+   "Razor Spines – Any Hero that Attacks this enemy in Melee takes 1 Wound on a To Hit roll of 1.",
+   "Charge – If this enemy moves 3 or more spaces before Attacking, gains +2 Damage on the first Hit.",
+   "Pack Frenzy – Gains +1 Combat for each other Razorback Mountain Beast adjacent to the same target.",
+   "Keen Scent – Always targets the Hero with the most Wounds taken; cannot be Hidden from."
+  ],
+  "eliteChart": [
+   "Alpha Beast – +3 Health, +1 Combat, +1 Damage.",
+   "Hardened Spines – Razor Spines now deal 2 Wounds instead of 1 on a roll of 1.",
+   "Relentless Pursuit – +2 Move; ignores terrain effects while Moving.",
+   "Bloodlust – After killing a Hero or causing 3 or more Wounds in one Attack, gains a free additional Attack.",
+   "Matted Fur – Armor 5+; reduce all Ranged Damage by 1.",
+   "Thundering Stampede – When 3 or more Razorback Mountain Beasts are on the board, all gain +1 Move and +1 Damage."
+  ]
+ },
+ {
+  "name": "Alien Drones",
+  "keywords": [
+   "Alien",
+   "Tech"
+  ],
+  "initiative": 5,
+  "Size": "Small",
+  "health": 4,
+  "defense": 4,
+  "move": 6,
+  "escape": "3+",
+  "xp": 10,
+  "melee": {
+   "toHit": "5+",
+   "damage": 2
+  },
+  "ranged": {
+   "toHit": "4+",
+   "damage": 3
+  },
+  "abilities": [
+   "Targeting Array – Ranged Attack: Range 6, Shots 2, Damage 3. Re-roll 1 missed Ranged To Hit roll per turn.",
+   "Hover Flight – May ignore all terrain and models while moving.",
+   "Networked Swarm – Gains +1 Shot for each other Alien Drone within 3 spaces (max +3).",
+   "Self-Destruct Protocol – When killed, roll a D6: on 5+, all adjacent models take D3 Wounds ignoring Defense."
+  ],
+  "eliteChart": [
+   "Reinforced Plating – Armor 5+.",
+   "Overcharged Capacitor – +1 Ranged Damage and +1 Range.",
+   "Evasion Thrusters – Heroes must re-roll successful Ranged To Hit rolls against this enemy.",
+   "Disruption Pulse – At start of Activation, each Hero within 3 spaces loses 1 Grit on a D6 roll of 5+.",
+   "Adaptive Shielding – After taking Damage from a weapon type, gain +1 Defense vs that type for the rest of the fight.",
+   "Swarm Override – All Alien Drones on the board gain +1 Move and +1 Initiative."
+  ]
+ },
+ {
+  "name": "Corrupted Crew",
+  "keywords": [
+   "Void",
+   "Undead",
+   "Tech"
+  ],
+  "initiative": 3,
+  "Size": "Medium",
+  "health": 8,
+  "defense": 4,
+  "move": 4,
+  "escape": "4+",
+  "xp": 15,
+  "melee": {
+   "toHit": "4+",
+   "damage": 4
+  },
+  "ranged": {
+   "toHit": "5+",
+   "damage": 3
+  },
+  "abilities": [
+   "Jury-Rigged Weapons – Ranged Attack: Range 5, Shots 1, Damage 3. On a To Hit roll of 1, the weapon jams and cannot be used for the rest of the fight.",
+   "Void Madness – At the start of each Enemy Phase, roll a D6: on 1-2, the Corrupted Crew attacks the nearest model (friend or foe).",
+   "Shambling Resilience – Immune to Horror Hits. Reduce all Damage from Ranged Attacks by 1 (minimum 1).",
+   "Dead Man's Grip – When killed, the attacking Hero must pass Agility 4+ or be Snared for 1 turn."
+  ],
+  "eliteChart": [
+   "Void-Touched – +2 Health, +1 Combat. All Hits cause 1 additional Corruption Hit.",
+   "Makeshift Armor – Armor 5+; loses this Armor if hit by an Attack that deals 4+ Damage in a single Hit.",
+   "Haunted Vessel – At end of each turn, each Hero within 2 spaces takes 1 Horror Hit.",
+   "Emergency Protocols – When reduced to half Health or below, gains +1 Defense and +1 Damage.",
+   "Crew Quarters Ambush – At the start of the fight, may deploy within 3 spaces of any doorway instead of normal placement.",
+   "Last Transmission – When killed, all other Corrupted Crew on the board gain +1 Combat and +1 Move for the remainder of the fight."
+  ]
+ },
+ {
+  "name": "Cryo-Beasts",
+  "keywords": [
+   "Beast",
+   "Ice",
+   "Alien"
+  ],
+  "initiative": 3,
+  "Size": "Large",
+  "health": 14,
+  "defense": 4,
+  "move": 5,
+  "escape": "4+",
+  "xp": 25,
+  "melee": {
+   "toHit": "3+",
+   "damage": 5
+  },
+  "ranged": null,
+  "abilities": [
+   "Rending Claws: Ignore Armor on To Hit rolls of 5 or 6.",
+   "Thick Ice Hide: Reduce all Damage taken by 1 (minimum 1). Immune to all Ice and Cold effects.",
+   "Savage Pounce: If the Cryo-Beast moves 3 or more spaces before Attacking, it gains +2 Damage on that Attack.",
+   "Territorial Roar: Once per Fight, all Heroes must take 2 Horror Hits. Heroes within 2 spaces also suffer -1 Initiative for the rest of the Fight."
+  ],
+  "eliteChart": [
+   "Alpha Predator -- +2 Combat; re-roll 1 missed To Hit roll each turn.",
+   "Frost Breath -- At the end of each Enemy turn, all Heroes within 2 spaces take 1 Wound ignoring Defense.",
+   "Glacial Bulk -- +6 Health; Endurance (2) (max 2 Wounds per Hit).",
+   "Ice Blood -- When wounded, the attacking Hero must pass Agility 4+ or take 1 Wound from spraying frozen blood.",
+   "Den Mother -- While on the board, all other Ice keyword enemies gain +1 Move and +1 Damage.",
+   "Frozen Rage -- When reduced below half Health, gains +2 Combat and +2 Damage for the rest of the Fight."
+  ]
+ },
+ {
+  "name": "Targa Constructs",
+  "keywords": [
+   "Tech",
+   "Alien",
+   "OtherWorld"
+  ],
+  "initiative": 5,
+  "Size": "Large",
+  "health": 18,
+  "defense": 3,
+  "move": 4,
+  "escape": "5+",
+  "xp": 35,
+  "melee": {
+   "toHit": "3+",
+   "damage": 6
+  },
+  "ranged": {
+   "toHit": "3+",
+   "damage": 5
+  },
+  "abilities": [
+   "Plasma Barrage -- Ranged Attack: Range 10, Shots 3, Damage 5. May target different Heroes with each Shot.",
+   "Heavy Chassis: Armor 4+. Cannot be pushed, pulled, or moved by any Hero ability.",
+   "Auto-Repair: At the start of each Enemy turn, the Targa Construct heals 2 Wounds.",
+   "Threat Analysis: Gains +1 To Hit against any Hero that attacked it in the previous turn."
+  ],
+  "eliteChart": [
+   "War Machine -- +2 Combat; Plasma Barrage gains +2 Shots.",
+   "Ablative Plating -- The first 3 Wounds dealt to the Construct each Fight are negated.",
+   "Targa Override -- Once per fight, the Construct takes two full Activations in a single turn.",
+   "EMP Pulse -- At Initiative 1, all Heroes with Tech keyword items must pass a Luck 4+ test or those items are disabled for 1 turn.",
+   "Siege Mode -- May forfeit all Move to gain +3 Damage and +2 Shots on Ranged Attacks for that turn.",
+   "Self-Destruct Protocol -- When killed, all models within 3 spaces take 2D6 Wounds ignoring Defense and Armor."
+  ]
+ },
+ {
+  "name": "Serpent Warriors",
+  "keywords": [
+   "Serpent",
+   "Ancient"
+  ],
+  "initiative": 4,
+  "Size": "Medium",
+  "health": 7,
+  "defense": 4,
+  "move": 5,
+  "escape": "4+",
+  "xp": 15,
+  "melee": {
+   "toHit": "4+",
+   "damage": 4
+  },
+  "ranged": null,
+  "abilities": [
+   "Scaled Hide – Reduce all Damage by 1 (minimum 1).",
+   "Serpent Reflexes – May re-roll 1 Defense roll per turn.",
+   "Forked Blade – To Hit rolls of 6 cause an additional Wound ignoring Armor.",
+   "Hiss of the Kings – At start of their Activation, each Hero within 2 spaces takes 1 Horror Hit."
+  ],
+  "eliteChart": [
+   "Venomtipped Blades – Each Hit that causes a Wound also inflicts 1 Corruption Hit.",
+   "Royal Guard – +2 Health, +1 Defense.",
+   "Coiling Strike – Gains +1 Combat and may Attack before or after Moving.",
+   "Ancient Fury – +1 Damage for each other Serpent keyword model adjacent to the target.",
+   "Shed Skin – Once per fight, ignore all Wounds from a single Attack.",
+   "Serpent King's Blessing – Immune to Critical Hits; Armor 6+."
+  ]
+ }
+]

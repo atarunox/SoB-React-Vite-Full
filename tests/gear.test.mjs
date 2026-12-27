@@ -24,11 +24,12 @@ test('every class with a printed source starts with its gear equipped or in the 
     'US Marshal':['Marshal Badge','Shotgun'], Prospector:['Heavy Pick Axe',"Miner's Canteen"], Drifter:['Trusty Pistol'],
     'Frontier Doc':["Doc's Bag"], Cowboy:['Bandana','Lasso','Pistol'], Orphan:['Pistol'], 'Wandering Samurai':["Wanderer's Katana"], 'Dark Stone Shaman':['Dark Stone Satchel','Shaman Staff'],
     'Jargono Native':['Dark Stone Blade','Tribal Shield'],
+    'Indian Scout':['Carbine','Indian Hatchet'], Lawman:['Peacekeeper Pistol','Sheriff Badge'], Preacher:['Holy Book'], Rancher:['Hunting Rifle'],
     'Trederran Veteran':['Trusty Trench Pistol',"Veteran's Breath Mask",'Worn Trench Coat'],
   };
   for (const [name, items] of Object.entries(expected)) assert.deepEqual(names(make(name)), items, name);
   assert.equal(Object.keys(CLASS_STARTING_GEAR).length, Object.keys(expected).length - 1 + 10); // plus the Adventure Heroes
-  for (const name of ['Outlaw','Rancher']) assert.equal(startingGearFor({heroClass:name}).known, false);
+  for (const name of ['Outlaw','Gambler']) assert.equal(startingGearFor({heroClass:name}).known, false);
 });
 
 test('every class card item has a definition', () => {
