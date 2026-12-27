@@ -1,8 +1,10 @@
 import { withScans } from '../../utils/printedDecks.js';
 import React, { useState, useEffect } from 'react';
 import DrawerOverlay from './DrawerOverlay';
-import TileBoard from './TileBoard';
-import { layoutTiles, tileImage } from '../../utils/tileLayout';
+import TileMap from './TileMap';
+import { useAdventure } from '../../context/AdventureContext';
+import { explorePatch } from '../../utils/positions';
+import { newTileFit, tileImage } from '../../utils/tileLayout';
 import DrawnMapTilesRow from './DrawnMapTilesRow';
 import { mineCards } from '../../data/maps/mineCards';
 import { MAP_DECKS as WORLD_TO_MAP_CARDS } from '../../data/maps';
@@ -31,9 +33,12 @@ function computeRemainingDeck(allCards, drawn) {
   return left;
 }
 
-export default function DMMapDrawer({ world = 'Mines' }) {
+export default function DMMapDrawer({ world = 'Mines', posse = [], diceMode }) {
+  const adventure = useAdventure();
+  const [places, setPlaces] = useState({}); // Tiles, doors and figures on this map.
   const [deck, setDeck] = useState([]);
   const [drawn, setDrawn] = useState([]);
+  const [loaded, setLoaded] = useState('');
   const [enlarged, setEnlarged] = useState(null); // {tile, encounter}
 
   const encounters = withScans(ENCOUNTER_DECKS[world] || ENCOUNTER_DECKS.Mines, useScannedCards('encounter', world));
@@ -41,12 +46,18 @@ export default function DMMapDrawer({ world = 'Mines' }) {
   // Older saves for these worlds contained the Mines fallback deck.
   const LS_KEY = `sob_mapDrawerState_${world}${['Caverns of Cynder','Jargono','The Canyons','Derelict Ship','Targa Plateau'].includes(world)?'_printed':''}`;
 
+  // These draws are kept on this phone, newest first. The map has its own places,
+  // so moving a figure here never moves it in the mission.
+  const board = { lanternBearerId: adventure?.state.lanternBearerId, ...places,
+    mission: { id: 'deck', encounters: [], tiles: drawn.slice().reverse().map(tile => ({ ...tile, world })) } };
+
   // --- Load from storage on mount/world change
   useEffect(() => {
     const stored = localStorage.getItem(LS_KEY);
     if (stored) {
       try {
-        const { drawn: d = [], deck: k = [] } = JSON.parse(stored) || {};
+        const { drawn: d = [], deck: k = [], places: p } = JSON.parse(stored) || {};
+        setPlaces(p && typeof p === 'object' ? p : {});
         setDrawn(Array.isArray(d) ? d : []);
         setDeck(Array.isArray(k) ? k : []);
       } catch {
@@ -61,12 +72,14 @@ export default function DMMapDrawer({ world = 'Mines' }) {
       setDrawn([]);
     }
     setEnlarged(null); // Always close overlay on world/tab switch
+    setLoaded(LS_KEY);
   }, [world]);
 
   // --- Save to storage whenever deck/drawn change
   useEffect(() => {
-    localStorage.setItem(LS_KEY, JSON.stringify({ drawn, deck }));
-  }, [drawn, deck, LS_KEY]);
+    if (loaded !== LS_KEY) return; // Never save over a map that has not been read yet.
+    localStorage.setItem(LS_KEY, JSON.stringify({ drawn, deck, places }));
+  }, [drawn, deck, places, loaded, LS_KEY]);
 
   const drawCard = () => {
     setDeck(prevDeck => {
@@ -78,6 +91,10 @@ export default function DMMapDrawer({ world = 'Mines' }) {
       if (currentDeck.length === 0) return prevDrawn;
       return [currentDeck[0], ...prevDrawn];
     });
+    if (!deck.length) return;
+    const moved = explorePatch(board, posse);
+    const next = { ...board, ...moved, mission: { ...board.mission, tiles: [...board.mission.tiles, { ...deck[0], world }] } };
+    setPlaces({ ...places, ...moved, ...newTileFit(next, Math.random() < 0.5 ? 0 : 1) });
   };
 
   // Shuffle remaining deck ONLY (keep drawn as-is)
@@ -97,6 +114,7 @@ export default function DMMapDrawer({ world = 'Mines' }) {
   const clearMap = () => {
     const all = withScans(WORLD_TO_MAP_CARDS[world] || mineCards, scanned);
     setDrawn([]);
+    setPlaces({});
     setDeck(shuffle(everyCopy(all)));
     setEnlarged(null);
     // Only the *clear* action wipes the saved state
@@ -110,9 +128,6 @@ export default function DMMapDrawer({ world = 'Mines' }) {
       : null;
     return { ...tile, image: tileImage({...tile, world}), encounter: matchingEncounter };
   });
-
-  // This deck is local, newest first. Preview in draw order without moving mission figures.
-  const board = layoutTiles({ mission: { tiles: drawnWithEncounters.slice().reverse().map(tile => ({...tile, world})) } });
 
   const handleEnlarge = (tile) => {
     setEnlarged({ tile, encounter: tile.encounter });
@@ -143,7 +158,8 @@ export default function DMMapDrawer({ world = 'Mines' }) {
           encounters={encounters}
           onEnlarge={handleEnlarge}
         />
-        {board.some(t => t.id) && <TileBoard key={world} tiles={board} pieces={[]} />}
+        {drawn.length > 0 && <TileMap key={world} posse={posse} manual={diceMode === 'manual'} track={{ state: board,
+          updateAdventure: patch => setPlaces(prev => ({ ...prev, ...patch })) }} />}
       </div>
 
       {enlarged && (

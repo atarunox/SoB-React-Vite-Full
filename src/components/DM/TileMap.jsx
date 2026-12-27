@@ -9,7 +9,7 @@ import { rollND } from '../../utils/diceHelpers';
 import { figurePlace, gatherPatch, joined, lanternHolder, linkKey, linksOf, movePatch, neighbours, placeKey, placeOf, tileCount, spendMatches, voicesFor } from '../../utils/positions';
 import { hearVoices } from '../../utils/voices';
 import { manualRoll } from '../IncomingHits';
-import { adjustPatch, fitPatch, layoutTiles, overlaps, tileImage } from '../../utils/tileLayout';
+import { canTurn, doorPatch, fitPatch, layoutTiles, nudgePatch, overlaps, tileImage, turnPatch } from '../../utils/tileLayout';
 import DrawnMapTilesRow from './DrawnMapTilesRow';
 import TileBoard from './TileBoard';
 
@@ -18,9 +18,11 @@ const idOf = (h) => h.id || h.localId;
 /**
  * Who is on which Map Tile. Tap a figure, then where it goes. A figure on the edge
  * of a tile can be on two. `only` is the one Hero a player may move on their own phone.
+ * `track` ({ state, updateAdventure }) is a map kept outside the Adventure.
  */
-export default function TileMap({ posse, only = null, manual = false }) {
-  const { state, updateAdventure } = useAdventure();
+export default function TileMap({ posse, only = null, manual = false, track = null, short = false }) {
+  const shared = useAdventure();
+  const { state, updateAdventure } = track || shared;
   const { battle } = useCombatState();
   const { updateHero, getLatestHero } = usePosse();
   const [dmPick, pick] = useState(null);
@@ -30,6 +32,8 @@ export default function TileMap({ posse, only = null, manual = false }) {
   const [heard, setHeard] = useState(null);
   const [busy, setBusy] = useState(false);
   const [fitting, fitTile] = useState(null);
+  const [doors, editDoors] = useState(false);
+  const [list, showList] = useState(!short);
   const count = tileCount(state);
   if (!count) return <p>Explore a tile first.</p>;
   const heroes = posse.filter((h) => !isDead(h));
@@ -58,7 +62,6 @@ export default function TileMap({ posse, only = null, manual = false }) {
   const tiles = layoutTiles(state);
   const moving = fitting && fitting <= count ? tiles[fitting - 1] : null;
   const crossing = moving ? overlaps(tiles, moving.n) : [];
-  const adjust = (change) => updateAdventure(adjustPatch(state, moving.n, change));
 
   function go(tile, edge) {
     updateAdventure(movePatch(state, active.id, tile, { edge, group: active.group, figure: active.figure ?? null }));
@@ -79,36 +82,43 @@ export default function TileMap({ posse, only = null, manual = false }) {
   }
 
   // Share only revealed tile faces. Encounter data stays in the DM drawer.
-  const cards = state.mission.tiles.map((row, i) => ({
+  const cards = track ? [] : state.mission.tiles.map((row, i) => ({
     id: i + 1, name: (i + 1) + ' · ' + row.name, image: tileImage(row),
   })).filter(card => card.image).reverse();
 
-  return <div className="tile-map">
-    {cards.length > 0 && <DrawnMapTilesRow key={state.mission.id} tiles={cards} compact />}
-    <TileBoard tiles={tiles} pieces={pieces} active={active} picked={picked} focus={active?.on.at(-1) ?? count} fitting={moving?.n ?? null}
+  return <div className={'tile-map' + (short ? ' short' : '')}>
+    <TileBoard tiles={tiles} pieces={pieces} active={active} picked={picked} focus={active?.on.at(-1) ?? count} fitting={doors ? null : moving?.n ?? null} doors={!!moving && doors}
+      onDoor={(n, door) => updateAdventure(doorPatch(state, n, door))}
       canPick={(p) => !only || p.key === only} onPick={(key) => pick(picked === key && !only ? null : key)}
       onTile={(n) => (!active.on.includes(n) || active.on.length > 1) && go(n)}
       onExit={(from, exit) => updateAdventure(fitPatch(state, moving.n, from, exit))} />
     {moving ? <section className="tile-fit" aria-label={`Place tile ${moving.n}`}>
-      <p role="status"><b>Tile {moving.n} · {moving.name}.</b> Tap the doorway it goes on.{crossing.length > 0 && ` It crosses tile ${crossing.join(' and ')}.`}</p>
-      <div className="tile-row">
-        {moving.turns && <button type="button" className="btn" onClick={() => adjust({ turn: moving.turn ? 0 : 1 })}>Turn {moving.turn ? 'left (1-3)' : 'right (4-6)'}</button>}
-        <button type="button" className="btn btn-primary" onClick={() => fitTile(null)}>Done</button>
+      <div className="tile-row" role="group" aria-label="What to change">
+        <button type="button" className="btn" aria-pressed={!doors} onClick={() => editDoors(false)}>Tiles</button>
+        <button type="button" className="btn" aria-pressed={doors} onClick={() => editDoors(true)}>Doors</button>
+        <button type="button" className="btn btn-primary" onClick={() => { fitTile(null); editDoors(false); }}>Done</button>
       </div>
-      <details><summary>Nudge</summary><div className="tile-row">
-        {[['←', 'left', { dx: -0.5 }], ['→', 'right', { dx: 0.5 }], ['↑', 'up', { dy: -0.5 }], ['↓', 'down', { dy: 0.5 }], ['↻', 'a quarter turn', { spin: 1 }]].map(([sign, name, change]) =>
-          <button key={sign} type="button" className="btn" aria-label={`Move ${name}`} onClick={() => adjust(change)}>{sign}</button>)}
-      </div></details>
-      {count > 2 && <label className="tile-choose">Another tile <select value={moving.n} onChange={(e) => fitTile(Number(e.target.value))}>
-        {tiles.slice(1).map((t) => <option key={t.n} value={t.n}>{t.n} · {t.name}</option>)}</select></label>}
+      {doors ? <p role="status">Tap a doorway to close it. Tap it again to open it.</p> : <>
+      <p role="status"><b>Tile {moving.n} · {moving.name}.</b> {moving.n > 1 && 'Tap the doorway it goes on.'}{crossing.length > 0 && ` It crosses tile ${crossing.join(' and ')}.`}</p>
+      {canTurn(moving) && <button type="button" className="btn" onClick={() => updateAdventure(turnPatch(state, moving.n))}>↻ Turn tile {moving.n}</button>}
+      {moving.n > 1 && <details><summary>Nudge</summary><div className="tile-row">
+        {[['←', 'left', { dx: -0.5 }], ['→', 'right', { dx: 0.5 }], ['↑', 'up', { dy: -0.5 }], ['↓', 'down', { dy: 0.5 }]].map(([sign, name, change]) =>
+          <button key={sign} type="button" className="btn" aria-label={`Move ${name}`} onClick={() => updateAdventure(nudgePatch(state, moving.n, change))}>{sign}</button>)}
+      </div></details>}
+      {count > 1 && <label className="tile-choose">Another tile <select value={moving.n} onChange={(e) => fitTile(Number(e.target.value))}>
+        {tiles.map((t) => <option key={t.n} value={t.n}>{t.n} · {t.name}</option>)}</select></label>}
+      </>}
     </section> : <>
-    {!only && !active && count > 1 && <button type="button" className="btn" onClick={() => fitTile(count)}>Fix how tiles fit</button>}
+    {!only && !active && <div className="tile-row">
+      {canTurn(tiles[count - 1]) && <button type="button" className="btn" onClick={() => updateAdventure(turnPatch(state, count))}>↻ Turn tile {count}</button>}
+      <button type="button" className="btn" onClick={() => fitTile(count)}>Edit tiles &amp; doors</button>
+    </div>}
     <p role="status">{active ? <><b>{active.name}</b> is on tile {active.on.join(' and ')}. Tap where to go.</> : 'Tap a Hero or Enemy, then a tile.'}</p>
     {group && survivors(group).length > 1 && <div className="tile-row" role="group" aria-label="Move the group or one figure">
       <button type="button" className="btn" aria-pressed={one == null} onClick={() => pick(group.id)}>Whole group</button>
       {survivors(group).map((f) => <button key={f.index} type="button" className="btn" aria-pressed={one === f.index} onClick={() => pick(placeKey(group.id, f.index))}>#{f.index + 1}</button>)}
     </div>}
-    <ol>{shown.map((n) => {
+    {(list || active) && <ol>{shown.map((n) => {
       const tile = state.mission.tiles[n - 1];
       const here = active?.on.includes(n);
       const edge = active && !here && active.on.some((m) => joined(state, m, n));
@@ -130,15 +140,17 @@ export default function TileMap({ posse, only = null, manual = false }) {
           </div></details>}
         </div>}
       </li>;
-    })}</ol>
+    })}</ol>}
+    {short && !active && <button type="button" className="btn" aria-expanded={list} onClick={() => showList(!list)}>{list ? 'Hide tile list' : 'Tile list'}</button>}
     </>}
-    {!moving && (all || shown.length < count) && <button type="button" className="btn" onClick={() => showAll(!all)}>{all ? 'Hide empty tiles' : `Show all ${count} tiles`}</button>}
+    {!moving && (list || active) && (all || shown.length < count) && <button type="button" className="btn" onClick={() => showAll(!all)}>{all ? 'Hide empty tiles' : `Show all ${count} tiles`}</button>}
     {dark.map((x) => <div key={idOf(x.hero)} className="tile-dark">
       <p><b>{x.hero.name}</b> is {x.voices.why}. Voices in the Dark: {x.voices.hits} Horror Hits at the start of their turn.</p>
       {!groups.length && <div className="tile-row"><button type="button" className="btn" disabled={busy} onClick={() => voices(x)}>{manual ? 'Enter' : 'Roll'} for {x.hero.name}</button>
         {spendMatches(x.hero) && <button type="button" className="btn" disabled={busy} onClick={() => voices(x, true)}>Use Matches</button>}</div>}
     </div>)}
     {!only && !holder && <p>Nobody has a Light Source equipped, so Voices in the Dark is up to the DM.</p>}
+    {cards.length > 0 && !short && <DrawnMapTilesRow key={state.mission.id} tiles={cards} compact />}
     {heard && <div className="tile-dark" role="status">{heard.map((l, i) => <p key={i}>{l}</p>)}</div>}
   </div>;
 }

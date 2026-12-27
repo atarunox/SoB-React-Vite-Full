@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { mineCards } from '../src/data/maps/mineCards.js';
 import { TILE_PIECES } from '../src/data/maps/tilePieces.js';
-import { adjustPatch, figureSpots, fitPatch, layoutTiles, newTileFit, overlaps, pieceOf } from '../src/utils/tileLayout.js';
+import { canTurn, doorPatch, figureSpots, fitPatch, layoutTiles, newTileFit, nudgePatch, overlaps, pieceOf, turnPatch } from '../src/utils/tileLayout.js';
 import { joined } from '../src/utils/positions.js';
 
 const board = (...keys) => ({ mission: { tiles: keys.map((key) => ({ key, name: key, world: 'Mines' })) } });
@@ -70,14 +70,53 @@ test('Corner Passage both ways, nudges and other worlds', () => {
   assert.equal(layoutTiles({ ...s, ...newTileFit(s, 0) })[1].id, 'corner_passage_left');
   const right = { ...s, ...newTileFit(s, 1) };
   assert.equal(layoutTiles(right)[1].id, 'corner_passage_right');
-  assert.equal(layoutTiles({ ...right, ...adjustPatch(right, 2, { turn: 0 }) })[1].id, 'corner_passage_left');
-  const nudged = { ...right, ...adjustPatch(right, 2, { dx: 0.5, spin: 1 }) };
+  assert.equal(layoutTiles({ ...right, ...turnPatch(right, 2) })[1].id, 'corner_passage_left');
+  const nudged = { ...right, ...nudgePatch(right, 2, { dx: 0.5 }) };
   close([layoutTiles(nudged)[1].door[0] - layoutTiles(right)[1].door[0]], [0.5]);
-  assert.equal(layoutTiles(nudged)[1].quarter, 1);
   const jungle = layoutTiles({ mission: { tiles: [{ key: 'cross_passage', name: 'Cross Passage', world: 'Jargono' }, { key: 'x', name: 'X', world: 'Jargono' }] } });
   assert.deepEqual(jungle.map((t) => t.id), [null, null]);
   // City of the Ancients has no Map cards of its own here, so it draws from the Mines.
   assert.equal(pieceOf({ key: 'cross_passage', world: 'City of the Ancients', image: mineCards.find((c) => c.id === 'cross_passage').image }).id, 'cross_passage');
+});
+
+test('turning a tile keeps it joined and faces each doorway in turn', () => {
+  let s = { ...board('cross_passage', 'a_mining_room', 'long_passage'), 'fit:2': { from: 1, exit: 1 }, 'fit:3': { from: 2, exit: 0 } };
+  const seen = [];
+  for (let i = 0; i < 4; i++) {
+    const t = layoutTiles(s);
+    seen.push(t[1].quarter);
+    close(t[1].door, t[0].exits[1].at);
+    // The doorway that meets the old tile faces straight back at it.
+    assert.equal((t[1].exits[t[1].doorIndex].quarter + 2) % 4, t[0].exits[1].quarter);
+    assert.ok(!overlaps(t, 2).includes(1));
+    close(t[2].door, t[1].exits[t[2].exit].at);
+    s = { ...s, ...turnPatch(s, 2) };
+  }
+  assert.deepEqual([...seen].sort(), [0, 1, 2, 3]);
+  assert.equal(layoutTiles(s)[1].quarter, seen[0]);
+  assert.equal(layoutTiles({ ...s, ...turnPatch(s, 1) })[0].quarter, 1, 'the first tile turns the whole map');
+  assert.equal(canTurn(layoutTiles(board('cross_passage', 'vampire_nest'))[1]), false);
+});
+
+test('closed doors are not explored through, and open again', () => {
+  let s = board('cross_passage');
+  s = { ...s, ...doorPatch(s, 1, 1) };
+  assert.equal(layoutTiles(s)[0].exits[1].shut, true);
+  const two = { ...s, mission: board('cross_passage', 'long_passage').mission };
+  assert.notEqual(newTileFit(two)['fit:2'].exit, 1);
+  s = { ...s, ...doorPatch(s, 1, 0) }; s = { ...s, ...doorPatch(s, 1, 2) };
+  const none = { ...s, mission: two.mission };
+  assert.equal(layoutTiles({ ...none, ...newTileFit(none) })[1].loose, true);
+  assert.equal(layoutTiles({ ...s, ...doorPatch(s, 1, 1) })[0].exits[1].shut, false);
+  // Placing or turning a tile keeps its closed doors.
+  let k = board('cross_passage', 'a_mining_room'); k = { ...k, ...doorPatch(k, 2, 0) };
+  assert.deepEqual(fitPatch(k, 2, 1, 2)['fit:2'].shut, [0]);
+  assert.deepEqual(nudgePatch(k, 2, { dy: 1 })['fit:2'].shut, [0]);
+});
+
+test('with every door closed there, exploring uses the newest tile that has one', () => {
+  const s = { ...board('cross_passage', 'vampire_nest', 'long_passage'), 'fit:2': { from: 1, exit: 0 }, 'link:3': [2] };
+  assert.deepEqual([newTileFit(s)['fit:3'].from, newTileFit(s)['link:3']], [1, [1]]);
 });
 
 test('a figure on an edge is drawn in the doorway', () => {
