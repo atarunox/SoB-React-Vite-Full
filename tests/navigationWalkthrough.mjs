@@ -1,5 +1,85 @@
 import assert from 'node:assert/strict';
 
+async function checkConditions(page,pane,size) {
+  const previous = await page.evaluate(async()=>{
+    const h = game.active.hero;
+    const saved = Object.fromEntries(['conditions','chartRolls','conditionNotes','parasites','curses',
+      'inventory','gear','currentHealth','isDead','dead','hanged'].map(k=>[k,h[k] ?? null]));
+    await game.active.updateHero({
+      conditions:{injury:[{id:'foreign',name:'Foreign Object',surgeryLocked:true}],
+        other:[{name:'Down a Dark Road',type:'other',permanent:true,effects:{Luck:1}}]},
+      curses:['Trial curse'],parasites:['Trial parasite'],chartRolls:[],
+      gear:{Head:{id:'hat',name:'Trial hat',slot:'Hat'}},inventory:[],
+      conditionNotes:[{kind:'MaxChange',stat:'Max Health',delta:2},{kind:'Keep me'}]
+    });
+    return saved;
+  });
+  const panel = pane.locator('.conditions-page');
+  const click = (name,root=panel)=>root.getByRole('button',{name,exact:true}).click();
+  const measure = async()=>{
+    assert.equal(await pane.evaluate(n=>n.scrollWidth),390);
+    assert.deepEqual(await panel.locator('button:visible,input:visible,select:visible').evaluateAll(nodes=>
+      nodes.filter(n=>{
+        const r=n.getBoundingClientRect();
+        return r.width<44 || r.height<44 || r.left<0 || r.right>390.1 || n.scrollWidth>n.clientWidth+1;
+      }).map(n=>n.outerHTML.slice(0,110))),[]);
+  };
+  await click('Conditions',pane);
+  await panel.getByText('Permanent · 1').waitFor();
+  await panel.getByText('Trial curse').waitFor();
+  await panel.getByText('Trial parasite').waitFor();
+  await measure();
+  await panel.getByLabel('Blocked slot').selectOption('Head');
+  await page.waitForFunction(()=>game.active.hero.inventory.some(i=>i.id==='hat'));
+  await click('Remove Foreign Object');
+  const sheet = panel.getByRole('dialog');
+  await sheet.getByText(/overrides the surgery lock/).waitFor();
+  await measure();
+  await click('Cancel',sheet);
+  await click('Remove Max Health +2');
+  await click('Remove',sheet);
+  await page.waitForFunction(()=>game.active.hero.conditionNotes.length===1);
+  assert.equal(await page.evaluate(()=>game.active.hero.conditionNotes[0].kind),'Keep me');
+  await page.evaluate(()=>game.active.updateHero({chartRolls:[{type:'Injury',source:'Town'}]}));
+  const toggle = panel.locator('.condition-open');
+  await toggle.getByText('1 owed · Injury').waitFor();
+  await toggle.click();
+  await click('Injury · from Town');
+  const die = panel.getByLabel('First D66');
+  await die.fill('23.5');
+  await panel.getByText(/Use two digits/).waitFor();
+  await die.fill('23');
+  await click('Add second roll');
+  await panel.getByLabel('Second D66').fill('24');
+  await measure();
+  await panel.locator('.condition-primary').evaluateAll(buttons=>{
+    if (buttons.length!==2) throw Error('Expected two results');
+    buttons[0].click();buttons[1].click();buttons[0].click();
+  });
+  await click('Roll again');
+  assert.deepEqual(await page.evaluate(()=>[game.active.hero.conditions.injury.map(i=>i.name),game.active.hero.chartRolls.length]),
+    [['Foreign Object','Gouged Eye'],0]);
+  await click('Roll D66');
+  assert.match(await die.inputValue(),/^[1-6]{2}$/);
+  await die.fill('11');
+  await click('Apply Eviscerated');
+  await click('Cancel');
+  await click('Apply Eviscerated');
+  await click('Confirm death');
+  await click('Record resurrection');
+  await click('Record resurrection',sheet);
+  await panel.getByText('Resurrection recorded.').waitFor();
+  assert.deepEqual(await page.evaluate(()=>[game.active.hero.currentHealth,game.active.hero.conditions.injury.length]),[1,2]);
+  await toggle.click();
+  await click('Remove Foreign Object');
+  await click('Remove',sheet);
+  await panel.getByText('Foreign Object removed.').waitFor();
+  assert.equal(await page.evaluate(()=>game.active.hero.conditions.injury[0].name),'Gouged Eye');
+  await click('Stats',pane);
+  await page.evaluate(saved=>game.active.updateHero(saved),previous);
+  console.log(size+' Conditions · notes, gear, owed rolls, single application and resurrection verified');
+}
+
 async function checkUpgrade(page,pane,size) {
   const original = await page.evaluate(async()=>{
     const h = game.active.hero;
@@ -246,6 +326,7 @@ export async function navigation(page, click) {
     await checkGear(page,visiblePane,player,size);
     await press('Hero',player);
     await checkUpgrade(page,visiblePane,size);
+    await checkConditions(page,visiblePane,size);
     const dashboard = page.locator('.hero-dashboard');
     assert.equal(await dashboard.locator('.hero-numbers > div').count(),15);
     assert.equal(await dashboard.locator('.hero-bar').count(),4);

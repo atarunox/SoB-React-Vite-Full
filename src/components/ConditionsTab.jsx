@@ -1,455 +1,184 @@
-// src/components/ConditionsTab.jsx
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { usePosse } from '../context/PosseContext';
 import DMChartPanel from './DM/DMChartPanel';
-import { chartEntry, isDead, owedRolls, takeOff, MUTATION_OWED } from '../utils/heroConditions';
+import { chartEntry, isDead, revivePatch, owedRolls, takeOff, MUTATION_OWED } from '../utils/heroConditions';
 import { getConditionRules } from '../utils/conditionRules';
+import './ConditionsTab.css';
 
-/* ---------------- small helpers ---------------- */
-const isActive = (c) => c && c.active !== false && !c.removed;
+const labels = {injury:'Injuries',madness:'Madness',mutation:'Mutations',temporary:'Temporary',
+  permanent:'Permanent',curse:'Curses',parasite:'Parasites',other:'Other',notes:'Notes'};
+const types = {injury:'Injury',madness:'Madness',mutation:'Mutation'};
+const legacy = {injury:'injury',injuries:'injury',madness:'madness',mutation:'mutation',
+  mutations:'mutation',parasites:'parasite',curses:'curse'};
+const list = value => Array.isArray(value) ? value : [];
+const signed = value => typeof value==='number' && value>0 ? '+'+value : String(value);
 
-function EffectsInline({ effects = {} }) {
-  const entries = Object.entries(effects).filter(([, v]) => v !== 0 && v != null);
-  if (!entries.length) return null;
-  const fmt = (v) => (typeof v === 'number' ? (v > 0 ? `+${v}` : `${v}`) : String(v));
-  return (
-    <div className="text-sm italic text-amber-800 mt-0.5">
-      Effects{' '}
-      {entries.map(([k, v], i) => (
-        <span key={k}>
-          {k} {fmt(v)}
-          {i < entries.length - 1 ? ', ' : ''}
-        </span>
-      ))}
+// Retain the original location of each record. Old heroes can have flat lists,
+// separate fields, and a copy of the same condition in more than one place.
+function records(hero) {
+  const rows = [];
+  const seen = new Map();
+  function add(raw,path,index,bucket) {
+    if (!raw) return;
+    const note = bucket==='notes';
+    const value = typeof raw==='string' ? {name:raw} : typeof raw==='number' ? {roll:raw} : raw;
+    if (!note && (value.active===false || value.removed || value.name===MUTATION_OWED)) return;
+    const type = String(value.type || '').toLowerCase();
+    const group = bucket && bucket!=='other' ? bucket : legacy[type] ||
+      (Object.hasOwn(labels,type) && !['other','notes'].includes(type) ? type :
+        value.permanent ? 'permanent' : value.temporary || value.duration==='nextAdventure' ? 'temporary':'other');
+    const source = {path,index};
+    const id = value.id && (note?'note:':'condition:')+value.id;
+    if (id && seen.has(id)) {
+      seen.get(id).sources.push(source);
+      return;
+    }
+    const chart = types[group] && chartEntry(types[group],value.name,value.roll);
+    const data = chart ? {...chart,...value,roll:value.roll,name:chart.name,effects:chart.effects,rules:chart.rules,
+      effectText:value.effectText || value.effect || chart.effect} : value;
+    const title = note && data.kind==='MaxChange'
+      ? [data.stat || 'Maximum',signed(data.delta ?? 0),Number.isFinite(data.newMax)?'(now '+data.newMax+')':''].join(' ').trim()
+      : data.name || data.kind || (data.roll!=null?'Roll '+data.roll:note?'Note':'Condition');
+    const row = {key:id || path.join('.')+'-'+index,raw,group,data,title,sources:[source]};
+    rows.push(row);
+    if (id) seen.set(id,row);
+  }
+  const root = hero.conditions ?? hero.status?.conditions;
+  const path = hero.conditions==null ? ['status','conditions'] : ['conditions'];
+  if (Array.isArray(root)) root.forEach((raw,i)=>add(raw,path,i));
+  else for (const [bucket,values] of Object.entries(root || {})) {
+    const group = legacy[bucket] || (Object.hasOwn(labels,bucket) && bucket!=='notes' ? bucket : 'other');
+    if (group!=='other' || bucket==='other') list(values).forEach((raw,i)=>add(raw,[...path,bucket],i,group));
+  }
+  for (const [field,group] of Object.entries(legacy)) {
+    list(hero[field]).forEach((raw,i)=>add(raw,[field],i,group));
+  }
+  list(hero.conditionNotes).forEach((raw,i)=>add(raw,['conditionNotes'],i,'notes'));
+  return rows;
+}
+
+function editAt(obj,[key,...rest],index,replace) {
+  if (rest.length) return {...obj,[key]:editAt(obj[key],rest,index,replace)};
+  const values = obj[key];
+  return {...obj,[key]:replace ? values.map((raw,i)=>i===index ? replace(raw) : raw) : values.filter((_,i)=>i!==index)};
+}
+
+function RemoveSheet({row,close,confirm}) {
+  const ref = useRef(null);
+  useEffect(()=>{
+    const node = ref.current;
+    node.showModal();
+    return ()=>node.close();
+  },[]);
+  const revive = row.group==='revive';
+  return <dialog className="condition-sheet" aria-label={revive?'Confirm resurrection':'Confirm removal'} ref={ref} onCancel={close}>
+    <h3>{revive?'Record resurrection for '+row.title+'?':'Remove '+row.title+'?'}</h3>
+    {row.data?.surgeryLocked && <strong className="condition-tag">This overrides the surgery lock.</strong>}
+    {row.data?.exorcismLocked && <strong className="condition-tag">This overrides the exorcism lock.</strong>}
+    <p>{revive?'Only after resurrection has been resolved in play. This restores 1 Health and clears the fatal result.':row.group==='notes'?'This only removes the note. It leaves the stat change in place.':
+      'This removes the condition. Gear stays in Inventory and separately recorded changes remain.'}</p>
+    <div className="condition-row">
+      <button onClick={close}>Cancel</button>
+      <button className="condition-danger" onClick={confirm}>{revive?'Record resurrection':'Remove'}</button>
     </div>
-  );
+  </dialog>;
 }
 
-function ExtraFlagsInline({ cond }) {
-  const lines = [];
-  const duration = cond?.duration ? String(cond.duration) : '';
-  const scopeSuffix =
-    duration ? ` (${duration === 'nextAdventure' ? 'next Adventure' : duration})` : '';
-  if (typeof cond?.gritCap === 'number') lines.push(`Max Grit cap ${cond.gritCap}${scopeSuffix}`);
-  if (cond?.temporary) lines.push('Temporary');
-  if (!lines.length) return null;
-  return <div className="text-xs italic text-indigo-800 mt-0.5">{lines.join(' · ')}</div>;
-}
-
-/* ---------------- unified collectors with source pointers ---------------- */
-function _pushActive(out, cond, src) {
-  if (!cond) return;
-  if (typeof cond === 'string') cond = { name: cond };
-  if (typeof cond === 'number') cond = { roll: cond };
-  if (isActive(cond)) out.push({ cond, src });
-}
-
-function buildMadnessWithSources(hero) {
-  const out = [];
-  if (Array.isArray(hero?.conditions?.madness)) {
-    hero.conditions.madness.forEach((c, i) =>
-      _pushActive(out, c, { kind: 'nested', path: 'conditions.madness', idx: i })
-    );
-  }
-  if (Array.isArray(hero?.madness)) {
-    hero.madness.forEach((c, i) =>
-      _pushActive(out, c, { kind: 'legacy', path: 'madness', idx: i })
-    );
-  }
-  if (Array.isArray(hero?.conditions)) {
-    hero.conditions.forEach((c, i) => {
-      const t = String(c?.type || '').toLowerCase();
-      if (t === 'madness') _pushActive(out, c, { kind: 'flat', path: 'conditions', idx: i });
-    });
-  }
-  return out;
-}
-
-function buildInjuryWithSources(hero) {
-  const out = [];
-  if (Array.isArray(hero?.conditions?.injury)) {
-    hero.conditions.injury.forEach((c, i) =>
-      _pushActive(out, c, { kind: 'nested', path: 'conditions.injury', idx: i })
-    );
-  }
-  if (Array.isArray(hero?.injury)) hero.injury.forEach((c, i) =>
-    _pushActive(out, c, { kind: 'legacy', path: 'injury', idx: i })
-  );
-  if (Array.isArray(hero?.injuries)) hero.injuries.forEach((c, i) =>
-    _pushActive(out, c, { kind: 'legacy', path: 'injuries', idx: i })
-  );
-  if (Array.isArray(hero?.conditions)) {
-    hero.conditions.forEach((c, i) => {
-      const t = String(c?.type || '').toLowerCase();
-      if (t === 'injury') _pushActive(out, c, { kind: 'flat', path: 'conditions', idx: i });
-    });
-  }
-  return out;
-}
-
-function buildMutationWithSources(hero) {
-  const out = [];
-  if (Array.isArray(hero?.conditions?.mutation)) {
-    hero.conditions.mutation.forEach((c, i) =>
-      _pushActive(out, c, { kind: 'nested', path: 'conditions.mutation', idx: i })
-    );
-  }
-  if (Array.isArray(hero?.mutation)) hero.mutation.forEach((c, i) =>
-    _pushActive(out, c, { kind: 'legacy', path: 'mutation', idx: i })
-  );
-  if (Array.isArray(hero?.mutations)) hero.mutations.forEach((c, i) =>
-    _pushActive(out, c, { kind: 'legacy', path: 'mutations', idx: i })
-  );
-  if (Array.isArray(hero?.conditions)) {
-    hero.conditions.forEach((c, i) => {
-      const t = String(c?.type || '').toLowerCase();
-      if (t === 'mutation') _pushActive(out, c, { kind: 'flat', path: 'conditions', idx: i });
-    });
-  }
-  return out;
-}
-
-function buildTemporaryWithSources(hero) {
-  const out = [];
-  if (Array.isArray(hero?.conditions?.temporary)) {
-    hero.conditions.temporary.forEach((c, i) =>
-      _pushActive(out, c, { kind: 'nested', path: 'conditions.temporary', idx: i })
-    );
-  }
-  if (Array.isArray(hero?.conditions)) {
-    hero.conditions.forEach((c, i) => {
-      const t = String(c?.type || '').toLowerCase();
-      const looksTemp =
-        t === 'temporary' || c?.temporary === true || String(c?.duration || '').toLowerCase() === 'nextadventure';
-      if (looksTemp) _pushActive(out, c, { kind: 'flat', path: 'conditions', idx: i });
-    });
-  }
-  return out;
-}
-
-/* NEW: Permanent bucket so “Down a Dark Road” shows */
-function buildPermanentWithSources(hero) {
-  const out = [];
-  if (Array.isArray(hero?.conditions?.permanent)) {
-    hero.conditions.permanent.forEach((c, i) =>
-      _pushActive(out, c, { kind: 'nested', path: 'conditions.permanent', idx: i })
-    );
-  }
-  if (Array.isArray(hero?.conditions)) {
-    hero.conditions.forEach((c, i) => {
-      const t = String(c?.type || '').toLowerCase();
-      if (t === 'permanent') _pushActive(out, c, { kind: 'flat', path: 'conditions', idx: i });
-    });
-  }
-  return out;
-}
-
-/* ---------------- reducers ---------------- */
-function removeBySrc(hero, src) {
-  if (!src) return hero;
-  if (src.kind === 'nested' && src.path === 'conditions.madness') {
-    const list = Array.isArray(hero?.conditions?.madness) ? hero.conditions.madness : [];
-    return { ...hero, conditions: { ...(hero.conditions || {}), madness: list.filter((_, i) => i !== src.idx) } };
-  }
-  if (src.kind === 'nested' && src.path === 'conditions.injury') {
-    const list = Array.isArray(hero?.conditions?.injury) ? hero.conditions.injury : [];
-    return { ...hero, conditions: { ...(hero.conditions || {}), injury: list.filter((_, i) => i !== src.idx) } };
-  }
-  if (src.kind === 'nested' && src.path === 'conditions.mutation') {
-    const list = Array.isArray(hero?.conditions?.mutation) ? hero.conditions.mutation : [];
-    return { ...hero, conditions: { ...(hero.conditions || {}), mutation: list.filter((_, i) => i !== src.idx) } };
-  }
-  // permanent
-  if (src.kind === 'nested' && src.path === 'conditions.permanent') {
-    const list = Array.isArray(hero?.conditions?.permanent) ? hero.conditions.permanent : [];
-    return { ...hero, conditions: { ...(hero.conditions || {}), permanent: list.filter((_, i) => i !== src.idx) } };
-  }
-  // temporary
-  if (src.kind === 'nested' && src.path === 'conditions.temporary') {
-    const list = Array.isArray(hero?.conditions?.temporary) ? hero.conditions.temporary : [];
-    return { ...hero, conditions: { ...(hero.conditions || {}), temporary: list.filter((_, i) => i !== src.idx) } };
-  }
-
-  if (src.kind === 'legacy' && src.path === 'madness') {
-    const list = Array.isArray(hero?.madness) ? hero.madness : [];
-    return { ...hero, madness: list.filter((_, i) => i !== src.idx) };
-  }
-  if (src.kind === 'legacy' && src.path === 'injury') {
-    const list = Array.isArray(hero?.injury) ? hero.injury : [];
-    return { ...hero, injury: list.filter((_, i) => i !== src.idx) };
-  }
-  if (src.kind === 'legacy' && src.path === 'injuries') {
-    const list = Array.isArray(hero?.injuries) ? hero.injuries : [];
-    return { ...hero, injuries: list.filter((_, i) => i !== src.idx) };
-  }
-  if (src.kind === 'legacy' && src.path === 'mutation') {
-    const list = Array.isArray(hero?.mutation) ? hero.mutation : [];
-    return { ...hero, mutation: list.filter((_, i) => i !== src.idx) };
-  }
-  if (src.kind === 'legacy' && src.path === 'mutations') {
-    const list = Array.isArray(hero?.mutations) ? hero.mutations : [];
-    return { ...hero, mutations: list.filter((_, i) => i !== src.idx) };
-  }
-
-  if (src.kind === 'flat' && src.path === 'conditions') {
-    const all = Array.isArray(hero?.conditions) ? hero.conditions : [];
-    const next = all.map((x, i) => (i === src.idx ? { ...x, removed: true, active: false } : x));
-    return { ...hero, conditions: next };
-  }
-
-  return hero;
-}
-
-function updateBySrc(hero, src, updater) {
-  if (!src) return hero;
-  if (src.kind === 'nested' && src.path === 'conditions.madness') {
-    const list = Array.isArray(hero?.conditions?.madness) ? hero.conditions.madness : [];
-    return { ...hero, conditions: { ...(hero.conditions || {}), madness: list.map((x, i) => (i === src.idx ? updater(x) : x)) } };
-  }
-  if (src.kind === 'nested' && src.path === 'conditions.injury') {
-    const list = Array.isArray(hero?.conditions?.injury) ? hero.conditions.injury : [];
-    return { ...hero, conditions: { ...(hero.conditions || {}), injury: list.map((x, i) => (i === src.idx ? updater(x) : x)) } };
-  }
-  if (src.kind === 'nested' && src.path === 'conditions.mutation') {
-    const list = Array.isArray(hero?.conditions?.mutation) ? hero.conditions.mutation : [];
-    return { ...hero, conditions: { ...(hero.conditions || {}), mutation: list.map((x, i) => (i === src.idx ? updater(x) : x)) } };
-  }
-  // permanent
-  if (src.kind === 'nested' && src.path === 'conditions.permanent') {
-    const list = Array.isArray(hero?.conditions?.permanent) ? hero.conditions.permanent : [];
-    return { ...hero, conditions: { ...(hero.conditions || {}), permanent: list.map((x, i) => (i === src.idx ? updater(x) : x)) } };
-  }
-  // temporary
-  if (src.kind === 'nested' && src.path === 'conditions.temporary') {
-    const list = Array.isArray(hero?.conditions?.temporary) ? hero.conditions.temporary : [];
-    return { ...hero, conditions: { ...(hero.conditions || {}), temporary: list.map((x, i) => (i === src.idx ? updater(x) : x)) } };
-  }
-
-  if (src.kind === 'legacy' && src.path === 'madness') {
-    const list = Array.isArray(hero?.madness) ? hero.madness : [];
-    return { ...hero, madness: list.map((x, i) => (i === src.idx ? updater(x) : x)) };
-  }
-  if (src.kind === 'legacy' && src.path === 'injury') {
-    const list = Array.isArray(hero?.injury) ? hero.injury : [];
-    return { ...hero, injury: list.map((x, i) => (i === src.idx ? updater(x) : x)) };
-  }
-  if (src.kind === 'legacy' && src.path === 'injuries') {
-    const list = Array.isArray(hero?.injuries) ? hero.injuries : [];
-    return { ...hero, injuries: list.map((x, i) => (i === src.idx ? updater(x) : x)) };
-  }
-  if (src.kind === 'legacy' && src.path === 'mutation') {
-    const list = Array.isArray(hero?.mutation) ? hero.mutation : [];
-    return { ...hero, mutation: list.map((x, i) => (i === src.idx ? updater(x) : x)) };
-  }
-  if (src.kind === 'legacy' && src.path === 'mutations') {
-    const list = Array.isArray(hero?.mutations) ? hero.mutations : [];
-    return { ...hero, mutations: list.map((x, i) => (i === src.idx ? updater(x) : x)) };
-  }
-
-  if (src.kind === 'flat' && src.path === 'conditions') {
-    const all = Array.isArray(hero?.conditions) ? hero.conditions : [];
-    return { ...hero, conditions: all.map((x, i) => (i === src.idx ? updater(x) : x)) };
-  }
-
-  return hero;
-}
-
-/* ---------------- display enrichment ---------------- */
-// Saved entries may only hold a name or roll. The chart has the rest.
-const materializeForDisplay = (type) => (entry) => {
-  const row = chartEntry(type, entry.cond.name, entry.cond.roll);
-  return row ? { ...entry, cond: { ...entry.cond, name: row.name, effectText: entry.cond.effectText || row.effect,
-    effects: row.effects, rules: row.rules } } : entry;
-};
-
-/* ---------------- component ---------------- */
-export default function ConditionsTab({ hero }) {
-  const { updateHero: cloudUpdateHero } = usePosse();
-
-  const heroId = hero?.id || hero?.localId;
-  const [rolling, setRolling] = useState(() => owedRolls(hero).length > 0);
-
-  const injuriesWithSrc   = buildInjuryWithSources(hero).map(materializeForDisplay('Injury'));
-  const madnessWithSrc    = buildMadnessWithSources(hero).map(materializeForDisplay('Madness'));
-  const mutationsWithSrc  = buildMutationWithSources(hero).filter(e => e.cond.name !== MUTATION_OWED).map(materializeForDisplay('Mutation'));
-  const permanentWithSrc  = buildPermanentWithSources(hero);
-  const temporaryWithSrc  = buildTemporaryWithSources(hero);
-
-  const notes = Array.isArray(hero?.conditionNotes) ? hero.conditionNotes : [];
-
-  const savePatch = (patchOrUpdater) => {
-    if (!heroId) return;
-    const next = typeof patchOrUpdater === 'function' ? patchOrUpdater(hero) : patchOrUpdater;
-    // Send only what changed, so Max Health from a Mutation is not put back.
-    const patch = Object.fromEntries(Object.entries(next).filter(([k, v]) => v !== hero[k]));
-    cloudUpdateHero?.({ id: heroId, ...patch });
-  };
-
-  const removeCondition = (entry) => {
-    if (!entry?.src) return;
-    savePatch((h) => removeBySrc(h, entry.src));
-  };
-
-  const setForeignObjectSlot = (entry, chosen) => {
-    if (!entry?.src) return;
-    savePatch((h) => {
-      const next = updateBySrc(h, entry.src, (c) => ({ ...c, resolvedForbid: chosen ? [chosen] : [] }));
-      return { ...next, ...takeOff(next, getConditionRules(next).forbidSlots) };
-    });
-  };
-
-  const removeNote = (noteId) => {
-    const next = notes.filter((n) => (n?.id || '') !== noteId);
-    savePatch({ conditionNotes: next });
-  };
-
-  const LockedBadge = () => (
-    <span className="ml-2 inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-700 border border-red-200">
-      Surgery-locked
-    </span>
-  );
-
-  const renderList = (title, entries) => (
-    <div className="mb-4">
-      <h3 className="font-bold text-lg">{title}</h3>
-      {entries.length === 0 ? (
-        <p className="italic text-gray-600">None</p>
-      ) : (
-        <ul className="space-y-1">
-          {entries.map((entry) => {
-            const c = entry.cond || {};
-            const key =
-              c?.id ||
-              `${title}-${entry?.src?.kind}-${entry?.src?.path}-${entry?.src?.idx}-${c?.name || 'cond'}`;
-            const effectText = c?.effectText || c?.effect || '';
-            const forbidOneOf = c?.rules?.forbidOneOf;
-            const locked = !!c?.surgeryLocked;
-
-            return (
-              <li key={key} className="border p-2 rounded bg-yellow-50">
-                <div className="flex justify-between items-start gap-2">
-                  <div className="min-w-0">
-                    <div className="font-semibold flex items-center flex-wrap">
-                      <span className="truncate">
-                        {c?.name || (c.roll != null ? `Roll ${c.roll}` : 'Unknown Condition')}
-                      </span>
-                      {locked && <LockedBadge />}
-                    </div>
-
-                    {effectText && <p className="text-sm text-gray-700">{effectText}</p>}
-                    {c?.effects && typeof c.effects === 'object' && <EffectsInline effects={c.effects} />}
-                    <ExtraFlagsInline cond={c} />
-
-                    {Array.isArray(forbidOneOf) && (
-                      <div className="mt-1 text-xs">
-                        <label className="mr-1">Blocked slot:</label>
-                        <select
-                          className="border px-2 min-h-[44px] rounded text-sm"
-                          value={(c.resolvedForbid && c.resolvedForbid[0]) || ''}
-                          onChange={(e) => setForeignObjectSlot(entry, e.target.value || null)}
-                        >
-                          <option value="">— choose —</option>
-                          {forbidOneOf.map((s) => (
-                            <option key={s} value={s}>
-                              {s}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    className="bg-red-500 hover:bg-red-600 text-white text-sm px-3 min-h-[44px] rounded shrink-0"
-                    onClick={() => removeCondition(entry)}
-                    title="Remove / mark inactive"
-                  >
-                    Remove
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+function Card({row,remove,changeSlot}) {
+  const {data:c,group,title} = row;
+  const effects = Object.entries(c.effects || {}).filter(([,v])=>v!=null && v!==0 && typeof v!=='object');
+  const slots = c.rules?.forbidOneOf;
+  const text = c.effectText || c.effect || c.description || c.reason || c.text || c.notes || c.note;
+  const tags = [c.surgeryLocked && 'Surgery locked', c.exorcismLocked && 'Exorcism locked',
+    c.duration==='nextAdventure'?'Next adventure':c.duration || (c.temporary && group!=='temporary' && 'Temporary'),
+    typeof c.gritCap==='number' && 'Grit cap '+c.gritCap,
+    c.rules?.forbidSlots?.length && 'Blocked · '+c.rules.forbidSlots.join(', ')].filter(Boolean);
+  return <article aria-label={title} className="condition-card">
+    <div className="condition-row"><h4>{title}</h4>{c.roll!=null && <small>Roll {c.roll}</small>}</div>
+    {!!tags.length && <strong className="condition-tag">{tags.join(' · ')}</strong>}
+    {text && <p>{String(text)}</p>}
+    {!!effects.length && <strong>{effects.map(([k,v])=>k+' '+signed(v)).join(' · ')}</strong>}
+    {Array.isArray(slots) && <label>Blocked slot
+      <select value={c.resolvedForbid?.[0] || ''} onChange={e=>changeSlot(e.target.value)}>
+        <option value="">Choose a slot</option>
+        {slots.map(s=><option key={s}>{s}</option>)}
+      </select>
+      <small>Equipped gear in that slot returns to Inventory.</small>
+    </label>}
+    <div className="condition-row">
+      <small>{[c.source,c.ts && new Date(c.ts).toLocaleString()].filter(Boolean).join(' · ')}</small>
+      <button className="condition-danger" aria-label={'Remove '+title} onClick={remove}>Remove</button>
     </div>
-  );
+  </article>;
+}
 
-  const renderNotes = () => (
-    <div className="mb-4">
-      <h3 className="font-bold text-lg">Permanent Modifiers / Notes</h3>
-      {notes.length === 0 ? (
-        <p className="italic text-gray-600">None</p>
-      ) : (
-        <ul className="space-y-1">
-          {notes.map((n) => {
-            const id = n?.id || `note-${n?.ts || Math.random()}`;
-            const kind = n?.kind || 'Note';
-            const ts = n?.ts ? new Date(n.ts).toLocaleString() : '';
-            let title = kind;
+function Conditions({hero}) {
+  const {updateHero,getLatestHero} = usePosse();
+  const id = hero.id || hero.localId;
+  const owed = owedRolls(hero);
+  const [open,setOpen] = useState(owed.length>0);
+  const [filter,setFilter] = useState('all');
+  const [target,setTarget] = useState(null);
+  const [message,setMessage] = useState('');
+  const rows = records(hero);
+  const groups = Object.keys(labels).filter(k=>rows.some(r=>r.group===k));
+  const current = groups.length>1 && groups.includes(filter)?filter:'all';
+  const count = rows.filter(r=>r.group!=='notes').length;
 
-            if (kind === 'MaxChange') {
-              const stat = n?.stat || 'Max';
-              const delta = Number(n?.delta ?? 0);
-              const newMax = n?.newMax;
-              title = `${stat}: ${delta > 0 ? '+' : ''}${delta}${Number.isFinite(newMax) ? ` (now ${newMax})` : ''}`;
-            }
+  function edit(row,slot) {
+    const latest = getLatestHero(id);
+    if (row.group==='revive') {
+      if (latest && isDead(latest)) { updateHero(id,revivePatch(latest,1)); setMessage("Resurrection recorded."); }
+      return;
+    }
+    const found = latest && records(latest).find(r=>r.key===row.key && JSON.stringify(r.raw)===JSON.stringify(row.raw));
+    if (!found) {
+      setMessage('The record changed. Review the current list and try again.');
+      return;
+    }
+    // A legacy roll may be a number, or a condition may be stored by name alone.
+    const replace = slot===undefined ? null : raw=>({
+      ...(typeof raw==='number'?{roll:raw}:typeof raw==='string'?{name:raw}:raw),
+      resolvedForbid:slot?[slot]:[]
+    });
+    let next = latest;
+    for (const src of [...found.sources].reverse()) next=editAt(next,src.path,src.index,replace);
+    const patch = Object.fromEntries(found.sources.map(({path})=>[path[0],next[path[0]]]));
+    if (replace) Object.assign(patch,takeOff(next,getConditionRules(next).forbidSlots));
+    updateHero(id,patch);
+    setMessage(replace ? (slot?slot+' blocked.':'Slot cleared.') : row.title+' removed.');
+  }
 
-            const source = n?.source ? String(n.source) : '';
-            const reason = n?.reason ? String(n.reason) : '';
-
-            return (
-              <li key={id} className="border p-2 rounded bg-white">
-                <div className="flex justify-between items-start gap-2">
-                  <div>
-                    <div className="font-semibold">{title}</div>
-                    {(source || reason) && (
-                      <div className="text-sm text-gray-700">
-                        {source}
-                        {source && reason ? ' — ' : ''}
-                        {reason}
-                      </div>
-                    )}
-                    {ts && <div className="text-xs opacity-60 mt-0.5">{ts}</div>}
-                  </div>
-                  <button
-                    type="button"
-                    className="bg-red-500 hover:bg-red-600 text-white text-xs px-2 py-1 rounded"
-                    onClick={() => removeNote(n?.id)}
-                  >
-                    Remove
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+  return <div className="conditions-page">
+    <div className="condition-row"><h2>Conditions</h2><b>{count} active</b></div>
+    {isDead(hero) && <div className="condition-warning">
+      <strong role="alert">This hero is dead.</strong>
+      <button onClick={()=>setTarget({group:'revive',title:hero.name || 'this hero'})}>Record resurrection</button>
+    </div>}
+    <div className="condition-charts">
+      <button className="condition-open" aria-expanded={open} onClick={()=>setOpen(!open)}>
+        <span>Roll on a chart</span><span aria-hidden="true">{open?'−':'+'}</span>
+        <small>{owed.length ? owed.length+' owed · '+owed.map(o=>o.type).join(', '):'Injury, Madness or Mutation'}</small>
+      </button>
+      <div hidden={!open}><DMChartPanel hero={hero} embedded/></div>
     </div>
-  );
+    {message && <p role="status">{message}</p>}
+    {groups.length>1 && <nav aria-label="Filter conditions">
+      <button aria-pressed={current==='all'} onClick={()=>setFilter('all')}>All</button>
+      {groups.map(k=><button key={k} aria-pressed={current===k} onClick={()=>setFilter(k)}>
+        {labels[k]} · {rows.filter(r=>r.group===k).length}
+      </button>)}
+    </nav>}
+    {!count && <p>No active conditions.</p>}
+    {groups.filter(k=>current==='all' || current===k).map(k=><section key={k}>
+      <h3>{k==='notes'?'Permanent modifiers & notes':labels[k]}</h3>
+      {rows.filter(r=>r.group===k).map(row=><Card key={row.key} row={row}
+        remove={()=>setTarget(row)} changeSlot={slot=>edit(row,slot)}/>)}
+    </section>)}
+    {target && <RemoveSheet row={target} close={()=>setTarget(null)} confirm={()=>{edit(target);setTarget(null);}}/>}
+  </div>;
+}
 
-  return (
-    <div className="p-4">
-      <h2 className="text-xl font-bold mb-4">Conditions</h2>
-
-      {isDead(hero) && (
-        <p role="alert" className="mb-4 rounded border-2 border-red-700 bg-red-100 p-3 font-bold text-red-900">
-          This Hero is dead. Remove the result below if they are resurrected.
-        </p>
-      )}
-      <details className="mb-4 rounded border p-3" open={rolling} onToggle={e => setRolling(e.currentTarget.open)}>
-        <summary className="min-h-[44px] cursor-pointer py-2 font-semibold">Roll Injury, Madness or Mutation</summary>
-        <DMChartPanel key={heroId} hero={hero} />
-      </details>
-
-      {renderList('Permanent Effects', permanentWithSrc)} {/* shows Dark Road */}
-      {renderList('Temporary Conditions', temporaryWithSrc)}
-      {renderList('Injuries', injuriesWithSrc)}
-      {renderList('Madness', madnessWithSrc)}
-      {renderList('Mutations', mutationsWithSrc)}
-
-      {renderNotes()}
-    </div>
-  );
+export default function ConditionsTab({hero}) {
+  return <Conditions key={hero.id || hero.localId} hero={hero}/>;
 }

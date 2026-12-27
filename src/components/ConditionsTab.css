@@ -1,0 +1,62 @@
+.conditions-page,.condition-panel,.condition-sheet {color:var(--ink);overflow-wrap:anywhere}
+.conditions-page {max-width:42rem;margin:12px auto}
+.conditions-page,.condition-panel,.conditions-page section,.condition-card,.condition-result,
+.condition-sheet[open],.condition-warning {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:10px
+}
+.condition-row,.condition-roll,.conditions-page nav {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap
+}
+.condition-roll {flex-wrap:nowrap}
+.condition-roll input {flex:1;width:0}
+.condition-roll button {flex:none}
+.conditions-page nav {justify-content:start;gap:6px}
+.conditions-page nav button {flex:1 1 auto}
+:is(.conditions-page,.condition-panel,.condition-sheet) :is(h2,h3,h4) {font:700 1.1rem/1.28 var(--display)}
+.conditions-page h2 {font-size:1.22rem}
+:is(.conditions-page,.condition-panel,.condition-sheet) button {
+  min-width:44px;min-height:44px;max-width:100%;padding:7px 11px;white-space:normal;
+  line-height:1.3;font-size:.93rem;font-weight:700;background:#fffaf0;color:var(--ink);
+  border:1px solid #917352;border-radius:8px;cursor:pointer
+}
+.conditions-page button[aria-pressed=true],.condition-panel button.condition-primary {
+  color:white;background:var(--wine);border-color:var(--wine)
+}
+.condition-panel button:disabled {background:#f3e8d3;color:#665039;border-color:#ae9676;cursor:default}
+:is(.condition-sheet,.conditions-page,.condition-panel) button.condition-danger {
+  color:#90291f;border-color:#ae7663
+}
+.condition-charts,.condition-card,.condition-result,.condition-warning {
+  border:1px solid var(--rule);border-radius:10px;background:#fff8e8;padding:11px
+}
+.condition-charts {padding:0}
+.condition-charts .condition-open {
+  width:100%;display:grid;grid-template-columns:1fr auto;text-align:left;align-items:center;
+  background:var(--wine);color:white;padding:10px 12px;border:0;font-size:1rem
+}
+.condition-open small {grid-column:1/-1;color:inherit}
+.condition-charts .condition-panel {padding:10px}
+.condition-card strong,.condition-tag {color:#81281e}
+.condition-card .condition-row>small {flex:1 1 7rem}
+.condition-card .condition-row:first-child>small {flex:0 1 auto}
+.condition-warning {border-color:#bd8850;background:#ffefcd}
+.condition-result.applied {border-color:#3d674c;box-shadow:inset 4px 0 #3d674c}
+.condition-result.applied b[role=status] {color:#28533e}
+:is(.condition-panel,.condition-card) :is(select,input) {
+  display:block;min-height:44px;min-width:0;max-width:100%;padding:6px 9px;background:#fffdf7;
+  color:var(--ink);border:1px solid #947959;border-radius:7px;font-size:1rem
+}
+:is(.condition-panel,.condition-card) select {margin-top:4px;width:100%}
+:is(.condition-panel,.condition-card) label {font-weight:700}
+:is(.condition-panel,.condition-card,.condition-open) small {
+  display:block;font-size:.9rem;font-weight:500;line-height:1.4
+}
+:is(.condition-card,.condition-panel) small {color:#58412d}
+.condition-card p,.condition-result p {white-space:pre-line}
+.condition-sheet {
+  width:min(100%,29rem);max-width:100%;max-height:90dvh;margin:auto auto 0;background:#fff8e8;
+  padding:18px 16px max(16px,env(safe-area-inset-bottom));border-radius:14px 14px 0 0
+}
+.condition-sheet .condition-row button {flex:1 1 7rem}
+.condition-sheet::backdrop {background:#20140db0}
+@media (min-width:640px){.condition-sheet {margin:auto;border-radius:14px}}
