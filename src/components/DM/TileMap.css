@@ -19,3 +19,28 @@
 .tile-map button[aria-pressed='true'] { outline: 3px solid #92400e; outline-offset: 1px; }
 .tile-dark { padding: 10px; border-radius: 8px; background: #f3e8ff; color: #3b0764; display: grid; gap: 8px; }
 .battle-tiles { min-height: 44px; min-width: 44px; padding: 0 10px; border: 1px solid currentColor; border-radius: 6px; }
+
+.tile-board { position: relative; }
+.tile-board svg { display: block; width: 100%; height: min(46vh, 380px); min-height: 200px; border: 1px solid #a8a29e; border-radius: 8px; background: #eadfc4; user-select: none; -webkit-user-select: none; }
+.tile-board text { text-anchor: middle; dominant-baseline: central; font-weight: 700; font-family: system-ui, sans-serif; }
+.tile-board [role='button'] { cursor: pointer; }
+.tile-board [role='button']:focus { outline: none; }
+.tile-board [role='button']:focus-visible circle, .tile-board .board-tile:focus-visible image { filter: drop-shadow(0 0 .25px #1d4ed8) drop-shadow(0 0 .25px #1d4ed8); }
+.board-tile .plain { fill: #57534e; stroke: #1c1917; stroke-width: .15; }
+.board-tile .mark { fill: none; stroke: #b45309; stroke-dasharray: .5 .3; }
+.board-number circle { fill: #fffbeb; stroke: none; }
+.board-number text { fill: #1c1917; }
+.board-figure circle { stroke: #fff; }
+.board-figure.hero circle { fill: #1e40af; }
+.board-figure.enemy circle { fill: #991b1b; }
+.board-figure.light circle { stroke: #fbbf24; }
+.board-figure.picked circle { stroke: #fb923c; }
+.board-figure text { fill: #fff; pointer-events: none; }
+.board-exit circle { fill: #166534; stroke: #fff; stroke-width: .1; }
+.board-exit.used circle { fill: #b45309; }
+.board-exit text { fill: #fff; pointer-events: none; }
+.board-zoom { position: absolute; right: 6px; bottom: 6px; display: flex; gap: 6px; }
+.board-zoom .btn { width: auto; padding: 0 12px; }
+.tile-fit { display: grid; gap: 8px; }
+.tile-choose { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tile-choose select { min-height: 44px; min-width: 0; flex: 1; border: 1px solid #a8a29e; border-radius: 6px; background: #fff; color: #1c1917; padding: 0 8px; font-size: 16px; }
