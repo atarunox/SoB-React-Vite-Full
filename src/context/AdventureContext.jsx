@@ -193,6 +193,8 @@ export function AdventureProvider({ children }) {
       active: true,
       lanternBearerId: config.lanternBearerId ?? null,
       mission: newMission(config),
+      // Persist the shared chart policy in the same write as the new track.
+      playerCharts: current.current.playerCharts === true,
     };
     updateAdventure(next, true);
   }, [updateAdventure]);

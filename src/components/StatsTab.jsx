@@ -6,6 +6,8 @@ import ChartNews from './ChartNews';
 import { readLayout, movement } from '../utils/dashboardLayout.mjs';
 import { ResourceBars, Supplies, HeroNumbers } from './HeroDashboard';
 import IncomingHits from './IncomingHits';
+import { usePosse } from '../context/PosseContext';
+import { localMode } from '../firebase/firebaseConfig';
 import { useHero } from '../context/HeroContext';
 import HeroKeywordsPanel from './HeroKeywordsPanel';
 import { useUIScale } from '../context/UIScaleContext';
@@ -239,6 +241,7 @@ const resolveThresholdFromAnySource = (statKey, merged = {}, brk = {}) => {
 
 export default function StatsTab({diceMode,undoSlot, detailSlot,heldHits,setHeldHits}) {
   const { hero: activeHero, updateHero } = useHero();
+  const {posse} = usePosse();
   const { statsScale } = useUIScale();
 
   // ---- Undo / Redo history for stat changes ----
@@ -322,7 +325,7 @@ export default function StatsTab({diceMode,undoSlot, detailSlot,heldHits,setHeld
   };
 
   // Wrapped version that pushes an undo snapshot before applying
-  const updateHeroFunc = (changes) => {
+  const rememberUndo = (changes) => {
     if (!activeHero) return;
     // Capture the previous values only for the keys being changed
     const snapshot = {};
@@ -334,8 +337,23 @@ export default function StatsTab({diceMode,undoSlot, detailSlot,heldHits,setHeld
     }
     setUndoStack((prev) => [...prev.slice(-(MAX_UNDO - 1)), snapshot]);
     setRedoStack([]); // clear redo on new action
+  };
+  const updateHeroFunc = changes => {
+    rememberUndo(changes);
     applyHeroUpdate(changes);
   };
+  async function saveHealing(patch) {
+    if (localMode) { updateHeroFunc(patch); return true; }
+    const id=activeHero.id || activeHero.localId;
+    const before=posse.find(h=>(h.id || h.localId)===id);
+    if (!before) return false;
+    // Compare the original stored fields, before HeroContext fills defaults.
+    const keys=[...Object.keys(patch),'maxHealth','maxSanity','gear','inventory','skills'];
+    const expected=Object.fromEntries(keys.map(k=>[k,before[k]]));
+    const saved=await updateHero(id,()=>patch,{atomic:true,expected});
+    if (saved && heroIdRef.current===id) rememberUndo(patch);
+    return saved;
+  }
 
   const handleUndo = () => {
     if (!undoStack.length || !activeHero) return;
@@ -760,7 +778,7 @@ export default function StatsTab({diceMode,undoSlot, detailSlot,heldHits,setHeld
         ]} change={(name,value)=>applyResources({['current'+name]:value})} />
         <Supplies supplies={[['Dark Stone',curDS],['Scrap',curScrap],['Tech',curTech]]}
           change={(name,value)=>updateHeroFunc({[{'Dark Stone':'darkStone',Scrap:'scrap',Tech:'tech'}[name]]:value})} />
-        <IncomingHits heldHits={heldHits} setHeldHits={setHeldHits} prepareResources={prepareResources} diceMode={diceMode} hero={{...activeHero, currentGrit:curGrit}} stat={getStatValue}
+        <IncomingHits saveHealing={saveHealing} heldHits={heldHits} setHeldHits={setHeldHits} prepareResources={prepareResources} diceMode={diceMode} hero={{...activeHero, currentGrit:curGrit}} stat={getStatValue}
           apply={applyResources} />
 
         <HeroNumbers layout={layout} read={label=>label==='Move' ? movement(getStatValue(label)) : displayVal(getStatValue(label))}

@@ -42,7 +42,7 @@ export function manualRoll(count, sides = 6, label = 'Roll', min=1) {
   }
 }
 
-export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[], setHeldHits, prepareResources=patch=>patch,attackOnly=false,disabled=false }) {
+export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode, heldHits=[], setHeldHits, prepareResources=patch=>patch,attackOnly=false,disabled=false }) {
   const [sheet,setSheet] = useState('');
   const [weaponId,setWeapon] = useState(null);
   const [picks,setPicks]=useState({});
@@ -373,7 +373,7 @@ export default function IncomingHits({ hero, stat, apply, diceMode, heldHits=[],
       </form>
       {healing && !!combatGroups.length && <p>The D3 recovery is for after the Fight. Your own healing is below.</p>}
       {sheet==='Healing' && <HealingList hero={hero} field={battle?.field} adventure={adventure} manualRoll={manual?manualRoll:null}
-        apply={patch=>{apply(patch);setLog([]);}}/>}
+        apply={async patch=>{const ok=await saveHealing(patch);if(ok)setLog([]);return ok;}}/>}
       <div ref={resultRef} role="status" className="action-result">{!queue && log.map((line,i)=><p key={i}>{line}</p>)}</div>
     </HeroSheet>}
   </>;

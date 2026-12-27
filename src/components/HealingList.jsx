@@ -5,6 +5,7 @@ import { onceAbilities, scopeStamp, isUsed } from '../utils/onceLimits';
 const WHEN = {turn:'this turn',fight:'this Fight',adventure:'this Adventure','town stay':'this Town Stay',travel:'this journey'};
 
 function Source({source, hero, once, apply, roll}) {
+  const [saving,setSaving] = useState(false);
   const [amounts,setAmounts] = useState(null);
   const [error,setError] = useState('');
   const {heal,grit} = source;
@@ -26,12 +27,17 @@ function Source({source, hero, once, apply, roll}) {
       setAmounts(next);
     } catch { setError('Roll cancelled.'); }
   }
-  function done() {
+  async function done() {
+    if (saving || once?.used) return;
     const patch = healPatch(hero,source,{health:amounts.Health,sanity:amounts.Sanity});
     if (!patch) return setError('This changed. Close Healing and open it again.');
     if (once?.stamp) patch.usedOnce = {...hero.usedOnce,[once.key]:once.stamp};
-    apply(patch);
-    setAmounts(null);
+    setSaving(true);
+    setError('');
+    try {
+      if (await apply(patch)) setAmounts(null);
+      else setError('Healing not saved. Check the latest values before retrying.');
+    } finally {setSaving(false);}
   }
   const over = heal?.mix && amounts && Number(amounts.Health)+Number(amounts.Sanity)>amounts.total;
   return <article className="heal-source" aria-label={source.name}>
@@ -49,8 +55,8 @@ function Source({source, hero, once, apply, roll}) {
       {!heal && <small>Read the card, then enter what it heals.</small>}
       {over && <small role="alert">That is more than you rolled.</small>}
       <div className="heal-amounts">
-        <button type="button" className="btn" onClick={()=>setAmounts(null)}>Cancel</button>
-        <button type="button" className="btn btn-primary" disabled={over || !good(amounts.Health) || !good(amounts.Sanity)} onClick={done}>
+        <button type="button" className="btn" disabled={saving} onClick={()=>setAmounts(null)}>Cancel</button>
+        <button type="button" className="btn btn-primary" disabled={saving || once?.used || over || !good(amounts.Health) || !good(amounts.Sanity)} onClick={done}>
           {source.token!=null?'Heal & use token':'Heal'}</button>
       </div>
     </>}

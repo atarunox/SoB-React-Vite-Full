@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { usePosse } from '../../context/PosseContext';
 import { useAdventure } from '../../context/AdventureContext';
-import { chartResult, inflictPatch, owedRolls, rollChart } from '../../utils/heroConditions';
+import { applyConditionMax, chartResult, inflictPatch, owedRolls, rollChart } from '../../utils/heroConditions';
 import { getConditionRules } from '../../utils/conditionRules';
 import '../ConditionsTab.css';
 
@@ -19,6 +19,8 @@ export default function DMChartPanel({ hero:fixedHero, embedded=false, player=fa
   const [rolls,setRolls] = useState(['']);
   const [resolved,setResolved] = useState(null);
   const [confirm,setConfirm] = useState(null);
+  const [saving,setSaving] = useState(false);
+  const [error,setError] = useState('');
   const applied = useRef(false);
   const owed = (fixedHero ? [hero] : posse || []).filter(Boolean)
     .flatMap(h=>owedRolls(h).map(o=>({...o,id:idOf(h),name:nameOf(h)})));
@@ -29,6 +31,7 @@ export default function DMChartPanel({ hero:fixedHero, embedded=false, player=fa
 
   function reset() {
     setRolls(['']);
+    setError('');
     setResolved(null);
     setConfirm(null);
     applied.current=false;
@@ -42,7 +45,7 @@ export default function DMChartPanel({ hero:fixedHero, embedded=false, player=fa
     for (let i=0;i<12 && value===rolls[1-index];i++) value=String(rollChart(hero,type));
     enter(index,value);
   }
-  function apply(index) {
+  async function apply(index) {
     const result = results[index];
     const latest = getLatestHero(id);
     if (!latest || !result || applied.current) return;
@@ -57,14 +60,27 @@ export default function DMChartPanel({ hero:fixedHero, embedded=false, player=fa
     }
     applied.current=true;
     setConfirm(null);
-    setResolved({index,results});
-    // Picked by the DM: tell the player what arrived.
-    const news = player ? {} : {chartNews:[...(latest.chartNews || []),
-      {id:String(Date.now()),type,name:current.entry.name,effect:current.entry.effect || ''}]};
-    updateHero(id,{...inflictPatch(latest,type,current.entry),...news});
+    setSaving(true);
+    setError('');
+    const notice = {id:globalThis.crypto?.randomUUID?.() ?? String(Date.now()),type,
+      name:current.entry.name,effect:current.entry.effect || ''};
+    const saved = await updateHero(id,h=>{
+      const patch = inflictPatch(h,type,current.entry,notice.id);
+      const next = applyConditionMax(h,{...h,...patch});
+      if (!player) next.chartNews=[...(h.chartNews || []),notice];
+      return Object.fromEntries(Object.entries(next).filter(([key,value])=>value!==h[key]));
+    },{atomic:true,expected:{conditions:latest.conditions,chartRolls:latest.chartRolls,mutations:latest.mutations}});
+    setSaving(false);
+    if (saved) setResolved({index,results});
+    else {
+      applied.current=false;
+      setError('Result not saved. Check the hero and connection before retrying.');
+    }
   }
 
   return <div className={'condition-panel'+(fixedHero?'':' dm-tool chart-tool')}>
+    {error && <p role="alert">{error}</p>}
+    <fieldset disabled={saving} style={{minWidth:0, display:'contents'}}>
     {!embedded && <h2>{fixedHero?'Roll on a chart':'Condition charts'}</h2>}
     {!player && !playerCharts && <p>Only you see this until you send it.</p>}
     {owed.length>0 && <section className="condition-warning" aria-label="Chart rolls owed">
@@ -124,5 +140,6 @@ export default function DMChartPanel({ hero:fixedHero, embedded=false, player=fa
           </button>}
       </article>;
     })}
+    </fieldset>
   </div>;
 }

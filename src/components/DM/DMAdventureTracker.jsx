@@ -155,11 +155,9 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
       modifiers: configDraft.modifiers ?? state.modifiers ?? DEFAULT_MODIFIERS,
     };
     resetAdventure(config);
-    // Starting over replaces the whole track, so put the shared choice back.
-    if (state.playerCharts) updateAdventure({playerCharts:true});
     setDrawnNightmares([]);
     setLanternUsedThisTurn(false);
-  }, [resetAdventure, updateAdventure, configDraft, state, posse, startingGrit, updateHero]);
+  }, [resetAdventure, configDraft, state, posse, startingGrit, updateHero]);
 
   // Reset lantern ability when turn advances
   const lastTurn = React.useRef(state.turn);

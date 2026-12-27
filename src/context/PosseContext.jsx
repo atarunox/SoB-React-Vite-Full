@@ -261,7 +261,7 @@ export function PosseProvider({ children }) {
   );
 
   const updateHero = useCallback(
-    async (idOrUpdates, maybePatch, { atomic = false } = {}) => {
+    async (idOrUpdates, maybePatch, { atomic = false, expected } = {}) => {
       // Allow both: updateHero(updatesObj) and updateHero(id, patchOrFn)
       let updates = idOrUpdates;
 
@@ -290,7 +290,11 @@ export function PosseProvider({ children }) {
             return await runTransaction(db, async tx => {
               const snap = await tx.get(ref);
               if (!snap.exists()) return false;
-              const patch = maybePatch(snap.data());
+              const latest = snap.data();
+              // Refuse stale decisions, even on Firestore transaction retries.
+              if (expected && Object.keys(expected).some(key =>
+                stableStringify(expected[key]) !== stableStringify(latest[key]))) return false;
+              const patch = maybePatch(latest);
               if (patch) tx.update(ref, strip(patch));
               return true;
             });

@@ -12,7 +12,7 @@ export default function ChartNews({hero}) {
     {news.map(n=><div key={n.id} role="alert">
       <strong>{n.type} from the DM · {n.name}</strong>
       {n.effect && <p>{n.effect}</p>}
-      <button onClick={()=>updateHero(id,h=>({chartNews:(h.chartNews || []).filter(x=>x.id!==n.id)}))}>Got it</button>
+      <button onClick={()=>updateHero(id,h=>({chartNews:(h.chartNews || []).filter(x=>x.id!==n.id)}),{atomic:true})}>Got it</button>
     </div>)}
   </section>;
 }
