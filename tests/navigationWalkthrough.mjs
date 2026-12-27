@@ -181,35 +181,50 @@ async function checkUpgrade(page,pane,size) {
   await skills.first().click();
   await button('Remove skill').click();
   await button('Level-Up Chart').click();
-  const fifth = content.getByRole('region',{name:'Level 5',exact:true});
-  const apply = button('Apply level 5',fifth);
-  await button('+1 Strength',fifth).click();
-  await button('Roll D6',fifth).click();
-  const die = fifth.getByLabel('Health and Sanity roll');
+  const next = content.getByRole('region',{name:'Level up',exact:true});
+  const roll = next.getByLabel('2D6 result');
+  await button('Roll 2D6',next).click();
+  assert.ok(Number(await roll.inputValue())>=2 && Number(await roll.inputValue())<=12);
+  await next.getByRole('status').waitFor();
+  await roll.fill('13');
+  await next.getByText('Enter a whole number from 2 to 12.').waitFor();
+  // Result 5 is a dice result, not level 5.
+  await roll.fill('5');
+  const apply = button('Level up to 5',next);
+  await button('+1 Strength',next).click();
+  await button('Roll D6',next).click();
+  const die = next.getByLabel('Health and Sanity roll');
   assert.match(await die.inputValue(),/^[1-6]$/);
   await die.fill('7');
   assert.ok(await apply.isDisabled());
   await die.fill('5');
-  const share = fifth.getByLabel('To Health');
+  const share = next.getByLabel('To Health');
   await share.fill('1.5');
   assert.ok(await apply.isDisabled());
   await share.fill('2');
   await measure();
   await apply.evaluate(el=>{el.click();el.click();});
-  await button('Undo level 5').waitFor();
+  const fifth = content.getByRole('region',{name:'Result 5',exact:true});
+  await fifth.getByText('✓ Level 5').waitFor();
   assert.deepEqual(await page.evaluate(()=>{
     const h=game.active.hero;
     return [h.level,h.currentGrit,h.currentHealth===h.maxHealth,h.currentSanity===h.maxSanity,h.levelBonuses[5].effects];
   }),[5,1,true,true,{Strength:1,Health:2,Sanity:3}]);
-  await button('Undo level 5').click();
+  await roll.fill('5');
+  await next.getByText('You already have result 5. Roll again.').waitFor();
+  assert.equal(await button('Level up to 6',next).count(),0);
+  await roll.fill('');
+  await fifth.getByRole('button').click();
+  await button('Undo result 5').click();
   await button('Cancel',fifth).click();
-  await button('Undo level 5').click();
-  await button('Remove level 5').click();
-  await apply.waitFor();
-  assert.equal(await page.evaluate(()=>game.active.hero.level),4);
+  await button('Undo result 5').click();
+  await measure();
+  await button('Remove result 5').click();
+  await next.getByText('Level 4 → 5').waitFor();
+  assert.deepEqual(await page.evaluate(()=>[game.active.hero.level,game.active.hero.levelBonuses]),[4,{}]);
   await button('Stats').click();
   await page.evaluate(prev=>game.active.updateHero(prev),original);
-  console.log(size+' Upgrade · skill preview, legacy selection, split dice, double tap and Undo verified');
+  console.log(size+' Upgrade · skill preview, legacy selection, 2D6 results, no repeats, split dice, double tap and Undo verified');
 }
 
 async function checkGear(page, pane, player, size) {

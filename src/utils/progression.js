@@ -1,6 +1,7 @@
 // Level-up and Upgrade rewards, read from the printed text.
-// A skill counts once it is saved with `applied: true`. A level counts once
-// hero.levelBonuses[level] is { v: 2, effects }. Older saves had neither, and
+// A skill counts once it is saved with `applied: true`. The level chart is rolled
+// on 2D6 when a Hero levels up, so levelTrack and levelBonuses are keyed by the
+// result, 2 to 12, never by the level. A result counts once its bonus is { v: 2, effects }. Older saves had neither, and
 // players may have added those numbers by hand, so they are never added silently.
 
 const STATS = { agility: 'Agility', cunning: 'Cunning', spirit: 'Spirit', strength: 'Strength', lore: 'Lore', luck: 'Luck',
@@ -62,7 +63,24 @@ export function skillEffects(skill) {
   return out;
 }
 
-/** What a level offers: parts to pick and roll, plus the printed text. */
+export const LEVEL_RESULTS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
+/** Results this Hero already has. Each one can only be gained once. */
+export const takenResults = (hero = {}) => LEVEL_RESULTS.filter((n) => hero.levelTrack?.[n] || hero.levelBonuses?.[n]);
+
+/** 2D6, rolled again while the Hero already has the result. Null once all are taken. */
+export function rollLevelResult(taken = [], d6 = () => 1 + Math.floor(Math.random() * 6)) {
+  if (LEVEL_RESULTS.every((n) => taken.includes(n))) return null;
+  const rerolled = [];
+  for (;;) {
+    const dice = [d6(), d6()];
+    const result = dice[0] + dice[1];
+    if (!taken.includes(result)) return { dice, result, rerolled };
+    rerolled.push(result);
+  }
+}
+
+/** What one chart result offers: parts to pick and roll, plus the printed text. */
 export function levelParts(entry) {
   if (!entry) return [];
   const resist = /hold (\d) more Corruption Points/i.exec(entry.description || '');

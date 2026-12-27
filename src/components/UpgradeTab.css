@@ -39,6 +39,9 @@
 .upgrade-total {color:#274f3d;border-color:#76907b}
 .upgrade-level {padding:0}
 .upgrade-level.next {border-color:var(--wine)}
+.upgrade-level.next .level-body {border-top:0}
+.upgrade-level.taken,.upgrade-page .taken .level-heading {background:#d2f1c7}
+.upgrade-level.taken {border-color:#3a732a}
 .upgrade-page .level-heading {
   display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:4px 10px;width:100%;text-align:left;border:0;padding:10px 12px;
 }

@@ -55,6 +55,16 @@ test('level rewards count and undo cleanly', () => {
   assert.equal(P.levelParts({ name: 'Dark Stone Resistance', description: 'You can now hold 2 more Corruption Points before getting a Mutation.' })[0].options[0].amount, 2);
 });
 
+test('levelling rolls 2D6 and never repeats a result', () => {
+  const hero = make({ levelTrack: { 7: true }, levelBonuses: { 7: { v: 2, effects: {} }, 9: { manual: true } } });
+  assert.deepEqual(P.takenResults(hero), [7, 9]);
+  assert.deepEqual(P.takenResults(make()), []);
+  const dice = [3, 4, 6, 3, 1, 1];
+  assert.deepEqual(P.rollLevelResult(P.takenResults(hero), () => dice.shift()), { dice: [1, 1], result: 2, rerolled: [7, 9] });
+  assert.equal(P.rollLevelResult(P.LEVEL_RESULTS), null);
+  for (let i = 0; i < 300; i++) assert.equal(P.rollLevelResult(P.LEVEL_RESULTS.filter((n) => n !== 12)).result, 12);
+});
+
 test('an Adventure starts with town effects and ends without them', () => {
   const hero = make({ adventureDebuffs: { alienVirusHealthPenalty: -3, alienVirusGritPenalty: -1, minusGrit: 1, locationEventMod: -1 }, adventureBuffs: { Spirit: 1 } });
   const { patch } = A.startAdventure(hero);
