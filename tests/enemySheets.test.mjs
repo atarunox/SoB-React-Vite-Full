@@ -10,7 +10,7 @@ const sheet = name => officialEnemies.find(e => e.name === name);
 const names = new Set(officialEnemies.map(e => e.name));
 
 test('every sheet yields trackable health, XP and a six-result Elite chart on both sides', () => {
-  assert.equal(names.size,106);
+  assert.equal(names.size,109);
   assert.doesNotMatch(JSON.stringify(officialEnemies),/UNREADABLE|\[P\]|icon\]/);
   for (const raw of officialEnemies) for (const brutal of [false,true]) {
     const s = normalizeEnemyData(raw,brutal,4);

@@ -37,12 +37,8 @@ const hasClass = (hero, needle) => {
 
 const DISPLAY_LABELS = {
   Special: (hero) =>
-    hasClass(hero, 'Dark Stone Shaman')
-      ? 'Spirit Magik'
-      : hasClass(hero, 'Orphan')
+    hasClass(hero, 'Orphan')
       ? 'Mana'
-      : hasClass(hero, 'Gambler')
-      ? 'Fortune'
       : 'Special',
 };
 

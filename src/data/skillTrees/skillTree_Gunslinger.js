@@ -21,7 +21,7 @@ const gunslingerUpgradeChart = [
   [
     {
       name: "Through Shot",
-      description: "Any time you kill an Enemy with a Gun, you may immediately do a free Hit with that Gun to another Enemy in one of the three spaces behind it."
+      description: "Any time you kill an Enemy with a Gun, you may immediately do D6 Damage to another Enemy in one of the three spaces behind it."
     },
     {
       name: "Character Piece",

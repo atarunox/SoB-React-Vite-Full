@@ -33,11 +33,11 @@ export const STARTING_CARDS = [
   { id:'old_lantern', name:'Old Lantern', slot:'Light Source', starting:true, tags:['Light Source','Fire'], weight:0, effects:['Light Source.'] },
   { id:'sheriff_badge', name:'Sheriff Badge', slot:'Badge', starting:true, tags:['Law','Icon'], effects:['Law only. Once per Adventure give all Heroes +2 Shots with a Gun or +2 Combat (their choice) on their next activation.'] },
   { id:'trusty_pistol', name:'Trusty Pistol', slot:'Gun', starting:true, tags:['Gear','Gun','Pistol'], twoHanded:false, weight:1, upgradeSlots:2, value:600, restrictions:['Frontier Heroes Only'], effects:['Range 6', "Shots equal to the Hero's Agility."] },
-  card('officers_sabre', "Officer's Sabre", 'Hand Weapon', { tags: ['Blade'] }),
-  card('old_dark_stone_carbine', 'Old Dark Stone Carbine', 'Gun'),
+  { id:'officers_sabre', name:"Officer's Sabre", slot:'Hand Weapon', starting:true, tags:['Trederra','Blade','Hand Weapon'], twoHanded:false, weight:1, upgradeSlots:2, value:150, effects:['Once per turn, force an adjacent Enemy to Re-roll one of its To Hit rolls.'] },
+  { id:'old_dark_stone_carbine', name:'Old Dark Stone Carbine', slot:'Gun', starting:true, tags:['Trederra','Gun','Shotgun'], twoHanded:true, weight:1, upgradeSlots:2, value:350, effects:['Range 10, Shots 2.','Take 1 Corruption Hit to fire.','Uses the D8 for Damage.'] },
   card('wanderers_katana', "Wanderer's Katana", 'Hand Weapon', { tags: ['Blade'] }),
-  card('heavy_pick_axe', 'Heavy Pick Axe', 'Hand Weapon'),
-  card('miners_canteen', "Miner's Canteen", 'Container'),
+  { id:'heavy_pick_axe', name:'Heavy Pick Axe', slot:'Hand Weapon', starting:true, tags:['Hand Weapon'], twoHanded:true, weight:1, upgradeSlots:2, value:650, effects:['Requires Strength 4 or higher to use.','Your Melee Attacks use the D8 To Hit (6, 7, or 8 count as a Critical Hit).','Your Combat Hits are +1 Damage.'] },
+  { id:'miners_canteen', name:"Miner's Canteen", slot:'Container', starting:true, tags:['Container'], twoHanded:false, weight:1, upgradeSlots:0, value:350, effects:['Frontier Heroes only.','Once per Adventure, Heal 2D6 Wounds or 2D6 Sanity Damage.'] },
   card('dark_stone_hatchet', 'Dark Stone Hatchet', 'Hand Weapon', { tags: ['Blade'] }),
   // Adventure Heroes. Only the names are printed on the Hero sheets.
   ...[["Explorer's Armor", 'Torso'], ['Conquistador Armor', 'Torso'], ['Jaguar Armor', 'Torso'], ['Mail Armor', 'Torso'], ['Cuirass', 'Torso'],
@@ -72,6 +72,8 @@ export const CLASS_STARTING_GEAR = {
   saloongirl: { items: ['hold_out_pistol'], source: 'contents, sheet' },
   usmarshal: { items: ['us_marshal_shotgun', 'marshal_badge'], source: 'contents' },
   prospector: { items: ['heavy_pick_axe', 'miners_canteen'], source: 'sheet' },
+  gambler: { items: ['pistol_standard'], source: 'printed Hero sheet' },
+  outlaw: { items: ['outlaw_pistol', 'outlaw_pistol', 'bandana'], source: 'printed Hero sheet' },
   // From here on: the printed Hero sheet.
   drifter: { items: ['trusty_pistol'], source: 'printed Hero sheet' },
   frontierdoc: { items: ['docs_bag'], source: 'printed Hero sheet' },
@@ -99,7 +101,9 @@ export function startingGearFor(hero) {
   const known = CLASS_STARTING_GEAR[key];
   const upgrade = hero?.selectedClassCard || hero?.classCard;
   const swapped = upgrade?.replaces || [];
-  const own = (known?.items || []).map(byId).filter((c) => !swapped.includes(c.name));
+  // One copy goes for each name, so a Hitman keeps the other Outlaw Pistol.
+  const toSwap = [...swapped];
+  const own = (known?.items || []).map(byId).filter((c) => { const at = toSwap.indexOf(c.name); if (at >= 0) toSwap.splice(at, 1); return at < 0; });
   const added = (upgrade?.startingItems || []).map((name) => byName(name)
     || { id: `starter-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, name, slot: 'Misc', starting: true, needsCard: true, effects: UNKNOWN });
   // A swapped-in weapon is the one to hold.

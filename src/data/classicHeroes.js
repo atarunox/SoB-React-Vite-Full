@@ -1,5 +1,4 @@
 // Read off the printed Hero sheets in Bryan's scans. Rules are condensed.
-// Still to scan: Outlaw and Gambler.
 const hero = (skills, [ranged, melee], combat, maxGrit, [health, defense], [sanity, willpower], keywords, abilities, extra = {}) => {
   const [Agility, Cunning, Spirit, Strength, Lore, Luck, Initiative] = skills;
   return {
@@ -11,10 +10,17 @@ const hero = (skills, [ranged, melee], combat, maxGrit, [health, defense], [sani
 export const CLASSIC_HEROES = {
   Bandida: hero([2, 1, 3, 4, 3, 2, 3], ['5+', '4+'], 2, 2, [16, '4+'], [8, '5+'], ['Outlaw'], [
     'Wild Card: You may Recover a Grit on a Move roll of 1 or 2.']),
+  Gambler: hero([3, 4, 1, 2, 2, 3, 5], ['4+', '5+'], 2, 2, [10, '4+'], [10, '4+'], ['Performer', 'Showman'], [
+    'Fortune 3.',
+    'Lady Luck: Starts with one Random Gambling Trick (draw 2, choose 1). Each Gambling Trick may only be used once per turn. Any time you Catch Your Breath, you may also Recover D3 Fortune Tokens.',
+    'Poker Face: Whenever you collect Gold ($) from any Gambling in Town, you may collect an extra D6 x $50.']),
+  Outlaw: hero([3, 2, 1, 2, 3, 4, 4], ['5+', '4+'], 2, 2, [12, '4+'], [12, '4+'], ['Outlaw', 'Showman'], [
+    'Shadow Move: You may roll 2 dice for Move each turn and choose which to use.',
+    'Wanted!: At the end of each day in Town, roll a number of dice equal to your Hero Level. For each roll of 6, you are recognized. Gain 10 XP, then choose to either pay $50 or flee Town.']),
   Gunslinger: hero([3, 3, 2, 2, 2, 4, 6], ['3+', '5+'], 1, 2, [10, '5+'], [12, '4+'], ['Showman'], [
     'Quick and the Dead: Uses the Six Shooter Template. It starts each game fully loaded with 6 Dead Eye Shot bullets.']),
   'Saloon Girl': hero([4, 3, 3, 1, 2, 3, 5], ['4+', '4+'], 2, 2, [8, '3+'], [14, '4+'], ['Performer'], [
-    'Comforting Presence: At the end of the Hero Turn you may Heal 1 Wound or 1 Sanity from every other adjacent Hero. Gain 5 XP for each Wound/Sanity Healed this way.',
+    'Comforting Presence: At the end of the turn you may Heal 1 Wound or 1 Sanity from every other adjacent Hero. Gain 5 XP for each Wound/Sanity Healed this way.',
     'Lightweight: May only use Guns that have the Keyword Light.',
     'Fast: +1 Move.'], { move: 1 }),
   'US Marshal': hero([3, 4, 2, 2, 1, 3, 4], ['4+', '4+'], 2, 2, [10, '3+'], [10, '4+'], ['Law', 'Traveler'], [

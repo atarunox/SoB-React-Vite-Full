@@ -46,7 +46,7 @@ const bandidoUpgradeChart = [
     },
     {
       name: "Dark Stone Dynamite",
-      description: "Once per turn, Use 1 Dark Stone when Throwing a Dynamite Token to add +2 Damage to each model Hit."
+      description: "Once per turn, Use 1 Dark Stone when Throwing a Dynamite Token to add +2 Damage to each model affected."
     },
     {
       name: "Rage",

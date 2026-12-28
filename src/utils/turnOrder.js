@@ -7,7 +7,9 @@ import { activationHorror } from './enemyMechanics.js';
 export function getHeroInitiative(hero, round) {
   const roundBonus = round === 1 ? getConditionRules(hero).firstRoundInitiativeDelta : 0;
   const initiative = Number(calculateCurrentStats(hero).stats?.Initiative ?? hero?.stats?.Initiative ?? hero?.initiative ?? 4);
-  return roundBonus ? Math.max(1, initiative + roundBonus) : initiative;
+  // Official errata: a Quickdraw Gunslinger is Initiative 10 on the first turn of a Fight.
+  const quick = round === 1 && (hero?.selectedClassCard || hero?.classCard)?.name === 'Quickdraw' ? 10 : 0;
+  return Math.max(quick, roundBonus ? Math.max(1, initiative + roundBonus) : initiative);
 }
 
 // Dice that come out the same on every phone and after a reload: they depend
@@ -31,6 +33,7 @@ export function rolledInitiative(group, round = 1) {
   const bonus = Number(group.modifiedStats?.initiative) || 0;
   const seed = group.id + ':' + round;
   if (/Initiative – Peril Die/.test(text)) return [{ value: PERIL[sharedDice(seed, 1)[0] - 1] + bonus }];
+  if (/Initiative – D6/.test(text)) return [{ value: sharedDice(seed, 1)[0] + bonus }];
   const several = /roll (\d) dice for Initiative/i.exec(text);
   if (!several) return null;
   const dice = sharedDice(seed, /Now rolls 4 dice for Initiative/.test(text) ? 4 : Number(several[1]));

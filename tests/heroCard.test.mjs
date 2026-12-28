@@ -52,7 +52,7 @@ test('level-ups, Wounds and changes made by hand stay', () => {
   assert.equal(patch.stats.Defense, '3+'); // not the old 4+, so it was set by hand
   assert.ok(!rows.some((r) => r.stat === 'Initiative')); // already right
   assert.equal(cardCorrection({ ...h, cardRev: 2 }), null);
-  assert.equal(cardCorrection({ heroClass: 'Outlaw', stats: {} }), null);
+  assert.equal(cardCorrection({ heroClass: 'Homebrew', stats: {} }), null);
 });
 test('a KO\'d Hero stays KO\'d', () => {
   const { patch } = cardCorrection(before('Bandida', null, { currentHealth: 0 }));

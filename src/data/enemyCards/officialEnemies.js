@@ -5,7 +5,10 @@
 // normalizeEnemyData applies it. "+N per Hero" values are totalled at spawn.
 // eliteAbilities[i] is the result for a roll of i+1. "Peril" is the Peril Die.
 
+import { epicEnemies } from './epicEnemies.js';
+
 export const officialEnemies = [
+  ...epicEnemies,
   {
     name: "Ancient Horror",
     keywords: [

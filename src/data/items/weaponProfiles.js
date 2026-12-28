@@ -9,6 +9,8 @@
 const D8_GUN = { hitDie: 8, damageDie: 8, critOn: 6 };
 
 export const WEAPONS = {
+  heavy_pick_axe: { melee: true, hitDie: 8, damage: 1, note: 'Requires Strength 4.' },
+  old_dark_stone_carbine: { kind: 'shotgun', range: 10, shots: 2, damageDie: 8, cost: { corruptionHits: 1 } },
   // Forbidden Fortress starting gear
   fofo_shuriken: { kind: 'shuriken', range: 5, shots: 2, free: 'fight', note: 'Not while adjacent to Enemies.' },
   fofo_daimyo_pistol: { kind: 'pistol', range: 4, shots: 2, damage: 1 },

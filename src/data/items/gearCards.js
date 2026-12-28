@@ -1328,6 +1328,7 @@ export const gearCards = [
   "id": "shaman_staff",
   "name": "Shaman Staff",
   "slot": "Hand Weapon",
+  "mods": { "Spirit Magik": 1 },
   "effects": [
     "+1 Magik",
     "Once per turn, you may attempt to cancel a Darkness card as it is played. Roll a D6. On 5 or 6, the card is canceled. Otherwise, take Peril Die Sanity Damage, ignoring Willpower."

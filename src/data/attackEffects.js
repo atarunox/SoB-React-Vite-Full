@@ -255,7 +255,7 @@ export const SKILL_EFFECTS = {
   // Gunslinger
   'Cool Hand': [{ on: 'gun', ask: 'You lowered your Initiative by 3', dice: 1 }],
   'Catch Phrase': [{ ask: 'Say your Catch Phrase: +D6 Damage to one Hit', damageDice: 'D6', perHit: true, limit: 'adventure' }],
-  'Through Shot': [{ on: 'gun', note: 'If you kill an Enemy, do a free Hit to another in one of the 3 spaces behind it.' }],
+  'Through Shot': [{ on: 'gun', note: 'If you kill an Enemy, do D6 Damage to another in one of the 3 spaces behind it.' }],
   'Call Your Shot': [{ on: 'gun', note: 'Choose a number first. Each die that rolls it does 1 extra Damage, ignoring Defense, even on a miss.' }],
   Killer: [{ on: 'gun', note: 'You may use up to 2 Six-Shooter Shots on each Hit.' }],
   'Legend of the West': [{ ask: 'Use 2 Grit: add your Hero Level to one Hit', damage: (c) => Number(c.hero.level) || 1, perHit: true, cost: { grit: 2 }, limit: 'fight' }],
@@ -294,7 +294,7 @@ export const SKILL_EFFECTS = {
   // Trederran Veteran
   'Dark Stone Shots': [{ on: 'gun', ask: 'Discard 1 Dark Stone: add the Gun’s Upgrade Slots to one Hit', damage: (c) => Number(c.weapon?.upgradeSlots) || 0, perHit: true, cost: { darkStone: 1 }, limit: 'turn' }],
   Ruthless: [{ ask: 'Take 1 Corruption Hit: +D3 Damage to one Hit', damageDice: 'D3', perHit: true, cost: { corruptionHits: 1 }, limit: 'fight' }],
-  'Weapons Training': [{ on: 'gun', range: 2, dice: 1 }],
+  'Weapons Training': [{ on: 'gun', when: (c) => !twoHandedGun(c), range: 2 }, { on: 'gun', when: twoHandedGun, dice: 1 }],
   Frenzy: [{ on: 'melee', dice: perMutation, note: 'Once per Fight, use 1 Grit for an extra Melee Attack.' }],
   'Death Machine': [{ on: 'ranged', note: 'Once per turn, use 2 Grit to make an extra Ranged Attack.' }],
   // US Marshal
@@ -311,6 +311,13 @@ export const SKILL_EFFECTS = {
   'Control Discipline': [{ on: 'melee', when: hasBlade, ask: 'Use the D8 for Combat Damage', damageDie: 8 }],
   'Power Discipline': [{ on: 'melee', when: hasBlade, ask: 'Spend 5 Fury: +D6 Damage to one Hit', damageDice: 'D6', perHit: true, cost: { fury: 5 }, limit: 'turn' }],
   'Flashing Steel': [{ on: 'melee', when: hasBlade, damage: 1 }],
+};
+
+// Named results on the 2D6 level chart, by class and result.
+export const LEVEL_EFFECTS = {
+  darkstoneshaman: { 2: { name: 'Ancient Rivals', effects: [{ vs: ['Void'], damage: 1 }] } },
+  orphan: { 2: { name: 'Hardened by the World', effects: [{ sixDamage: 1 }] } },
+  sorcerer: { 12: { name: 'Dragon Spirit', effects: [{ ask: '+2 Damage to one Hit', damage: 2, perHit: true, limit: 'adventure' }] } },
 };
 
 // Printed on the Hero sheet itself, by class name in lower case with no spaces.
@@ -353,7 +360,7 @@ export const CLASS_CARD_EFFECTS = {
   'Field Research': [{ ask: 'You have fought this Enemy type before', damage: 1 }],
   'High Roller': [{ sixDamage: 1 }],
   'Pistol Fanning': [{ on: 'gun', ask: 'Use 1 Grit: double your Shots (needs a free hand)', doubleDice: true, cost: { grit: 1 }, limit: 'turn' }],
-  Quickdraw: [{ on: 'gun', note: 'When new Enemies are placed, make a free Attack (needs a free hand).' }],
+  Quickdraw: [{ on: 'gun', when: (c) => !twoHandedGun(c), ask: 'First turn of the Fight: +1 Shot', dice: 1, limit: 'fight' }],
   Rage: [
     { on: 'melee', ask: 'Use 1 Grit: +2 Combat and +1 Damage', dice: 2, damage: 1, cost: { grit: 1 }, limit: 'fight' },
     { on: 'gun', ask: 'Use 1 Grit: +1 Shot', dice: 1, cost: { grit: 1 }, limit: 'fight' },

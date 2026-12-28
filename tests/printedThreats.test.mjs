@@ -93,7 +93,7 @@ test('direct printed spawns keep variant abilities and band-specific activations
 });
 
 test('an incomplete draw rerolls the whole card and unavailable extras never leave a partial fight', () => {
-  const missing = printedThreats.find(c=>c.level === 'epic' && c.enemies.some(e=>e.name === 'Burrower') && c.enemies.length === 1);
+  const missing = printedThreats.find(c=>c.enemies[0]?.name === 'Gastral Tyrant');
   const good = printedThreats.find(c=>c.name === '2 Ancient Horrors');
   const pool = {world:'Mines',cards:[missing,good]};
   assert.equal(drawThreat('Mines','high',sheets,1,false,first,pool).name,good.name);

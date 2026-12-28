@@ -194,7 +194,7 @@ export const HERO_CLASS_CARDS = {
       {
         id: 'high_roller',
         name: 'High Roller',
-        description: 'To Hit rolls of 6+ do +1 Damage. Recovering Grit also gives 1 Fortune Token.',
+        description: 'To Hit rolls of 6+ do +1 Damage. Once per turn, when you Recover a Grit, you may also Recover 1 Fortune Token.',
         effects: {},
       },
       {
@@ -217,7 +217,7 @@ export const HERO_CLASS_CARDS = {
       {
         id: 'quickdraw',
         name: 'Quickdraw',
-        description: 'On new Enemies being placed, make a free Attack out of turn. Requires a free hand.',
+        description: 'During the first turn of a Fight, you are Initiative 10 and may gain +1 Shot with a one-handed Gun.',
         effects: {},
       },
       {
@@ -257,7 +257,7 @@ export const HERO_CLASS_CARDS = {
       {
         id: 'outlaw_charm',
         name: 'Outlaw Charm',
-        description: 'Once per turn, cause D3 Corruption Hits to adjacent Hero to let them recover 1 Grit and gain 10 XP per Hit.',
+        description: 'Once per turn, you may cause D3 Corruption Hits to an adjacent Hero to Recover 1 Grit. That Hero also gains 10 XP for each Corruption Hit rolled.',
         effects: {},
       },
       {
@@ -265,7 +265,7 @@ export const HERO_CLASS_CARDS = {
         name: 'Hitman',
         description: 'Move through other models. +1 Move.',
         effects: { Move: 1, canMoveThroughModels: true },
-        startingItems: ['Sawed-Off Shotgun']
+        startingItems: ['Sawed-Off Shotgun'], replaces: ['Outlaw Pistol']
       },
       {
         id: 'reckless',

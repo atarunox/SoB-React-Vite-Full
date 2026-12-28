@@ -8,7 +8,7 @@ import { printedStarters } from './items/startingGear.js';
 
 const tricks = [
   ['Gambling Tricks', 'Start with Fortune’s Favor and one random Trick. Spend the indicated Fortune and pass any required test. Each Trick is usable once per turn.'],
-  ['Fortune’s Favor', 'Starting Trick. Spend 1 Fortune to reroll a just-rolled die, even if rerolled before. Cannot target dice excluded from Grit.'],
+  ['Fortune’s Favor', 'Starting Trick. Spend 1 Fortune to reroll a just-rolled die, even if rerolled before. May also force any single die on a Chart roll to be Re-rolled, except a Hero’s level-up chart or another Hero’s Chart roll against their wishes.'],
   ['Ace in the Hole', '10 XP. If empty spend 1 Fortune to store a rolled 6 and reroll that die. If occupied spend 1 Fortune and pass Luck 5+ to replace a just-rolled die with the stored 6, removing it.'],
   ['Tip the Scales', '10 XP. Spend 1 Fortune on one just-rolled die. Each Luck 5+ adds or subtracts 1, within the die’s natural range. Cannot target dice excluded from Grit.'],
   ['Double Down', 'Once per Fight spend 1 Fortune before rolling Damage for a Hit. Double the roll before modifiers. If this would not kill the target, deal no Damage.'],
@@ -34,7 +34,7 @@ const blessings = [
 ];
 const group = (category, rows) => ({category,entries:rows.map(([item,description,source])=>({item,description,source}))});
 const items = cards => cards.map(c=>[c.name,c.effects.join(' '),c.world || c.tags?.join(' · ')]);
-const classes = ['Bandido','Gambler','Gunslinger','Indian Scout','Jargono Native','Law Man','Preacher','Rancher','Saloon Girl','US Marshal',...Object.keys(FORTRESS_HEROES)];
+const classes = ['Bandido','Gambler','Gunslinger','Indian Scout','Jargono Native','Law Man','Outlaw','Preacher','Rancher','Saloon Girl','US Marshal',...Object.keys(FORTRESS_HEROES)];
 export const printedReference = [
   group('Starting abilities', classes.flatMap(key=>HERO_CLASS_CARDS[key].classCards.map(c=>
     [c.name,[c.description,...(c.startingItems || [])].join(' · '),key]))),

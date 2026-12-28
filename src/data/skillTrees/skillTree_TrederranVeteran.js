@@ -7,7 +7,7 @@ const trederranVeteranUpgradeChart = [
     },
     {
       name: "Soldier's Satchel",
-      description: "At the start of every Adventure, gain 1 of the following Side Bag Tokens for free: Bandages, Whiskey (Snake), Shatter Grenade",
+      description: "At the start of every Adventure, gain 1 of the following Side Bag Tokens for free: Bandages, Whiskey (Sake), Shatter Grenade",
       effects: { "Side Bag Capacity": 2 }
     },
     {
@@ -31,7 +31,7 @@ const trederranVeteranUpgradeChart = [
     },
     {
       name: "Weapons Training",
-      description: "When using any Gun, add +2 Range. When using any Gun, add +1 Shot."
+      description: "When using any one-handed Gun, add +2 Range. When using any two-handed Gun, add +1 Shot."
     },
     {
       name: "Dark Stone Greed",
