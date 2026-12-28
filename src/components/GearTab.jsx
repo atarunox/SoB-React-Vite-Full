@@ -7,6 +7,7 @@ import { drawPersonal, personalDeck } from '../data/items/personalDecks';
 import { calculateCurrentStats } from '../utils/calculateStats';
 import { getConditionRules } from '../utils/conditionRules';
 import './GearTab.css';
+import CardPicture from './CardPicture';
 import { RichText } from '../utils/richText';
 import churchBlessedAuras from '../data/townLocations/FrontierTown/Church/churchBlessedAuras.js';
 import { cardIdOf, darkStoneCarried, equipItem, fitsSlot, itemDarkStone, separateCopies, newItem } from '../utils/items.js';
@@ -36,7 +37,7 @@ function GearSheet({title, close, children}) {
   </dialog>;
 }
 
-function GearDetails({item, slot}) {
+export function GearDetails({item, slot}) {
   const aura = slot === 'Blessed Aura';
   const text = (aura && churchBlessedAuras.find(a=>a.id===cardIdOf(item))?.effect) || item.description || item.effect;
   const lines = [...new Set([text, ...(!aura && Array.isArray(item.effects) ? item.effects : [])].filter(v=>typeof v==='string' && v.trim()))];
@@ -606,11 +607,11 @@ export default function GearTab({ hero: heroProp }) {
         {both && <small>Two-handed</small>}
         {forbidden && <small className="gear-alert">Blocked by condition</small>}
       </div>
-      {item && <details>
+      {item && <div className="card-row"><CardPicture item={item}><GearDetails item={item} slot={slot}/></CardPicture><div><details>
         <summary>{item.name.replace(/\s*\(Spirit \d\+\+?\)$/, '')}</summary>
         <GearDetails item={item} slot={slot}/>
-      </details>}
-      {item && hands.includes(slot) && <WeaponLine item={item}/>}
+      </details>
+      {hands.includes(slot) && <WeaponLine item={item}/>}</div></div>}
       <div className={both?"gear-controls gear-both":"gear-controls"}>
         {(both ? hands : [slot]).map(target=>{
           const choices = target===slot ? options : optionsForSlot(target);
@@ -773,9 +774,11 @@ export default function GearTab({ hero: heroProp }) {
                   <strong>{item.name}</strong>
                   {item.twoHanded && <span className="badge badge-outline text-sm">2-Handed</span>}
                 </div>
+                <div className="card-row"><CardPicture item={item}/><div>
                 <small>{item.slot}</small>
                 <WeaponLine item={item}/>
                 <GearDetails item={item}/>
+                </div></div>
 
                 {isUpgrade(item) && (() => {
                   const owned = [...new Map([...Object.values(gear), ...inventoryUnique]

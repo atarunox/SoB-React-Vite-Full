@@ -8,6 +8,7 @@ import {ITEM_EFFECTS, SKILL_EFFECTS, CLASS_CARD_EFFECTS} from '../src/data/attac
 import * as gearMod from '../src/data/items/gearCards.js';
 import * as mineMod from '../src/data/items/mineArtifacts.js';
 import * as otherMod from '../src/data/items/otherWorldArtifacts.js';
+import * as dec28 from '../src/data/items/dec28Cards.js';
 import * as personalMod from '../src/data/items/personalItems.js';
 
 const items = new Map();
@@ -15,7 +16,7 @@ const walk = (x) => {
   if (Array.isArray(x)) x.forEach(walk);
   else if (x && typeof x === 'object') { if (x.id && x.name) items.set(x.id, x); else Object.values(x).forEach(walk); }
 };
-[gearMod, mineMod, otherMod, personalMod].forEach((m) => walk(Object.values(m)));
+[gearMod, mineMod, otherMod, personalMod, dec28].forEach((m) => walk(Object.values(m)));
 const get = (id) => { assert.ok(items.has(id), id); return structuredClone(items.get(id)); };
 const hero = (extra = {}) => ({ heroClass: 'Test', level: 3, currentSanity: 10, maxSanity: 10, gear: {}, keywords: [],
   stats: { Combat: 2, 'Melee To-Hit': '4+', 'Ranged To-Hit': '5+' }, ...extra });

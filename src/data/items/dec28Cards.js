@@ -1,0 +1,70 @@
+// Gear, Artifacts and Personal Items read off Bryan's scans of 28 December 2026.
+// weight = anvils, upgradeSlots = printed circles, darkStone = Dark Stone icons.
+// scale = a bonus that grows: see scaledMods in utils/calculateStats.js.
+const gear = (id, name, slot, tags, value, effects, rest = {}) => ({ id, name, slot, tags: ['Gear', ...tags], effects, value, weight: 1, twoHanded: false, darkStone: false, upgradeSlots: 0, restrictions: [], ...rest });
+const world = (name, tag) => (id, title, slot, tags, value, effects, rest = {}) => ({ id, name: title, world: name, type: ['Artifact', ...tags].join(' - '), slot, value, weight: 1, upgradeSlots: 0, darkStone: false, effects, tags: ['Other World', name, ...(tag ? [tag] : []), 'Artifact', ...tags], ...rest });
+const mine = (id, name, slot, tags, value, effects, rest = {}) => ({ id: 'mine_' + id, name, type: ['Artifact', ...tags].join(' - '), slot, value, weight: 1, upgradeSlots: 0, darkStone: false, effects, tags: ['Artifact', ...tags], ...rest });
+const LIGHT = 'Limit one Light Source in the Hero Posse';
+
+export const DEC28_GEAR = [
+  gear('mutants_satchel', "Mutant's Satchel", 'Container', ['Container'], 625, ['+1 Corruption Resistance for every 3 Dark Stone here.', 'Holds up to 9 Dark Stone. Any Dark Stone inside is Hidden and does not cause Corruption Hits.']),
+  gear('scafford_pistol', 'Scafford Pistol', 'Gun', ['Gun', 'Pistol'], 425, ['Range 8', 'Shots 1', '+1 Shot for each Mutation you have (Limit +3).'], { upgradeSlots: 2 }),
+  gear('scafford_hat', 'Scafford Hat', 'Hat', ['Clothing', 'Hat'], 850, ['Gain +1 Initiative for each Mutation you have (Limit +3).'], { upgradeSlots: 1, scale: [{ stat: 'Initiative', per: 'mutation', max: 3 }] }),
+  gear('scafford_buckle', 'Scafford Buckle', 'Belt', ['Clothing', 'Belt'], 525, ['+2 Health', 'Gain an extra +1 Health for each Mutation you have.'], { scale: [{ stat: 'Health', per: 'mutation' }] }),
+  gear('scafford_bandana', 'Scafford Bandana', 'Face', ['Clothing', 'Face'], 250, ['+1 Move', 'You gain the Keyword Outlaw.'], { weight: 0, restrictions: ['No Law Heroes'] }),
+  gear('crimson_hand_robes', 'Crimson Hand Robes', 'Shoulders', ['Clothing', 'Shoulders', 'Cult'], 200, ['You are +X Health, where X is equal to your Hero Level.', 'You also gain +1 Combat for every X Wounds you currently have on you, rounding down (Max +3).', 'While equipped, your Corruption Resistance is reduced by 1.'], { scale: [{ stat: 'Health', per: 'level' }, { stat: 'Combat', per: 'wounds', max: 3 }] }),
+  gear('blessed_torch', 'Blessed Torch', 'Light Source', ['Light Source', 'Holy'], 200, ['Whenever a Depth Event is rolled, every Hero may Recover a Grit on the D6 roll of 6+ each.', 'Whenever you fail a Mission, discard this Item on the D6 roll of 1 or 2.'], { weight: 0, restrictions: [LIGHT] }),
+  gear('rusty_shovel', 'Rusty Shovel', 'Misc', ['Tool'], 325, ['You roll 1 extra die when Scavenging.', 'Free Attack (Once per Fight): 1 Combat. Use the D8 To Hit and for Damage.']),
+  gear('tattered_duster', 'Tattered Duster', 'Coat', ['Clothing', 'Coat'], 950, ['+2 Health', 'Any time you would take a Corruption Point, roll a D6. On the roll of 5+, prevent it.'], { upgradeSlots: 2 }),
+  gear('defenders_hat', "Defender's Hat", 'Hat', ['Clothing', 'Hat'], 400, ['While there are more Enemy models on your Map Tile than Heroes, you may Re-roll one Defense roll per Attack against you.'], { upgradeSlots: 2 }),
+  gear('cursed_coin', 'Cursed Coin', 'Charm', ['Charm', 'Curse'], 0, ['Once per Adventure/Town Stay, choose any die that just rolled a 1 or 6 and flip a coin.', 'Heads: Reverse the roll (1 becomes 6, etc).', 'Tails: Take 1 Corruption Hit but the Cursed Coin may be used again during this Adventure/Town Stay (though not for the same roll).'], { weight: 0, darkStone: 2, restrictions: ['May not be sold, traded, or discarded (except by curing a Curse)'] }),
+  gear('mark_of_the_void', 'Mark of the Void', 'Mark', ['Upgrade', 'Mark'], 200, ['Use 2 Dark Stone to Attach to any Item.', 'Bonus: +1 Damage to Void Enemies.'], { weight: 0, darkStone: true, isAttachment: true, restrictions: ['Attach to Item — costs 2 Dark Stone'] }),
+  gear('eagle_feather', 'Eagle Feather', 'Upgrade', ['Upgrade', 'Tribal'], 250, ['+1 Agility', '+2 Health', 'Attach to any Item. Requires 1 Upgrade Slot.'], { weight: 0, mods: { Agility: 1, Health: 2 }, attachTo: 'Any', restrictions: ['Tribal, Traveler, or Frontier Only'] }),
+  gear('outlaws_gun_belt', "Outlaw's Gun Belt", 'Belt', ['Clothing', 'Belt'], 625, ['+2 Health', 'You may ignore the penalty for Dual Wielding 2 one-handed Guns.'], { weight: 0, restrictions: ['Outlaw, Showman, or Frontier Only'] }),
+  gear('tomb_chest', 'Tomb Chest', 'Container', ['Container'], 500, ['Holds up to 8 Dark Stone. Any Dark Stone inside is Hidden and does not cause Corruption Hits.']),
+  gear('cult_rifle', 'Cult Rifle', 'Gun', ['Gun', 'Rifle', 'Cult'], 400, ['Range 8', 'Shots 2', '+1 Damage.', 'Once per turn, you may add +1 Damage for each Corruption Point you currently have to one of your Hits with this Gun.'], { twoHanded: true, upgradeSlots: 2 }),
+  gear('rawhide_chaps', 'Rawhide Chaps', 'Pants', ['Clothing', 'Pants'], 250, ['+1 Health', '+1 Move'], { upgradeSlots: 1, restrictions: ['Frontier Heroes Only'] }),
+];
+
+export const DEC28_MINE = [
+  mine('san_pedros_lantern', "San Pedro's Lantern", 'Light Source', ['Light Source', 'Holy'], 450, ['Whenever a Darkness card is drawn, the Hero with this Lantern may use 1 Grit to cancel that card on the D6 roll of 5+.'], { weight: 0, restrictions: [LIGHT] }),
+  mine('trophy_necklace', 'Trophy Necklace', 'Charm', ['Charm', 'Void'], 450, ['You take 1 less Damage from any Hit done to you by a Void Enemy (minimum 1).', 'If you are Keyword Tribal, your Attacks are also +1 Damage against Void Enemies.']),
+  mine('flag_of_the_fallen', 'Flag of the Fallen', 'None', ['Flag', 'Relic'], 1250, ['Once per Adventure, you may cancel D3 Growing Dread or Darkness cards in play (any mix).', 'Until used each Adventure, all Heroes may Heal 1 Health or 1 Sanity at the end of every turn.'], { weight: 2 }),
+  mine('ring_of_the_revenant', 'Ring of the Revenant', 'Ring', ['Ring', 'Magik', 'Undead'], 550, ['+2 Health', 'You may Equip this Ring to any Dead Hero (including yourself). While the Dead Hero has this Ring, they are returned to life, with Keyword Undead. That Hero must also roll once on the Madness Table, and the Madness rolled may not be removed while they have this Ring.'], { weight: 0 }),
+];
+
+const cynder = world('Caverns of Cynder', 'Cynder'), wastes = world('Blasted Wastes'), forest = world('Forest of the Dead');
+export const DEC28_WORLDS = [
+  cynder('cynder_remnant_of_evil', 'Remnant of Evil', 'None', ['Magik', 'Darkness'], 0, ['+2 Max Grit', 'Your Attacks are +1 Damage.', 'At the start of each Turn during a Fight, take 1 Corruption Hit.', 'Discard this Item to search the Gear Deck and discard pile for up to 3 Dark Fragments.'], { darkStone: 3 }),
+  cynder('cynder_fire_axe', 'Fire Axe', 'Hand Weapon', ['Hand Weapon'], 650, ['+1 Combat', 'If target is Wounded by one or more of your Combat Hits, they also gain a Burning Marker.']),
+  cynder('cynder_chains_of_conquest', 'Chains of Conquest', 'None', ['Magik'], 750, ['Once per turn you may use 1 Grit to bind a Darkness card as it is played (place that card here instead of in play). Then roll a D6. On the roll of 1, the Chains break (discard)!', 'If the Chains break, or are lost in any way, all of the Darkness cards here are immediately played.', 'At the end of the Adventure, discard any Darkness cards here and gain 15 XP for each.'], { darkStone: 1 }),
+  cynder('cynder_chronicle_of_the_fall', 'Chronicle of the Fall', 'None', [], 600, ['+1 Lore', 'Once per Adventure, cancel a Darkness card automatically, or cancel a Growing Dread card on the D6 roll of 4, 5, or 6.']),
+  world('Derelict Ship')('derelict_ship_work_light', 'Work Light', 'None', ['Light'], 475, ['You take 2 fewer Horror Hits from hearing Voices in the Dark.', 'Once per Adventure, you may prevent the Darkness from moving on the Depth Track on the D6 roll of 3+.']),
+  wastes('bw_scavenger_rust_shield', 'Scavenger Rust Shield', 'Main Hand', ['Rust', 'Shield'], 750, ['Armor 5+', 'You may ignore any bonus an Enemy would normally get for rolling a 6+ To Hit against you.'], { upgradeSlots: 2, twoHanded: false }),
+  wastes('bw_dune_rifle', 'Dune Rifle', 'Gun', ['Gun', 'Rifle'], 650, ['Range 9, Shots 4.', 'Critical Hits only ignore 1 point of Defense.'], { upgradeSlots: 3, twoHanded: true }),
+];
+
+/** Cards of a World the app has no deck for. The DM can give them, but they are never drawn. */
+export const DEC28_FOREST = [
+  forest('forest_grave_shovel', 'Grave Shovel', 'None', ['Tool'], 200, ['You roll 1 extra die when Scavenging.', 'Once per Turn, you may cancel and re-draw a Scavenge card you just drew. If the new card is Nothing Here, discard this Item on the D6 roll of 1 or 2.'], { weight: 0 }),
+  forest('forest_the_book_of_names', 'The Book of Names', 'None', ['Book', 'Death'], 650, ['Once per Fight, choose an Enemy model to look up its true name in the book. Until the end of the Fight, it is -1 on its To Hit rolls against you (6+ may still trigger special effects), and you are +1 Damage on all of your Attacks against it (or +2 if it is a Demon).'], { restrictions: ['Requires Lore 4 or higher to use'] }),
+  forest('forest_twisted_shackles', 'Twisted Shackles', 'None', [], 525, ['+1 Strength', 'Whenever a Clue icon is revealed on an Exploration Token, you may Recover a Grit.'], { weight: 0, darkStone: 1 }),
+  forest('forest_enchanted_pistol', 'Enchanted Pistol', 'Gun', ['Gun', 'Pistol'], 350, ['Range 5, Shots 1.', 'Roll 2D6 for To Hit. If doubles are rolled on the To Hit roll, add Damage to the Hit equal to the double number that was rolled, but also take 1 Corruption Hit.', 'This Gun may not gain extra Shots.'], { twoHanded: false }),
+];
+
+/** Void Secrets are learned, not carried. */
+const secret = (id, name, effects) => ({ id: 'void_secret_' + id, name, slot: 'None', type: 'Void Secret', tags: ['Void Secret'], value: 0, weight: 0, upgradeSlots: 0, darkStone: false, effects });
+export const VOID_SECRETS = [
+  secret('vaults_of_valitore', 'Vaults of Valitore', ['When you gain this: Take D6 Corruption Points, ignoring Willpower.', 'Once per Adventure, when you roll a 4 on any die, treat the roll instead as a 3, but the next die you roll adds +3 to the roll. Both must be rolls that Grit could be used on.']),
+  secret('the_lost_city_of_choom', 'The Lost City of Choom', ['Once per Turn, when you draw a Loot card, you may take 1 Corruption Point, ignoring Willpower, to discard it and Re-draw.']),
+];
+
+const own = (id, name, tags, effects, rest = {}) => ({ id: 'personal_' + id, name, slot: 'Misc', tags: ['Personal', ...tags], effects, personal: true, ...rest });
+export const DEC28_PERSONAL = [
+  own('medal_of_the_iron_spade', 'Medal of the Iron Spade', ['Trederra'], ['+1 Max Grit', 'Once per Adventure, at the end of your Activation, use 2 Grit to immediately take another Activation.']),
+  own('concealed_flask', 'Concealed Flask', ['Flask', 'Alcohol'], ['+1 Spirit.', 'Once per Adventure, Fully Heal your Sanity.'], { mods: { Spirit: 1 } }),
+  own('bear_claw', 'Bear Claw', ['Tribal', 'Magik'], ['Once per Turn, may Re-roll a single Willpower roll.']),
+  own('silver_dice', 'Silver Dice', ['Dice', 'Charm'], ['Once per Adventure, discard and Re-draw any single card just drawn.']),
+  own('boot_knife', 'Boot Knife', ['Blade'], ['Free Attack (Once per Fight): Range 4, Shots 1.', 'Does +2 Damage.']),
+  own('ribbon', 'Ribbon', [], ['+1 Agility.', 'At the end of each Adventure, you may remove 1 Corruption from yourself.'], { mods: { Agility: 1 } }),
+];

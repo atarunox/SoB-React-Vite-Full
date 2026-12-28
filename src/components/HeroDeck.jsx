@@ -9,13 +9,13 @@ import { calculateCurrentStats } from '../utils/calculateStats';
 import { photoKey, readPhoto, savePhoto, shrinkPhoto } from '../utils/cardPhotos';
 import { getConditionRules } from '../utils/conditionRules';
 import { rollND } from '../utils/diceHelpers';
-import { addCard, ANY, cardUsed, castResult, deckClass, deckOf, deckPool, dropCard, editCard, extraDraw, keepDrawn, owedDraws, ownCard, payFor, readyCards, spendMore, startDraw, useStamp } from '../utils/heroDecks';
+import { addCard, ANY, cardUsed, castResult, castXp, enhance, spiritResult, deckClass, deckOf, deckPool, dropCard, editCard, extraDraw, keepDrawn, owedDraws, ownCard, payFor, readyCards, spendMore, startDraw, useStamp } from '../utils/heroDecks';
 import { heroPool } from '../utils/heroPools';
 import './HeroDeck.css';
 
 const nameOf = (deck) => HERO_DECKS[deck]?.one || '';
 function facts(card, token) {
-  return [nameOf(card.deck), card.cast != null && `Casting ${card.cast}+`, card.cost != null && `${card.cost}${card.any ? ' or more' : ''} ${token}`, card.xp && `${card.xp} XP`, card.danger && 'Dangerous'].filter(Boolean).join(' · ');
+  return [nameOf(card.deck), card.cast != null && (card.cast === '*' ? `Each die of ${card.each}+` : `Casting ${card.cast}+`), card.power && `Power Level ${card.power}`, card.upToLevel ? `${token} up to your Level` : card.cost != null && `${card.cost}${card.any ? ' or more' : ''} ${token}`, card.xp && `${card.xp} XP${card.per ? ` for each ${card.per}` : card.first ? ' the first time each Adventure' : ''}`, card.danger && 'Dangerous'].filter(Boolean).join(' · ');
 }
 function usePhoto(card, version) {
   const key = card.image ? null : photoKey(card), [photo, setPhoto] = useState(null);
@@ -76,9 +76,11 @@ function DrawSheet({ hero, want, posse, token, act, busy, close }) {
   </HeroSheet>;
 }
 
-function CardSheet({ hero, card, cls, pool, token, stamp, act, busy, close, manual, version, photoSaved }) {
-  const [spend, setSpend] = useState(card.cost ?? 0), [dice, setDice] = useState(null), [add, setAdd] = useState(0), [stage, setStage] = useState(''), [note, setNote] = useState(''), [edit, setEdit] = useState(false);
-  const used = cardUsed(hero, card, stamp), rolls = cls.roll && card.cast != null, result = dice && castResult(card, dice, add);
+function CardSheet({ hero, card, cls, pool, token, adventure, stamp, act, busy, close, manual, version, photoSaved }) {
+  const [spend, setSpend] = useState(card.power ? Math.max(1, Math.min(card.power, pool?.value ?? 0)) : card.upToLevel ? 1 : card.cost ?? 0), [dice, setDice] = useState(null), [add, setAdd] = useState(0), [stage, setStage] = useState(''), [note, setNote] = useState(''), [edit, setEdit] = useState(false);
+  const used = cardUsed(hero, card, stamp), rolls = cls.roll && card.cast != null, spirit = !!card.power;
+  const [stones, setStones] = useState(0), [times, setTimes] = useState(1), least = spirit || card.upToLevel ? 1 : card.cost ?? 0, most = card.upToLevel ? Math.min(pool?.value ?? 0, Number(hero.level) || 1) : pool?.value ?? 0;
+  const result = dice && (spirit ? spiritResult(card, dice) : castResult(card, dice, add));
   const canSpendMore = card.any || cls.roll === 'before' || card.cost == null;
   const roll = (n, label) => (manual ? manualRoll(n, 6, label) : rollND(n));
   const corruption = async () => {
@@ -90,7 +92,7 @@ function CardSheet({ hero, card, cls, pool, token, stamp, act, busy, close, manu
   };
   async function play() {
     let rolled = null, hit = null;
-    try { if (rolls) rolled = roll(2 + (cls.roll === 'before' ? Math.max(0, spend - (card.cost ?? 0)) : 0), 'Casting roll'); } catch { return; }
+    try { if (rolls) rolled = roll(spirit ? spend : 2 + (cls.roll === 'before' ? Math.max(0, spend - (card.cost ?? 0)) : 0), 'Casting roll'); } catch { return; }
     if (!(await act((h) => payFor(h, card, spend, stamp)))) return;
     setStage('played'); setDice(rolled); setAdd(0);
     if (card.corruption) { try { hit = await corruption(); } catch { hit = 'Take 1 Corruption Hit.'; } }
@@ -99,29 +101,32 @@ function CardSheet({ hero, card, cls, pool, token, stamp, act, busy, close, manu
   async function finish(worked) {
     let hit = '';
     if (result && card.danger && result.doubles) { try { hit = await corruption(); } catch { return; } }
-    if (worked && card.xp) await act((h) => ({ xp: (Number(h.xp) || 0) + card.xp }));
-    setStage('done'); setNote([worked ? `Worked.${card.xp ? ` +${card.xp} XP.` : ''}` : 'Failed.', hit].filter(Boolean).join(' '));
+    const paid = worked && card.xp && await act((h) => castXp(h, card, times, adventure));
+    setStage('done'); setNote([worked ? `Worked.${paid ? ` +${card.xp * (card.per ? times : 1)} XP.` : card.xp && card.first ? ' XP was already gained this Adventure.' : ''}` : 'Failed.', spirit && result?.surge && 'Darkness Surge: draw a Darkness card.', hit].filter(Boolean).join(' '));
   }
   const photo = async (e) => { const file = e.target.files?.[0]; if (!file) return; try { await savePhoto(photoKey(card), await shrinkPhoto(file)); photoSaved(); } catch { setNote('That photo could not be saved.'); } };
   if (edit) return <HeroSheet title={card.name} close={close} busy={busy}><CardForm card={card} busy={busy} cancel={() => setEdit(false)} save={async (own) => { if (await act((h) => editCard(h, card.uid, own))) setEdit(false); }} /></HeroSheet>;
   const more = result && cls.roll === 'after' && result.short > 0 && pool?.value >= result.short;
   return <HeroSheet title={card.name} close={close} busy={busy} footer={<>
-    {stage === '' && <>{canSpendMore && !used && <span className="deck-spend"><button type="button" aria-label={`Spend less ${token}`} disabled={spend <= (card.cost ?? 0)} onClick={() => setSpend(spend - 1)}>−</button>
-      <b>{spend} {token}</b><button type="button" aria-label={`Spend more ${token}`} disabled={spend >= (pool?.value ?? 0)} onClick={() => setSpend(spend + 1)}>+</button></span>}
+    {stage === '' && <>{canSpendMore && !used && <span className="deck-spend"><button type="button" aria-label={`Spend less ${token}`} disabled={spend <= least} onClick={() => setSpend(spend - 1)}>−</button>
+      <b>{spend} {token}</b><button type="button" aria-label={`Spend more ${token}`} disabled={spend >= most} onClick={() => setSpend(spend + 1)}>+</button></span>}
       <button className="btn" disabled={busy || used || spend > (pool?.value ?? 0)} onClick={play}>{used ? `Used this ${card.scope || 'turn'}` : spend > (pool?.value ?? 0) ? `Needs ${spend} ${token}` : `${rolls ? 'Cast' : 'Use'}${spend ? ` · ${spend} ${token}` : ''}`}</button></>}
     {stage === 'played' && <>
       {more && <button className="btn" disabled={busy} onClick={async () => { const n = result.short; if (await act((h) => spendMore(h, n))) setAdd(add + n); }}>Add {result.short} {token} to pass</button>}
-      {result?.passed !== false && <button className="btn" disabled={busy} onClick={() => finish(true)}>It worked{card.xp ? ` · +${card.xp} XP` : ''}</button>}
+      {spirit && stones < card.power && Number(hero.darkStone) >= 1 && <button className="btn" disabled={busy} onClick={async () => { let more; try { more = roll(2, 'Dark Stone Enhancement'); } catch { return; } if (await act((h) => enhance(h, card, stones))) { setStones(stones + 1); setDice([...dice, ...more]); } }}>1 Dark Stone · 2 more dice</button>}
+      {card.per && result?.passed !== false && <span className="deck-spend"><button type="button" aria-label="One less" disabled={times <= 0} onClick={() => setTimes(times - 1)}>−</button><b>{times} × {card.per}</b><button type="button" aria-label="One more" onClick={() => setTimes(times + 1)}>+</button></span>}
+      {result?.passed !== false && <button className="btn" disabled={busy} onClick={() => finish(true)}>It worked{card.xp ? ` · +${card.xp * (card.per ? times : 1)} XP` : ''}</button>}
       {result?.passed !== true && <button className="btn" disabled={busy} onClick={() => finish(false)}>It failed</button>}</>}
     {stage === 'done' && <button className="btn" onClick={close}>Done</button>}
   </>}>
     {result && <div className="deck-roll" role="status">
       <div>{dice.map((n, i) => <button key={i} type="button" disabled={stage === 'done'} aria-label={`Die ${n}. Re-roll it`} onClick={() => { try { const [x] = roll(1, 'Re-roll'); setDice(dice.map((d, j) => (j === i ? x : d))); } catch { /* cancelled */ } }}>{n}</button>)}</div>
-      <p><strong>{result.total}{card.cast != null ? ` against ${card.cast}+: ${result.passed ? 'it works' : 'it fails'}` : ''}</strong>{add ? ` (+${add} ${token})` : ''}{card.danger && result.doubles ? '. Doubles: 1 Corruption Hit' : ''}</p>
+      <p><strong>{spirit ? (result.counted == null ? `Best ${result.assigned} dice: ${result.total} against ${card.cast}+: ${result.passed ? 'it works' : 'it fails'}` : `${result.counted} of the best ${result.assigned} dice ${result.counted === 1 ? 'is' : 'are'} ${card.each}+`) : `${result.total}${card.cast != null ? ` against ${card.cast}+: ${result.passed ? 'it works' : 'it fails'}` : ''}`}</strong>{spirit && result.surge ? '. Darkness Surge: draw a Darkness card' : ''}{add ? ` (+${add} ${token})` : ''}{card.danger && result.doubles ? '. Doubles: 1 Corruption Hit' : ''}</p>
       {stage === 'played' && <p className="text-sm">Tap a die to re-roll it with Grit or an ability.</p>}
     </div>}
     {note && <p role="status" className="deck-note">{note}</p>}
     <Face card={card} token={token} version={version} big />
+    {card.also && <img className="deck-art" src={card.also} alt="" loading="lazy" />}
     <p className="deck-facts">{facts(card, token)}</p>
     {card.text ? <p className="whitespace-pre-line">{card.text}</p> : !card.image && <p>No card text yet.</p>}
     <div className="deck-ways">
@@ -153,6 +158,6 @@ export default function HeroDeck({ hero, diceMode }) {
       {!waiting && <button className="btn" onClick={() => setOpen({ draw: ANY })}>Add another card</button>}
     </div>
     {want && <DrawSheet key={open.draw} {...{ hero, want, posse, token, act, busy }} close={() => setOpen(null)} />}
-    {shown && <CardSheet key={shown.uid} {...{ hero, cls, pool, token, act, busy, version }} card={shown} stamp={stampOf(shown)} manual={diceMode === 'manual'} photoSaved={() => setVersion((v) => v + 1)} close={() => setOpen(null)} />}
+    {shown && <CardSheet key={shown.uid} {...{ hero, cls, pool, token, act, busy, version, adventure: state }} card={shown} stamp={stampOf(shown)} manual={diceMode === 'manual'} photoSaved={() => setVersion((v) => v + 1)} close={() => setOpen(null)} />}
   </section>;
 }

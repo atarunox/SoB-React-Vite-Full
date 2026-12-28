@@ -1,0 +1,8 @@
+:is(.tracker, .gear-page, .hero-create, dialog) .card-thumb { flex: none; display: block; width: 76px; min-width: 76px; min-height: 0; height: auto; padding: 0; border: 0; border-radius: 6px; background: none; box-shadow: none; }
+.card-thumb img { display: block; width: 100%; height: auto; border-radius: 6px; box-shadow: 0 1px 4px #0006; }
+.card-full { display: block; width: min(100%, 340px); height: auto; margin: 0 auto 10px; border-radius: 12px; }
+.card-row { display: flex; gap: 10px; align-items: flex-start; }
+.card-row > div { flex: 1; min-width: 0; }
+.card-reveal { display: block; width: min(80%, 260px); height: auto; margin: 4px auto; border-radius: 10px; box-shadow: 0 4px 14px #0007; animation: card-reveal .55s ease-out both; }
+@keyframes card-reveal { from { transform: perspective(700px) rotateY(90deg) scale(.85); opacity: .2; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .card-reveal { animation: none; } }

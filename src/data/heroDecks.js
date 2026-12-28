@@ -4,6 +4,11 @@ const card = (name, cost, text, extra = {}) => ({ id: name.toLowerCase().replace
 const withArt = (deck) => ({ ...deck, cards: deck.cards.map((c) => ({ ...c, image: `/assets/images/heroCards/${c.id}.jpg` })) });
 const x = (xp, more) => ({ xp, ...more }), cast = (target, xp, danger) => ({ cast: target, xp, ...(danger ? { danger: true } : {}) });
 
+// Spirit Magik: roll a die for each Magik spent, then assign up to `power` of them.
+const spell = (name, target, power, text, extra = {}) => ({ ...card(name, undefined, text), cast: target, power, ...extra });
+const FORM = 'You may transform back at the start of your Activation on any future turn, and you do so if KO’d or at the end of any Fight. While in an Animal Form: no other Spirit Magik, and no weapons, Items or Side Bag Tokens. Other Skills, stats and Abilities stay the same.';
+const form = (name, target, power, xp, text) => spell(name, target, power, text + ' ' + FORM, { xp, first: true, also: `/assets/images/heroCards/animal-${name.split(' ')[0].toLowerCase()}.jpg` });
+
 export const HERO_DECKS = {
   tricks: withArt({ name: 'Gambling Tricks', one: 'Gambling Trick', cards: [
     card("Fortune's Favor", 1, 'Starting Trick. Spend 1 Fortune to reroll a just-rolled die, even if rerolled before. May also force any single die on a Chart roll to be Re-rolled, except a Hero’s level-up chart or another Hero’s Chart roll against their wishes.', { starting: true }),
@@ -30,15 +35,49 @@ export const HERO_DECKS = {
     card('Shockwave', 2, 'Only if you did not move. Each Enemy within 2 spaces takes 1 Hit. Level 2 gives 2 Hits. At level 4 affect the entire tile. At levels 6 and 8 add 1 and 2 Damage respectively.', cast(9, 25, true)),
     card('Weaken', 1, 'Range 6. One Enemy gets -2 Defense until turn end, only -1 if immune to Critical Hits. Choose 2 at level 3, -3 Defense at level 6, choose 3 at level 9.', cast(7, 20)),
   ] }),
-  battle: { name: 'Battle Spells', one: 'Battle Spell', cards: [] },
-  protection: { name: 'Protection Spells', one: 'Protection Spell', cards: [] },
-  shapeshifting: { name: 'Shapeshifting Spells', one: 'Shapeshifting Spell', cards: [] },
+  battle: withArt({ name: 'Battle Spells', one: 'Battle Spell', cards: [
+    spell("Warrior's Speed", 5, 1, 'Select a Hero on the same or adjacent Map Tile (including yourself). Until the end of the turn, that Hero gains +1 Initiative, +3 Move, and adds +1 to all Escape tests that they make.'),
+    spell('Lightning Field', 7, 2, 'Use only during a Fight. Roll a D6 for every adjacent Enemy. On the roll of 5+, it takes 1 Wound, ignoring Defense.'),
+    spell('Tribal Wrath', 9, 2, 'Use only during a Fight. You, and every Hero adjacent to you, are +1 Damage on all Attacks until the end of the turn.', { xp: 5, per: 'Hero affected, including you' }),
+    spell('Call Down the Storm', 13, 3, 'Use only during a Fight. At the start of each turn, roll a D8. Every Enemy with Initiative less than the roll has their Move reduced to half this turn (rounding up), and on the D6 roll of 5+, it is struck by lightning, taking a Hit that does D6+2 Damage. At the start of each turn, the Storm ends unless the caster spends 2 Magik or 1 Dark Stone. Cancel any other Weather or Storm in play.', { xp: 20 }),
+    spell('Spirit War', '*', 4, 'Select an Enemy model within 3 spaces as the target. For each casting roll of 5+ assigned to this Spell, place a Sanity marker on that model (Ancient or Magik Enemies are only affected on rolls of 6+). For each 1 or 2 rolled on any of the casting dice, you take 1 Sanity Damage, ignoring Willpower. An Enemy model is -1 Defense for each Sanity marker on it (or for each 2 if Large Size, or each 3 if Extra Large Size or bigger).', { each: 5, xp: 5, per: 'Sanity marker placed' }),
+    spell('Charged Hatchet', '*', 4, 'For each casting roll of 5+ assigned to this Spell, add +1 Damage to one of your Combat Hits this turn.', { each: 5 }),
+  ] }),
+  protection: withArt({ name: 'Protection Spells', one: 'Protection Spell', cards: [
+    spell('Ancestral Shield', 5, 1, "Select a Hero on the same or adjacent Map Tile (including yourself). That Hero has an Ancestral Shield that will absorb a total amount of Wounds equal to 2 + the caster's Hero Level. These Wounds are placed on the Shield instead of the Hero (after Defense/Armor). When it can hold no more Wounds, it is destroyed. At the start of each turn, it is discarded unless the caster spends 1 Magik. Limit 1 Ancestral Shield at a time.", { xp: 5, per: 'Wound placed on the Shield' }),
+    spell('Astral Projection', 13, 3, "Successfully casting this Spell replaces the caster's next Activation. Choose the Darkness Deck, any Threat Deck, any Encounter Deck, or the Growing Dread Stack. Look at the top 2 cards. You may choose one of those cards and make a Spirit 6+ test. If successful, discard that card. Then put the card(s) back in any order.", { xp: 25 }),
+    spell('Runic Circle', 11, 3, 'Place the Runic Circle (3x3 spaces) anywhere on the board so that it is completely within 8 spaces of you. Any Hero in a space of it may Re-roll 1 Defense roll per turn and Heals 2 Wounds at the end of each turn (unless KO’d). At the start of each turn, it is discarded unless the caster spends 2 Magik or 1 Dark Stone. Limit 1 Runic Circle in play at a time.', { xp: 25, first: true }),
+    spell('Spirit Binding', 8, 2, 'Choose any Demon, Void, or Ghost Enemy on the same or adjacent Map Tile. That model is -1 Defense until the end of the turn, and if it tries to Move, make a Strength 5+ test (or Strength 6+ if Large Size or bigger). If successful, that model may not move this turn.', { xp: 10 }),
+    spell('Inner Fire', '*', 4, 'Choose any Hero on the same or adjacent Map Tile (including yourself). For each casting roll of 4+ assigned to this Spell, Heal 1 Sanity Damage (gain 5 XP per Sanity Damage Healed from another Hero, as normal). If at least one 6+ is assigned to this Spell, you may also remove 1 Corruption Point from the target.', { each: 4, xp: 10, per: 'Corruption Point removed' }),
+    spell('Shadow Vision', 15, 4, 'Cast this Spell when a Growing Dread card would be added to the stack (or played). If successfully cast, cancel that Growing Dread card.', { xp: 20 }),
+  ] }),
+  shapeshifting: withArt({ name: 'Shapeshifting Spells', one: 'Shapeshifting Spell', cards: [
+    form('Bear Form', 11, 2, 30, '+2 Strength, +1 Combat, Armor 5+. Use 1 Grit to add D3 + your Hero Level Damage to one of your Combat Hits. When you kill an Enemy, Recover a Grit on the D6 roll of 5 or 6.'),
+    form('Wolf Form', 9, 2, 20, '+2 Cunning, +2 Initiative, +2 Move. Once per turn, use 1 Grit to howl, causing all adjacent Enemies to be -1 Defense until the end of the turn. You are +1 Combat for each adjacent Hero, or +1 Damage on your Combat Hits if there are no adjacent Heroes.'),
+    form('Mouse Form', 6, 1, 20, '+3 Initiative, +2 Agility, Defense 3+, -1 Combat. You automatically pass Escape tests, may move through other models, and may even occupy the same space as another model. An Enemy model in your space will only Hit you on To Hit rolls of 6+. Use 1 Grit when transforming back with another model in your space to make a Growth Attack: that model is moved to an adjacent space and takes D6 Wounds, ignoring Defense (if Large Size or bigger, you are moved instead, but it still takes the Wounds).'),
+    spell('Buffalo Charge', '*', 3, "Use this Spell at the start of your Activation, and only during a Fight. It replaces the caster's Move this turn. For each casting roll of 5+ assigned to this Spell, immediately move up to 2 spaces (ignoring Escape tests and may move through other models). Any model moved through takes 1 Hit that does D6 + your Hero Level Damage. No model may be moved through more than once.", { each: 5, xp: 10 }),
+    spell('Cougar Strike', 6, 1, 'Use this Spell only during your Activation. Immediately do a number of basic Hits (no modifiers to Damage, etc) equal to your Hero Level, to one adjacent model.', { xp: 10 }),
+    spell('Eagle Flight', 10, 2, "Use this Spell only during your Activation. It replaces the caster's Move this turn. Immediately move up to 2D6 spaces, ignoring Escape tests and moving through other models and obstacles (such as Pits or Cover Terrain).", { xp: 5 }),
+  ] }),
   fire: { name: 'Fire Magik', one: 'Fire Spell', cards: [] },
   wind: { name: 'Wind Magik', one: 'Wind Spell', cards: [] },
   water: { name: 'Water Magik', one: 'Water Spell', cards: [] },
   earth: { name: 'Earth Magik', one: 'Earth Spell', cards: [] },
   warrior: { name: 'Warrior Battle Tactics', one: 'Warrior Battle Tactic', cards: [] },
-  wanderer: { name: 'Wanderer Battle Tactics', one: 'Wanderer Battle Tactic', cards: [] },
+  wanderer: withArt({ name: 'Wanderer Battle Tactics', one: 'Wanderer Battle Tactic', cards: [
+    card('Meditation', 0, 'Healing. Spend Fury up to your Hero Level. Use only at the start of a turn (before any other abilities). You are reduced to Initiative 1 this turn. For each Fury spent, Heal 2 Health/Sanity (any mix). At Level 2, only reduced to Initiative 2. At Level 4, if at least 3 Fury are spent, also Recover 1 Grit. At Level 6, only reduced by -2 Initiative instead.', { any: true, upToLevel: true }),
+    card('Sword Block', 2, 'Defense. Roll a D3 + your Hero Level and prevent up to that much Damage that you, or an adjacent model, are about to take from a single Hit. May be used at any time, but only while you have a Blade Hand Weapon equipped. At Level 3, D6 + Hero Level instead. At Level 5, if an Enemy caused the Hit, it also takes 1 Combat Hit from you.'),
+    card('Thunder Smash', 4, 'Strike. Every Enemy model within D3 spaces of you immediately takes 1 Wound, ignoring Defense. At Level 3, within D6 spaces. At Level 6, does 2 Wounds.'),
+    card('Weeping Blade', 3, 'Strike. Add +D6 Damage to one of your Critical Hits while using a Blade Hand Weapon. At Level 3, may be used on a To Hit roll of 6+, even if the target is Immune to Critical Hits. At Level 6, adds + Peril Die Damage.'),
+    card('Blowing Reeds', 5, 'Move. Immediately move to any empty space adjacent to another Hero on the same Map Tile. This replaces your normal Move for the turn. At Level 2, adjacent to any other model. At Level 4, on the same or adjacent Map Tile. At Level 6, you may swap places with the other model (Large Size or smaller) instead.'),
+    card('Flowing Water', 3, 'Move. Move up to 2 spaces in any direction. You may move through other models and automatically pass all Escape tests for this movement. May be used at any time during your Activation, even in the middle of an Attack. At Level 3, may be used multiple times per turn. At Level 5, move up to 3 spaces.', { multi: 3 }),
+    card('Rejuvenate', 2, 'Healing. Spend 2 Fury to remove a Status Effect marker (Poison, Burning, etc), or spend 4 Fury to remove 1 Corruption Point. May be used at any time, and multiple times per turn.', { any: true, multi: 1 }),
+    card('Lightning Slice', 6, 'Strike. Choose an adjacent space. Every model in that space or the 2 spaces in a line directly behind it each take D3+1 Wounds, ignoring Defense. At Level 3, 5 spaces in a line. At Level 5, does Peril Die Damage. At Level 7, ignores Armor and Endurance.'),
+    card('Dragon Fire', 5, 'Strike. Until the end of the turn, place 1 Burning Marker on any Enemy that you do one or more Combat Hits to (these do not generate Fury). At Level 3, also gives you +1 Combat until the end of the turn. At Level 6, adds 2 Burning Markers instead.'),
+    card('Battle Cry', 6, 'Honor. During their next Activation, all Heroes gain +1 Shot with a Gun or +1 Combat (they choose). May be used at any time, but only once per Fight. At Level 5, also adds +1 Damage to all Heroes’ Attacks during their next Activation.', { scope: 'fight' }),
+    card('Dancing Dragon', 0, 'Strike. Spend Fury up to your Hero Level. Target an Enemy model up to 2 spaces away, and move to share their space, placing one of the spent Fury Tokens on that Enemy. Then make an Agility 5+ test. If passed, repeat this process. You may not target the same Enemy more than once. When there are no targets remaining, no more spent Fury to place, or if the test is failed, move to an empty space adjacent to the final target. Each Enemy with a Fury Token takes Wounds equal to the total number of Fury Tokens placed, ignoring Defense. Then remove all Fury Tokens from Enemies.', { any: true, upToLevel: true }),
+    card('Whirlwind Strike', 5, 'Strike. Every adjacent Enemy model immediately takes 1 Hit that does Damage equal to a Peril Die + your Hero Level.'),
+  ] }),
 };
 const SPIRIT = ['battle', 'protection', 'shapeshifting'], ELEMENTS = ['fire', 'wind', 'water', 'earth'], TACTICS = ['warrior', 'wanderer'], SERMONS = ['blessing', 'judgement'];
 const start = (from, draw = 2, keep = 1) => ({ from, draw, keep });
@@ -47,7 +86,7 @@ const start = (from, draw = 2, keep = 1) => ({ from, draw, keep });
 export const DECK_CLASSES = {
   gambler: { title: 'Gambling Tricks', decks: ['tricks'], fixed: [['tricks', "Fortune's Favor"]], start: [start(['tricks'])] },
   preacher: { title: 'Sermons', decks: SERMONS, fixed: [['blessing', 'Faith Healing']], start: [start(['blessing']), start(['judgement'])], roll: 'after' },
-  darkstoneshaman: { title: 'Spirit Magik', decks: SPIRIT, fixed: [], start: [start(SPIRIT)] },
+  darkstoneshaman: { title: 'Spirit Magik', decks: SPIRIT, fixed: [], start: [start(SPIRIT)], roll: 'spirit' },
   sorcerer: { title: 'Elemental Magik', decks: ELEMENTS, fixed: [['', 'Elemental Blast']], start: [start(ELEMENTS), start(ELEMENTS)], roll: 'before' },
   samuraiwarrior: { title: 'Battle Tactics', decks: TACTICS, fixed: [], start: [start(['warrior'], 3, 2)] },
   wanderingsamurai: { title: 'Battle Tactics', decks: TACTICS, fixed: [], start: [start(['wanderer'], 3, 2)] },

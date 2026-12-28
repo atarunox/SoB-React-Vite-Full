@@ -203,11 +203,19 @@ function printedLine(line) {
   return line.replace(PRINTED, (_, n, stat) => `${PRINTED_KEY[stat.toLowerCase()] || stat} ${n}`);
 }
 
-export function collectGearMods(gearObj = {}) {
+/** Bonuses that grow with the Hero: { stat, per: 'mutation' | 'level' | 'wounds', max }. 'wounds' is one for every Level of Wounds. */
+function scaledMods(item, hero) {
+  const level = Math.max(1, toNumber(hero.level, 1)), max = toNumber(hero.maxHealth, 0);
+  const count = { mutation: (Array.isArray(hero.mutations) ? hero.mutations : []).filter((m) => m && !m.removed).length, level, wounds: Math.floor(Math.max(0, max - toNumber(hero.currentHealth, max)) / level) };
+  return item.scale.map(({ stat, per, max: top }) => [stat, Math.min(top ?? Infinity, count[per] || 0)]);
+}
+
+export function collectGearMods(gearObj = {}, hero = null) {
   const bucket = {};
   // A two-handed item sits in both hands but only counts once.
   for (const { item } of equippedItems(gearObj)) {
     if (isPlaceholder(item)) continue;
+    if (hero && Array.isArray(item.scale)) for (const [k, v] of scaledMods(item, hero)) addMod(bucket, k, v);
     const it = item.upgrades?.length ? { ...item, mods: withUpgradeMods(item) } : item;
 
     // Explicit mods object (preferred)
@@ -247,7 +255,7 @@ export function collectGearMods(gearObj = {}) {
 
 /** Max Health and Sanity from worn gear. applyConditionMax saves it into the hero and notes it in `gearPools`. */
 export function gearPools(hero) {
-  const mods = collectGearMods(hero?.gear || {});
+  const mods = collectGearMods(hero?.gear || {}, hero);
   return { Health: toNumber(mods.Health), Sanity: toNumber(mods.Sanity) };
 }
 
@@ -419,7 +427,7 @@ function applyDeltas(base, { gear = {}, skills = {}, conditions = {} }) {
 // - Also provides result.stats (same map) and result.breakdown (base/gear/skills/conditions).
 export function calculateCurrentStats(hero = {}) {
   const base = mergeBaseStats(hero);
-  const gear = collectGearMods(hero.gear || {});
+  const gear = collectGearMods(hero.gear || {}, hero);
   // The part already saved in maxHealth and maxSanity must not count twice.
   for (const pool of ['Health', 'Sanity']) {
     const left = toNumber(gear[pool]) - toNumber(hero.gearPools?.[pool]);

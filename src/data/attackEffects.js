@@ -30,6 +30,16 @@ const halfHealth = (c) => (c.hero.currentHealth ?? 10) * 2 <= (c.hero.maxHealth 
 const spendGrit = (damage, extra) => ({ ask: `Use 1 Grit: +${damage} Damage to one Hit`, damage, perHit: true, cost: { grit: 1 }, limit: 'turn', ...extra });
 
 export const ITEM_EFFECTS = {
+  scafford_pistol: [{ self: true, dice: (c) => Math.min(3, c.mutations) }],
+  cult_rifle: [{ self: true, ask: '+1 Damage for each Corruption Point, to one Hit', damage: (c) => Number(c.hero.currentCorruption) || 0, perHit: true, limit: 'turn' }],
+  cynder_remnant_of_evil: [{ damage: 1, note: 'At the start of each Turn during a Fight, take 1 Corruption Hit.' }],
+  cynder_fire_axe: [{ on: 'melee', note: 'An Enemy wounded by your Combat Hits also gains a Burning Marker.' }],
+  mine_trophy_necklace: [{ vs: ['Void'], when: (c) => c.keywords.has('tribal'), damage: 1 }],
+  forest_the_book_of_names: [{ ask: 'Target is the Enemy named in the Book', damage: (c) => (c.target.has('demon') ? 2 : 1), limit: 'fight' }],
+  mark_of_the_void: [{ vs: ['Void'], damage: 1 }],
+  dark_stone_hatchet: [{ on: 'melee', ask: 'Stage the Darkness is in, counted from the bottom: +1 Damage each', damage: 1, max: 3 }],
+  wanderers_katana: [{ on: 'melee', ask: 'Spend 3 Fury: +D3 Damage to one Hit', damageDice: 'D3', perHit: true, cost: { fury: 3 }, limit: 'turn' }],
+  ronins_helmet: [{ on: 'melee', note: 'Adjacent Enemies without Fear, Terror or Unspeakable Terror are -1 Defense.' }],
   fofo_pair_of_sai: [{ on: 'melee', note: 'Once per turn, you may cancel 1 Enemy Combat Hit against you before Defense rolls.' }],
   fofo_ninjato: [{ on: 'melee', critOn: 5 }],
   fofo_daimyo_pistol: [{ self: true, ask: 'Spend 2 Fury: +1 Shot', dice: 1, max: 6, cost: { fury: 2 } }],

@@ -1,3 +1,4 @@
+import { DEC28_PERSONAL } from './dec28Cards.js';
 // Personal Item cards, read off the physical cards in May 2026.
 // Every new Hero draws 1 at random. Some classes draw 2.
 export const personalItems = [
@@ -193,6 +194,7 @@ export const personalItems = [
     "personal": true
   },
   {"id":"personal_roughskin_gloves","name":"Roughskin Gloves","slot":"Gloves","tags":["Personal","Clothing","Gloves"],"effects":["+1 Strength. Once per turn reroll one Melee To Hit die."],"mods":{"Strength":1},"personal":true},
+  {"id":"personal_lucky_charm","name":"Lucky Charm","slot":"Misc","tags":["Personal","Charm"],"effects":["+1 Luck.","Once per Adventure, ignore all Damage from a single source."],"mods":{"Luck":1},"personal":true},
   {"id":"personal_travel_hat","name":"Travel Hat","slot":"Hat","tags":["Personal","Clothing","Hat"],"effects":["+1 Move. Gain Traveler. Roll an extra die on Skill tests while Traveling between Adventures."],"mods":{"Move":1},"personal":true},
   {"id":"personal_black_feather","name":"Black Feather","slot":"Misc","tags":["Personal","Tribal"],"effects":["+1 Spirit. Once per Adventure cancel a Darkness card."],"mods":{"Spirit":1},"personal":true},
   {"id":"personal_broken_arrowhead","name":"Broken Arrowhead","slot":"Misc","tags":["Personal","Tribal"],"effects":["+1 Luck. Heal 2 Wounds/Sanity in any combination whenever a Large or bigger Enemy is placed."],"mods":{"Luck":1},"personal":true},
@@ -212,4 +214,5 @@ export const personalItems = [
   {"id":"personal_heritage_charm","name":"Heritage Charm","slot":"Charm","tags":["Personal","Jargono","Charm"],"effects":["+1 Luck and +1 Spirit. Once per turn when you pass a Skill test may heal D3 Wounds/Sanity in any combination."],"mods":{"Luck":1,"Spirit":1},"personal":true},
   {"id":"personal_raptor_tooth_necklace","name":"Raptor Tooth Necklace","slot":"Necklace","tags":["Personal","Jargono"],"effects":["+1 Cunning. Once per turn one Hit may ignore the target’s Tough, Endurance or Armor."],"mods":{"Cunning":1},"personal":true},
   {"id":"personal_serpent_skin_loin_cloth","name":"Serpent Skin Loin Cloth","slot":"Belt","tags":["Personal","Jargono","Clothing","Belt"],"effects":["+1 Agility. Once per turn reroll one Defense or Armor die."],"mods":{"Agility":1},"personal":true},
+  ...DEC28_PERSONAL,
 ];
