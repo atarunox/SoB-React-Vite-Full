@@ -9,6 +9,8 @@ import { useAdventure } from '../../context/AdventureContext';
 import { useDeckRegistry } from '../../context/DeckRegistryContext';
 import { usePosse } from '../../context/PosseContext';
 import { advanceDarkness, loadTownState, patchStayMods } from '../../utils/townState';
+import { sameSavedValue } from '../../utils/sameSavedValue';
+import { offerPrice, purchaseOffer, sameTown } from '../../utils/inventoryExchange';
 import { newItem } from '../../utils/items';
 
 const idOf = (h) => h.id || h.localId;
@@ -19,8 +21,9 @@ const label = (id) => shopDataById[id]?.name || id;
 
 /** The Specialty Town in play: its rules, Daily Events, Extra Options and special stock. */
 export default function TownTypePanel() {
-  const { state, updateAdventure } = useAdventure();
-  const { posse, updateHero, getLatestHero } = usePosse();
+  const town = useAdventure();
+  const { state, updateAdventure } = town;
+  const { posse, commitInventory, getLatestHero } = usePosse();
   const [ask, sheet] = useTownPrompt(state.townType);
   const registry = useDeckRegistry();
   const [event, setEvent] = useState(null);
@@ -30,8 +33,6 @@ export default function TownTypePanel() {
   const { type } = rules;
   const heroes = (posse || []).filter((h) => (h.rosterStatus ?? 'active') === 'active');
   const offers = state.townOffers || [];
-  const latestOffers = React.useRef(offers);
-  latestOffers.current = offers;
   const standing = FRONTIER_TOWN_IDS.filter((id) => !rules.closed(id));
 
   const pick = (id) => { setEvent(null); setPlague(null); setLog(''); updateAdventure({ ...noTown, townDaily: state.townDaily ?? null, townType: id || null }); };
@@ -61,15 +62,20 @@ export default function TownTypePanel() {
   // Special stock: Fresh Supplies, Black Market Alley and strange Artifacts.
   const gearOffer = (extra) => { const item = registry.drawGear(); return item && { key: Math.random().toString(36).slice(2), item, ...extra }; };
   const artifactOffer = (extra) => { const world = WORLDS[Math.floor(Math.random() * WORLDS.length)], item = registry.drawOtherWorldArtifact(world); return item && { key: Math.random().toString(36).slice(2), item, world, ...extra }; };
-  const setOffers = (list) => updateAdventure({ townOffers: list });
-  const priceOf = (o) => (Number(o.item.value) || 0) + (o.kind === 'supplies' ? rules.supplyExtra : o.kind === 'market' ? (rules.printedPrice ? 0 : o.die * 25) : 100);
+  async function setOffers(list) {
+    const saved = await commitInventory([],(_,latest)=>
+      sameTown(state,latest) && sameSavedValue(latest.townOffers || [],offers)
+        ? {heroes:[],town:{townOffers:list}} : null,town);
+    const [old,next] = saved ? [offers,list] : [list,offers];
+    release(old.filter(o=>!next.some(n=>n.key===o.key)));
+    if (!saved) setLog('Stock changed or did not sync. Review the latest offers.');
+  }
+  const priceOf = o => offerPrice(o,rules);
   function release(list) { for (const o of list) registry.release(o.item.id); }
   function supplies() {
-    release(offers.filter((o) => o.kind === 'supplies'));
     setOffers([...offers.filter((o) => o.kind !== 'supplies'), ...heroes.map((h) => gearOffer({ kind: 'supplies', hero: idOf(h) })).filter(Boolean)]);
   }
   function market() {
-    release(offers.filter((o) => o.kind === 'market'));
     const rolls = [d6(), d6(), d6()];
     setLog(`Black Market Alley rolled ${rolls.join(', ')}.`);
     setOffers([...offers.filter((o) => o.kind !== 'market'), ...rolls.map((r) => (r <= 3 ? gearOffer : artifactOffer)({ kind: 'market', die: d6() })).filter(Boolean)]);
@@ -78,15 +84,11 @@ export default function TownTypePanel() {
     const buyer = getLatestHero(id), price = priceOf(o);
     if (!buyer || (Number(buyer.gold) || 0) < price) return;
     if (!await ask({title:o.item.name, message:buyer.name+" · $"+buyer.gold+" available", action:"Buy for $"+price})) return;
-    if (!latestOffers.current.some(current=>current.key===o.key && priceOf(current)===price)) {
-      setLog('Stock or price changed. Check the current offers.');
-      return;
-    }
-    const hero = getLatestHero(id);
-    if (!hero || (Number(hero.gold) || 0) < price) return;
-    await updateHero({ id, gold: (Number(hero.gold) || 0) - price, inventory: [...(hero.inventory || []), newItem(o.item)] });
-    setOffers(latestOffers.current.filter((x) => x.key !== o.key));
-    setLog(`${hero.name} bought ${o.item.name} for $${price}.`);
+    const item = newItem(o.item);
+    const saved = await commitInventory([id],([hero],latest)=>sameTown(state,latest)
+      ? purchaseOffer(hero,latest,id,o,price,item) : null,town);
+    setLog(saved ? buyer.name+' bought '+o.item.name+' for $'+price+'.'
+      : 'Purchase not saved. Check the stock, price, Gold and connection.');
   }
 
   const dayCard = type?.day && (rules.corruptionPerDay > 1
@@ -158,7 +160,7 @@ export default function TownTypePanel() {
             <p><strong>{o.item.name}</strong> · ${price}{o.world ? ` · ${o.world}` : ''}{o.kind === 'market' ? ' · Street Market' : ''}</p>
             <p className="text-sm">{[].concat(o.item.effects || []).filter((t) => typeof t === 'string').join(' ')}</p>
             <div className="town-buyers">{buyers.map((h) => <button key={idOf(h)} type="button" className={btn} disabled={(Number(h.gold) || 0) < price} onClick={() => sell(o, idOf(h))}>{h.name} · ${Number(h.gold)||0}{Number(h.gold||0)<price ? " · Short $"+(price-Number(h.gold||0)) : " · Buy"}</button>)}
-              <button type="button" className={btn} onClick={() => { release([o]); setOffers(offers.filter((x) => x.key !== o.key)); }}>Discard</button></div>
+              <button type="button" className={btn} onClick={() => { setOffers(offers.filter((x) => x.key !== o.key)); }}>Discard</button></div>
           </div>;
         })}
         {offers.some((o) => o.kind === 'market') && <button type="button" className={btn} onClick={() => setOffers(offers.map((o) => (o.kind === 'market' ? { ...o, die: d6() } : o)))}>New day: re-roll Black Market prices</button>}

@@ -3,7 +3,7 @@ import { gearCards } from '../../data/items/gearCards';
 import { cardIdOf, newItem } from '../../utils/items';
 
 /** What only this type of Town sells here. Prices are printed on its board and get no discount. */
-export default function TownTypeGoods({ hero, rules, shopId, bought = [], onBought, buy, canBuy }) {
+export default function TownTypeGoods({ hero, rules, shopId, bought = [], buy, canBuy }) {
   const goods = rules.goods(shopId).map((id) => gearCards.find((g) => g.id === id)).filter(Boolean);
   if (!goods.length) return null;
   const id = hero.id || hero.localId, gold = Number(hero.gold) || 0;
@@ -26,8 +26,11 @@ export default function TownTypeGoods({ hero, rules, shopId, bought = [], onBoug
       <p className="text-sm">{g.effects.join(' ')}</p>
       <button type="button" className="btn min-h-[44px]" disabled={!!blocked(g)} onClick={() => {
         const { noDraw, ...card } = g;
-        buy(id, { gold: g.value }, (h) => ({ inventory: [...(h.inventory || []), newItem(card)] }));
-        onBought(`${id}:${g.id}`);
+        const item = newItem(card);
+        const text = g.restrictions.join(' ');
+        buy(id, { gold: g.value }, h=>({inventory:[...(h.inventory || []),item]}), {
+          key:id+':'+g.id, once:/per Town Stay/.test(text), unique:/^Limit One$/.test(text) && g.id
+        });
       }}>{blocked(g) || 'Buy ' + g.name}</button>
     </div>)}
   </section>;

@@ -139,6 +139,7 @@ export async function syncSafety(a,b,click,raceCommits) {
   await spells(b).getByRole('button',{name:'Done',exact:true}).click();
   await spells(a).locator('select').waitFor();
   console.log('Enemy spell shared, restored and dismissed across devices');
+  await inventoryRaces(phones,click,raceCommits);
   await a.evaluate(()=>game.posse.removeHero('test-pool'));
   await b.waitForFunction(()=>!game.posse.posse.some(h=>h.id==='test-pool'));
   assert.equal(await b.evaluate(()=>game.posse.updateHero({id:'test-pool',xp:100})),false);
@@ -146,4 +147,71 @@ export async function syncSafety(a,b,click,raceCommits) {
   await b.waitForFunction(()=>window.game?.posse.posse.length===2);
   assert.equal(await b.evaluate(()=>game.posse.posse.some(h=>h.id==='test-pool')),false);
   console.log('Delayed edits cannot recreate removed heroes');
+}
+
+
+async function inventoryRaces(phones,click,raceCommits) {
+  const [a,b] = phones;
+  const ids = await a.evaluate(()=>game.posse.posse.map(h=>h.id).filter(id=>id!=='test-pool'));
+  await a.evaluate(async ids=>{
+    for (const id of ids) await game.posse.updateHero({id,gold:200,scrap:0,inventory:[]});
+    await game.adventure.updateAdventure({active:false,townType:'mining',townOffers:[
+      {key:'offer',kind:'market',die:1,item:{id:'lamp',name:'Test Lamp',value:25}}
+    ]});
+  },ids);
+  for (const p of phones) await p.waitForFunction(()=>game.adventure.state.townOffers?.length===1);
+  await raceCommits(phones.map((p,i)=>()=>p.evaluate(async id=>{
+    const {purchaseOffer}=await import('/src/utils/inventoryExchange.js');
+    const offer=game.adventure.state.townOffers[0];
+    return game.posse.commitInventory([id],([h],state)=>purchaseOffer(h,state,id,offer,50,
+      {...offer.item,id:'lamp::'+id}),game.adventure);
+  },ids[i])));
+  for (const p of phones) await p.waitForFunction(()=>game.adventure.state.townOffers?.length===0);
+  const buyers=await a.evaluate(ids=>game.posse.posse.filter(h=>ids.includes(h.id)).map(h=>({
+    id:h.id,gold:h.gold,items:h.inventory.length
+  })),ids);
+  const winner=buyers.find(h=>h.items===1);
+  assert.equal(winner.gold,150);
+  const other=buyers.find(h=>h.items===0);
+  assert.equal(other.gold,200);
+  console.log('Two buyers, one Town offer, one debit and one item');
+
+  await b.evaluate(id=>game.posse.updateHero({id,inventory:[{id:'lamp::other',name:'Test Lamp'}]}),other.id);
+  for (const p of phones) {
+    await click(p,'Rewards');
+    await click(p,'Trade Items');
+    await p.getByLabel('From Hero:',{exact:true}).selectOption(winner.id);
+    await click(p,'Test Lamp');
+    await p.getByLabel('To Hero:',{exact:true}).selectOption(other.id);
+  }
+  await raceCommits(phones.map(p=>()=>p.getByRole('button',{name:'Trade Item',exact:true}).evaluate(el=>el.click())));
+  for (const p of phones) await p.waitForFunction(id=>game.posse.posse.find(h=>h.id===id).inventory.length===2,other.id);
+  const undo = p=>p.getByRole('button',{name:'Undo Last Trade'});
+  await Promise.race(phones.map(p=>undo(p).waitFor()));
+  const saved=await undo(a).count() ? a : b;
+  await undo(saved).click();
+  await saved.getByText('Trade undone.',{exact:true}).waitFor();
+  for (const p of phones) {
+    await p.reload();
+    await p.waitForFunction(()=>window.game?.posse.ready);
+    assert.deepEqual(await p.evaluate(ids=>ids.map(id=>game.posse.posse.find(h=>h.id===id).inventory.map(i=>i.id)),
+      [winner.id,other.id]),[['lamp::'+winner.id],['lamp::other']]);
+  }
+  console.log('Trade race and exact-copy Undo survived reload');
+  const buy = (p,price,limit)=>p.evaluate(async ({id,price,limit})=>{
+    const {shopPurchase}=await import('/src/utils/inventoryExchange.js');
+    return game.posse.commitInventory([id],([h],state)=>shopPurchase(h,state,{gold:price},
+      hero=>({scrap:(hero.scrap || 0)+1}),limit ? {visitKey:'limit',limit:1} : {}),game.adventure);
+  },{id:winner.id,price,limit});
+  await raceCommits(phones.map(p=>()=>buy(p,10,true)));
+  await raceCommits(phones.map(p=>()=>buy(p,100,false)));
+  for (const p of phones) {
+    await p.reload();
+    await p.waitForFunction(()=>window.game?.posse.ready && game.adventure.state.townVisitCounts?.limit===1);
+    assert.deepEqual(await p.evaluate(id=>{
+      const h=game.posse.posse.find(h=>h.id===id);
+      return [h.gold,h.scrap,h.inventory.length];
+    },winner.id),[40,2,1]);
+  }
+  console.log('Concurrent shop purchases respected one visit and the remaining Gold after reload');
 }

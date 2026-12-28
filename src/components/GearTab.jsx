@@ -242,10 +242,10 @@ const isArtifact = (it) =>
 const PRESETS_ALL = Array.isArray(flattenTokens?.()) ? flattenTokens() : [];
 const TOKEN_DESC_MAP = new Map(PRESETS_ALL.map(t => [t.name.toLowerCase(), t.description]));
 
-export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) {
+export default function GearTab({ hero: heroProp }) {
   const posseCtx = usePosse();
   const posse = posseCtx.posse || [];
-  const cloudUpdateHero = updateHeroProp || posseCtx.updateHero;
+
 
   const heroId = heroProp?.id || heroProp?.localId || null;
   const liveHero = useMemo(() => {
@@ -253,52 +253,7 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
     return posse.find(h => (h.id || h.localId) === heroId) || heroProp || null;
   }, [posse, heroId, heroProp]);
 
-  const [viewHero, setViewHero] = useState(liveHero);
-  useEffect(() => { setViewHero(liveHero); }, [liveHero]);
-
-  const optimisticUntilRef = useRef(0);
-  const bumpOptimisticWindow = () => { optimisticUntilRef.current = Date.now() + 4000; };
-
-  useEffect(() => {
-    if (!liveHero) { setViewHero(liveHero); return; }
-    const now = Date.now();
-    const localHasGear = Object.keys(viewHero?.gear || {}).length > 0;
-    const serverHasGear = Object.keys(liveHero?.gear || {}).length > 0;
-
-    setViewHero(prev => {
-      if (serverHasGear && !localHasGear) return liveHero;
-      if (now < optimisticUntilRef.current) return prev || liveHero;
-      const same = (a = {}, b = {}) => {
-        const aGear = a.gear || {};
-        const bGear = b.gear || {};
-        const aSlots = Object.keys(aGear).sort();
-        const bSlots = Object.keys(bGear).sort();
-        if (aSlots.length !== bSlots.length) return false;
-        for (let i = 0; i < aSlots.length; i++) {
-          if (aSlots[i] !== bSlots[i]) return false;
-          const aId = aGear[aSlots[i]]?.id ?? null;
-          const bId = bGear[bSlots[i]]?.id ?? null;
-          if (String(aId) !== String(bId)) return false;
-        }
-        const aInvIds = (a.inventory || []).map(i => String(i?.id)).sort().join('|');
-        const bInvIds = (b.inventory || []).map(i => String(i?.id)).sort().join('|');
-        if (aInvIds !== bInvIds) return false;
-        const aExtras = JSON.stringify(a.extraGearSlots || []);
-        const bExtras = JSON.stringify(b.extraGearSlots || []);
-        return aExtras === bExtras;
-      };
-      return (!prev || !same(prev, liveHero)) ? liveHero : prev;
-    });
-  }, [
-    liveHero?.id,
-    liveHero?.localId,
-    (liveHero?.inventory || []).length,
-    (liveHero?.extraGearSlots || []).length,
-    Object.keys(liveHero?.gear || {}).map(s => `${s}:${liveHero?.gear?.[s]?.id ?? ''}`).join('|'),
-    liveHero?.sidebags?.capacity,
-    (liveHero?.sidebags?.items || []).map(i => `${i?.name}:${i?.qty}`).join('|'),
-    JSON.stringify(liveHero?.sideBag || liveHero?.sideBagTokens || null),
-  ]);
+  const viewHero = liveHero;
 
   // Local UI state
   const [extraSlots, setExtraSlots] = useState([]);
@@ -352,12 +307,20 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
     const now = newest();
     const patch = typeof patchOrFn === 'function' ? patchOrFn(now) : patchOrFn;
     if (!patch) return;
-    bumpOptimisticWindow();
-    setViewHero({ ...now, ...patch });
-    cloudUpdateHero?.({ id: heroId, ...patch });
+    // Reject stale equip/attachment decisions instead of putting a traded
+    // item back in the old inventory. Unrelated Gold and Health edits are safe.
+    const expected = Object.fromEntries(Object.keys(patch).map(k=>[k,now[k]]));
+    if (patch.gear) expected.conditions = now.conditions;
+    return posseCtx.updateHero(heroId,()=>patch,{atomic:true,expected}).then(saved=>{
+      if (!saved) setDropStatus('Gear changed or could not sync. Review the latest items and retry.');
+      return saved;
+    });
   };
   // After a dialog another device may have saved this hero, so start from the stored one.
-  const changeStored = (fn) => posseCtx.updateHero(heroId, fn, { atomic: true });
+  const changeStored = fn => {
+    if (!fn(newest())) return Promise.resolve(false);
+    return posseCtx.updateHero(heroId,fn,{atomic:true,requirePatch:true});
+  };
 
   // Give copies of the same card their own id, or only one of them shows.
   useEffect(() => {
@@ -479,9 +442,13 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
       }
     }
 
-    for (const slotName of newlyIllegal) {
-      lastAutoUnequippedRef.current.add(slotName);
-      equipGear(slotName, '');
+    if (newlyIllegal.length) {
+      let current = newest();
+      for (const slotName of newlyIllegal) {
+        lastAutoUnequippedRef.current.add(slotName);
+        current = {...current,...equipItem(current,slotName,'')};
+      }
+      change({gear:current.gear,inventory:current.inventory});
     }
   }, [equipGear, _gearSig, _invSig, rulesSig]);
 
@@ -489,7 +456,7 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
   const buffsFor = h => (Array.isArray(h.oncePerAdventure) ? h.oncePerAdventure : [])
     .map((b,i)=>({...b, id:b.id || 'legacy-buff-'+i, name:b.name || 'Buff', used:!!b.used, notes:b.notes || ''}));
   const buffs = buffsFor(viewHero);
-  const editBuffs = fn => change(h=>({oncePerAdventure:fn(buffsFor(h))}));
+  const editBuffs = fn => posseCtx.updateHero(heroId,h=>({oncePerAdventure:fn(buffsFor(h))}),{atomic:true});
   const addBuff = (name,notes) => editBuffs(list=>[...list,{id:uid(),name,used:false,notes}]);
   const toggleBuff = id => editBuffs(list=>list.map(b=>b.id===id ? {...b,used:!b.used} : b));
   const removeBuff = id => {
@@ -510,7 +477,11 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
     setDropStatus('Saving '+item.name+'…');
     try {
       localStorage.setItem(key, JSON.stringify([...readPool(),entry]));
-      const ok = await changeStored(h=>({inventory:(h.inventory || []).filter(i=>String(i?.id)!==String(id))}));
+      const ok = await changeStored(h=>{
+        const inventory = h.inventory || [];
+        if (inventory.filter(i=>String(i?.id)===String(id)).length!==1) return null;
+        return {inventory:inventory.filter(i=>String(i?.id)!==String(id))};
+      });
       if (!ok) throw Error('Hero update failed');
       setDropStatus(item.name+' moved to Posse → Treasure.');
     } catch {
@@ -567,18 +538,19 @@ export default function GearTab({ hero: heroProp, updateHero: updateHeroProp }) 
   const optionsForSlot = slot => bySlot.get(slot) || [];
   const aggregated = aggregateGearMods(gear);
 
-  const editBag = fn => change(h=>{
+  const editBag = fn => posseCtx.updateHero(heroId,h=>{
     const bag = ensureSidebags(h);
     const next = fn(bag);
     return next && {sidebags:next, sideBag:null, sideBagTokens:null};
-  });
+  }, {atomic:true});
   const addPresetToSidebags = preset => {
     if (!preset) return;
+    const id = uid();
     editBag(bag=>{
       if (bag.items.reduce((n,i)=>n+i.qty,0)>=bag.capacity) return null;
       const items = [...bag.items];
       const index = items.findIndex(i=>i.name.toLowerCase()===preset.name.toLowerCase());
-      if (index<0) items.push({id:uid(),name:preset.name,qty:1,description:preset.description || ''});
+      if (index<0) items.push({id,name:preset.name,qty:1,description:preset.description || ''});
       else items[index] = {...items[index],qty:items[index].qty+1};
       return {...bag,items};
     });

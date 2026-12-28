@@ -105,7 +105,9 @@ import { cardIdOf, newItem } from '../../utils/items.js';
 import { heroPrice, isDead, revivePatch, skillTest, visitBlock } from '../../utils/heroConditions';
 import { performWastesService } from '../../utils/locationHandlers/blastedWastesServices.js';
 import { drawWorldCardAndArtifact } from '../../utils/locationHandlers/worldCardDraw.js';
-import { limitKey as serviceLimitKey, purchasePatch, serviceLimit } from '../../utils/serviceLimits.js';
+import { sameTown, shopPurchase } from '../../utils/inventoryExchange';
+import { sameSavedValue } from '../../utils/sameSavedValue';
+import { limitKey as serviceLimitKey, serviceLimit } from '../../utils/serviceLimits.js';
 import { getConditionRules } from '../../utils/conditionRules';
 import { FREE_ATTACK_UPGRADE } from '../../utils/locationHandlers/blacksmithHandler';
 
@@ -421,7 +423,7 @@ function FrontierOutpostArtifactOfferPanel({ townStateApi, posseApi, uiApi }) {
 
   const tags = Array.isArray(art.tags) ? art.tags : [];
 
-  const handleBuy = () => {
+  const handleBuy = async () => {
     if (!heroId) return;
 
     if (!hasVisited) {
@@ -454,7 +456,8 @@ function FrontierOutpostArtifactOfferPanel({ townStateApi, posseApi, uiApi }) {
 
     // 1) Pay and take the item in one save
     const bought = { ...newItem(artifactItem) };
-    posseApi.buy(heroId, { gold: price }, (h) => ({ inventory: [...(h.inventory || []), bought] }));
+    if (!await posseApi.buy(heroId, { gold: price }, h=>({inventory:[...(h.inventory || []),bought]}),
+      {once:true,key:'frontier:'+artifactItem.id})) return;
 
     // 2) Mark the offer as purchased in town state
     if (typeof townStateApi.set === 'function') {
@@ -624,8 +627,9 @@ export default function TownTab({ heroId, diceMode, changeDice }) {
   const confirmTown = async (message, action='Continue') =>
     !!(await askTown({ title:'Confirm', message, action }));
   const notice = message => askTown({ kind:'notice', title:'Town', message });
-  const { posse, activeHeroId, updateHero, getLatestHero } = usePosse();
-  const { state: adventure, updateAdventure } = useAdventure() || {};
+  const { posse, activeHeroId, updateHero, getLatestHero, commitInventory } = usePosse();
+  const townContext = useAdventure();
+  const adventure = townContext.state;
   const townType = townRules(adventure);
   const { world } = useWorld();
   const resolvedHeroId = heroId ?? activeHeroId;
@@ -973,10 +977,11 @@ const foWorldArtifactOffer =
   };
 
   // Visit purchase counters
+  const stockKey = itemId => encodeURIComponent(JSON.stringify([resolvedHeroId,openLocationId,itemId])).replaceAll('.', '%2E');
   const getVisitCount = (itemId) => {
     const id = hero.id || hero.localId;
     if (!id) return 0;
-    return visitPurchases?.[id]?.[itemId] || 0;
+    return Math.max(visitPurchases?.[id]?.[itemId] || 0,adventure.townVisitCounts?.[stockKey(itemId)] || 0);
   };
   const incVisitCount = (itemId) => {
     const id = hero.id || hero.localId;
@@ -1110,7 +1115,21 @@ const foWorldArtifactOffer =
 
   // Pay and receive in one save that starts from the stored hero, so loot the DM
   // hands out while a shop dialog is open is kept.
-  const buy = (id, cost, gain) => updateHero(id, (h) => purchasePatch(h, cost, gain), { atomic: true });
+  const buy = async (id,cost,gain,options) => {
+    const others = options?.stageCoach ? posse.map(h=>h.id || h.localId).filter(key=>key!==id) : [];
+    const saved = await commitInventory([id,...others],(heroes,latest)=>{
+      const current = heroes[0];
+      if (options?.stageCoach && posseHasStageCoach(heroes)) return null;
+      if (!sameTown(adventure,latest) || current.chosenLocation !== hero.chosenLocation ||
+          ['townToday','townLasting','townPriceUp','townDestroyed'].some(k=>!sameSavedValue(adventure[k],latest[k])) ||
+          townRules(latest).closed(openLocationId)) return null;
+      const result = shopPurchase(current,latest,cost,gain,options);
+      if (result) result.heroes.push(...others.map(()=>null));
+      return result;
+    },townContext);
+    if (!saved) notice('Purchase not saved. Check the current shop, funds, inventory and purchase limits.');
+    return saved;
+  };
 
   // Posse & UI APIs for handlers
   const posseApi = {
@@ -2806,16 +2825,16 @@ const foWorldArtifactOffer =
         grant.type || item.name || 'Token'
       );
 
-      buy(hero.id || hero.localId, costObj, (h) => ({ sidebags: nextSideBag(h, type, amount) }));
-
-      incVisitCount(itemId);
+      const saved = await buy(hero.id || hero.localId,costObj,h=>({sidebags:nextSideBag(h,type,amount)}),
+        perVisitLimit ? {visitKey:stockKey(itemId),limit:perVisitLimit} : {});
+      if (saved && !perVisitLimit) incVisitCount(itemId);
       return;
     }
 
     // Loose Scrap goes to the Hero's Scrap, not into the inventory.
     if (item.id === 'mo_scrap_heap') {
       const got = rollPeril();
-      buy(hero.id || hero.localId, costObj, (h) => ({ scrap: (Number(h.scrap) || 0) + got }));
+      if (!await buy(hero.id || hero.localId, costObj, (h) => ({ scrap: (Number(h.scrap) || 0) + got }))) return;
       notice(`You gain ${got} Scrap Tokens (Peril Die).`);
       return;
     }
@@ -2827,13 +2846,18 @@ const foWorldArtifactOffer =
         return;
       }
       const blessing = newItem({ ...item, name: 'Conversion', slot: 'Blessing', mods: { Spirit: 1 } });
-      buy(hero.id || hero.localId, costObj, (h) => ({ gear: { ...(h.gear || {}), Blessing: blessing }, keywords: addKeyword(h, 'Holy') }));
+      await buy(hero.id || hero.localId, costObj, (h) => ({ gear: { ...(h.gear || {}), Blessing: blessing }, keywords: addKeyword(h, 'Holy') }), {allow:h=>!hasKeyword(h,'Holy')});
       return;
     }
 
     // Regular gear purchase
     const bought = newItem({ ...item, id: itemId });
-    buy(hero.id || hero.localId, costObj, (h) => ({ inventory: [...(h.inventory || []), bought] }));
+    await buy(hero.id || hero.localId,costObj,h=>({inventory:[...(h.inventory || []),bought]}),{
+      stageCoach:isTransportItem(item) && isStageCoach(item),
+      allow:h=>!willExceedCarryLikeGearTab(h,item) &&
+        !(isTransportItem(item) && !isStageCoach(item) && heroHasTransport(h)) &&
+        !(isMount && h.inventory?.some(i=>i.slot==='Mount'||i.tags?.includes('Mount')))
+    });
   };
 
   // ---------- rare find helpers ----------
@@ -2853,7 +2877,7 @@ const foWorldArtifactOffer =
     saveTownState(s);
     setState(loadTownState());
   };
-  const handleBuyRareFind = (shopId) => {
+  const handleBuyRareFind = async (shopId) => {
     if (hero.chosenLocation !== shopId) {
       notice('Visit this location first.');
       return;
@@ -2881,7 +2905,8 @@ const foWorldArtifactOffer =
     }
 
     const bought = newItem(rf.artifact);
-    buy(hero.id || hero.localId, { darkStone: priceDS }, (h) => ({ inventory: [...(h.inventory || []), bought] }));
+    if (!await buy(hero.id || hero.localId,{darkStone:priceDS},h=>({inventory:[...(h.inventory || []),bought]}),
+      {once:true,key:'rare:'+shopId+':'+(rf.artifact.id || rf.artifact.name),allow:h=>!willExceedCarryLikeGearTab(h,rf.artifact)})) return;
 
     clearRareFind(shopId);
     notice(
@@ -2946,7 +2971,13 @@ const foWorldArtifactOffer =
 
   const debugMode = isDebugMode(state);
 
-  const handleDebugResetDay = () => {
+  const handleDebugResetDay = async () => {
+    const townStockDay = globalThis.crypto?.randomUUID?.() || String(Date.now());
+    if (!await commitInventory([],(_,latest)=>sameTown(adventure,latest)
+      ? {heroes:[],town:{townVisitCounts:{},townStockDay}} : null,townContext)) {
+      notice('Day not reset. Check the latest Town and connection.');
+      return;
+    }
     const s = loadTownState();
     const day = s.day || 1;
     s.visitByDay[day] = {};
@@ -3276,7 +3307,7 @@ const foWorldArtifactOffer =
 
           <TownTypeGoods hero={hero} rules={townType} shopId={openLocationId} bought={adventure?.townBought} buy={buy}
             canBuy={hero.chosenLocation === openLocationId && !(openLocationId === 'smugglersDen' && hasKeyword(hero, 'Law'))}
-            onBought={(key) => updateAdventure?.({ townBought: [...(adventure?.townBought || []), key] })} />
+          />
 
           {openLocationId === 'temple' && templeIdols[state?.templeIdol] && (
             <p className="mt-3 text-sm"><strong>Idol: {templeIdols[state.templeIdol].name}.</strong> Only this Idol's Blessing, items and services are here during this Town Stay.</p>
@@ -3887,7 +3918,7 @@ const foWorldArtifactOffer =
   );
 
   // --- Black Market panel buy helper ---
-  function handleBuyBlackMarketItem(shopId, item, totalCost) {
+  async function handleBuyBlackMarketItem(shopId, item, totalCost) {
     if (!hero || hero.chosenLocation !== shopId) {
       notice('Visit this location first.');
       return;
@@ -3917,7 +3948,8 @@ const foWorldArtifactOffer =
     delete added.soldOut;
 
     const bought = newItem(added);
-    buy(hero.id || hero.localId, { gold: totalCost }, (h) => ({ inventory: [...(h.inventory || []), bought] }));
+    if (!await buy(hero.id || hero.localId,{gold:totalCost},h=>({inventory:[...(h.inventory || []),bought]}),
+      {once:true,key:'black-market:'+item.id})) return;
 
     // Mark that instance as SOLD OUT in the shared lootPool
     const s = loadTownState() || {};

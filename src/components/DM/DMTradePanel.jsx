@@ -1,44 +1,45 @@
 import ConditionReminders from './ConditionReminders';
 import React, { useState } from "react";
 
-export default function DMTradePanel({ posse = [], updateHero }) {
+import { usePosse } from '../../context/PosseContext';
+import { transferItem } from '../../utils/inventoryExchange';
+import { newItem } from '../../utils/items';
+import { sameSavedValue } from '../../utils/sameSavedValue';
+
+export default function DMTradePanel({ posse = [] }) {
+  const {commitInventory} = usePosse();
+  const [busy,setBusy] = useState(false);
+  const [message,setMessage] = useState('');
   const formId = React.useId();
   const [fromHeroId, setFromHeroId] = useState("");
   const [toHeroId, setToHeroId] = useState("");
-  const [selectedItemIdx, setSelectedItemIdx] = useState(null);
+  const [selected, setSelected] = useState(null);
   const [tradeHistory, setTradeHistory] = useState([]);
 
   const fromHero = posse.find(h => h.id === fromHeroId);
   const toHero = posse.find(h => h.id === toHeroId);
 
-  const canTrade = fromHero && toHero && selectedItemIdx !== null && fromHeroId !== toHeroId;
+  const canTrade = !busy && fromHero && toHero && selected && fromHeroId !== toHeroId &&
+    fromHero.inventory?.some(i=>sameSavedValue(i,selected));
 
-  function handleTrade() {
-    if (!canTrade) return;
-    const item = fromHero.inventory[selectedItemIdx];
-    if (!item) return;
-    // Remove from fromHero
-    const updatedFrom = {
-      ...fromHero,
-      inventory: fromHero.inventory.filter((_, idx) => idx !== selectedItemIdx)
-    };
-    // Add to toHero
-    const updatedTo = {
-      ...toHero,
-      inventory: [...(toHero.inventory || []), item]
-    };
-    updateHero(updatedFrom);
-    updateHero(updatedTo);
-    setTradeHistory(prev => [
-      ...prev,
-      {
-        item,
-        from: fromHero.name,
-        to: toHero.name,
-        time: Date.now()
-      }
-    ]);
-    setSelectedItemIdx(null);
+  async function exchange(undo) {
+    if (busy || (!undo && !canTrade)) return;
+    const last = tradeHistory.at(-1);
+    const source = undo ? last.item : selected;
+    const item = source.id?.toString().includes('::') ? source : newItem(source);
+    const ids = undo ? [last.toId,last.fromId] : [fromHeroId,toHeroId];
+    setBusy(true);
+    const saved = await commitInventory(ids, heroes=>transferItem(heroes,source,item));
+    setBusy(false);
+    if (!saved) {
+      setMessage('Trade not saved. Check both inventories and unequip the item before retrying.');
+      return;
+    }
+    setMessage(undo ? 'Trade undone.' : 'Trade saved.');
+    setTradeHistory(prev=>undo ? prev.slice(0,-1) : [...prev,{
+      item,fromId:fromHeroId,toId:toHeroId,from:fromHero.name,to:toHero.name,time:Date.now()
+    }]);
+    setSelected(null);
   }
 
   return (
@@ -52,7 +53,7 @@ export default function DMTradePanel({ posse = [], updateHero }) {
             value={fromHeroId}
             onChange={e => {
               setFromHeroId(e.target.value);
-              setSelectedItemIdx(null);
+              setSelected(null);
             }}
           >
             <option value="">Select Hero</option>
@@ -68,10 +69,10 @@ export default function DMTradePanel({ posse = [], updateHero }) {
                   <li className="italic text-stone-700">No items</li>
                 )}
                 {(fromHero.inventory || []).map((item, idx) => (
-                  <li key={idx} className={`p-2 border rounded ${selectedItemIdx === idx ? "bg-blue-200" : "bg-base-100"}`}>
+                  <li key={idx} className={`p-2 border rounded ${sameSavedValue(selected,item) ? "bg-blue-200" : "bg-base-100"}`}>
                     <button
                       className="w-full text-left"
-                      onClick={() => setSelectedItemIdx(idx)}
+                      onClick={() => setSelected(item)}
                     >
                       <span className="font-semibold">{item.name}</span>
                       <span className="ml-2 text-xs text-gray-700">{item.effect || ""}</span>
@@ -99,13 +100,14 @@ export default function DMTradePanel({ posse = [], updateHero }) {
             <button
               className="btn btn-primary"
               disabled={!canTrade}
-              onClick={handleTrade}
+              onClick={()=>exchange(false)}
             >
               Trade Item
             </button>
           </div>
         </div>
       </div>
+      {message && <p role="status">{message}</p>}
       {/* Trade history */}
       <div>
         <h3 className="font-bold text-md mb-2">Recent Trades</h3>
@@ -122,27 +124,8 @@ export default function DMTradePanel({ posse = [], updateHero }) {
         {tradeHistory.length > 0 && (
           <button
             className="btn btn-xs btn-error mt-2"
-            onClick={() => {
-              const last = tradeHistory[tradeHistory.length - 1];
-              if (!last) return;
-              // Undo the trade: remove from "to", add back to "from"
-              const fromHero = posse.find(h => h.name === last.from);
-              const toHero = posse.find(h => h.name === last.to);
-              if (toHero && updateHero) {
-                let updatedTo = { ...toHero };
-                updatedTo.inventory = (updatedTo.inventory || []).filter(
-                  item => !(item.name === last.item.name && item.effect === last.item.effect)
-                );
-                updateHero(updatedTo);
-              }
-              if (fromHero && updateHero) {
-                let updatedFrom = { ...fromHero };
-                if (!updatedFrom.inventory) updatedFrom.inventory = [];
-                updatedFrom.inventory = [...updatedFrom.inventory, last.item];
-                updateHero(updatedFrom);
-              }
-              setTradeHistory(hist => hist.slice(0, -1));
-            }}
+            disabled={busy}
+            onClick={()=>exchange(true)}
           >
             Undo Last Trade
           </button>

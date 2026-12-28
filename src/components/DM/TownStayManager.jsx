@@ -1,3 +1,5 @@
+import { usePosse } from '../../context/PosseContext';
+import { sameTown } from '../../utils/inventoryExchange';
 // src/components/DM/TownStayManager.jsx
 //
 // DM panel for managing the town stay lifecycle:
@@ -73,9 +75,19 @@ function TownSheet({ title, cancel, children }) {
 export default function TownStayManager({ posse = [], updateHero, travel, children }) {
   const trackRef = React.useRef(null);
   const jump = ref => ref?.current?.focus();
-  const {state:adventure, updateAdventure} = useAdventure();
+  const town = useAdventure();
+  const {state:adventure, updateAdventure} = town;
+  const {commitInventory} = usePosse();
   // Rail Town's Fresh Supplies are discarded if nobody bought them that day.
-  const clearDaily = () => updateAdventure(s => ({...s, ...newTownDay, townOffers:(s.townOffers || []).filter(o => o.kind !== 'supplies')}));
+  const clearDaily = async (stay = false) => {
+    const townStockDay = globalThis.crypto?.randomUUID?.() || String(Date.now());
+    const saved = await commitInventory([],(_,latest)=>sameTown(adventure,latest) ? {
+      heroes:[],town:{...newTownDay,townStockDay,townVisitCounts:{},...(stay && {townBought:[]}),
+        townOffers:(latest.townOffers || []).filter(o=>o.kind!=='supplies')}
+    } : null,town);
+    if (!saved) window.alert('Town stock changed or could not sync. Check the current day before trying again.');
+    return saved;
+  };
   const eventDice = townRules(adventure).eventDice;
   const shut = adventure.townDestroyed || [];
   const [shutLog, setShutLog] = useState(null);
@@ -131,7 +143,8 @@ export default function TownStayManager({ posse = [], updateHero, travel, childr
     }
   };
 
-  const confirmEndDay = () => {
+  const confirmEndDay = async () => {
+    if (!await clearDaily()) return;
     let state = loadTownState();
 
     // Record lodging for each hero
@@ -141,7 +154,6 @@ export default function TownStayManager({ posse = [], updateHero, travel, childr
 
     // Start new day (increments counter, clears per-day state)
     startNewDay(state);
-    clearDaily();
     // Every Location rolls a new event for the new day.
     resetAllLocationEvents();
     resetAllEngineEvents();
@@ -184,10 +196,10 @@ export default function TownStayManager({ posse = [], updateHero, travel, childr
     refresh();
   };
 
-  const handleStartNewStay = () => {
+  const handleStartNewStay = async () => {
+    if (!await clearDaily(true)) return;
     startNewTownStay();
     clearVisits();
-    clearDaily();
     resetAllEngineEvents();
     setShowNewStayConfirm(false);
     setLastDarknessRoll(null);

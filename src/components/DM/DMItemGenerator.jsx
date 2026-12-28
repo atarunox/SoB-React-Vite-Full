@@ -1,12 +1,7 @@
 // src/components/DM/DMItemGenerator.jsx
 import React, { useEffect, useMemo, useState } from 'react';
 import { usePosse } from '../../context/PosseContext';
-// NOTE: townState does not export updateHero; we handle hero updates via PosseContext.
-// Optional Firestore writer: replace this stub with your real import if you have one.
-// e.g. import { updateHero as fsUpdateHero } from '../../services/firestoreHeroes';
-async function fsUpdateHero(/* id, patch */) {
-  // no-op by default (remote persistence disabled)
-}
+import { newItem } from '../../utils/items';
 
 const EQUIP_COMPATIBLE_TYPES = [
   'Gun','Hand Weapon',
@@ -53,15 +48,6 @@ const defaultForm = () => ({
   value: { gold: '', darkStone: '', scrap: '', tech: '' },
   mods: STAT_FIELDS.reduce((acc, f) => { acc[f.key] = ''; return acc; }, {}),
 });
-
-function ensureId(item) {
-  if (!item) return item;
-  if (item.id) return item;
-  const id = (typeof crypto !== 'undefined' && crypto.randomUUID)
-    ? crypto.randomUUID()
-    : 'itm_' + Math.random().toString(36).slice(2);
-  return { ...item, id };
-}
 
 function buildItemFromForm(form) {
   const slot = form.slotType === 'Custom…' ? (form.customSlotType || 'Misc') : form.slotType;
@@ -111,10 +97,9 @@ function downloadJSON(filename, dataObj) {
 
 const TEMPLATES_KEY = 'dm_item_templates_v1';
 
-export default function DMItemGenerator({ posse: posseFromProps, updateHero: updateHeroFromProps }) {
+export default function DMItemGenerator({ posse: posseFromProps }) {
   const posseCtx = usePosse();
   const posse = useMemo(() => posseFromProps || posseCtx.posse || [], [posseFromProps, posseCtx.posse]);
-  const updateHero = useMemo(() => updateHeroFromProps || posseCtx.updateHero, [updateHeroFromProps, posseCtx.updateHero]);
 
   const [form, setForm] = useState(defaultForm);
   const [targetHeroId, setTargetHeroId] = useState('');
@@ -149,24 +134,11 @@ export default function DMItemGenerator({ posse: posseFromProps, updateHero: upd
     const target = posse.find(h => (h.id || h.localId) === targetHeroId);
     if (!target) return;
 
-    const newItem = ensureId(itemPreview);
-    const inv = Array.isArray(target.inventory) ? [...target.inventory] : [];
-    inv.push(newItem);
-
-    // 1) Persist to Firestore per-hero doc if this hero has a real remote id
-    const remoteId = target.id; // prefer remote id; avoid creating docs for local-only heroes
-    if (remoteId) {
-      try {
-        await fsUpdateHero(remoteId, { inventory: inv });
-      } catch (e) {
-        console.warn('[ItemGen] Firestore write failed; UI will still update locally.', e);
-      }
-    }
-
-    // 2) Update local posse context so UI reflects immediately
-    updateHero({ id: target.id || target.localId, inventory: inv });
-
-    alert(`Added "${newItem.name}" to ${target.name || target.heroName || 'hero'}.`);
+    const item = newItem(itemPreview);
+    const saved = await posseCtx.commitInventory([targetHeroId],([h])=>({
+      heroes:[{inventory:[...(h.inventory || []),item]}]
+    }));
+    alert(saved ? 'Added '+item.name+' to '+target.name+'.' : 'Item not saved. Check the hero and connection.');
   };
 
   const copyJSON = async () => {
