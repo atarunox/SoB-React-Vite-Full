@@ -151,7 +151,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
     const config = {
       start,
       ...configDraft,
-      modes: startModes(configDraft.modes, posse),
+      modes: startModes(configDraft.modes, posse, Math.random, configDraft.card),
       lanternBearerId: state.lanternBearerId,
       ...trackForLength(length),
       hbtdThreshold: configDraft.hbtdThreshold || normalHold,

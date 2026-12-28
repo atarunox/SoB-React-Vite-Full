@@ -23,6 +23,7 @@ import { explorePatch, placeKey } from '../../utils/positions';
 import { darknessWon, moveDarkness, nextDepth } from '../../utils/depthTrack';
 import { needsPassage, newTileFit, passageBefore, tileImage } from '../../utils/tileLayout';
 import TileMap from './TileMap';
+import HenchmanChart from './HenchmanChart';
 import ModeCards, { ModePicker, rollComplication } from './ModeCard';
 import { addComplication, changeTokens, extraDecks, fewerDice, freshComplication, modesOf } from '../../utils/adventureModes';
 import { challengeOf } from '../../utils/challenge';
@@ -250,6 +251,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     </header>
     <MissionCard key={m.id} {...{state, world, manual, outcome, saveOutcome, saveManualOutcome}} />
     <ModeCards {...{mission:m, posse, world, manual, save:saveMode}} />
+    <HenchmanChart {...{world, manual}} />
     <AdventureLog mission={m} />
     {/* A new tile opens its card, so the right one can be pulled. It closes once the tile is resolved. */}
     {last && <details className="explore-tile explore-box" key={'tile-'+at} open={!!p && !card || undefined}>

@@ -204,5 +204,177 @@ export const epicEnemies = [
         ]
       }
     }
-  }
+  },
+  // Void Magus and Alpha Void Hound: from the "Masters of the Void" record sheets, which may be fan-made.
+  {
+    name: "Void Magus",
+    keywords: [
+      "Void",
+      "Magik"
+    ],
+    world: "Mines",
+    Size: "Medium",
+    initiative: 7,
+    move: 7,
+    escape: "3+",
+    toHit: {
+      melee: "4+",
+      ranged: "4+"
+    },
+    abilities: [
+      "Shootout",
+      "Void Magik – At the start of its Activation, if not adjacent to a Hero (after any Retreat move), it rolls a D6. On 1-3 it hurls a Void Bolt, targeting as per Shootout. On 4-6 it casts a random Spell from the Void Magik deck, at Spell Level 3.",
+      "Void Bolt – Ranged Attack: Range 16, Shots 3, Damage 2 Ignores Defense",
+      "Phase Dagger – Its Combat Hits ignore Defense. When making a Melee Attack, it attacks every adjacent Hero.",
+      "Void Shield – Immune to Critical Hits unless adjacent to attacker."
+    ],
+    eliteAbilities: [
+      "Ceremonial Blades – +1 Combat",
+      "Ensnaring Face Tentacles – The Void Magus is now Melee To Hit 3+ and Escape 5+.",
+      "Regeneration (3) – Heals 3 wounds at the start of each turn.",
+      "Void Death – When killed, the Void Magus implodes! Every Hero within 2 spaces of the model immediately takes D8 Hits.",
+      "Magik Mastery – The Void Magus's Void Magik Spells are cast at 1 higher level than normal. If already at max level, it will cast both a Spell and a Void Bolt each turn (or a Spell and Melee Attack if adjacent to one or more Heroes).",
+      "Magik Mastery – The Void Magus's Void Magik Spells are cast at 1 higher level than normal. If already at max level, it will cast both a Spell and a Void Bolt each turn (or a Spell and Melee Attack if adjacent to one or more Heroes)."
+    ],
+    stats: {
+      normal: {
+        combat: 2,
+        damage: "Peril",
+        defense: 2,
+        health: 25,
+        xp: "10+5",
+        ranged: {
+          toHit: "4+",
+          shots: 3,
+          damage: 2
+        }
+      },
+      brutal: {
+        combat: 3,
+        damage: "Peril",
+        defense: 2,
+        health: 30,
+        xp: "20+5",
+        ranged: {
+          toHit: "3+",
+          shots: 3,
+          damage: 2
+        },
+        initiative: 8,
+        escape: "5+",
+        toHit: {
+          melee: "3+",
+          ranged: "3+"
+        },
+        eliteAbilities: [
+          "Void Lightning – Void Bolt is now Damage 3.",
+          "Regeneration (3) – Heals 3 wounds at the start of each turn.",
+          "Void Death – When killed, the Void Magus implodes! Every Hero within 2 spaces of the model immediately takes D8 Hits.",
+          "Magik Mastery – The Void Magus's Void Magik Spells are cast at 1 higher level than normal. If already at max level, it will cast both a Spell and a Void Bolt each turn (or a Spell and Melee Attack if adjacent to one or more Heroes).",
+          "Magik Mastery – The Void Magus's Void Magik Spells are cast at 1 higher level than normal. If already at max level, it will cast both a Spell and a Void Bolt each turn (or a Spell and Melee Attack if adjacent to one or more Heroes).",
+          "Magik Mastery – The Void Magus's Void Magik Spells are cast at 1 higher level than normal. If already at max level, it will cast both a Spell and a Void Bolt each turn (or a Spell and Melee Attack if adjacent to one or more Heroes)."
+        ]
+      }
+    }
+  },
+  {
+    name: "Alpha Void Hound",
+    keywords: [
+      "Void",
+      "Beast"
+    ],
+    world: "Mines",
+    Size: "Large",
+    initiative: 7,
+    move: 10,
+    escape: "4+",
+    toHit: {
+      melee: "3+",
+      ranged: null
+    },
+    abilities: [
+      "Alpha Void Hound – Critical Hits only reduce its Defense by half, rounding down.",
+      "Laying in Wait – Always starts from Ambush and each Hero takes 3 Horror Hits at the start of the turn in which the Void Hounds appear.",
+      "*Void Phasing – A Void Hound's Defense is equal to the current Initiative Level in the turn order. Void Hounds may move through other models.",
+      "Pack Attack – At the start of the Void Hound Activation (after initial Ambush), roll a D6. On 1 or 2 all Void Hounds change targets, on 6, all Void Hounds re-target to a single random Hero."
+    ],
+    eliteAbilities: [
+      "Vicious Attack – Void Hound Melee To Hit is now 2+.",
+      "On the Scent – The Pack Attack ability now has all Void Hounds re-target to a single Hero on the roll of 5 or 6.",
+      "Reality Phasing – +3 Health",
+      "Nightmare Howl – At the start of each turn, as long as at least one Void Hound is alive, all Heroes take 2 Horror Hits.",
+      "Lashing Tail – +2 Combat",
+      "Snapping Jaws – Void Hound Melee attacks are now Damage +2."
+    ],
+    stats: {
+      normal: {
+        combat: 6,
+        damage: 2,
+        defense: "*",
+        health: 15,
+        xp: "20+5"
+      },
+      brutal: {
+        combat: 8,
+        damage: 3,
+        defense: "*",
+        health: 24,
+        xp: "25+5",
+        initiative: 8,
+        move: 12,
+        escape: "5+",
+        eliteAbilities: [
+          "Vicious Attack – Void Hound Melee To Hit is now 2+.",
+          "On the Scent – The Pack Attack ability now has all Void Hounds re-target to a single Hero on the roll of 5 or 6.",
+          "Maul – Any time a Hero takes 5 or more Wounds from a Void Hound's Melee attacks, that Hero must also discard a Side Bag Token.",
+          "Nightmare Howl – At the start of each turn, as long as at least one Void Hound is alive, all Heroes take 2 Horror Hits.",
+          "Lightning Speed – Critical Hits only reduce a Void Hound's Defense by half, rounding down.",
+          "Savage Jaws – Void Hound Melee attacks are now Damage +1."
+        ]
+      }
+    }
+  },
+  {
+    name: "Dark Acolytes",
+    keywords: ["Cult", "Fanatic", "Crimson Hand", "Magik"],
+    world: "Mines",
+    Size: "Medium",
+    initiative: 5,
+    move: 5,
+    escape: "3+",
+    toHit: { melee: "4+", ranged: "4+" },
+    abilities: [
+      "Zealots – +1 Damage on all its Combat Hits for each Wound marker it has.",
+      "Runic Protection – Immune to Critical Hits unless the Attacker is adjacent. Cover 4+ against all Damage and effects from Spells, Explosives and Attacks that include (or are modified by) an Item with a Dark Stone icon. This Cover cannot be ignored.",
+      "Arcane Lore – At the start of the Group's Activation, roll a D6 for each model. On 4+ it casts an Arcane Magik Spell as well as its normal Attack."
+    ],
+    eliteAbilities: [
+      "Ceremonial Daggers – Melee To Hit rolls of 6+ ignore Defense.",
+      "Ritual Sacrifice – Melee To Hit and Ranged To Hit are now 3+.",
+      "Servants of Ro'Kal – +2 Health. Runic Protection is now Cover 3+.",
+      "Amulets of So'bat Kur – While any Dark Acolytes are on the board, all Enemies gain +1 Defense.",
+      "Dark Arts – +2 Health and +1 Combat for each Darkness card that Remains in Play. If there are none when this Group enters play, discard from the Darkness deck until you find one and put it into play.",
+      "Forbidden Lore – Arcane Lore now casts Spells on 3+."
+    ],
+    stats: {
+      normal: { combat: 3, damage: 2, defense: 3, health: 8, xp: 35 },
+      brutal: {
+        combat: 5, damage: 2, defense: 3, health: 10, xp: 45, initiative: 6,
+        toHit: { melee: "3+", ranged: "3+" },
+        abilities: [
+          "Zealots – +1 Damage on all its Combat Hits for each Wound marker it has.",
+          "Runic Protection of Ro'Kal – Immune to Critical Hits unless the Attacker is adjacent. Cover 3+ against all Damage and effects from Spells, Explosives and Attacks that include (or are modified by) an Item with a Dark Stone icon. This Cover cannot be ignored.",
+          "Arcane Lore – At the start of the Group's Activation, roll a D6 for each model. On 4+ it casts an Arcane Magik Spell as well as its normal Attack."
+        ],
+        eliteAbilities: [
+          "Ceremonial Daggers – Melee To Hit rolls of 6+ ignore Defense.",
+          "Corrupted Offerings – Side Bag Tokens cannot be used on a Map Tile with a Dark Acolyte on it.",
+          "Orb of Ro'Kal – Combat Hits are +1 Damage for each Corruption Point the target Hero has.",
+          "Amulets of So'bat Kur – While any Dark Acolytes are on the board, all Enemies gain +1 Defense.",
+          "Dark Arts – +2 Health and +1 Combat for each Darkness card that Remains in Play. If there are none when this Group enters play, discard from the Darkness deck until you find one and put it into play.",
+          "Forbidden Lore – Arcane Lore now casts Spells on 3+."
+        ]
+      }
+    }
+  },
 ];

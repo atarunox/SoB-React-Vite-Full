@@ -499,6 +499,16 @@ export const OTHER_TRAITS = [
   }
 ];
 
+/** One is drawn for every Fight with Wasteland Scavengers or Warlords, and goes on all of them. */
+export const WARBANDS = [
+  { name: 'Death Claw Raiders', text: 'No extra bonus.' },
+  { name: 'Flesh Eaters', text: 'The Hunger - +1 Damage against any Hero with Strength 3+, or +2 against any Hero with Strength 5+.', stats: { xp: 5 } },
+  { name: 'The Sons of Drakoth', text: 'Energy Weapons - Any Hero that takes 1 or more Wounds from their Ranged Attacks during a turn also gains a Stunned marker.\nTech Gear - When one is killed, the Hero who did the last Wound gains a Tech Token (D3 for a Warlord).', stats: { xp: 5 } },
+  { name: 'Night Runners', text: 'Nocturnal - While it is Night, +1 Shot and +1 Initiative.', stats: { xp: 10, defense: 1, keywords: ['Mutant'] } },
+  { name: 'The Kraken-Born', text: 'Fanatical - They lose Desert Raider. Each gains Combat equal to its Initiative that turn.\nEndurance (3) - Cannot take more than 3 Wounds from any single Hit.', stats: { xp: 15, keywords: ['Fanatic'] } },
+];
+const isWarband = (name) => /^(?:wasteland |scavenger )*(?:scavengers?|scavenger heav(?:y|ies)|warlord|heavy)$/i.test(name || '');
+
 completeTraits(ENEMY_TRAITS, PACK_TRAITS, OTHER_TRAITS);
 
 const key = (name) => String(name || '').toLowerCase().replace(/^the /, '').replace(/[^a-z]/g, '').replace(/s$/, '');
@@ -509,6 +519,7 @@ const PACK_FOR = { serpentmenwarrior: 'Serpentmen', infamousbandit: 'Bandits', i
 const HIGH = ['voidspider', 'harbinger', 'goliath'];
 /** Decks for an Enemy: { trait, pack, always, high }. high: its Trait deck is drawn on 4+. trait: roll 1-3. pack: roll 4-6. always: "Infamous" groups draw a pack card without rolling. */
 export function traitDeckFor(name) {
+  if (isWarband(name)) return { trait: { cards: WARBANDS }, pack: null, always: false };
   const trait = find(ENEMY_TRAITS, /shaman/i.test(name) && /serpentmen/i.test(name) ? 'Shaman' : name) || null;
   const pack = PACK_TRAITS[PACK_FOR[key(name)]] || find(PACK_TRAITS, name) || null;
   return { trait, pack, ...(HIGH.includes(key(name)) ? { high: true } : {}), always: !!pack && /^infamous/i.test(name) };
