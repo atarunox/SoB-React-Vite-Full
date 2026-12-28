@@ -207,6 +207,7 @@ export default function HeroScreen({startDM=false}) {
             <button key={t} aria-current={selectedTab===t?'page':undefined} onClick={()=>selectTab(t)}>{t}</button>)}</nav>}
           <React.Suspense fallback={<p role="status">Loading…</p>}>
           {selectedTab==='Adventure' && (state.active ? <AdventureTrackView /> : <p>Adventure ended. Tap Play to open town.</p>)}
+          {selectedTab==='Town' && !state.active && state.overland?.party && <AdventureTrackView />}
         {selectedTab === 'Stats' && activeHero && <CardCheck key={'card-'+resolvedHeroId} hero={activeHero} />}
         {selectedTab === 'Stats' && (
           <StatsTab key={resolvedHeroId} diceMode={diceMode}

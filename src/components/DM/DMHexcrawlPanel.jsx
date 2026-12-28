@@ -1,11 +1,15 @@
 // src/components/DM/DMHexcrawlPanel.jsx
 // Tracker for the fan-made Shadows of Brimstone "Hexcrawl" overland campaign
-// layer. A DM aid, not an automated map: it tracks the mine objectives, the day
-// and the Darkness pursuit, and rolls the movement-time Wilderness Encounter
+// layer. The Overland Map keeps the Posse, the Mines and the day (shared, see
+// utils/overland.js). This panel also tracks the Darkness pursuit and rolls the movement-time Wilderness Encounter
 // check. Shown only when House Rules → Hexcrawl is enabled. Settings (movement,
 // encounter thresholds, etc.) come from House Rules.
 import React, { useEffect, useState } from 'react';
 import { useHouseRules } from '../../utils/houseRules';
+import OverlandMap from './OverlandMap';
+import { useAdventure } from '../../context/AdventureContext';
+import { mineState, nearestTown, overlandOf, changeMine } from '../../utils/overland';
+import { MINE_CHART, mineOf } from '../../data/hexcrawl/overlandMap';
 import HexcrawlText, { HexcrawlMissions } from './HexcrawlText';
 import { rollWildernessEncounter, rollTerrainEncounter, TERRAIN_TYPES, rollJobBoard } from '../../data/hexcrawl/hexcrawlTables';
 
@@ -40,7 +44,20 @@ function loadState() {
   catch { return { ...DEFAULT_STATE }; }
 }
 
-export default function DMHexcrawlPanel() {
+const EVENT = { active: 'It becomes Overrun.', sealed: 'It becomes Active again.', destroyed: 'Nothing happens.', overrun: 'The nearest Town is Destroyed' };
+/** Mine Blast: what an Overland Darkness Event does to the Mine that was rolled. */
+function Strike({ n, ov, edit, done }) {
+  const m = mineOf(n);
+  if (!m) return <p className="mt-1 text-sm">Rolled <b>{n}</b>: {MINE_CHART[n]}.</p>;
+  const { status } = mineState(ov, n), town = status === 'overrun' && nearestTown(ov, n);
+  const apply = async () => await edit((now) => status === 'overrun' ? (town ? { ...now, towns: { ...now.towns, [town.n]: { destroyed: true } } } : now) : changeMine(now, n, { status: status === 'sealed' ? 'active' : 'overrun' })) && done();
+  return <div className="mt-1 text-sm space-y-2"><p>Darkness strikes <b>{String(n).padStart(2, '0')} · {m.name}</b>. {EVENT[status]}{status === 'overrun' && (town ? `: ${town.name}.` : '.')}</p>
+    {status !== 'destroyed' && <button className="btn min-h-[44px]" onClick={apply}>Apply to the map</button>}</div>;
+}
+
+export default function DMHexcrawlPanel({ openDrawer }) {
+  const { state: shared, editOverland } = useAdventure();
+  const ov = overlandOf(shared);
   const hr = useHouseRules();
   const [st, setSt] = useState(loadState);
   const [newMine, setNewMine] = useState('');
@@ -50,6 +67,8 @@ export default function DMHexcrawlPanel() {
     try { localStorage.setItem(LS_KEY, JSON.stringify(st)); } catch { /* ignore */ }
   }, [st]);
 
+  // The day used to be kept on this device only.
+  const oldDay = st.day > 1 && !shared.overland ? st.day : null;
   const patch = (p) => setSt((s) => ({ ...s, ...p }));
 
   const movement = st.onFoot ? hr.hexMoveFoot : hr.hexMoveMounted;
@@ -68,12 +87,13 @@ export default function DMHexcrawlPanel() {
   };
 
   const advanceDay = (passed) => {
+    editOverland((now) => ({ ...now, day: now.day + 1 }));
     const step = passed ? 2 : 1;
     const gap = st.darknessGap - step;
     if (gap <= 0) {
-      patch({ day: st.day + 1, darknessGap: st.darknessStartGap, caughtUp: true, lastMineRoll: null });
+      patch({ darknessGap: st.darknessStartGap, caughtUp: true, lastMineRoll: null });
     } else {
-      patch({ day: st.day + 1, darknessGap: gap, caughtUp: false });
+      patch({ darknessGap: gap, caughtUp: false });
     }
   };
 
@@ -142,9 +162,12 @@ export default function DMHexcrawlPanel() {
         </div>
       )}
 
+      <OverlandMap openDrawer={openDrawer} />
+      {oldDay && <button className="btn min-h-[44px] w-full" onClick={() => editOverland((now) => ({ ...now, day: oldDay }))}>Continue from day {oldDay}</button>}
+
       {/* Day + Darkness pursuit */}
       <Section
-        title={`Day ${st.day}`}
+        title={`Day ${ov.day}`}
         right={
           <div className="flex gap-1">
             <button className="btn btn-xs btn-primary" onClick={() => advanceDay(false)}>+1 Day</button>
@@ -169,7 +192,7 @@ export default function DMHexcrawlPanel() {
           </div>
         )}
         {st.lastMineRoll != null && (
-          <div className="mt-1 text-sm">Darkness strikes Mine <b>#{st.lastMineRoll}</b> (d20). Mark it Overrun if appropriate.</div>
+          <Strike key={st.lastMineRoll} n={st.lastMineRoll} ov={ov} edit={editOverland} done={() => patch({ lastMineRoll: null })} />
         )}
       </Section>
 
@@ -234,15 +257,15 @@ export default function DMHexcrawlPanel() {
       </Section>
 
       {/* Mine objectives tracker */}
-      <Section title={`Mines (${sealed}/${st.mines.length} cleared)`}>
+      <Section title={st.mines.length ? `Other places (${sealed}/${st.mines.length} cleared)` : 'Other places'}>
         <div className="flex gap-2 mt-2">
-          <input className="input input-bordered input-sm flex-1 min-w-0" placeholder="Add a mine / location"
+          <input className="input input-bordered input-sm flex-1 min-w-0" placeholder="Add a place"
             value={newMine} onChange={(e) => setNewMine(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') addMine(); }} />
           <button className="btn btn-sm btn-primary" onClick={addMine}>Add</button>
         </div>
         <div className="mt-2 space-y-1">
-          {st.mines.length === 0 && <p className="text-sm text-gray-500">No mines yet. Add each mine on your map; tap its status to cycle Active → Sealed → Destroyed → Overrun.</p>}
+          {st.mines.length === 0 && <p className="text-sm text-gray-500">For places that are not on the Overland Map above. Tap a status to cycle Active → Sealed → Destroyed → Overrun.</p>}
           {st.mines.map((m) => (
             <div key={m.id} className="flex items-center justify-between gap-2 border rounded p-1.5">
               <span className="font-medium text-sm break-words">{m.name}</span>
@@ -254,7 +277,6 @@ export default function DMHexcrawlPanel() {
             </div>
           ))}
         </div>
-        <p className="mt-2 text-[11px] text-gray-500">Goal: Seal or Destroy every mine on the map.</p>
       </Section>
 
       {/* Jobs Board */}

@@ -7,12 +7,14 @@ import { lanternOf } from '../../utils/positions';
 import { missionById } from '../../data/missions';
 import { startModes } from '../../utils/adventureModes';
 import { resizeTrack, trackForLength, spaceName, darknessWon, holdTarget, missionStart, shortSpace } from '../../utils/depthTrack';
+import { closed, leaveMine, overlandOf, siteAt, visitResult } from '../../utils/overland';
 import { cardIdOf } from '../../utils/items';
 import { holdBackDice } from '../../utils/holdBack';
 import DepthEventCard from './DepthEventCard';
 import AdventureJourney, { MissionSetup } from './AdventureJourney';
 import React, { useState, useMemo, useCallback } from 'react';
 import { ruinousNightmareDeck } from '../../data/ruinousNightmares';
+import { useWorld } from '../../context/WorldContext';
 import { useAdventure } from '../../context/AdventureContext';
 
 const DEFAULT_MODIFIERS = { nightmare: { enabled: false, level: 1 } };
@@ -93,6 +95,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
   const adventure = useAdventure();
   const { battle } = useCombatState();
   if (!adventure) return null;
+  const { setWorld } = useWorld() || {};
   const { state, updateAdventure, advanceDepth, retreatDepth, resetAdventure, endAdventure } = adventure;
   const { posse: roster, updateHero, saveAwards } = usePosse();
   const [showConfig, setShowConfig] = useState(false);
@@ -138,7 +141,10 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
     rollDarkness(dice);
   }, [rollDarkness, usesPerilDie, manual]);
 
-  const { startingGrit } = useHouseRules();
+  const { startingGrit, hexEnabled } = useHouseRules();
+  const overland = overlandOf(state);
+  // Hexcrawl: the Mine picked, or the one the Posse stands at.
+  const at = siteAt(overland.party), mine = !hexEnabled ? null : configDraft.mine ?? (at?.kind === 'mine' && !closed(overland,at.n) ? at.n : null);
   const [startNotes, setStartNotes] = useState([]);
   const [starting,setStarting] = useState(false);
   const length = configDraft.trackLength ?? 16;
@@ -151,6 +157,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
     const config = {
       start,
       ...configDraft,
+      mine: mine || null, saved: !!mine && configDraft.saved !== false,
       modes: startModes(configDraft.modes, posse, Math.random, configDraft.card),
       lanternBearerId: state.lanternBearerId,
       ...trackForLength(length),
@@ -163,8 +170,12 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
     }), saveAwards);
     setStarting(false);
     if (!updates) return;
+    // The last Adventure may have ended past a Gate. A Mine starts in the Mines.
+    const printed = missionById(configDraft.card);
+    if (mine && (!printed || /Mine Entrance/.test(printed.setup))) setWorld?.('Mines');
     setStartNotes(updates.map(({name,patch,log,remind})=>({name,grit:patch.currentGrit,log,remind})));
     setDrawnNightmares([]);
+    setConfigDraft(p => ({...p,mine:undefined,saved:undefined}));
   }
 
   const handleRerollHBtD = useCallback(() => {
@@ -289,7 +300,8 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
     }
     const warning = state.mission.pending ? ' Discard the pending tile and any unawarded encounter XP?' : '';
     if (!window.confirm('End without starting a town stay?' + warning)) return;
-    return battle.commit(f => f, endPatches(roster), false, journeyChange(adventure, {result:'Ended manually'}, {active:false}));
+    return battle.commit(f => f, endPatches(roster), false, journeyChange(adventure, {result:'Ended manually'}, {active:false,
+      ...(state.mission.mine && {overland:leaveMine(state,visitResult(battle.field.encounterJournal?.[JSON.stringify(['mission-end',state.mission.id])]?.end,darknessWon(state),false))})}));
   }
 
   const diceControl = <select aria-label="Explore dice mode" value={diceMode} onChange={e=>changeDice(e.target.value)}>

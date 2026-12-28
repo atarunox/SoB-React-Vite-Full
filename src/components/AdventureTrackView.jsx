@@ -42,6 +42,17 @@ function TrackSpaceMini({ index, depth, darkness, trackLength, gdSpaces, bsSpace
   );
 }
 
+// Once the DM has put the Posse on the Overland Map, every phone can look at it.
+const Overland = React.lazy(() => import('./DM/OverlandMap'));
+export function PlayerMap({ state }) {
+  const [open, setOpen] = React.useState(false);
+  if (!state.overland?.party) return null;
+  return <details className="rounded-lg border border-amber-700 bg-amber-50 p-3 text-stone-900" onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <summary className="flex min-h-[44px] cursor-pointer items-center font-bold">Overland Map</summary>
+    {open && <React.Suspense fallback={<p role="status">Loading…</p>}><Overland readOnly /></React.Suspense>}
+  </details>;
+}
+
 export default function AdventureTrackView() {
   const { state, rollHBtD } = useAdventure();
   const {world} = useWorld();
@@ -75,7 +86,7 @@ export default function AdventureTrackView() {
 
   const usesPerilDie = cardIdOf(lanternItem) === 'mine_void_lantern';
 
-  if (!state.active) return null;
+  if (!state.active) return <PlayerMap state={state} />;
 
   const missionFailed = darknessWon(state);
   const lastRoll = state.lastRoll;
@@ -93,6 +104,7 @@ export default function AdventureTrackView() {
         <MissionText mission={missionById(m.card)} /></details>}
       <ModeSummary mission={m} posse={posse} />
       <AdventureLog mission={m} />
+      <PlayerMap state={state} />
       <p>Hold Back the Darkness <strong>{holdTarget(state)}+</strong></p>
       <h3 className="font-bold">Depth Track</h3>
       {missionFailed && (

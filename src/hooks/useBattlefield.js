@@ -102,7 +102,7 @@ export function useBattlefield() {
           // Route edits such as inserting a passage can replace existing tiles.
           // Refuse stale copies if a player edited one during this action.
           for (const key of Object.keys(patch)) {
-            if (/^(fit|link|at):/.test(key) && !sameSavedValue(now[key],state[key])) {
+            if (/^((fit|link|at):|overland$)/.test(key) && !sameSavedValue(now[key] ?? null,state[key] ?? null)) {
               throw Error('Map changed. Review the current route and retry.');
             }
           }
