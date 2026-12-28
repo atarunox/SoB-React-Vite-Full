@@ -69,6 +69,9 @@ export const WEAPONS = {
   derelict_ship_artifact001: { kind: 'rifle', range: 8, shots: 2, damage: 1 },
   derelict_ship_artifact009: { kind: 'shotgun', range: 4, shots: 2, ...D8_GUN, note: 'A model that takes 1 or more Wounds from this Gun also gains a Stunned marker.' },
   derelict_ship_artifact017: { kind: 'gun', range: 8, modes: [{ shots: 3, damage: 0 }, { shots: 2, damage: 1 }, { shots: 1, damage: 3 }] },
+  // Trederra
+  trederra_thump_gun: { kind: 'gun', range: 8, shots: 1, damageDie: 8, note: 'Cooldown. Also hits every model adjacent to the target. A miss Bounces D3 times. Wounded models gain a Stunned marker.' },
+  trederra_sniper_rifle: { kind: 'rifle', range: 18, shots: 1, damageDie: 8, allCrit: true, note: 'Not within 4 spaces. To Hit rolls of 6+ do double Damage.' },
   // Blasted Wastes
   rail_gun: { kind: 'rifle', range: 14, shots: 1, note: 'Discard 1 Scrap Token for each Shot. No Damage roll: Damage is the shortest distance to the target.' },
   // The Canyons

@@ -17,6 +17,11 @@ export const THREAT_LEADERS = {
     abilities: [tough, 'Inquisitor – Gains double the bonus Health from the Sacred Artifact, and +1 Combat for every $100 of its value.'] },
   Inquisitor: { sheet: 'Order of the Crimson Hand', xp: '10+5',
     abilities: [tough, 'Inquisitor – Gains double the bonus Health from the Sacred Artifact, and +1 Combat for every $100 of its value.'] },
+  // Scanned 27 December 2026.
+  'Hellfire Witch': { sheet: 'Hellfire Succubi', double: 'both', killXp: [10, 5],
+    abilities: [tough, 'Hellfire Witch – Male Heroes on the same Map Tile may not use Grit.', 'Shadow Magik – At the start of her Activation each turn, casts a Random Spell from the Shadow Magik deck.'] },
+  'Grand Shaman': { sheet: 'Serpentmen Shaman', health: 12,
+    abilities: ['Grand Shaman – All of its Serpent Magik Spells are cast with Mastery.'] },
   'Void Magus': { sheet: 'Void Sorcerers', initiative: 2, combat: 1, health: 10,
     abilities: ['Void Magus – All Void Magik Spells are cast starting at Spell Level 3.'] },
 };
@@ -34,6 +39,7 @@ export function applyLeader(stats, name) {
   }
   stats.defense = Number(stats.defense) + (l.defense || 0);
   stats.initiative = Number(stats.initiative) + (l.initiative || 0);
+  if (l.killXp) [stats.xp, stats.xpEach] = l.killXp;
   stats.abilities = [...(stats.abilities || []), ...l.abilities, ...(l.xp ? [`XP – ${l.xp} on the leader's card. Check it when you award XP.`] : [])];
   return stats;
 }

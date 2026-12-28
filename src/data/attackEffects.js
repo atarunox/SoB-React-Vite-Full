@@ -74,6 +74,7 @@ export const ITEM_EFFECTS = {
   mine_orb_of_ro_kal: [{ damage: (c) => Number(c.hero.currentCorruption) || 0, note: 'Take 1 Corruption Hit each time you kill an Enemy.' }],
   mine_scafford_sabre: [{ on: 'gun', when: (c) => !twoHandedGun(c), dice: 2 }],
   // Hand Weapons
+  trederra_field_manual: [{ ask: 'Target is the Enemy Type you chose this Adventure', damage: 1 }],
   mine_void_sword: [{ on: 'melee', ask: 'Use the Peril Die for Damage', damageDie: 'Peril' }],
   vicious_axe: [{ on: 'melee', damage: 1 }],
   axe: [{ on: 'melee', ask: '+2 Damage to one Hit', damage: 2, perHit: true, limit: 'turn' }],

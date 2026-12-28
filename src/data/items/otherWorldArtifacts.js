@@ -4,9 +4,11 @@ import { fixOtherWorldArtifacts } from './printedFixes.js';
 
 import { canyonArtifacts } from './canyonArtifacts.js';
 import { printedArtifacts } from './printedArtifacts.js';
+import { trederraArtifacts } from './trederraArtifacts.js';
 
 export const otherWorldArtifacts = [
   ...printedArtifacts,
+  ...trederraArtifacts,
   // JARGONO (Swamps of Jargono)
   {
     id: 'jargono_artifact001',

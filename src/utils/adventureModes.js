@@ -2,14 +2,14 @@
 // mission as `modes`, so every phone sees the same Roles, tokens and cards.
 import { BIG_SCORE_ROLES, COMPLICATIONS, MODES, PERSONAL_STAKES, WARRANTS, modeById } from '../data/adventureModes.js';
 import { hasKeyword } from './keywords.js';
-import { addTrait, ON_THE_RUN } from './enemyTraitCards.js';
+import { addTrait, ON_THE_RUN, rollTrait } from './enemyTraitCards.js';
 
 const idOf = (h) => h.id || h.localId;
 const shuffled = (list, random) => list.map((v) => [random(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 const LEVELS = ['low', 'medium', 'high', 'epic'];
 
 /** A mode needs at least one Hero with one of its Keywords. */
-export const modeAllowed = (mode, heroes) => mode.needs.some((k) => heroes.some((h) => hasKeyword(h, k)));
+export const modeAllowed = (mode, heroes) => !mode.needs.length || mode.needs.some((k) => heroes.some((h) => hasKeyword(h, k)));
 export const modesOf = (mission) => MODES.filter((m) => mission?.modes?.[m.id]);
 
 /** The starting state for the modes picked at setup, or null when none are on. */
@@ -32,8 +32,8 @@ export const threatChanges = (mission) => ({ elite: active(mission, 'high_alert'
 export const raiseLevel = (level, by) => LEVELS[Math.min(LEVELS.length - 1, Math.max(0, LEVELS.indexOf(level)) + by)];
 export const fewerDice = (mission) => (active(mission, 'uninvited_guests') ? 1 : 0);
 
-/** The pack Encounter decks that add a card whenever Encounters are drawn. */
-export const extraDecks = (mission) => modesOf(mission).filter((m) => m.deck).map((m) => ({ deck: m.deck, name: m.deckName }));
+/** The pack Encounter decks that add a card to this draw. Some only do on a D6 roll. */
+export const extraDecks = (mission, random = Math.random) => modesOf(mission).filter((m) => m.deck && (!m.chance || 1 + Math.floor(random() * 6) <= m.chance)).map((m) => ({ deck: m.deck, name: m.deckName }));
 
 /** Which pack Gear is in the Gear deck for this Mission. */
 export const packGear = (mission) => [...new Set(modesOf(mission).map((m) => m.gear).filter(Boolean))];
@@ -65,5 +65,31 @@ export function outlawGroups(groups, mission, random = Math.random) {
     const note = outlaw ? 'Outlaw Enemy' : `Rolled ${die}`;
     return addTrait(g, { ...ON_THE_RUN, name: 'On the Run', text: ON_THE_RUN.text + '\n' + PERSONAL_STAKES }, note);
   });
+}
+
+/** Common Enemies: the themed Threat that replaces this draw, or null. One roll for each theme that is on. */
+export function themeThreat(mission, level, random = Math.random) {
+  const notes = [];
+  for (const mode of modesOf(mission).filter((m) => m.threat)) {
+    const die = 1 + Math.floor(random() * 6);
+    notes.push(`${mode.name} roll: ${die}.`);
+    if (die > 3) continue;
+    const { leader, ...card } = mode.threat;
+    return { notes, card: { ...card, level, enemies: [...card.enemies, ...(leader && die === 1 ? [{ name: leader, quantity: '1', sheet: null }] : [])] } };
+  }
+  return { notes, card: null };
+}
+/** Changes the modes make to every Enemy Group that enters a Fight. */
+export function themeGroups(groups, mission, random = Math.random) {
+  let next = groups;
+  for (const mode of modesOf(mission)) {
+    if (mode.enemyTrait) next = next.map((g) => addTrait(g, mode.enemyTrait));
+    if (!mode.threat) continue;
+    const name = mode.threat.enemies[0].name, mine = (g) => (g.baseStats?.name === name || g.name === name || g.name === mode.threat.leader || (name === 'The Lost Army' && /^Lost Army/.test(g.name)));
+    if (!next.some(mine)) continue;
+    const die = 1 + Math.floor(random() * 6), { card } = die <= 3 ? rollTrait(name, 1, random) : {};
+    next = next.map((g) => (!mine(g) ? g : card ? addTrait(g, card, `Rolled ${die}`) : { ...g, threatNotes: [...(g.threatNotes || []), `Trait roll: ${die}, no.`] }));
+  }
+  return next;
 }
 export { modeById };

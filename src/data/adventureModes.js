@@ -77,6 +77,18 @@ export const WARRANTS = [
   { id: 'wanted_in_3_worlds', name: 'Wanted in 3 Worlds', text: 'Draw an Epic Threat (High for 1-2 Heroes). Its Enemy with the highest Health is the Warrant Target: Legendary and +3 Damage. Draw a Mine Artifact and one from 2 different Random Worlds. The Target gets +2 Health for every $100 they are worth together (round up). Use this card the first time an Epic Threat would be drawn. When it is defeated each Hero gains Peril Die x $100, and whoever landed the killing blow shares out the 3 Artifacts (no more than 1 each).' },
 ];
 
+// "Hellfire Succubi Adventure" and "Lost Army Adventure": the same card for two
+// Enemies. Their own Encounter decks have not been scanned, so the app says when to
+// draw one and the players use their cards.
+const theme = (id, name, enemy, encounter, counts, extra = {}) => ({
+  id, name, pack: name, needs: [], deckName: encounter, chance: 3,
+  deck: [{ id: id + '_encounter', name: `${encounter} Encounter`, tags: ['Encounter', encounter], rules: [p(`Draw one card from your ${encounter} Encounter deck and play it at the table.`)] }],
+  threat: { name, world: 'Mines', level: null, rules: '', enemies: Object.entries(counts).map(([heroes, quantity]) => ({ heroes, name: enemy, quantity })), ...extra },
+  rules: [[`${encounter} Encounters`, `Whenever you draw one or more Encounters, even in an OtherWorld, roll a D6. On 1-3 also draw one ${encounter} Encounter.`],
+    ['Common Enemies', `Whenever a Threat card would be drawn, roll a D6. On 1-3 ${enemy} attack instead${extra.leader ? `, and on 1 a ${extra.leader} is with them` : ''}.`],
+    ['Traits', `Whenever you meet ${enemy}, roll a D6. On 1-3 they get one of their Trait cards.`]],
+});
+
 export const MODES = [
   { id: 'bigScore', name: 'The Next Big Score', pack: 'The Next Big Score', needs: ['Outlaw', 'Performer'], deck: BIG_SCORE_ENCOUNTERS, deckName: 'Big Score',
     rules: [['Extra Encounters', 'Whenever you draw one or more Encounters, also draw one Big Score Encounter.'], ['Roles', 'Each Hero takes a different Role for the Adventure.'],
@@ -86,6 +98,11 @@ export const MODES = [
       ['Personal Stakes', 'Outlaw Enemy To Hit rolls of 6+ are -1 Defense, and +2 Damage against a Law Hero.'], ['Justice is Served', 'If the Mission succeeds, each Hero gains +1 Sanity on a D6 roll of 4+. A Law Hero does not need to roll.']] },
   { id: 'warrants', name: 'Warrants', pack: 'Long Arm of the Law', needs: ['Law'], gear: 'law',
     rules: [['Warrant', 'At the start of the Adventure the Law Heroes may draw one Warrant card. It lasts for the Adventure.']] },
+  theme('hellfire', 'Hellfire Succubi Adventure', 'Hellfire Succubi', 'Hellfire', { '1-2': 'D3+1', '3-4': 'Peril Die', '5-6': '6' }, { leader: 'Hellfire Witch' }),
+  theme('lostArmy', 'Lost Army Adventure', 'The Lost Army', 'Lost Army', { '1-2': 'Peril Die+1', '3-4': '2 Peril Die', '5-6': '12' }),
+  { id: 'badlands', name: 'The Badlands', pack: 'Promo', needs: [], enemyTrait: { name: 'The Badlands', text: 'Dark Stone Hunger - +1 Damage on Attacks for every full set of 3 Dark Stone the target carries (max +3).\nTargets - Picks targets in order of most Dark Stone carried, not at Random.', stats: { health: 2 } },
+    rules: [['Where', 'For any Mission that starts at the Mine Entrance.'], ['Enemies', 'All Enemies gain +2 Health and +1 Damage for every full set of 3 Dark Stone their target carries (max +3). They pick targets in order of most Dark Stone carried.'],
+      ['Loot', 'Whenever a Hero draws one or more Loot cards, they may also roll a D6: 1-2 +1 Dark Stone, 3 +2 Dark Stone, 4-5 a Gear card, 6 an Artifact.']] },
 ];
 export const modeById = (id) => MODES.find((m) => m.id === id) || null;
 export const PERSONAL_STAKES = 'Personal Stakes – To Hit rolls of 6+ are -1 Defense for the Hero. Against a Law Hero they are also +2 Damage.';

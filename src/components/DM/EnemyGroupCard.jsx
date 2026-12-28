@@ -1,6 +1,7 @@
 import EliteRolls from './EliteRolls';
 import EnemyAbilities from './EnemyAbilities';
 import EnemyTraits from './EnemyTraits';
+import EnemySpells from './EnemySpells';
 import React, { useState } from "react";
 import EnemyHealth from './EnemyHealth';
 import { getAllStatsWithBreakdown } from "../../utils/enemyModifiers";
@@ -134,6 +135,7 @@ export default function EnemyGroupCard({
       <EliteRolls group={group} setCombatGroups={setCombatGroups} />
       <EnemyTraits group={group} setCombatGroups={setCombatGroups} />
       <EnemyAbilities group={group} />
+      <EnemySpells group={group} world={group.baseStats?.world} />
       <EnemyHealth group={group} setCombatGroups={setCombatGroups} />
 
       {/* ── Active modifiers ── */}

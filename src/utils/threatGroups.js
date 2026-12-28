@@ -1,6 +1,6 @@
 import { sheetStats, drawThreat } from './threatDraw.js';
 import { applyThreatEffects } from './threatEffects.js';
-import { outlawGroups, raiseLevel, threatChanges } from './adventureModes.js';
+import { outlawGroups, raiseLevel, themeGroups, themeThreat, threatChanges } from './adventureModes.js';
 import { challengeOf, challengeThreats, unleash } from './challenge.js';
 
 // Roll N unique abilities from an elite chart (D6 table, indices 0-5).
@@ -95,15 +95,18 @@ export function startThreat(world, level, sheets, posse, mission = null) {
   const { elite, up } = threatChanges(mission);
   const at = raiseLevel(level, up);
   const challenge = challengeOf(mission);
-  let card = drawThreat(world, at, sheets, posse.length, brutal, Math.random, challengeThreats(challenge, at) || undefined)
-    || (challenge && drawThreat(world, at, sheets, posse.length, brutal));
+  const theme = themeThreat(mission, at);
+  const pool = theme.card ? { world: 'Mines', cards: [theme.card] } : challengeThreats(challenge, at);
+  let card = drawThreat(world, at, sheets, posse.length, brutal, Math.random, pool || undefined)
+    || (pool && drawThreat(world, at, sheets, posse.length, brutal));
   // An Epic deck whose Enemies have no sheet yet would leave the DM with nothing.
   const instead = !card && at === 'epic';
   if (instead) card = drawThreat(world, 'high', sheets, posse.length, brutal);
   let groups = card && buildThreatGroups(card, world, sheets, posse, elite);
   if (instead && groups?.length) groups[0].threatNotes = ['No Epic card for this World has an enemy sheet in the app, so this is a normal Threat.', ...groups[0].threatNotes];
   if (!groups?.length) return null;
+  if (theme.notes.length) groups[0].threatNotes = [...theme.notes, ...groups[0].threatNotes];
   if (up && at !== level) groups[0].threatNotes = [`Extra Guards: drawn one level higher (${at}).`, ...groups[0].threatNotes];
-  groups = unleash(outlawGroups(groups, mission), challenge);
+  groups = unleash(themeGroups(outlawGroups(groups, mission), mission), challenge);
   return {card, groups};
 }

@@ -12,7 +12,7 @@ export default function EnemyTraits({ group, setCombatGroups }) {
   const mission = useAdventure()?.state?.mission;
   const [rolled, setRolled] = useState('');
   const [busy, setBusy] = useState(false);
-  const { trait, pack, always } = traitDeckFor(group.name);
+  const { trait, pack, always, high } = traitDeckFor(group.name);
   const on = (group.traits || []).filter((t) => t?.name);
   const choices = traitChoices(group.name, challengeOf(mission)?.traits);
   async function change(update) {
@@ -35,10 +35,11 @@ export default function EnemyTraits({ group, setCombatGroups }) {
         <details><summary className="min-h-[44px] cursor-pointer py-2">Read card</summary><p className="whitespace-pre-line">{t.text}</p></details></div>
       <button type="button" className={btn} disabled={busy} aria-label={'Remove ' + t.name} onClick={() => change((g) => removeTrait(g, t.name))}>Remove</button>
     </div>)}
+    {(trait || pack) && !on.length && <p>Traits make Enemies harder. The rules say to skip them for a Level 1 Posse.</p>}
     {rolled && <p role="status">{rolled}</p>}
     <div className="flex flex-wrap gap-2">
-      {(trait || pack) && !on.length && <button type="button" className={btn} disabled={busy} onClick={roll}>
-        {always ? `Draw ${pack.label}` : `Roll for a Trait${trait && pack ? ' (1-3) or ' + pack.label + ' (4-6)' : trait ? ' (1-3)' : ' (4-6 ' + pack.label + ')'}`}</button>}
+      {(trait || pack) && !on.some((t) => [...(trait?.cards || []), ...(pack?.cards || [])].some((c) => c.name === t.name)) && <button type="button" className={btn} disabled={busy} onClick={roll}>
+        {always ? `Draw ${pack.label}` : `Roll for a Trait${trait && pack ? ' (1-3) or ' + pack.label + ' (4-6)' : trait ? (high ? ' (4+)' : ' (1-3)') : ' (4-6 ' + pack.label + ')'}`}</button>}
       <select className="select select-bordered min-h-[44px] min-w-0 max-w-full flex-1" aria-label={'Pick a Trait card for ' + group.name} value="" disabled={busy}
         onChange={(e) => { const c = choices[Number(e.target.value)]; if (c) change((g) => addTrait(g, c.card)); }}>
         <option value="">Pick a Trait card</option>
