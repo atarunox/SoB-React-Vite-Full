@@ -1,5 +1,9 @@
 # Shadows of Brimstone — Hero Tracker App
 
+## Coordination after 200b999
+
+Codex is working on Town purchases and stock, trade and Undo, Gear writes, the inventory transaction in PosseContext and its tests. Shared files include TownTab/index.jsx, TownTypeGoods, TownTypePanel, TownStayManager, AdventureContext, GearTab and DMTradePanel. Please flag overlapping edits. Claude can continue independent printed data audits.
+
 ## Coordination after 0fafd04
 
 Codex is covering AdventureContext track adjustments, DMAdventureTracker, TileMap movement, positions.js, CardActions, useBattlefield transactions and PosseContext deletion safeguards with regression tests. Please flag overlaps before editing those files. Independent printed content and audits can stay on Claude's branch.

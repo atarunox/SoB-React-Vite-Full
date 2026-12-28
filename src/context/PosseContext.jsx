@@ -271,7 +271,7 @@ export function PosseProvider({ children }) {
   );
 
   const updateHero = useCallback(
-    async (idOrUpdates, maybePatch, { atomic = false, expected } = {}) => {
+    async (idOrUpdates, maybePatch, { atomic = false, expected, requirePatch = false } = {}) => {
       // Allow both: updateHero(updatesObj) and updateHero(id, patchOrFn)
       let updates = idOrUpdates;
 
@@ -305,6 +305,7 @@ export function PosseProvider({ children }) {
               if (expected && Object.keys(expected).some(key =>
                 stableStringify(expected[key]) !== stableStringify(latest[key]))) return false;
               const patch = maybePatch(latest);
+              if (requirePatch && !patch) return false;
               if (patch) tx.update(ref, strip(patch));
               return true;
             });
@@ -458,10 +459,13 @@ export function PosseProvider({ children }) {
   // resulting cloud snapshot. Never publish an intermediate inventory.
   const saveAwards = useCallback(async patches => {
     if (db?.localMode) {
-      setPosse(prev => prev.map(h => {
+      const updatedAt = Date.now();
+      const merge = prev => prev.map(h => {
         const change = patches.find(p => p.id === (h.id || h.localId));
-        return change ? { ...h, ...change, updatedAt: Date.now() } : h;
-      }));
+        return change ? { ...h, ...change, updatedAt } : h;
+      });
+      posseRef.current = merge(posseRef.current);
+      setPosse(merge);
       return;
     }
     const batch = writeBatch(db);
@@ -475,6 +479,53 @@ export function PosseProvider({ children }) {
   const getLatestHero = useCallback(id => posseRef.current.find(h =>
     [h.id, h.localId].some(x => x && normalizeDocId(x) === normalizeDocId(id))) || null, []);
 
+  // A trade or purchase has one outcome. Re-read all participants on retry.
+  // Create item ids and roll prices before calling this pure recipe.
+  const commitInventory = useCallback(async (ids, recipe, town = null) => {
+    if (new Set(ids).size !== ids.length || ids.some(id=>!id)) return false;
+    const plan = (heroes,state) => {
+      if (heroes.some(h=>!h)) return null;
+      const result = recipe(heroes,state);
+      if (!result || result.heroes?.length !== ids.length) return null;
+      // Null entries are read-only, e.g. other owners checked for a posse limit.
+      return {heroes:result.heroes.map(p=>p && strip({...p,updatedAt:Date.now()})),
+        town:result.town && sanitize(result.town)};
+    };
+    try {
+      if (!db || db.localMode) {
+        const result = plan(ids.map(getLatestHero),town?.getLatestState());
+        if (!result) return false;
+        const merge = list => list.map(h=>{
+          const i = ids.indexOf(h.id || h.localId);
+          return !result.heroes[i] ? h : {...h,...result.heroes[i]};
+        });
+        if (result.town) town.updateAdventure(result.town);
+        if (ids.length) {
+          posseRef.current = merge(posseRef.current);
+          setPosse(merge);
+        }
+        return true;
+      }
+      const refs = ids.map(id=>doc(db,'heroes',normalizeDocId(id)));
+      const track = town && doc(db,'gameState','adventure');
+      return await runTransaction(db,async tx=>{
+        const heroes = await Promise.all(refs.map(async r=>(await tx.get(r)).data()));
+        const snap = track && await tx.get(track);
+        const result = plan(heroes,snap?.data() || {});
+        if (!result) return false;
+        if (result.town) {
+          if (snap.exists()) tx.update(track,result.town);
+          else tx.set(track,{turn:1,depth:0,darkness:12,...result.town});
+        }
+        refs.forEach((ref,i)=>{if (result.heroes[i]) tx.update(ref,result.heroes[i]);});
+        return true;
+      });
+    } catch {
+      setSaveError('Inventory could not sync. Check the connection and current items before retrying.');
+      return false;
+    }
+  }, [getLatestHero]);
+
   const value = useMemo(
     () => ({
       posse, saveError, ready, connection,
@@ -483,10 +534,11 @@ export function PosseProvider({ children }) {
       addHero,
       updateHero,
       getLatestHero,
+      commitInventory,
       removeHero,
       saveAwards,
     }),
-    [posse, saveError, ready, connection, activeHeroId, addHero, updateHero, removeHero, saveAwards]
+    [posse, saveError, ready, connection, activeHeroId, addHero, updateHero, removeHero, saveAwards, commitInventory]
   );
 
   return (

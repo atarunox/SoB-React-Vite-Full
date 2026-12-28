@@ -305,6 +305,7 @@ export function AdventureProvider({ children }) {
     <AdventureContext.Provider value={{
       state,
       updateAdventure,
+      getLatestState: () => current.current,
       editMap,
       restoreTrack,
       connection:isLocal ? 'Local' : syncError ? 'Check sync' : connection,

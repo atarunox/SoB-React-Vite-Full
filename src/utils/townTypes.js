@@ -6,7 +6,7 @@ import { TOWN_TYPES } from '../data/townTypes.js';
 
 /** Clears the day, or the whole Town Stay. */
 export const newTownDay = { townDaily: null, townToday: [] };
-export const noTown = { ...newTownDay, townType: null, townLasting: [], townDestroyed: [], townOffers: [], townBought: [], townPriceUp: 0 };
+export const noTown = { ...newTownDay, townType: null, townLasting: [], townDestroyed: [], townOffers: [], townBought: [], townVisitCounts: {}, townPriceUp: 0 };
 
 export function townRules(adventure) {
   const type = TOWN_TYPES[adventure?.townType] || null;
