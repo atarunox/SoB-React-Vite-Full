@@ -1,0 +1,158 @@
+import React, { useEffect, useState } from 'react';
+import HeroSheet from './HeroSheet';
+import { manualRoll } from './IncomingHits';
+import { useAdventure } from '../context/AdventureContext';
+import { usePosse } from '../context/PosseContext';
+import { useCombatState } from '../hooks/useCombatState';
+import { HERO_DECKS } from '../data/heroDecks';
+import { calculateCurrentStats } from '../utils/calculateStats';
+import { photoKey, readPhoto, savePhoto, shrinkPhoto } from '../utils/cardPhotos';
+import { getConditionRules } from '../utils/conditionRules';
+import { rollND } from '../utils/diceHelpers';
+import { addCard, ANY, cardUsed, castResult, deckClass, deckOf, deckPool, dropCard, editCard, extraDraw, keepDrawn, owedDraws, ownCard, payFor, readyCards, spendMore, startDraw, useStamp } from '../utils/heroDecks';
+import { heroPool } from '../utils/heroPools';
+import './HeroDeck.css';
+
+const nameOf = (deck) => HERO_DECKS[deck]?.one || '';
+function facts(card, token) {
+  return [nameOf(card.deck), card.cast != null && `Casting ${card.cast}+`, card.cost != null && `${card.cost}${card.any ? ' or more' : ''} ${token}`, card.xp && `${card.xp} XP`, card.danger && 'Dangerous'].filter(Boolean).join(' · ');
+}
+function usePhoto(card, version) {
+  const key = card.image ? null : photoKey(card), [photo, setPhoto] = useState(null);
+  useEffect(() => { let on = true; setPhoto(null); if (key) readPhoto(key).then((p) => on && setPhoto(p || null)); return () => { on = false; }; }, [key, version]);
+  return card.image || photo;
+}
+function Face({ card, token, version, big }) {
+  const art = usePhoto(card, version);
+  return art ? <img className="deck-art" src={art} alt={`${card.name}. ${facts(card, token)}. ${card.text || ''}`} loading="lazy" />
+    : <span className={`deck-blank${big ? ' big' : ''}`}><strong>{card.name}</strong><small>{facts(card, token)}</small></span>;
+}
+
+function CardForm({ card, busy, save, cancel }) {
+  const [form, setForm] = useState({ name: '', cost: '', cast: '', xp: '', text: '', ...card }), set = (k) => (e) => setForm({ ...form, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
+  return <form className="deck-form" onSubmit={(e) => { e.preventDefault(); save(ownCard(form)); }}>
+    <label>Card name<input value={form.name} maxLength={60} readOnly={!!card?.fixed} onChange={set('name')} /></label>
+    <div className="deck-three">
+      <label>Cost<input inputMode="numeric" value={form.cost ?? ''} onChange={set('cost')} /></label>
+      <label>Casting<input inputMode="numeric" value={form.cast ?? ''} onChange={set('cast')} /></label>
+      <label>XP<input inputMode="numeric" value={form.xp ?? ''} onChange={set('xp')} /></label>
+    </div>
+    <label className="deck-check"><input type="checkbox" checked={!!form.danger} onChange={set('danger')} /> Dangerous (Corruption on doubles)</label>
+    <label>What it does<textarea rows={4} maxLength={900} value={form.text ?? ''} onChange={set('text')} /></label>
+    <p className="text-sm">Only the name is needed. You can add a photo afterwards.</p>
+    <button className="btn" disabled={busy || !form.name.trim()}>Save card</button>
+    {cancel && <button type="button" className="btn" onClick={cancel}>Back</button>}
+  </form>;
+}
+
+function DrawSheet({ hero, want, posse, token, act, busy, close }) {
+  const draw = hero.deckDraw?.key === want.key ? hero.deckDraw : null;
+  const [deck, setDeck] = useState(draw?.deck || (want.from.length === 1 ? want.from[0] : '')), [mode, setMode] = useState(''), [picks, setPicks] = useState([]), [full, setFull] = useState(null);
+  const done = async (change) => { if (await act(change)) close(); };
+  if (draw) {
+    const cards = HERO_DECKS[draw.deck].cards.filter((c) => draw.ids.includes(c.id)), left = draw.keep - picks.length;
+    return <HeroSheet title={`Choose ${draw.keep}`} close={close} busy={busy} footer={<button className="btn" disabled={busy || left !== 0} onClick={() => done((h) => keepDrawn(h, picks))}>{left ? `Choose ${left} more` : `Keep ${picks.map((id) => cards.find((c) => c.id === id)?.name).join(' and ')}`}</button>}>
+      <p>The rest go back in the deck.</p>
+      <div className="deck-choice">{cards.map((c) => <button key={c.id} type="button" aria-pressed={picks.includes(c.id)} onClick={() => setPicks((p) => (p.includes(c.id) ? p.filter((i) => i !== c.id) : [...p, c.id].slice(-draw.keep)))}><Face card={{ ...c, deck: draw.deck }} token={token} /></button>)}</div>
+    </HeroSheet>;
+  }
+  const pool = deck ? deckPool(deck, posse) : [], scanned = deck && HERO_DECKS[deck].cards.length > 0, shown = full && pool.find((c) => c.id === full);
+  return <HeroSheet title={`New ${want.from.length === 1 ? nameOf(want.from[0]) : 'card'}`} close={close} busy={busy}>
+    <p>{want.why}. Draw {want.draw}, keep {want.left}.</p>
+    {want.from.length > 1 && <div className="deck-decks">{want.from.map((d) => <button key={d} type="button" aria-pressed={deck === d} onClick={() => { setDeck(d); setMode(''); setFull(null); }}>{nameOf(d)}</button>)}</div>}
+    {deck && !mode && <div className="deck-ways">
+      {scanned && <button className="btn" disabled={busy || !pool.length} onClick={() => act((h) => startDraw(h, want.key, deck, posse))}>Draw in the app</button>}
+      {scanned && <button className="btn" onClick={() => setMode('list')}>I drew the real cards</button>}
+      {scanned ? <p className="text-sm">{pool.length} left in this deck. Cards the Posse has are out of it.</p>
+        : <><p>This deck is not scanned into the app yet. Draw your real cards, then add the one you keep.</p><CardForm busy={busy} save={(own) => done((h) => addCard(h, want.key, deck, { own }))} /></>}
+    </div>}
+    {deck && mode === 'list' && <>
+      <p>Tap the card you kept.</p>
+      <div className="deck-choice">{pool.map((c) => <button key={c.id} type="button" aria-pressed={full === c.id} onClick={() => setFull(c.id)}><Face card={{ ...c, deck }} token={token} /></button>)}</div>
+      <div className="deck-ways"><button className="btn" disabled={busy || !shown} onClick={() => done((h) => addCard(h, want.key, deck, { id: full }))}>{shown ? `Add ${shown.name}` : 'Choose a card'}</button>
+        <button className="btn" onClick={() => setMode('own')}>It is not here</button></div>
+    </>}
+    {deck && mode === 'own' && <CardForm busy={busy} cancel={() => setMode('list')} save={(own) => done((h) => addCard(h, want.key, deck, { own }))} />}
+  </HeroSheet>;
+}
+
+function CardSheet({ hero, card, cls, pool, token, stamp, act, busy, close, manual, version, photoSaved }) {
+  const [spend, setSpend] = useState(card.cost ?? 0), [dice, setDice] = useState(null), [add, setAdd] = useState(0), [stage, setStage] = useState(''), [note, setNote] = useState(''), [edit, setEdit] = useState(false);
+  const used = cardUsed(hero, card, stamp), rolls = cls.roll && card.cast != null, result = dice && castResult(card, dice, add);
+  const canSpendMore = card.any || cls.roll === 'before' || card.cost == null;
+  const roll = (n, label) => (manual ? manualRoll(n, 6, label) : rollND(n));
+  const corruption = async () => {
+    if (getConditionRules(hero).immuneToCorruption) return 'Immune to Corruption.';
+    const target = Number(String(calculateCurrentStats(hero).stats?.Willpower ?? '5+').match(/\d+/)?.[0]) || 5, [n] = roll(1, `Willpower ${target}+ against 1 Corruption Hit`);
+    if (n >= target) return `Willpower ${n}: Corruption blocked.`;
+    await act((h) => ({ currentCorruption: (Number(h.currentCorruption) || 0) + 1 }));
+    return `Willpower ${n}: 1 Corruption taken.`;
+  };
+  async function play() {
+    let rolled = null, hit = null;
+    try { if (rolls) rolled = roll(2 + (cls.roll === 'before' ? Math.max(0, spend - (card.cost ?? 0)) : 0), 'Casting roll'); } catch { return; }
+    if (!(await act((h) => payFor(h, card, spend, stamp)))) return;
+    setStage('played'); setDice(rolled); setAdd(0);
+    if (card.corruption) { try { hit = await corruption(); } catch { hit = 'Take 1 Corruption Hit.'; } }
+    setNote(hit || '');
+  }
+  async function finish(worked) {
+    let hit = '';
+    if (result && card.danger && result.doubles) { try { hit = await corruption(); } catch { return; } }
+    if (worked && card.xp) await act((h) => ({ xp: (Number(h.xp) || 0) + card.xp }));
+    setStage('done'); setNote([worked ? `Worked.${card.xp ? ` +${card.xp} XP.` : ''}` : 'Failed.', hit].filter(Boolean).join(' '));
+  }
+  const photo = async (e) => { const file = e.target.files?.[0]; if (!file) return; try { await savePhoto(photoKey(card), await shrinkPhoto(file)); photoSaved(); } catch { setNote('That photo could not be saved.'); } };
+  if (edit) return <HeroSheet title={card.name} close={close} busy={busy}><CardForm card={card} busy={busy} cancel={() => setEdit(false)} save={async (own) => { if (await act((h) => editCard(h, card.uid, own))) setEdit(false); }} /></HeroSheet>;
+  const more = result && cls.roll === 'after' && result.short > 0 && pool?.value >= result.short;
+  return <HeroSheet title={card.name} close={close} busy={busy} footer={<>
+    {stage === '' && <>{canSpendMore && !used && <span className="deck-spend"><button type="button" aria-label={`Spend less ${token}`} disabled={spend <= (card.cost ?? 0)} onClick={() => setSpend(spend - 1)}>−</button>
+      <b>{spend} {token}</b><button type="button" aria-label={`Spend more ${token}`} disabled={spend >= (pool?.value ?? 0)} onClick={() => setSpend(spend + 1)}>+</button></span>}
+      <button className="btn" disabled={busy || used || spend > (pool?.value ?? 0)} onClick={play}>{used ? `Used this ${card.scope || 'turn'}` : spend > (pool?.value ?? 0) ? `Needs ${spend} ${token}` : `${rolls ? 'Cast' : 'Use'}${spend ? ` · ${spend} ${token}` : ''}`}</button></>}
+    {stage === 'played' && <>
+      {more && <button className="btn" disabled={busy} onClick={async () => { const n = result.short; if (await act((h) => spendMore(h, n))) setAdd(add + n); }}>Add {result.short} {token} to pass</button>}
+      {result?.passed !== false && <button className="btn" disabled={busy} onClick={() => finish(true)}>It worked{card.xp ? ` · +${card.xp} XP` : ''}</button>}
+      {result?.passed !== true && <button className="btn" disabled={busy} onClick={() => finish(false)}>It failed</button>}</>}
+    {stage === 'done' && <button className="btn" onClick={close}>Done</button>}
+  </>}>
+    {result && <div className="deck-roll" role="status">
+      <div>{dice.map((n, i) => <button key={i} type="button" disabled={stage === 'done'} aria-label={`Die ${n}. Re-roll it`} onClick={() => { try { const [x] = roll(1, 'Re-roll'); setDice(dice.map((d, j) => (j === i ? x : d))); } catch { /* cancelled */ } }}>{n}</button>)}</div>
+      <p><strong>{result.total}{card.cast != null ? ` against ${card.cast}+: ${result.passed ? 'it works' : 'it fails'}` : ''}</strong>{add ? ` (+${add} ${token})` : ''}{card.danger && result.doubles ? '. Doubles: 1 Corruption Hit' : ''}</p>
+      {stage === 'played' && <p className="text-sm">Tap a die to re-roll it with Grit or an ability.</p>}
+    </div>}
+    {note && <p role="status" className="deck-note">{note}</p>}
+    <Face card={card} token={token} version={version} big />
+    <p className="deck-facts">{facts(card, token)}</p>
+    {card.text ? <p className="whitespace-pre-line">{card.text}</p> : !card.image && <p>No card text yet.</p>}
+    <div className="deck-ways">
+      {!card.image && <label className="btn deck-photo">Take or choose a photo<input type="file" accept="image/*" onChange={photo} /></label>}
+      {!card.image && <button className="btn" onClick={() => setEdit(true)}>Edit details</button>}
+      {!card.fixed && <button className="btn" disabled={busy} onClick={async () => { if (window.confirm(`Take ${card.name} out of your deck?`) && await act((h) => dropCard(h, card.uid))) close(); }}>Remove from deck</button>}
+    </div>
+    {!card.image && <p className="text-sm">Photos stay on this phone.</p>}
+  </HeroSheet>;
+}
+
+export default function HeroDeck({ hero, diceMode }) {
+  const { posse, updateHero } = usePosse(), { state } = useAdventure(), { battle: { field } } = useCombatState();
+  const [open, setOpen] = useState(null), [busy, setBusy] = useState(false), [version, setVersion] = useState(0);
+  const cls = deckClass(hero);
+  if (!cls) return null;
+  const id = hero.id || hero.localId, cards = deckOf(hero), pool = heroPool(hero), token = pool?.name || 'tokens', owed = owedDraws(hero);
+  const act = async (change) => { if (!change(hero)) return false; setBusy(true); try { return !!(await updateHero(id, change, { atomic: true, requirePatch: true })); } finally { setBusy(false); } };
+  // A draw left unfinished always comes back first, whatever it was for.
+  const waiting = hero.deckDraw && (hero.deckDraw.key === ANY ? extraDraw(hero) : owed.find((d) => d.key === hero.deckDraw.key));
+  const want = open?.draw && (open.draw === ANY ? extraDraw(hero) : owed.find((d) => d.key === open.draw)), shown = open?.card && cards.find((c) => c.uid === open.card);
+  const stampOf = (card) => useStamp(card, { field, adventure: state }), anyUsed = cards.some((c) => cardUsed(hero, c, stampOf(c)));
+  return <section className="hero-deck" aria-label={cls.title}>
+    <header><h2>{cls.title} · {cards.length}</h2>{pool && <span>{token} {pool.value} / {pool.max}</span>}</header>
+    {(waiting ? [waiting] : owed).map((d) => <button key={d.key} className="btn deck-owed" onClick={() => setOpen({ draw: d.key })}>{waiting ? 'Finish choosing' : 'Choose'} {d.left > 1 ? `${d.left} new cards` : `a new ${d.from.length === 1 ? nameOf(d.from[0]) : 'card'}`} <small>{d.why}</small></button>)}
+    <div className="deck-cards">{cards.map((c) => { const used = cardUsed(hero, c, stampOf(c)); return <button key={c.uid} type="button" className={used ? 'used' : ''} aria-label={`${c.name}${used ? ', used' : ''}`} onClick={() => setOpen({ card: c.uid })}><Face card={c} token={token} version={version} />{used && <em>Used</em>}</button>; })}</div>
+    <div className="deck-foot">
+      <button className="btn" disabled={busy || (!anyUsed && !(pool?.refills && pool.value < pool.max))} onClick={() => act(readyCards)}>New turn{pool?.refills ? ` · refill ${token}` : ' · ready cards'}</button>
+      {!waiting && <button className="btn" onClick={() => setOpen({ draw: ANY })}>Add another card</button>}
+    </div>
+    {want && <DrawSheet key={open.draw} {...{ hero, want, posse, token, act, busy }} close={() => setOpen(null)} />}
+    {shown && <CardSheet key={shown.uid} {...{ hero, cls, pool, token, act, busy, version }} card={shown} stamp={stampOf(shown)} manual={diceMode === 'manual'} photoSaved={() => setVersion((v) => v + 1)} close={() => setOpen(null)} />}
+  </section>;
+}

@@ -90,6 +90,7 @@ function RollResult({ lastRoll }) {
   );
 }
 
+import { startingRevives } from '../../utils/knockedOut';
 export default function DMAdventureTracker({ posse: posseProp = [], world, openDrawer, diceMode, changeDice }) {
   const formId = React.useId();
   const adventure = useAdventure();
@@ -158,6 +159,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
     const config = {
       start,
       ...configDraft,
+      revives: startingRevives(posse.length),
       mine: mine || null, saved: !!mine && configDraft.saved !== false,
       modes: startModes(configDraft.modes, posse, Math.random, configDraft.card),
       lanternBearerId: state.lanternBearerId,

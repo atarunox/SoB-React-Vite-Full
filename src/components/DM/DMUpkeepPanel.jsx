@@ -218,7 +218,7 @@ export default function DMUpkeepPanel() {
       {/* Post-KO heal */}
       <Section
         title="Post-KO Recovery"
-        subtitle="After a KO, draw the chart in Charts (Injury if Health hit 0, Madness if Sanity hit 0), then heal 2D6 split as you like."
+        subtitle="A Hero at 0 Health or Sanity now gets a prompt with every step. Use this only for healing outside of it. After a KO, draw the chart in Charts (Injury if Health hit 0, Madness if Sanity hit 0), then heal 2D6 split as you like."
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <select

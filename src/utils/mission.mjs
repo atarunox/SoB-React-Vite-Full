@@ -3,12 +3,13 @@ export const objectives = {
   fights: 'Win fights', clues: 'Collect clues',
 };
 
-export function newMission({goal, target, title, card, modes, mine, saved}) {
+export function newMission({goal, target, title, card, modes, mine, saved, revives}) {
   return {
     id: globalThis.crypto?.randomUUID?.() || String(Date.now()), rev: 0,
     goal: Object.hasOwn(objectives, goal) ? goal : 'free',
     target: Math.max(1, Math.min(99, Math.floor(Number(target)) || 1)),
     title: title?.trim() || '', card: card || null, modes: modes || null, tiles: [], encounters: [], clues: 0, fights: 0, pending: null,
+    ...(Number.isInteger(revives) ? {revives} : {}),
     // Hexcrawl: the Mine on the Overland Map, and whether its saved map is used.
     ...(mine ? {mine:Number(mine), saved:!!saved} : {}),
   };

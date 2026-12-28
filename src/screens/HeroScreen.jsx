@@ -1,5 +1,7 @@
 // src/screens/HeroScreen.jsx
 import OnceTracker from '../components/OnceTracker';
+import KnockedOut from '../components/KnockedOut';
+import HeroDeck from '../components/HeroDeck';
 import { shortSpace } from '../utils/depthTrack';
 import React, { useState, useRef, useLayoutEffect } from 'react';
 import { usePosse } from '../context/PosseContext';
@@ -187,6 +189,7 @@ export default function HeroScreen({startDM=false}) {
         <span>{state.mission?.goal==='clues' ? 'Clues '+state.mission.clues+'/'+state.mission.target : 'Turn '+state.turn}</span></>
         : <span>{state.mission?.arrival ? 'In town' : 'Between adventures'}</span>}
     </div>
+    <KnockedOut posse={active} mine={resolvedHeroId} dm={dm || mode==='Both'} manual={diceMode==='manual'} />
     <div className="tracker-body">
       <main className="tracker-pane" ref={playerPane} aria-hidden={dm} inert={dm?'':undefined}>
         {activeHero && playerVisited && <div style={paneStyle} className={scale<1?'scaled-down':undefined}>
@@ -217,6 +220,7 @@ export default function HeroScreen({startDM=false}) {
             setHeldHits={setHeldHits}
           />
         )}
+        {selectedTab === 'Stats' && <HeroDeck key={'deck-'+resolvedHeroId} hero={activeHero} diceMode={diceMode} />}
         {selectedTab === 'Stats' && <HeroMap heroId={resolvedHeroId} open={()=>selectTab('Adventure')} />}
         {selectedTab === 'Stats' && <OnceTracker hero={activeHero} />}
 

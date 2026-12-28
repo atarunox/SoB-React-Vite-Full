@@ -1,0 +1,12 @@
+.ko-banner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; width: 100%; min-height: 44px; align-items: center; padding: 8px 14px; border: 0; border-bottom: 1px solid #fff4; background: #7d1219; color: #fff; font: 1rem/1.2 system-ui, sans-serif; text-align: left; }
+.ko-way { padding: 10px 0 14px; border-bottom: 1px solid var(--rule); }
+.ko-way .btn, .sheet-body > .btn { width: 100%; min-height: 44px; margin-top: 8px; }
+.ko-way label { display: block; margin-top: 8px; }
+.action-sheet .ko-way select { display: block; width: 100%; margin-top: 4px; }
+.ko-way .ko-check { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.action-sheet .ko-way .ko-check input { flex: none; width: 24px; min-width: 24px; min-height: 24px; }
+.sheet-body p.ko-alert { padding: 10px; margin-bottom: 8px; border-radius: 8px; background: #7d1219; color: #fff; font-weight: 700; }
+.ko-split { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0; text-align: center; }
+.action-sheet .ko-split button { flex: none; width: 48px; font-size: 1.3rem; }
+.ko-count { padding-top: 10px; border-top: 1px solid var(--rule); }
+.action-sheet .ko-back { width: 100%; margin-top: 12px; }
