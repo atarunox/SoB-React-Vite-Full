@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import CardActions from './CardActions';
 import { exploreDice } from './exploreDice';
 import { BIG_SCORE_ROLES, COMPLICATIONS, MODES, WARRANTS } from '../../data/adventureModes';
+import { missionById } from '../../data/missions';
 import { changeTokens, drawWarrant, modeAllowed, modesOf, pickRole } from '../../utils/adventureModes';
 
 const idOf = (h) => h.id || h.localId;
@@ -15,14 +16,16 @@ const warrant = (id) => WARRANTS.find((w) => w.id === id);
 
 /** Setup: which optional modes to play with. All are off until ticked. */
 export function ModePicker({ draft, setDraft, heroes = [] }) {
-  const on = draft.modes || [];
-  const toggle = (id) => setDraft({ ...draft, modes: on.includes(id) ? on.filter((x) => x !== id) : [...on, id] });
+  const own = missionById(draft.card)?.mode;
+  const on = [...new Set([...(draft.modes || []), ...(own ? [own] : [])])];
+  const toggle = (id) => setDraft({ ...draft, modes: on.includes(id) ? on.filter((x) => x !== id) : [...on, id].filter((x) => x !== own) });
   return <Fold title={`Optional modes · ${on.length ? on.length + ' on' : 'off'}`}>
     <p>These can be added to any Mission. Their cards are only used while they are on.</p>
     {MODES.map((m) => { const allowed = modeAllowed(m, heroes);
       return <div key={m.id} className="border-t border-amber-700/40 pt-2">
-        <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" className="h-6 w-6 shrink-0" checked={on.includes(m.id) && allowed} disabled={!allowed} onChange={() => toggle(m.id)} />
+        <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" className="h-6 w-6 shrink-0" checked={on.includes(m.id) && allowed} disabled={!allowed || m.id === own} onChange={() => toggle(m.id)} />
           <span>{m.name}</span></label>
+        {m.id === own && <p>This Mission always uses it.</p>}
         {!allowed && <p>Needs {m.needs.map((k) => (/^[AEIOU]/.test(k) ? 'an ' : 'a ') + k).join(' or ')} Hero in the Posse.</p>}
         <details><summary className="min-h-[44px] cursor-pointer py-2">Rules</summary><div className="space-y-2"><Rules mode={m} /></div></details>
       </div>; })}

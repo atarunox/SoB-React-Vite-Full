@@ -141,6 +141,7 @@ test('Threat draws follow the printed notes and deck counts', async () => {
 
 test('Threat leaders use their base sheet with the changes on their card', () => {
   for (const [name, leader] of Object.entries(THREAT_LEADERS)) {
+    if (leader.leads) continue; // Warmasters are drawn from their own deck: see moreMissions.test.mjs.
     const card = printedThreats.find(c => c.enemies.some(e => e.name === name || (/Banner/.test(name) && /Banner/.test(e.name))));
     assert.ok(card, name);
     for (const brutal of [false, true]) {

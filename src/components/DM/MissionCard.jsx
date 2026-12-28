@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { WARMASTERS, missionWarmaster } from '../../data/enemies/threatLeaders';
 import CardActions from './CardActions';
 import { MISSIONS, missionById, missionHold } from '../../data/missions';
 
@@ -44,6 +45,7 @@ export default function MissionCard({ state, world, manual, outcome = {}, saveOu
   const [picked, setEnd] = useState(null);
   const end = outcome.end || picked;
   if (!m) return null;
+  const boss = missionWarmaster(state.mission);
   const roll = state.lastRoll;
   const [now, card] = !roll ? [] : roll.double ? [m.onDouble, m.doubleCard] : roll.success ? [m.onHeld] : [m.onFail, m.failCard];
   const act = (rules, key) => <CardActions key={m.id + key} card={{ name: m.name, rules, effect: lines(rules).join(' ') }} world={world} manual={manual}
@@ -53,6 +55,7 @@ export default function MissionCard({ state, world, manual, outcome = {}, saveOu
     } : {})} />;
   return <section className="space-y-2" aria-label="Mission">
     <p className="text-sm"><b>Goal.</b> {m.goal}</p>
+    {m.epicWith === 'Wasteland Warmaster' && <p className="text-sm"><b>Warmaster.</b> {boss}, who leads {WARMASTERS[boss].leads}. The app uses them in every Fight.</p>}
     {(now || card) && <div role="note" className="rounded border-2 border-amber-700 bg-amber-50 p-3 space-y-2 text-sm text-stone-900">
       <p><b>After this Hold Back the Darkness roll.</b> {now || lines(card).join(' ')}</p>{card && act(card, 'roll' + roll.timestamp)}</div>}
     {(m.onClue || m.clueCard) && <Fold title="Found a Clue Icon">

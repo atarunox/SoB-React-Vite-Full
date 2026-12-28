@@ -4,8 +4,12 @@
 //   start: printed spaces the markers start on (posse: one for 1-2, 3-4 and 5-6 Heroes).  posse: 'up' or 'still' when a new tile does not move it down.
 //   flee: the Darkness moves down the track.  allDread: every space but Blood Spatter is Growing Dread.  holdBelow: target while the Posse is below the Darkness.
 //   fast: a failed roll moves the Darkness one extra space.
+//   holdBy: 'darkness' when the Stage is the one the Darkness is in.  pushBack: a successful roll moves the Darkness back one space.
+//   common: Enemies that replace a Threat on a D6 (from: lowest roll).  epicWith: the Epic Threat has to include this Enemy.  mode: optional mode it always uses.
 //   onFail / onDouble / onClue: reminders for the moment they matter.
 // "Space 9" and so on are the numbers printed on the Depth Track, which go down toward Darkness Starts.
+import { moreMissions } from './moreMissions.js';
+
 const STD = 'Standard set up. All Heroes start on the Mine Entrance.';
 const ANY = 'Standard set up. All Heroes start on the Entrance Map Tile.';
 const NO_GATES = ['No Gates', 'Every Gate is a normal Door.'];
@@ -288,6 +292,7 @@ const list = {
     { name: 'Hunting Ground', roll: '7-8', setup: STD + ' Put 3 Story Character Tokens by the Depth Track. Set the Werewolf Den aside and take its card out of the Map Deck.', goal: 'Find the Werewolf Den and defeat the Pack Master.', rules: [theme('Werewolf')],
       steps: [['Hunting the Hunted', 'On every Clue Icon remove a Story Character Token and move the Darkness forward 2 spaces. If none are left, one Random Hero rolls once on the Injury chart instead.'], ['Finding the Werewolf Den', DOOR(9, 'the Werewolf Den (its OtherWorld side in an OtherWorld)')], ['The Den', 'No Exploration Token. At the end of the first turn with a Hero inside, resolve all Growing Dread cards, then fight an Epic Threat with a Pack Master. All Feral Kin have a Trait card and a free Elite ability. Roll a D6: equal to or less than the Heroes plus Story Characters left, it is an Ambush.']],
       clueCard: [act('A Story Character was still there', 'Move the Darkness 2 spaces forward.'), act('None were left: one Random Hero', 'Roll once on the Injury chart.')], win: ['Each Hero draws 2 Loot cards.'], lose: ['Each Hero loses 1 Health permanently.'] }],
+  ...moreMissions({ STD, NO_GATES, DREAD, DREAD_OBJ, HARD, FIXED, FAST, LAST, DOOR, NO_TOWN, p, act }),
 };
 
 export const VOID_STORM = [

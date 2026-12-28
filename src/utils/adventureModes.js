@@ -1,6 +1,8 @@
 // The optional pack modes during an Adventure. Their state lives on the shared
 // mission as `modes`, so every phone sees the same Roles, tokens and cards.
 import { BIG_SCORE_ROLES, COMPLICATIONS, MODES, PERSONAL_STAKES, WARRANTS, modeById } from '../data/adventureModes.js';
+import { missionById } from '../data/missions.js';
+import { printedThreats } from '../data/enemies/printedThreats.js';
 import { hasKeyword } from './keywords.js';
 import { addTrait, ON_THE_RUN, rollTrait } from './enemyTraitCards.js';
 
@@ -14,8 +16,9 @@ export const modeAllowed = (mode, heroes) => !mode.needs.length || mode.needs.so
 export const modesOf = (mission) => MODES.filter((m) => mission?.modes?.[m.id]);
 
 /** The starting state for the modes picked at setup, or null when none are on. */
-export function startModes(ids, heroes, random = Math.random) {
-  const on = MODES.filter((m) => (ids || []).includes(m.id) && modeAllowed(m, heroes));
+export function startModes(ids, heroes, random = Math.random, missionCard = null) {
+  const own = missionById(missionCard)?.mode;
+  const on = MODES.filter((m) => (m.id === own || (ids || []).includes(m.id)) && modeAllowed(m, heroes));
   if (!on.length) return null;
   const modes = {};
   for (const { id } of on) modes[id] = id === 'bigScore'
@@ -69,6 +72,28 @@ export function outlawGroups(groups, mission, random = Math.random, manual) {
 }
 
 /** Common Enemies: the themed Threat that replaces this draw, or null. One roll for each theme that is on. */
+/** A Mission's own Threat roll, before the optional modes. */
+export function missionThreat(mission, level, random = Math.random, manual) {
+  const m = missionById(mission?.card);
+  if (level === 'epic') {
+    const cards = m?.epicWith ? printedThreats.filter((c) => c.level === 'epic' && c.enemies.some((e) => e.name === m.epicWith)) : [];
+    return cards.length ? { notes: [`This Mission's Epic Threat includes a ${m.epicWith}.`], pool: { world: cards[0].world, cards }, done: true } : null;
+  }
+  if (m?.common) {
+    const die = dieFor(random, manual, `Common Enemies: ${m.common.name}`), notes = [`Common Enemies roll: ${die}.`];
+    if (die < m.common.from) return { notes };
+    return { notes, done: true, pool: { world: m.common.world, cards: [{ name: m.common.name, world: m.common.world, level, enemies: m.common.enemies.map(([heroes, name, quantity]) => ({ heroes, name, quantity })) }] } };
+  }
+  if (m?.armies) {
+    const die = dieFor(random, manual, 'Armies of Cynder'), notes = [`Armies of Cynder roll: ${die}.`];
+    if (die > 4) return { notes, done: true };
+    if (die > 2) return { notes: [...notes, 'A Cynder Threat.'], world: 'Caverns of Cynder', done: true };
+    const { leader, ...card } = MODES.find((x) => x.id === 'hellfire').threat;
+    return { notes, done: true, pool: { world: 'Mines', cards: [{ ...card, level }] } };
+  }
+  return null;
+}
+
 export function themeThreat(mission, level, random = Math.random, manual) {
   const notes = [];
   for (const mode of modesOf(mission).filter((m) => m.threat)) {

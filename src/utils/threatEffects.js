@@ -26,7 +26,8 @@ export function applyThreatEffects(stats, line, heroes) {
   if (/Enraged/.test(rules) && name === 'Dark Stone Scorpion')
     stats.melee = {...stats.melee, toHit:'3+'};
 
-  if (THREAT_LEADERS[name]) applyLeader(stats, name);
+  // Some leaders also have a sheet of their own, which already includes their card.
+  if (THREAT_LEADERS[name] && line.sheet !== name && (line.sheet || stats.name !== name)) applyLeader(stats, name, heroes);
   else if (line.sheet && name !== line.sheet) {
     stats.name = name;
     const xp = /\+(\d+) XP|XP: \+(\d+)/.exec(rules);

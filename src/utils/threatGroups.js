@@ -1,6 +1,10 @@
 import { sheetStats, drawThreat } from './threatDraw.js';
 import { applyThreatEffects } from './threatEffects.js';
-import { outlawGroups, raiseLevel, themeGroups, themeThreat, threatChanges } from './adventureModes.js';
+import { outlawGroups, raiseLevel, themeGroups, missionThreat, themeThreat, threatChanges } from './adventureModes.js';
+import { WARMASTERS, missionWarmaster } from '../data/enemies/threatLeaders.js';
+import { WARBANDS } from '../data/enemies/enemyTraits.js';
+import { addTrait } from './enemyTraitCards.js';
+import { missionById } from '../data/missions.js';
 import { challengeOf, challengeThreats, unleash } from './challenge.js';
 
 // Roll N unique abilities from an elite chart (D6 table, indices 0-5).
@@ -53,7 +57,7 @@ export function getEliteAndBrutal(posse) {
   return { elite: Math.max(0, elite), brutal };
 }
 
-export function buildThreatGroups(card,world,ENEMY_CARDS,posse,extraElite = 0) {
+export function buildThreatGroups(card,world,ENEMY_CARDS,posse,extraElite = 0,warmaster = null) {
   const { elite: eliteCount, brutal: isBrutal } = getEliteAndBrutal(posse);
   if (!Array.isArray(card?.enemies)) return [];
   if (card.extras || card.enemies.some(line => 'quantity' in line) || !card.enemies.length) {
@@ -62,7 +66,9 @@ export function buildThreatGroups(card,world,ENEMY_CARDS,posse,extraElite = 0) {
       Math.random, {world:region, cards:[card]});
     if (!card) return [];
   }
-  const groups = card.enemies.map((eg, i) => {
+  const names = Object.keys(WARMASTERS), chosen = warmaster || names[Math.floor(Math.random() * names.length)];
+  const groups = card.enemies.map((line, i) => {
+    const eg = /^(?:Wasteland|Scavenger) Warmaster$/.test(line.name) ? {...line, name:chosen} : line;
     const region = eg.world || world;
     const enemyData = sheetStats(ENEMY_CARDS, region, eg.sheet || eg.name, isBrutal, posse.length);
     if (!enemyData || !Number.isInteger(eg.count) || eg.count <= 0) return null;
@@ -86,7 +92,16 @@ export function buildThreatGroups(card,world,ENEMY_CARDS,posse,extraElite = 0) {
       threatCard: card
     };
   });
-  return groups.every(Boolean) ? groups : [];
+  return groups.every(Boolean) ? joinWarband(groups, warmaster) : [];
+}
+
+/** Every Wasteland Scavenger and Warlord in a Fight belongs to one Warband: the Warmaster's, or a Random one. */
+export function joinWarband(groups, warmaster = null, random = Math.random) {
+  const mine = g => /^Wasteland (?:Scavenger|Warlord)/.test(g.baseStats?.name) || WARMASTERS[g.name] || /^Scavenger (?:Heav|Warlord)/.test(g.name);
+  if (!groups.some(mine)) return groups;
+  const leader = groups.map(g => WARMASTERS[g.name]).find(Boolean) || WARMASTERS[warmaster];
+  const band = leader ? WARBANDS.find(b => b.name === leader.leads) : WARBANDS[Math.floor(random() * WARBANDS.length)];
+  return groups.map(g => mine(g) ? addTrait(g, band, 'Warband for this Fight') : g);
 }
 
 /** Draws and builds a Threat. `mission` brings in its optional modes and Challenge decks. */
@@ -97,14 +112,18 @@ export function startThreat(world, level, sheets, posse, mission = null, rollMod
   const challenge = challengeOf(mission);
   // A Mission's own boss is never swapped for another Enemy.
   const boss = challenge?.epic && at === 'epic';
-  const theme = boss ? { notes: [], card: null } : themeThreat(mission, at, Math.random, rollModeDie);
-  const pool = theme.card ? { world: 'Mines', cards: [theme.card] } : challengeThreats(challenge, at);
+  const own = boss ? null : missionThreat(mission, at, Math.random, rollModeDie);
+  const theme = boss || own?.done ? { notes: [], card: null } : themeThreat(mission, at, Math.random, rollModeDie);
+  if (own) theme.notes = [...own.notes, ...theme.notes];
+  if (own?.world) world = own.world;
+  const pool = own?.pool || (theme.card ? { world: 'Mines', cards: [theme.card] } : challengeThreats(challenge, at));
   let card = drawThreat(world, at, sheets, posse.length, brutal, Math.random, pool || undefined)
     || (pool && drawThreat(world, at, sheets, posse.length, brutal));
   // An Epic deck whose Enemies have no sheet yet would leave the DM with nothing.
   const instead = !card && at === 'epic';
   if (instead) card = drawThreat(world, 'high', sheets, posse.length, brutal);
-  let groups = card && buildThreatGroups(card, world, sheets, posse, elite);
+  const warmaster = missionById(mission?.card)?.epicWith === 'Wasteland Warmaster' ? missionWarmaster(mission) : null;
+  let groups = card && buildThreatGroups(card, world, sheets, posse, elite, warmaster);
   if (instead && groups?.length) groups[0].threatNotes = ['No Epic card for this World has an enemy sheet in the app, so this is a normal Threat.', ...groups[0].threatNotes];
   if (!groups?.length) return null;
   if (theme.notes.length) groups[0].threatNotes = [...theme.notes, ...groups[0].threatNotes];

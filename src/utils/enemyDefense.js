@@ -23,7 +23,7 @@ export function enemyDefense(enemy={}) {
     }
     const cover=line.match(/\bcover\s+(\d)\+/i);
     if (cover && !/against explosives/i.test(line)) {
-      const when=/while|until|phased time|unearthed|if .*cover/i.test(line) ? 'ask' : 'always';
+      const when=/while|until|phased time|unearthed|if .*cover|runic protection/i.test(line) ? 'ask' : 'always';
       covers.push({target:Number(cover[1]),when,ranged:/against ranged/i.test(line),text:line});
     }
   }

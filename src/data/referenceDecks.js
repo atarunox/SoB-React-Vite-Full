@@ -695,7 +695,7 @@ export const REFERENCE_DECKS = [
    },
    {
     "item": "The Sons of Drakoth",
-    "description": "Energy Weapons: Any Hero that takes 1 or more Wounds from Ranged Attacks by Wasteland Scavengers also gains a Stunned marker.\nTech Gear: Any time a Wasteland Scavenger is killed, place 1 Tech Token here. If the Warlord is killed, place D3 Tech Tokens instead. After the Fight, Heroes may collect 1 Tech Token each worth $25.\nXP: +5",
+    "description": "Energy Weapons: Any Hero that takes 1 or more Wounds from Ranged Attacks by Wasteland Scavengers also gains a Stunned marker.\nTech Gear: When killed, the Hero who did the last Wound gains a Tech Token (or D3 if a Warlord).\nXP: +5",
     "source": "Wasteland Scavengers"
    },
    {

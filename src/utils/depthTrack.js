@@ -18,7 +18,7 @@ export const stageOf = (at) => (at <= 5 ? 0 : at <= 10 ? 1 : 2);
 export function holdTarget(s) {
   const m = missionOf(s), base = num(s?.hbtdThreshold) || 7;
   if (typeof m?.hold === 'number') return m.holdBelow && num(s.depth) > num(s.darkness) ? Math.max(base, m.holdBelow) : base;
-  return base + (length(s) === 16 && s?.trackLength ? stageOf(num(s.depth)) : 0);
+  return base + (length(s) === 16 && s?.trackLength ? stageOf(num(m?.holdBy === 'darkness' ? s.darkness : s.depth)) : 0);
 }
 
 /** Where the Darkness ends after moving forward n spaces (or back, below 0). In one Mission forward is down the track. */

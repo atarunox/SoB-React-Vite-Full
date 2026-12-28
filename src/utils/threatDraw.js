@@ -30,6 +30,7 @@ const variants = {
 };
 function sheetName(line, rules = '') {
   if (THREAT_LEADERS[line.name]) return THREAT_LEADERS[line.name].sheet;
+  if (/^(?:Wasteland|Scavenger) War(?:master|lord)$/.test(line.name)) return 'Wasteland Warlord';
   if (line.sheet !== null) return line.sheet ?? line.name;
   const variant = line.name.replace(/s$/, '');
   if (rules.includes('A ' + variant + ' is a ') ||
