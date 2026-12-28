@@ -11,7 +11,7 @@ export function holdBack(prev, dice, { rolledBy = 'DM', peril = false, reroll = 
   const undo = reroll && last?.from !== undefined && last.to === prev.darkness;
   const from = undo ? last.from : prev.darkness;
   const roll = dice[0] + dice[1], double = dice[0] === dice[1] ? dice[0] : null;
-  const target = holdTarget(prev), success = roll >= target;
+  const target = holdTarget({ ...prev, darkness: from }), success = roll >= target;
   const moves = !success && !double;
   const race = missionById(prev.mission?.card)?.id === 'race_for_the_relics'; // The Crimson Hand markers move instead.
   const mission = missionById(prev.mission?.card);

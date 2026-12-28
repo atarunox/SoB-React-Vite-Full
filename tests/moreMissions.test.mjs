@@ -24,6 +24,9 @@ test('Under Siege rolls against the Stage the Darkness is in and pushes it back'
   const held = holdBack(at, [6, 5]), failed = holdBack(at, [1, 2]), doubled = holdBack(at, [5, 5]);
   assert.deepEqual([held.darkness, held.lastRoll.landedOnBS || held.lastRoll.landedOnGD, failed.darkness, failed.lastRoll.landedOnBS, doubled.darkness], [11, false, 8, true, 10]);
   assert.equal(holdBack(held, [1, 2], { reroll: true }).darkness, 8);
+  // Undo the push across the Stage boundary before evaluating the new roll.
+  const retry = holdBack(held, [5, 3], { reroll: true });
+  assert.deepEqual([retry.lastRoll.threshold, retry.lastRoll.success, retry.darkness], [8,true,11]);
   // Every other Mission holds the Darkness still.
   assert.equal(holdBack(track('first_blood', { darkness: 10 }), [6, 5]).darkness, 10);
 });

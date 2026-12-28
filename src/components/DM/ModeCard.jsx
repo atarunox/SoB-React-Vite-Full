@@ -17,8 +17,9 @@ const warrant = (id) => WARRANTS.find((w) => w.id === id);
 /** Setup: which optional modes to play with. All are off until ticked. */
 export function ModePicker({ draft, setDraft, heroes = [] }) {
   const own = missionById(draft.card)?.mode;
-  const on = [...new Set([...(draft.modes || []), ...(own ? [own] : [])])];
-  const toggle = (id) => setDraft({ ...draft, modes: on.includes(id) ? on.filter((x) => x !== id) : [...on, id].filter((x) => x !== own) });
+  const selected = draft.modes || [];
+  const on = [...new Set([...selected, ...(own ? [own] : [])])];
+  const toggle = (id) => setDraft({ ...draft, modes: selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id] });
   return <Fold title={`Optional modes · ${on.length ? on.length + ' on' : 'off'}`}>
     <p>These can be added to any Mission. Their cards are only used while they are on.</p>
     {MODES.map((m) => { const allowed = modeAllowed(m, heroes);

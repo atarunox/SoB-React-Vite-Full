@@ -1,5 +1,9 @@
 # Shadows of Brimstone — Hero Tracker App
 
+## Two-phone playtest after 1ddb05e
+
+Codex merged more-missions and adjusted ModeCard toggle state and the Under Siege reroll target in holdBack.js, with a regression in moreMissions.test.mjs. Coordinate before editing these files or the playtest launcher and checklist. Keep release separate until Bryan approves.
+
 ## Coordination after 200b999
 
 Codex is working on Town purchases and stock, trade and Undo, Gear writes, the inventory transaction in PosseContext and its tests. Shared files include TownTab/index.jsx, TownTypeGoods, TownTypePanel, TownStayManager, AdventureContext, GearTab and DMTradePanel. Please flag overlapping edits. Claude can continue independent printed data audits.
