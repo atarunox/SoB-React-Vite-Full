@@ -23,6 +23,11 @@ import { explorePatch, placeKey } from '../../utils/positions';
 import { darknessWon, moveDarkness, nextDepth } from '../../utils/depthTrack';
 import { needsPassage, newTileFit, passageBefore, tileImage } from '../../utils/tileLayout';
 import TileMap from './TileMap';
+import { drawnTiles, hasNewWay, homeWorld, knownFit, knownRow, knownWays, leaveMine, newWay, openGates, visitResult } from '../../utils/overland';
+import { mineOf } from '../../data/hexcrawl/overlandMap';
+import { WORLD_CARDS } from '../../data/worldCards';
+import { useWorld } from '../../context/WorldContext';
+import { MinePicker } from './OverlandMap';
 import HenchmanChart from './HenchmanChart';
 import ModeCards, { ModePicker, rollComplication } from './ModeCard';
 import { addComplication, changeTokens, extraDecks, fewerDice, freshComplication, modesOf } from '../../utils/adventureModes';
@@ -41,6 +46,7 @@ export function MissionSetup({ draft, setDraft, previous, normalHold, heroes }) 
   const bind = key => e => setDraft({...draft, [key]:e.target.value});
   return <div className="space-y-2">
     {previous?.arrival && <p className="text-sm">Last expedition · {previous.result} · {previous.tiles.length} tiles · {previous.fights} fights</p>}
+    <MinePicker {...{draft, setDraft}} />
     <MissionPicker {...{draft, setDraft, normalHold}} />
     <ModePicker {...{draft, setDraft, heroes}} />
     <label htmlFor="expedition-name">Mission name (optional)</label>
@@ -61,6 +67,7 @@ export function MissionSetup({ draft, setDraft, previous, normalHold, heroes }) 
 export default function AdventureJourney({ adventure, posse, world, openDrawer, manual, diceControl, onlyCard = false }) {
   const { battle:{field, commit, error} } = useCombatState();
   const { state } = adventure;
+  const { setWorld } = useWorld() || {};
   const m = state.mission;
   const p = m.pending;
   const region = p?.world || world || 'Mines';
@@ -148,17 +155,35 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     return save({pending:{...p,rolls:[...rolls,...added]}},track,patches,null,{applied:record,paid},drawn);
   }
 
-  function explore() {
-    const {card:tile,entry} = drawCard(tiles,m.tiles,region);
+  // Hexcrawl: tiles of this Mine seen on an earlier visit lie where they were.
+  const ways = knownWays(state), gates = openGates(state);
+  function revisit({tile,on}) {
+    const depth = nextDepth(state), row = knownRow(tile,depth,m.tiles.findLast(t=>t.world===tile.world)?.cycle ?? 0);
+    const next = {...state,mission:{...m,tiles:[...m.tiles,row]}};
+    if (homeWorld(row.world) !== homeWorld(world)) setWorld?.(row.world);
+    save({tiles:next.mission.tiles,pending:{world:row.world}}, {depth,...explorePatch(state,posse),...knownFit(next,tile,on)});
+  }
+  /** Through a Gate that was noted on tile `on`, into its World. */
+  function throughGate({world:to,on}) {
+    setWorld?.(to);
+    explore(to,on);
+  }
+  const noteGate = name => save({tiles:m.tiles.map((t,i)=>i === m.tiles.length-1 ? {...t,gate:name || null} : t)});
+
+  function explore(to = region, on = null) {
+    const {card:tile,entry} = drawCard(to === region ? tiles : maps[to] || mineCards,drawnTiles(state),to);
     const depth = nextDepth(state);
     const row = {...entry,depth,image:tile.image || '',advanced:tile.advancedEncounter?.name || '',...(tile.note ? {note:tile.note} : {})};
     const places = explorePatch(state,posse);
     // Corner Passage: 1-3 goes left, 4-6 goes right.
-    const fit = newTileFit({...state,...places,mission:{...m,tiles:[...m.tiles,row]}}, Math.random() < 0.5 ? 0 : 1);
-    const next = {...state,...places,...fit,depth,mission:{...m,tiles:[...m.tiles,row]}};
+    const placed = {...state,...places,mission:{...m,tiles:[...m.tiles,row]}}, side = Math.random() < 0.5 ? 0 : 1;
+    const fit = (m.mine && newWay(placed,side,on)) || newTileFit(placed,side);
+    // Its Gate has now been used.
+    if (on) placed.mission.tiles[on-1] = {...placed.mission.tiles[on-1],gate:null};
+    const next = {...placed,...fit,depth};
     // Vampire Nest and Altar of the Beast bring a Cross Passage when nothing else is open.
     const extra = needsPassage(next) && passageBefore(next);
-    save({tiles:extra ? extra.tiles : next.mission.tiles,pending:{world:region}}, {depth:extra ? extra.depth : depth, ...places, ...fit, ...(extra && extra.patch)});
+    save({tiles:extra ? extra.tiles : next.mission.tiles,pending:{world:to}}, {depth:extra ? extra.depth : depth, ...places, ...fit, ...(extra && extra.patch)});
   }
   const challenge = challengeOf(m);
   const newId = () => globalThis.crypto?.randomUUID?.() || String(Date.now());
@@ -236,7 +261,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
   function arrive() {
     const result = failed ? 'Darkness prevailed' : ready ? 'Completed' : 'Withdrew';
     if (!window.confirm(result + '. Start a fresh town stay on day 1? This clears previous visits, lodging and town events. Wounds and conditions stay.')) return;
-    save({arrival:m.id,result},{active:false,...noTown},posse.map(h => ({id:idOf(h),lodging:null,chosenLocation:null,isDone:false,...endAdventure(h).patch})));
+    save({arrival:m.id,result},{active:false,...noTown,...(m.mine && {overland:leaveMine(state,visitResult(outcome.end,failed,m.goal !== 'free' && ready))})},posse.map(h => ({id:idOf(h),lodging:null,chosenLocation:null,isDone:false,...endAdventure(h).patch})));
   }
 
   return <fieldset disabled={busy} className="explore-journey">
@@ -339,10 +364,20 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
         </div>
       </> : <>
         <div className="flex flex-wrap gap-2">
-          <button className={primary+' w-full'} disabled={failed} onClick={explore}>Explore →</button>
+          {ways.length > 0 && <section className="explore-box w-full space-y-2" aria-label="Ways you know">
+            <p><b>Ways you know in {mineOf(m.mine)?.name}</b></p>
+            {ways.map(w => <button key={w.tile.u} className={primary+' w-full'} disabled={failed} onClick={() => revisit(w)}>
+              {w.on ? `From tile ${w.on}` : 'First tile'}{w.gate && ` · Gate to ${homeWorld(w.tile.world)}`} · {w.tile.name} →</button>)}
+          </section>}
+          {gates.map(g => <button key={g.on} className={button+' w-full'} disabled={failed} onClick={() => throughGate(g)}>Go through the Gate to {g.world} · tile {g.on} →</button>)}
+          {hasNewWay(state) && <button className={(ways.length ? button : primary)+' w-full'} disabled={failed} onClick={() => explore()}>{ways.length ? 'Explore a new way →' : 'Explore →'}</button>}
           <button className={button} onClick={foundClue}>Add clue</button>
           {m.clues > 0 && <button className={button} onClick={() => save({clues:m.clues-1})}>Remove clue</button>}
         </div>
+        {m.mine && last && <label className="flex flex-wrap items-center gap-2">Gate on tile {m.tiles.length}
+          <select className="select select-bordered min-h-[44px] flex-1" value={m.tiles.at(-1).gate || ''} onChange={e=>noteGate(e.target.value)}>
+            <option value="">None</option>{WORLD_CARDS.map(w=><option key={w.name}>{w.name}</option>)}
+          </select></label>}
         <p className="text-xs">{m.clues} clues · {m.fights} fights · {maps[region] ? region : 'Mines'} deck</p>
         {reminders.length>0 && <details className="explore-box">
           <summary>Before Town · {reminders.length} to review</summary>

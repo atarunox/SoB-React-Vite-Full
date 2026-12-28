@@ -1,4 +1,5 @@
 import { moveDarkness } from '../utils/depthTrack';
+import { enterMine, overlandOf } from '../utils/overland';
 import { holdBack } from '../utils/holdBack';
 import { arriveFromAdventure } from '../utils/townState';
 import { sameSavedValue } from '../utils/sameSavedValue';
@@ -138,7 +139,7 @@ export function AdventureProvider({ children }) {
     if (!validSave(TRACK, saved)) return false;
     if (isLocal) {
       if (current.current !== view) return false;
-      updateAdventure(saved, true);
+      updateAdventure({...saved,overland:view.overland || null}, true);
       return true;
     }
     if (!hasRemote.current) return false;
@@ -147,7 +148,8 @@ export function AdventureProvider({ children }) {
       return await runTransaction(db, async tx => {
         const now = {...DEFAULT_STATE, ...(await tx.get(ref)).data()};
         if (!sameSavedValue(now,view)) return false;
-        tx.set(ref, saved);
+        // A backup of the track must not undo what happened on the Overland Map.
+        tx.set(ref, {...saved,overland:now.overland || null});
         return true;
       });
     } catch { return false; }
@@ -178,6 +180,28 @@ export function AdventureProvider({ children }) {
       return true;
     } catch {
       setSyncError((map ? 'Map' : 'Track')+' edit not saved. Check the current adventure and try again.');
+      return false;
+    }
+  }, [isLocal, updateAdventure]);
+
+  // The Overland Map is edited in or between Adventures, always from its latest saved state.
+  const editOverland = useCallback(async recipe => {
+    try {
+      if (isLocal) updateAdventure({overland:recipe(overlandOf(current.current))});
+      else {
+        if (!hasRemote.current) throw Error('Loading');
+        const ref = doc(db, FIRESTORE_DOC, FIRESTORE_ID);
+        await runTransaction(db, async tx => {
+          const saved = (await tx.get(ref)).data();
+          const overland = recipe(overlandOf(saved));
+          if (saved) tx.update(ref, {overland});
+          else tx.set(ref, {...DEFAULT_STATE,overland});
+        });
+      }
+      setSyncError('');
+      return true;
+    } catch {
+      setSyncError('Overland Map not saved. Check the connection and try again.');
       return false;
     }
   }, [isLocal, updateAdventure]);
@@ -258,6 +282,8 @@ export function AdventureProvider({ children }) {
       crossWorldHeroes: current.current.crossWorldHeroes !== false,
       heroWorld: current.current.heroWorld || 'Western',
     };
+    // The Overland Map outlasts every Adventure.
+    const overland = saved => config.mine ? enterMine(overlandOf(saved), config.mine) : saved.overland || null;
     const initial = current.current;
     const changes = heroes => heroes.map(h => {
       const result = prepare(h, next.mission.id);
@@ -270,7 +296,7 @@ export function AdventureProvider({ children }) {
       if (isLocal) {
         const updates = changes(party);
         if (updates.length) await saveLocal(updates.map(r => ({id:r.id,...r.patch})));
-        updateAdventure(next, true);
+        updateAdventure({...next,overland:overland(initial)}, true);
         return updates;
       }
       const ref = doc(db, FIRESTORE_DOC, FIRESTORE_ID);
@@ -286,7 +312,7 @@ export function AdventureProvider({ children }) {
         const prepared = changes(heroes);
         prepared.forEach(({patch},i) => tx.update(refs[i], JSON.parse(JSON.stringify({...patch,updatedAt:Date.now()}))));
         tx.set(ref, {...next,playerCharts:previous.playerCharts === true,conditionCharts:previous.conditionCharts || null,
-          crossWorldHeroes:previous.crossWorldHeroes !== false,heroWorld:previous.heroWorld || 'Western'});
+          crossWorldHeroes:previous.crossWorldHeroes !== false,heroWorld:previous.heroWorld || 'Western',overland:overland(previous)});
         return prepared;
       });
       setSyncError('');
@@ -307,6 +333,7 @@ export function AdventureProvider({ children }) {
       updateAdventure,
       getLatestState: () => current.current,
       editMap,
+      editOverland,
       restoreTrack,
       connection:isLocal ? 'Local' : syncError ? 'Check sync' : connection,
       advanceDepth,

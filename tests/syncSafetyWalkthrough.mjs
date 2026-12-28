@@ -93,6 +93,16 @@ export async function syncSafety(a,b,click,raceCommits) {
   await b.waitForFunction(()=>game.adventure.state['fit:1']?.spin===0);
   console.log('Concurrent rotation and Scavenged marker preserved on one tile');
 
+  await raceCommits(phones.map((p,i)=>()=>p.evaluate(async index=>{
+    const {changeMine}=await import('/src/utils/overland.js');
+    return game.adventure.editOverland(o=>index?changeMine(o,9,{status:'sealed'}):{...o,party:[5,10]});
+  },i)));
+  for (const p of phones) await p.waitForFunction(()=>{
+    const o=game.adventure.state.overland;
+    return o?.party?.join()==='5,10' && o.mines[9]?.status==='sealed';
+  });
+  console.log('Posse move and Mine status from two phones both kept on the Overland Map');
+
   for (const method of ['advanceDepth','advanceDarkness']) {
     await raceCommits(phones.map(p=>()=>p.evaluate(m=>game.adventure[m](),method)));
   }
