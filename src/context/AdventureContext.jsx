@@ -185,15 +185,23 @@ export function AdventureProvider({ children }) {
   }, [isLocal, updateAdventure]);
 
   // The Overland Map is edited in or between Adventures, always from its latest saved state.
-  const editOverland = useCallback(async recipe => {
+  const editOverland = useCallback(async (recipe, {initialOnly = false, expectedDay} = {}) => {
+    const apply = saved => {
+      const now = overlandOf(saved);
+      if ((initialOnly && saved?.overland) || (expectedDay != null && now.day !== expectedDay))
+        throw Error('Map changed');
+      const next = recipe(now);
+      if (!next) throw Error('Map changed');
+      return next;
+    };
     try {
-      if (isLocal) updateAdventure({overland:recipe(overlandOf(current.current))});
+      if (isLocal) updateAdventure({overland:apply(current.current)});
       else {
         if (!hasRemote.current) throw Error('Loading');
         const ref = doc(db, FIRESTORE_DOC, FIRESTORE_ID);
         await runTransaction(db, async tx => {
           const saved = (await tx.get(ref)).data();
-          const overland = recipe(overlandOf(saved));
+          const overland = apply(saved);
           if (saved) tx.update(ref, {overland});
           else tx.set(ref, {...DEFAULT_STATE,overland});
         });
@@ -201,7 +209,7 @@ export function AdventureProvider({ children }) {
       setSyncError('');
       return true;
     } catch {
-      setSyncError('Overland Map not saved. Check the connection and try again.');
+      setSyncError('Overland Map not saved. Check the latest map, day and connection before retrying.');
       return false;
     }
   }, [isLocal, updateAdventure]);
@@ -294,9 +302,10 @@ export function AdventureProvider({ children }) {
     try {
       if (initial.active) throw Error('Already active');
       if (isLocal) {
+        const map = overland(initial);
         const updates = changes(party);
         if (updates.length) await saveLocal(updates.map(r => ({id:r.id,...r.patch})));
-        updateAdventure({...next,overland:overland(initial)}, true);
+        updateAdventure({...next,overland:map}, true);
         return updates;
       }
       const ref = doc(db, FIRESTORE_DOC, FIRESTORE_ID);
@@ -304,6 +313,7 @@ export function AdventureProvider({ children }) {
       const updates = await runTransaction(db, async tx => {
         const previous = (await tx.get(ref)).data() || {};
         if (previous.active || previous.mission?.id !== initial.mission?.id) throw Error('Adventure changed');
+        const map = overland(previous);
         const heroes = await Promise.all(refs.map(async (r,i) => {
           const h = (await tx.get(r)).data();
           if (!h || (h.rosterStatus && h.rosterStatus !== 'active')) throw Error('Party changed');
@@ -312,7 +322,7 @@ export function AdventureProvider({ children }) {
         const prepared = changes(heroes);
         prepared.forEach(({patch},i) => tx.update(refs[i], JSON.parse(JSON.stringify({...patch,updatedAt:Date.now()}))));
         tx.set(ref, {...next,playerCharts:previous.playerCharts === true,conditionCharts:previous.conditionCharts || null,
-          crossWorldHeroes:previous.crossWorldHeroes !== false,heroWorld:previous.heroWorld || 'Western',overland:overland(previous)});
+          crossWorldHeroes:previous.crossWorldHeroes !== false,heroWorld:previous.heroWorld || 'Western',overland:map});
         return prepared;
       });
       setSyncError('');

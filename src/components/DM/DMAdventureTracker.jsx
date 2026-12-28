@@ -151,8 +151,9 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
   const start = missionStart(missionById(configDraft.card),posse.length,length);
   const invalidLength = !Number.isInteger(length) || length < 6 || length > 20;
   const tooShort = Object.values(start).some(n=>n<=0);
+  const mineClosed = !!mine && closed(overland,mine);
   async function handleStartAdventure() {
-    if (starting || invalidLength || tooShort) return;
+    if (starting || invalidLength || tooShort || mineClosed) return;
     setStarting(true);
     const config = {
       start,
@@ -282,7 +283,8 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
         </details>
         {invalidLength ? <p role="alert">Choose a whole track length from 6 to 20.</p> :
           tooShort && <p role="alert">This mission needs a longer track. Choose 16 in Adventure settings.</p>}
-        <button className="btn btn-primary w-full" disabled={starting || invalidLength || tooShort} onClick={handleStartAdventure}>
+        {mineClosed && <p role="alert">That Mine is no longer available. Choose another Mine or None.</p>}
+        <button className="btn btn-primary w-full" disabled={starting || invalidLength || tooShort || mineClosed} onClick={handleStartAdventure}>
           Start Adventure
         </button>
 

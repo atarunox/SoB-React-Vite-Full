@@ -94,5 +94,8 @@ test('marks, statuses and distances', () => {
   assert.equal(minesByDistance(ov)[0].n, 4);
   ov = changeMine(changeMine(ov, 4, { status: 'overrun' }), 20, { status: 'overrun' });
   assert.deepEqual([closed(ov, 4), closed(ov, 20)], [true, false]);
+  assert.throws(()=>enterMine(ov,4), /Mine unavailable/);
+  assert.throws(()=>enterMine(changeMine(ov,4,{status:'destroyed'}),4), /Mine unavailable/);
+  assert.equal(enterMine(ov,20).last,20);
   assert.deepEqual([visitResult('win', false, false), visitResult('lose', false, true), visitResult(undefined, true, true), visitResult(undefined, false, true), visitResult(undefined, false, false)], ['done', 'failed', 'failed', 'done', 'left']);
 });

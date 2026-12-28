@@ -102,6 +102,20 @@ export async function syncSafety(a,b,click,raceCommits) {
     return o?.party?.join()==='5,10' && o.mines[9]?.status==='sealed';
   });
   console.log('Posse move and Mine status from two phones both kept on the Overland Map');
+  await raceCommits(phones.map(p=>()=>p.evaluate(()=>game.adventure.editOverland(
+    o=>({...o,day:o.day+1}),{expectedDay:1}))));
+  for (const p of phones) await p.waitForFunction(()=>game.adventure.state.overland?.day===2);
+  assert.equal(await b.evaluate(()=>game.adventure.editOverland(o=>({...o,day:8}),{initialOnly:true})),false);
+  assert.equal(await a.evaluate(()=>game.adventure.restoreTrack(game.adventure.state,window.staleView)),true);
+  for (const p of phones) {
+    await p.reload();
+    await p.waitForFunction(()=>window.game?.adventure.state.overland?.day===2);
+    assert.deepEqual(await p.evaluate(()=>{
+      const o=game.adventure.state.overland;
+      return [o.party,o.mines[9].status];
+    }),[[5,10],'sealed']);
+  }
+  console.log('One shared day advance, stale day import refused and map preserved across restore and reload');
 
   for (const method of ['advanceDepth','advanceDarkness']) {
     await raceCommits(phones.map(p=>()=>p.evaluate(m=>game.adventure[m](),method)));

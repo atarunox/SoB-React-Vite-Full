@@ -155,7 +155,7 @@ export function drawnTiles(state) {
 /** The Posse goes into a Mine. A Sealed one becomes Active again. */
 export function enterMine(ov, n) {
   const m = mineOf(n);
-  if (!m) return ov;
+  if (!m || closed(ov,n)) throw Error('Mine unavailable');
   const { status } = mineState(ov, n);
   return { ...changeMine(ov, n, { status: status === 'sealed' ? 'active' : status }), party: [m.c, m.r], last: m.n };
 }

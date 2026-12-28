@@ -21,6 +21,12 @@ Use disposable characters on a trusted Wi-Fi network. Keep the host computer awa
 - [ ] Finish the fight. Compare XP before and after settlement. Try claiming the same loot from both devices and check it was granted only once. Reload and check inventory. Finish the adventure and check Town arrival on each device.
 - [ ] In Upgrade, verify the 4×4 skill grid, learned glow and photo tokens. Use both phones on the same disposable hero for a deliberate level race. Prepare different eligible 2D6 results for the same next level. Submit together, reload and verify exactly one new result, one level and one recovery. Repeat a gained roll and verify it is blocked.
 
+## Overland Map checks
+
+- [ ] Enable **Tools → Options → Hexcrawl mode** on the DM device. Open **Explore → More → Hexcrawl** and move the Posse to a Mine. Check the read-only Overland Map on Player under Play. Between Adventures it is on the Town page.
+- [ ] Put both phones in DM mode and enable Hexcrawl on each. Move the Posse on one while changing a Mine's status on the other. Compare both changes after reload. From the same day, tap **+1 Day** together. The shared day should advance once. Use one DM for the device-local Darkness pursuit tracker.
+- [ ] Choose an available Mine, explore tiles, record a Gate, and finish the Adventure. Revisit that Mine with its saved map enabled. Verify the known route and Gate. Return the second phone to Player mode.
+
 ## Shop and trade checks
 
 - [ ] On both phones use DM mode for this check. Open **Town → Town Phase**. Select River Town on one phone, wait for the other to show River Town, then stock Black Market Alley once. If needed, use the Hero screen to give each throwaway buyer enough Gold.
@@ -28,7 +34,7 @@ Use disposable characters on a trusted Wi-Fi network. Keep the host computer awa
 - [ ] Open **Rewards → Trade Items**. Select that item on both phones and trade it to the other hero at the same time. Only the successful phone should offer Undo for that trade. Undo there, reload both, and verify exactly one copy returned.
 - [ ] Return the Player phone to Player mode. Leave any real campaigns closed throughout the test.
 
-Shared Town offers and purchase limits sync through Firebase. Hero positions, enemy positions and tile links are shared. Device-local state includes house rules, Town day and visits, Hexcrawl, DM hand, Darkness and Growing Dread decks, map drawer controls, posse items, buffs and treasure pool. The HTTP test host does not exercise live camera capture or the offline service worker.
+Shared Town offers and purchase limits sync through Firebase. Hero positions, enemy positions, tile links, the Overland Map and Hexcrawl day are shared. Device-local state includes house rules, Town day and visits, Hexcrawl preferences and Darkness pursuit, DM hand, Darkness and Growing Dread decks, map drawer controls, posse items, buffs and treasure pool. The HTTP test host does not exercise live camera capture or the offline service worker.
 
 For any mismatch, record the time, device, action, both displayed values and badge state before retrying. Stop if a payout duplicates, cards leak, or a reload changes the shared result. Review findings before merging into release.
 

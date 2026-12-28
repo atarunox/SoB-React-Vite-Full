@@ -50,7 +50,15 @@ function Strike({ n, ov, edit, done }) {
   const m = mineOf(n);
   if (!m) return <p className="mt-1 text-sm">Rolled <b>{n}</b>: {MINE_CHART[n]}.</p>;
   const { status } = mineState(ov, n), town = status === 'overrun' && nearestTown(ov, n);
-  const apply = async () => await edit((now) => status === 'overrun' ? (town ? { ...now, towns: { ...now.towns, [town.n]: { destroyed: true } } } : now) : changeMine(now, n, { status: status === 'sealed' ? 'active' : 'overrun' })) && done();
+  const apply = async () => {
+    const saved = await edit(now => {
+      if (mineState(now,n).status !== status) return null;
+      if (status !== 'overrun') return changeMine(now,n,{status:status === 'sealed' ? 'active' : 'overrun'});
+      if (nearestTown(now,n)?.n !== town?.n) return null;
+      return town ? {...now,towns:{...now.towns,[town.n]:{destroyed:true}}} : now;
+    });
+    if (saved) done();
+  };
   return <div className="mt-1 text-sm space-y-2"><p>Darkness strikes <b>{String(n).padStart(2, '0')} · {m.name}</b>. {EVENT[status]}{status === 'overrun' && (town ? `: ${town.name}.` : '.')}</p>
     {status !== 'destroyed' && <button className="btn min-h-[44px]" onClick={apply}>Apply to the map</button>}</div>;
 }
@@ -86,8 +94,8 @@ export default function DMHexcrawlPanel({ openDrawer }) {
     patch({ lastEncounter: { roll, threshold: encThreshold, triggered, entry: triggered ? rollWildernessEncounter() : null } });
   };
 
-  const advanceDay = (passed) => {
-    editOverland((now) => ({ ...now, day: now.day + 1 }));
+  const advanceDay = async (passed) => {
+    if (!await editOverland(now => ({...now,day:now.day+1}),{expectedDay:ov.day})) return;
     const step = passed ? 2 : 1;
     const gap = st.darknessGap - step;
     if (gap <= 0) {
@@ -163,7 +171,7 @@ export default function DMHexcrawlPanel({ openDrawer }) {
       )}
 
       <OverlandMap openDrawer={openDrawer} />
-      {oldDay && <button className="btn min-h-[44px] w-full" onClick={() => editOverland((now) => ({ ...now, day: oldDay }))}>Continue from day {oldDay}</button>}
+      {oldDay && <button className="btn min-h-[44px] w-full" onClick={() => editOverland((now) => ({ ...now, day: oldDay }),{initialOnly:true})}>Continue from day {oldDay}</button>}
 
       {/* Day + Darkness pursuit */}
       <Section

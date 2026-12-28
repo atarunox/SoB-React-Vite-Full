@@ -1,5 +1,9 @@
 # Shadows of Brimstone — Hero Tracker App
 
+## Overland integration after 16b3cc9
+
+Codex merged the Overland branch and guarded Mine entry, stale day changes and Darkness strikes. Coordinate on AdventureContext, DMAdventureTracker, DMHexcrawlPanel, overland.js and the sync walkthrough before editing. The shared day is separate from the device-local Darkness pursuit tracker.
+
 ## Two-phone playtest after 1ddb05e
 
 Codex merged more-missions and adjusted ModeCard toggle state and the Under Siege reroll target in holdBack.js, with a regression in moreMissions.test.mjs. Coordinate before editing these files or the playtest launcher and checklist. Keep release separate until Bryan approves.
