@@ -8,6 +8,7 @@ import HeroSheet from '../HeroSheet';
 import IncomingHits from '../IncomingHits';
 import EnemyStrike from './EnemyStrike';
 import EnemyAbilities from './EnemyAbilities';
+import EnemySpells from './EnemySpells';
 import './BattleBoard.css';
 import TileMap from './TileMap';
 import LanternMark from '../LanternMark';
@@ -124,6 +125,7 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
         <strong>{actor.name} · Initiative {current.initiative}</strong>
         <p>Hit {enemyStats.melee?.toHit ?? enemyStats.ranged?.toHit ?? '—'} · Combat {enemyStats.combat} · Damage {enemyStats.melee?.damage ?? enemyStats.damage} · Def {enemyStats.defense}</p>
         <EnemyAbilities group={actor} compact/>
+        <EnemySpells key={actor.id+field.turn?.round} group={actor} world={actor.baseStats?.world} manual={diceMode==='manual'}/>
       </article>}
       {!groups.length && <button className="btn" onClick={()=>openDrawer('enemies')}>Add enemies</button>}
       {[...groups].sort((a,b)=>Number(b===actor)-Number(a===actor)).map(g=>{

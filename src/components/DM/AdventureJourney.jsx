@@ -24,7 +24,7 @@ import { darknessWon, moveDarkness, nextDepth } from '../../utils/depthTrack';
 import { needsPassage, newTileFit, passageBefore, tileImage } from '../../utils/tileLayout';
 import TileMap from './TileMap';
 import ModeCards, { ModePicker, rollComplication } from './ModeCard';
-import { addComplication, changeTokens, extraDecks, fewerDice, freshComplication } from '../../utils/adventureModes';
+import { addComplication, changeTokens, extraDecks, fewerDice, freshComplication, modesOf } from '../../utils/adventureModes';
 import { challengeOf } from '../../utils/challenge';
 import MissionCard, { MissionPicker } from './MissionCard';
 import { EncounterCard } from './DMEncounterDrawer';
@@ -264,7 +264,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
             </>}
           </div>
           {challenge && <p>Trail of Gore: a Token with no Clue Icon has 1 extra Challenge encounter.</p>}
-          {extraDecks(m).length > 0 && <p>Also draws 1 {extraDecks(m).map(x => x.name).join(' and 1 ')} encounter.</p>}
+          {modesOf(m).filter(x => x.deck).map(x => <p key={x.id}>{x.chance ? `Also rolls a D6: on 1-${x.chance} it adds` : 'Also draws'} 1 {x.deckName} encounter.</p>)}
         </div>}
         {card && <>
           {p.also?.length > 0 && <p>After this one: {p.also.length} more encounter{p.also.length === 1 ? '' : 's'} ({p.also.map(x => x.entry.world).join(', ')}).</p>}

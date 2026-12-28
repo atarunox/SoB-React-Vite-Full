@@ -9,6 +9,7 @@ import { withPrinted } from './encounterPrinted.js';
 import { withTargets } from './encounterRules.js';
 import { withFlavor } from './encounterFlavor.js';
 import { cynderEncounters } from './cynderEncounters.js';
+import { trederraEncounters } from './trederraEncounters.js';
 import { jargonoEncounters } from './jargonoEncounters.js';
 
 const MINES = withPrinted('Mines', mineEncounters);
@@ -21,6 +22,7 @@ export const ENCOUNTER_DECKS = {
   'The Canyons': withPrinted('The Canyons', canyonEncounters),
   'Targa Plateau': withFlavor('Targa Plateau', targaEncounters),
   'Derelict Ship': withFlavor('Derelict Ship', derelictShipEncounters),
+  Trederra: trederraEncounters,
 };
 
 // Some OtherWorld tiles explicitly reference an encounter from the Mine deck.

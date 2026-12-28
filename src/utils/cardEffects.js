@@ -98,7 +98,8 @@ export async function applyAction({ hero, action, times = 1, ui }) {
     if (action.kind === 'wounds') patch.currentHealth = Math.max(0, health - left);
     else patch.currentSanity = Math.max(0, sanity - left);
   } else if (action.kind === 'hits') {
-    const r = await resolveDefensePerHitThenArmorPerWound({ ...save, woundsPerHit: action.each || 1 });
+    const r = await resolveDefensePerHitThenArmorPerWound({ ...save, woundsPerHit: action.each || 1,
+      ...(action.noArmor ? { getStat: (h, k) => (k === 'Armor' ? null : save.getStat(h, k)), hero: { ...hero, armor: null } } : {}) });
     log.push(...r.log); patch.currentHealth = Math.max(0, health - r.wounds);
   } else if (action.kind === 'horror') {
     const r = await resolveWillpowerPerHitThenSpiritArmorPerWound({ ...save, woundsPerHit: action.each || 1 });

@@ -1,4 +1,5 @@
 import { ENEMY_TRAITS, PACK_TRAITS, OTHER_TRAITS } from './enemies/enemyTraits.js';
+import { DEADMANS_SHOTS, SERPENT_MAGIK, SHADOW_MAGIK } from './enemies/spellDecks.js';
 import { traitReward } from './enemies/traitStats.js';
 import { BIG_SCORE_ENCOUNTERS, JUSTICE_ENCOUNTERS } from './adventureModes.js';
 // Extra decks for the Reference Library, read off the physical cards in May 2026.
@@ -1539,12 +1540,15 @@ export const REFERENCE_DECKS = [
 // Traits and pack Encounters come from the data the fight and Explore use, so
 // the library always shows the same card.
 const lineOf = (r) => (typeof r === 'string' ? r : r.plain || `${r.action}: ${r.text}`);
-const packText = (c) => [c.flavor, ...(c.rules || []).map(lineOf), ...(c.choices || []).map((x) => `${x.label}: ${x.effects.join(' ')}`)].join('\n');
+const packText = (c) => [c.flavor, ...(c.rules || []).map(lineOf), ...(c.choices || []).map((x) => `${x.label}: ${x.effects.join(' ')}`)].filter(Boolean).join('\n');
 const live = [
   ...Object.entries(ENEMY_TRAITS).map(([name, d]) => ['Enemy Traits: ' + name, d.cards.map((c) => [c.name, [c.text, traitReward(c)], name])]),
   ...Object.entries(PACK_TRAITS).map(([name, d]) => ['Enemy Packs: ' + d.label, d.cards.map((c) => [c.name, [c.text, traitReward(c)], name])]),
   ['Enemy Traits: Special', OTHER_TRAITS.map((c) => [c.name, [c.text, traitReward(c)], 'Any Enemy'])],
   ['Big Score: Encounters', BIG_SCORE_ENCOUNTERS.map((c) => [c.name, [packText(c)], 'The Next Big Score'])],
+  ['Shadow Magik', SHADOW_MAGIK.map((c) => [c.name, [packText(c)], 'Hellfire Witch and other Cynder Spellcasters'])],
+  ['Serpent Magik', SERPENT_MAGIK.map((c) => [c.name, [packText(c), 'Mastery: ' + c.mastery], 'Serpentmen Shaman'])],
+  ["Deadman's Shots", DEADMANS_SHOTS.map((c) => [c.name, [packText(c)], 'The Undead Gunslinger'])],
   ['Justice Encounters', JUSTICE_ENCOUNTERS.map((c) => [c.name, [packText(c)], 'Long Arm of the Law'])],
 ];
 for (const [category, cards] of live) {

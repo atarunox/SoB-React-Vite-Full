@@ -59,6 +59,15 @@ function BigScore({ mode, score, posse, save, world, manual, missionId }) {
   </Fold>;
 }
 
+function Plain({ mode }) { return <Fold title={mode.name}><Rules mode={mode} /></Fold>; }
+
+function Badlands({ mode, world, manual, missionId }) {
+  return <Fold title={mode.name}><Rules mode={mode} />
+    <CardActions key={missionId + 'badlands'} world={world} manual={manual} card={{ name: 'Badlands Loot', effect: '', rules: [{ plain: 'Each Hero who drew Loot may roll a D6.' }, { action: 'Rolled 1 or 2', text: 'Gain 1 Dark Stone.' },
+      { action: 'Rolled 3', text: 'Gain 2 Dark Stone.' }, { action: 'Rolled 4 or 5', text: 'Draw a Gear card.' }, { action: 'Rolled 6', text: 'Draw an Artifact.' }] }} />
+  </Fold>;
+}
+
 function Justice({ mode, world, manual, missionId }) {
   return <Fold title={mode.name}><Rules mode={mode} />
     <CardActions key={missionId + 'justice'} world={world} manual={manual} card={{ name: 'Justice is Served', effect: '', rules: [{ plain: 'If the Mission succeeds, each Hero who is not Law rolls a D6.' }, { action: 'Law Heroes, and Heroes who rolled 4+', text: 'Gain +1 Sanity.' }] }} />
@@ -89,20 +98,21 @@ export default function ModeCards({ mission, posse, save, world, manual }) {
   return <section className="space-y-2" aria-label="Optional modes">{on.map((mode) => {
     const rest = { mode, world, manual, missionId: mission.id, save: (next) => save(mode.id, next) };
     return mode.id === 'bigScore' ? <BigScore key={mode.id} {...rest} score={mission.modes.bigScore} posse={posse} />
-      : mode.id === 'warrants' ? <Warrant key={mode.id} {...rest} state={mission.modes.warrants} /> : <Justice key={mode.id} {...rest} />;
+      : mode.id === 'warrants' ? <Warrant key={mode.id} {...rest} state={mission.modes.warrants} />
+        : mode.id === 'justice' ? <Justice key={mode.id} {...rest} /> : mode.id === 'badlands' ? <Badlands key={mode.id} {...rest} /> : <Plain key={mode.id} {...rest} />;
   })}</section>;
 }
 
 /** The same, to read on a Hero's own phone. */
 export function ModeSummary({ mission, posse }) {
-  const { bigScore: score, justice, warrants } = mission?.modes || {};
+  const { bigScore: score, warrants } = mission?.modes || {};
   const card = warrants?.card && warrant(warrants.card);
   return <>
     {score && <Fold title="The Next Big Score">
       {posse.map((h) => { const mine = role(score.picks[idOf(h)]); return <p key={idOf(h)}><b>{h.name} · {score.tokens[idOf(h)] || 0} Score{mine && ' · ' + mine.name}</b>{mine && <><br />{mine.text}</>}</p>; })}
       {score.complications.filter((id) => !complication(id).again && id !== 'recognized').map((id) => <p key={id}><b>{complication(id).name}.</b> {complication(id).text}</p>)}
     </Fold>}
-    {justice && <Fold title="A Matter of Justice"><Rules mode={MODES[1]} /></Fold>}
+    {modesOf(mission).filter((m) => !['bigScore', 'warrants'].includes(m.id)).map((m) => <Plain key={m.id} mode={m} />)}
     {card && <Fold title={'Warrant · ' + card.name}>
       {warrants.card === 'search_and_seizure' && <p aria-live="polite"><b>Sanity markers on this Warrant · {warrants.markers ?? 0}</b></p>}
       <p>{card.text}</p>

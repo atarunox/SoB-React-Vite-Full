@@ -97,8 +97,8 @@ export function traitChoices(name, extra = []) {
  * An "Infamous" group always draws a Pack card. Returns { die, card, deck }.
  */
 export function rollTrait(name, die, random = Math.random) {
-  const { trait, pack, always } = traitDeckFor(name);
-  const deck = always || die >= 4 ? pack : trait;
+  const { trait, pack, always, high } = traitDeckFor(name);
+  const deck = always ? pack : high ? (die >= 4 ? trait : null) : die >= 4 ? pack : trait;
   if (!deck) return { die, card: null, deck: null };
   const cards = deck.cards.flatMap((c) => Array(c.copies || 1).fill(c));
   return { die, card: cards[Math.floor(random() * cards.length)], deck: deck === pack ? pack.label : 'Trait' };

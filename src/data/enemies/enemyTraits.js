@@ -1,6 +1,6 @@
 import { completeTraits } from './traitStats.js';
 // Enemy Trait cards, read off the physical cards in May 2026.
-// When an Enemy group appears, roll a D6: on 1-3 it gets one Random Trait.
+// When an Enemy group appears, roll a D6: on 1-3 (4+ for some) it gets one Random Trait.
 // Pack decks are drawn on 4-6 instead. Look them up with traitDeckFor().
 // XP, Bounty and number changes are in traitStats.js. Proofread against the December 2026 scans.
 export const ENEMY_TRAITS = {
@@ -505,9 +505,11 @@ const key = (name) => String(name || '').toLowerCase().replace(/^the /, '').repl
 const find = (decks, name) => Object.entries(decks).find(([k]) => key(k) === key(name))?.[1];
 const PACK_FOR = { serpentmenwarrior: 'Serpentmen', infamousbandit: 'Bandits', infamousundeadoutlaw: 'Undead Outlaws', werewolfferalkin: 'Werewolves' };
 
-/** Decks for an Enemy: { trait, pack, always }. trait: roll 1-3. pack: roll 4-6. always: "Infamous" groups draw a pack card without rolling. */
+// The New Rules card for their Traits prints 4+ for these three. Every other Trait deck is drawn on 1-3.
+const HIGH = ['voidspider', 'harbinger', 'goliath'];
+/** Decks for an Enemy: { trait, pack, always, high }. high: its Trait deck is drawn on 4+. trait: roll 1-3. pack: roll 4-6. always: "Infamous" groups draw a pack card without rolling. */
 export function traitDeckFor(name) {
   const trait = find(ENEMY_TRAITS, /shaman/i.test(name) && /serpentmen/i.test(name) ? 'Shaman' : name) || null;
   const pack = PACK_TRAITS[PACK_FOR[key(name)]] || find(PACK_TRAITS, name) || null;
-  return { trait, pack, always: !!pack && /^infamous/i.test(name) };
+  return { trait, pack, ...(HIGH.includes(key(name)) ? { high: true } : {}), always: !!pack && /^infamous/i.test(name) };
 }
