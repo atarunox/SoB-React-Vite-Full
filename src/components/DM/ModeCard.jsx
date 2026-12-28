@@ -103,7 +103,10 @@ export function ModeSummary({ mission, posse }) {
       {score.complications.filter((id) => !complication(id).again && id !== 'recognized').map((id) => <p key={id}><b>{complication(id).name}.</b> {complication(id).text}</p>)}
     </Fold>}
     {justice && <Fold title="A Matter of Justice"><Rules mode={MODES[1]} /></Fold>}
-    {card && <Fold title={'Warrant · ' + card.name}><p>{card.text}</p></Fold>}
+    {card && <Fold title={'Warrant · ' + card.name}>
+      {warrants.card === 'search_and_seizure' && <p aria-live="polite"><b>Sanity markers on this Warrant · {warrants.markers ?? 0}</b></p>}
+      <p>{card.text}</p>
+    </Fold>}
   </>;
 }
 

@@ -56,4 +56,19 @@ export async function checkTileMoves(a,b) {
   assert.equal(await verify(a),await verify(b));
   console.log('Tile reattachment and simultaneous hero movement survived reload');
   console.log('Two simultaneous player moves preserved both heroes and tile links across reload');
+
+  // The DM edits the Warrant. The Player sees its marker count live and on reload.
+  await b.evaluate(() => game.adventure.updateAdventure({
+    mission: {...game.adventure.state.mission, modes:{warrants:{card:'search_and_seizure', markers:0}}}
+  }));
+  const warrant = p => p.getByText('Warrant · Search and Seizure', {exact:true});
+  await warrant(a).click();
+  await a.getByText('Sanity markers on this Warrant · 0').waitFor();
+  await warrant(b).click();
+  await b.getByRole('button',{name:'Add a marker',exact:true}).click();
+  await a.getByText('Sanity markers on this Warrant · 1').waitFor();
+  await a.reload();
+  await warrant(a).click();
+  await a.getByText('Sanity markers on this Warrant · 1').waitFor();
+  console.log('DM Warrant markers reached the Player and survived reload');
 }
