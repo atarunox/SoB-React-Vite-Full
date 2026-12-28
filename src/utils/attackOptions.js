@@ -76,6 +76,8 @@ function collectEffects(hero, gear) {
   for (const { item } of gear) {
     add(ITEM_EFFECTS[cardIdOf(item)], item.name, item, `item ${item.id}`);
     for (const up of item.upgrades || []) add(UPGRADE_EFFECTS[up?.name], `${up?.name} (${item.name})`, item, `upgrade ${up?.id || up?.name}@${item.id}`);
+    // A Mark works the same on another Item.
+    for (const up of item.upgrades || []) add(ITEM_EFFECTS[cardIdOf(up?.card || up)], `${up?.name} (${item.name})`, item, `mark ${up?.id || up?.name}@${item.id}`);
   }
   for (const skill of hero.upgradeTree || []) add(SKILL_EFFECTS[skill?.name], skill?.name, null, `skill ${skill?.name}`);
   const classKey = String(hero.heroClass || '').toLowerCase().replace(/[^a-z]/g, '').replace(/^usmarshall$/, 'usmarshal').replace(/^sorceress$/, 'sorcerer');

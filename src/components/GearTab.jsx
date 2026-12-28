@@ -12,7 +12,7 @@ import { RichText } from '../utils/richText';
 import churchBlessedAuras from '../data/townLocations/FrontierTown/Church/churchBlessedAuras.js';
 import { cardIdOf, darkStoneCarried, equipItem, fitsSlot, itemDarkStone, separateCopies, newItem } from '../utils/items.js';
 import { weaponProfile } from '../utils/attackOptions.js';
-import { attachUpgrade, canAttach, isUpgrade } from '../utils/upgradeSlots.js';
+import { attachCost, attachUpgrade, canAttach, detachUpgrade, isUpgrade, lighter, looseUpgrades, placesFor, slotsNeeded, slotsRemaining } from '../utils/upgradeSlots.js';
 import { grantStartingGear, missingStartingGear, startingGearFor } from '../data/items/startingGear.js';
 
 // --------------------------------- helpers ---------------------------------
@@ -23,7 +23,7 @@ const baseGearSlots = [
   'Book', 'Injection', 'Blessing', 'Blessed Aura', 'Ammo', 'Transport', 'Badge', 'Glyph', 'Arrow', 'Extra 1', 'Extra 2',
 ];
 
-function GearSheet({title, close, children}) {
+function GearSheet({title, close, children, leave='Cancel'}) {
   const ref = useRef(null);
   useEffect(() => {
     const node = ref.current;
@@ -33,7 +33,7 @@ function GearSheet({title, close, children}) {
   return <dialog ref={ref} className="gear-sheet" aria-label={title} onCancel={close}>
     <h3>{title}</h3>
     {children}
-    <button type="button" onClick={close}>Cancel</button>
+    <button type="button" onClick={close}>{leave}</button>
   </dialog>;
 }
 
@@ -173,7 +173,7 @@ function getItemWeight(it) {
   const w = toNumberLoose(
     it.value?.weight ?? it.weightIcons ?? it.weight ?? it.w ?? 0
   );
-  return Number.isFinite(w) ? w : 0;
+  return Number.isFinite(w) ? Math.max(0, w - lighter(it)) : 0;
 }
 
 const hasDarkStoneIcon = (it) => itemDarkStone(it) > 0;
@@ -242,6 +242,36 @@ const isArtifact = (it) =>
 // ---------------- Sidebag presets ----------------
 const PRESETS_ALL = Array.isArray(flattenTokens?.()) ? flattenTokens() : [];
 const TOKEN_DESC_MAP = new Map(PRESETS_ALL.map(t => [t.name.toLowerCase(), t.description]));
+
+const dots = (n, sign) => sign.repeat(Math.max(0, n));
+/** The Upgrade Slots on an item: how many are free, and a way in. */
+function SlotButton({ item, open }) {
+  const total = Number(item.upgradeSlots) || 0, free = slotsRemaining(item), on = item.upgrades || [];
+  if (isUpgrade(item) || (!total && !on.length)) return null;
+  return <button type="button" className="gear-slots" onClick={() => open(item.id)} aria-label={`Upgrades on ${item.name}: ${free} of ${total} slots free`}>
+    <span>Upgrades</span><b aria-hidden="true">{dots(total - free, '●')}{dots(free, '○')}</b><small>{on.length ? on.map((u) => u.name).join(', ') : `${free} free`}</small></button>;
+}
+/** `item`: what gets the Upgrade. `upgrade`: one Upgrade, looking for a place. */
+function UpgradeSheet({ hero, item, upgrade, act, close }) {
+  const [busy, setBusy] = useState(false), [error, setError] = useState(''), stone = Number(hero.darkStone) || 0;
+  const run = async (fn) => { setBusy(true); setError(''); const ok = await act(fn); setBusy(false); if (!ok) setError('Not saved. Check your items and try again.'); return ok; };
+  const line = (u) => [slotsNeeded(u) + (slotsNeeded(u) === 1 ? ' slot' : ' slots'), attachCost(u) > 0 && `uses ${attachCost(u)} Dark Stone (you have ${stone})`].filter(Boolean).join(' · ');
+  const button = (u, target, label) => <button key={u.id + target.id} type="button" className="gear-choice" disabled={busy || stone < attachCost(u)}
+    onClick={async () => { if (await run((h) => attachUpgrade(h, u.id, target.id)) && upgrade) close(); }}><b>{label}</b><small>{upgrade ? `${slotsRemaining(target)} free ${slotsRemaining(target) === 1 ? 'slot' : 'slots'}` : line(u)}</small>{!upgrade && <small>{(u.effects || []).filter((x) => !/^(use \d+ dark stone|attach )/i.test(x) || /\. ./.test(x)).join(' ')}</small>}</button>;
+  if (upgrade) return <GearSheet title={'Attach ' + upgrade.name} close={close}>
+    <p>Needs {line(upgrade)}.</p>{error && <p role="alert" className="gear-alert">{error}</p>}
+    {placesFor(hero, upgrade).map((i) => button(upgrade, i, i.name))}
+    {!placesFor(hero, upgrade).length && <p>Nothing you own has room for it.</p>}</GearSheet>;
+  const total = Number(item.upgradeSlots) || 0, free = slotsRemaining(item), loose = looseUpgrades(hero), fits = loose.filter((u) => canAttach(u, item)), rest = loose.length - fits.length;
+  return <GearSheet title={'Upgrades on ' + item.name} close={close} leave="Done">
+    <p><b>{free} of {total}</b> {total === 1 ? 'slot' : 'slots'} free</p>{error && <p role="alert" className="gear-alert">{error}</p>}
+    {(item.upgrades || []).map((u) => <div key={u.id} className="gear-attached"><div><b>{u.name}</b><small>{u.description || (u.card?.effects || []).join(' ')}</small></div>
+      <button type="button" disabled={busy} onClick={() => { if (window.confirm(u.forged ? `${u.name} was forged on in Town, so it is there for good. Take it off only to fix a mistake?` : `Take ${u.name} off? It goes to your Inventory.${attachCost(u.card) ? ' The Dark Stone used to attach it is lost.' : ''}`)) run((h) => detachUpgrade(h, item.id, u.id)); }}>Take off</button></div>)}
+    {!!fits.length && <h4>Attach</h4>}{fits.map((u) => button(u, item, u.name))}
+    {!fits.length && <p>{!free ? 'All slots are full.' : loose.length ? 'None of your Upgrades fit here.' : 'You have no Upgrades to attach. They come from Loot, the Blacksmith and other shops.'}</p>}
+    {!!fits.length && rest > 0 && <small>{rest} more {rest === 1 ? 'does' : 'do'} not fit this Item.</small>}
+  </GearSheet>;
+}
 
 export default function GearTab({ hero: heroProp }) {
   const posseCtx = usePosse();
@@ -595,6 +625,8 @@ export default function GearTab({ hero: heroProp }) {
   const remaining = empty.filter(slot=>!fitting.includes(slot));
   const selection = inventoryUnique.find(it=>it.id===sheet?.itemId);
   const close = () => setSheet(null);
+  const openUpgrades = itemId => setSheet({kind:'upgrades',itemId});
+  const owned = id => [...Object.values(gear),...inventoryUnique].find(i=>i?.id===id);
 
   function renderSlot(slot) {
     const item = occupied(slot) ? gear[slot] : null;
@@ -612,6 +644,8 @@ export default function GearTab({ hero: heroProp }) {
         <GearDetails item={item} slot={slot}/>
       </details>
       {hands.includes(slot) && <WeaponLine item={item}/>}</div></div>}
+      {item && <SlotButton item={item} open={openUpgrades}/>}
+      {item && isUpgrade(item) && <button className="gear-primary" onClick={()=>openUpgrades(item.id)}>Attach to an Item</button>}
       <div className={both?"gear-controls gear-both":"gear-controls"}>
         {(both ? hands : [slot]).map(target=>{
           const choices = target===slot ? options : optionsForSlot(target);
@@ -780,27 +814,8 @@ export default function GearTab({ hero: heroProp }) {
                 <GearDetails item={item}/>
                 </div></div>
 
-                {isUpgrade(item) && (() => {
-                  const owned = [...new Map([...Object.values(gear), ...inventoryUnique]
-                    .filter(Boolean).map(i => [String(i.id), i])).values()].filter(i => canAttach(item, i));
-                  return owned.length ? (
-                    <label className="mt-2 block text-sm">
-                      Attach to
-                      <select
-                        className="mt-1 w-full border px-2 rounded min-h-[44px]"
-                        value=""
-                        onChange={e => {
-                          const target = owned.find(i => String(i.id) === e.target.value);
-                          if (!target || !window.confirm(`Attach ${item.name} to ${target.name}? It uses one Upgrade Slot.`)) return;
-                          changeStored(h => attachUpgrade(h, item.id, target.id));
-                        }}
-                      >
-                        <option value="">(Choose item)</option>
-                        {owned.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}
-                      </select>
-                    </label>
-                  ) : <div className="mt-2 text-sm text-gray-700">No owned item has a free Upgrade Slot for this.</div>;
-                })()}
+                <SlotButton item={item} open={openUpgrades}/>
+                {isUpgrade(item) && <button className="gear-primary gear-attach" disabled={!placesFor(viewHero,item).length} onClick={()=>openUpgrades(item.id)}>{placesFor(viewHero,item).length ? 'Attach to an Item' : 'No Item with room for this'}</button>}
 
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {(() => {
@@ -943,6 +958,9 @@ export default function GearTab({ hero: heroProp }) {
           </p>
         </section>
       )}
+      {sheet?.kind==='upgrades' && owned(sheet.itemId) && (isUpgrade(owned(sheet.itemId))
+        ? <UpgradeSheet hero={viewHero} upgrade={owned(sheet.itemId)} act={changeStored} close={close}/>
+        : <UpgradeSheet hero={viewHero} item={owned(sheet.itemId)} act={changeStored} close={close}/>)}
       {sheet?.kind==='equip' && <GearSheet title={selection?'Equip '+selection.name:'Item no longer available'} close={close}>
         {selection && <>
           <WeaponLine item={selection}/>
@@ -957,7 +975,7 @@ export default function GearTab({ hero: heroProp }) {
           })}
         </>}
       </GearSheet>}
-      {sheet && sheet.kind!=='equip' && <GearSheet title={sheet.kind==='slot'?'New slot':'New buff'} close={close}>
+      {['slot','buff'].includes(sheet?.kind) && <GearSheet title={sheet.kind==='slot'?'New slot':'New buff'} close={close}>
         <form onSubmit={e=>{
           e.preventDefault();
           const data = new FormData(e.currentTarget);

@@ -41,6 +41,9 @@ export const GEAR_FIXES = {
   'Traveling Boots': { upgradeSlots: 1 },
   'Army Tent': { twoHanded: false },
   'Dark Stone Daggers': { upgradeSlots: 2 },
+  // Its one circle is what it needs, not room for more.
+  'Rune of the Void': { upgradeSlots: 0 },
+  'Mark of the Faithful': { scale: [{ stat: 'Health', per: 'Spirit' }] },
   Shotgun: { weight: 1 },
   Pistol: { weight: 1, upgradeSlots: 2 },
   'Old Map': none,

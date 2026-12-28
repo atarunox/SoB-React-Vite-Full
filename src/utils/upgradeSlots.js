@@ -1,8 +1,11 @@
 // src/utils/upgradeSlots.js
-import { isRealItem } from './items.js';
+import { cardIdOf, equippedItems, isRealItem } from './items.js';
 
 /** Most Upgrades fill one slot. A few print two. */
-const slotsNeeded = (upgrade) => Number(upgrade?.slotsNeeded) || 1;
+const textOf = (u) => [u?.restrictions, u?.effects].flat().filter((x) => typeof x === 'string').join(' ');
+export const slotsNeeded = (upgrade) => Number(upgrade?.slotsNeeded) || Number(/\b(\d) (?:open )?(?:upgrade )?slots\b/i.exec(textOf(upgrade))?.[1]) || 1;
+/** "Use 2 Dark Stone to Attach to any Item." */
+export const attachCost = (upgrade) => Number(/\buse (\d+) dark stone\b[^.]*\battach/i.exec(textOf(upgrade))?.[1]) || 0;
 
 /**
  * Count how many upgrade slots remain on an item.
@@ -42,7 +45,11 @@ export function applyUpgrade(item, upgrade) {
       // Shop upgrades call these `modifiers`. Range only affects its own Gun.
       mods: upgrade.mods ?? withoutRange(upgrade.modifiers),
       ...(upgrade.tags ? { tags: upgrade.tags } : {}),
-      ...(upgrade.slotsNeeded ? { slotsNeeded: upgrade.slotsNeeded } : {}),
+      ...(slotsNeeded(upgrade) > 1 ? { slotsNeeded: slotsNeeded(upgrade) } : {}),
+      ...(upgrade.scale ? { scale: upgrade.scale } : {}),
+      // A real card can come off again. Work forged on in Town cannot.
+      ...(isRealItem(upgrade) && upgrade.id ? { card: upgrade, darkStone: upgrade.darkStone || false } : {}),
+      ...(isForged(upgrade) ? { forged: true } : {}),
     }
   ];
 
@@ -55,11 +62,13 @@ function withoutRange(modifiers) {
   return Object.keys(rest).length ? rest : null;
 }
 
-export const isUpgrade = (item) => String(item?.type || '').toLowerCase() === 'upgrade'
-  || ['upgrade', 'transport upgrade'].includes(String(item?.slot || '').toLowerCase());
+/** Added to the Item by a smith in Town: a permanent change. */
+const isForged = (item) => String(item?.type || '').toLowerCase() === 'upgrade' && !item.slot;
+export const isUpgrade = (item) => String(item?.type || '').toLowerCase() === 'upgrade' || !!item?.isAttachment
+  || ['upgrade', 'transport upgrade', 'mark'].includes(String(item?.slot || '').toLowerCase());
 
 // Only one of each type fits on an item ("Scope", "Bayonet").
-const SHARED_TAGS = ['upgrade', 'rust', 'tech', 'dark stone', 'void', 'rune', 'tribal'];
+const SHARED_TAGS = ['upgrade', 'gear', 'artifact', 'mark', 'holy', 'other world', 'targa', 'targa plateau', 'rust', 'tech', 'dark stone', 'void', 'rune', 'tribal'];
 const kindTags = (u) => (u?.tags || []).map((t) => String(t).toLowerCase()).filter((t) => !SHARED_TAGS.includes(t));
 
 /** Can this bought upgrade go on this item? */
@@ -71,24 +80,51 @@ export function canAttach(upgrade, item) {
   const targets = [].concat(upgrade.attachTo || upgrade.requires || 'Any').map((t) => String(t).toLowerCase());
   if (targets.some((t) => t === 'any' || t === 'any item')) return true;
   const type = String(item.slot || '').toLowerCase();
-  if (targets.includes(type)) return true;
+  if (targets.includes(type) || targets.includes(String(item.name || '').toLowerCase())) return true;
+  // Some Artifacts are saved with the hand they go in.
+  const words = [item.type, ...(item.tags || [])].join(' - ').toLowerCase().split(/\s*[-·]\s*/);
+  if (targets.some((t) => words.includes(t))) return true;
   return targets.some((t) => t.startsWith('transport')) && type === 'transport';
 }
 
-/** Move a bought upgrade from the inventory onto an owned item. Returns a patch or null. */
+const real = (list) => (list || []).filter((i) => isRealItem(i));
+/** Upgrades this Hero has that are not on anything yet. */
+export const looseUpgrades = (hero) => [...equippedItems(hero?.gear).map((g) => g.item), ...real(hero?.inventory)].filter(isUpgrade);
+/** Everything with room for this Upgrade, worn first. */
+export const placesFor = (hero, upgrade) => [...equippedItems(hero?.gear).map((g) => g.item), ...real(hero?.inventory)].filter((i) => canAttach(upgrade, i));
+
+/** Move an Upgrade onto an owned item and pay for it. Returns a patch or null. */
 export function attachUpgrade(hero, upgradeId, itemId) {
-  const upgrade = (hero.inventory || []).find((i) => i?.id === upgradeId);
-  if (!upgrade) return null;
+  const upgrade = looseUpgrades(hero).find((i) => i.id === upgradeId), cost = upgrade ? attachCost(upgrade) : 0, stone = Number(hero.darkStone) || 0;
+  if (!upgrade || stone < cost) return null;
   let done = false;
   const change = (item) => {
     if (item?.id !== itemId || !canAttach(upgrade, item)) return item;
     done = true;
     return applyUpgrade(item, upgrade);
   };
-  const gear = Object.fromEntries(Object.entries(hero.gear || {}).map(([slot, item]) => [slot, change(item)]));
+  const gear = Object.fromEntries(Object.entries(hero.gear || {}).filter(([, item]) => item?.id !== upgradeId).map(([slot, item]) => [slot, change(item)]));
   const inventory = (hero.inventory || []).filter((i) => i?.id !== upgradeId).map(change);
-  return done ? { gear, inventory } : null;
+  return done ? { gear, inventory, ...(cost ? { darkStone: stone - cost } : {}) } : null;
 }
+
+/** Take an Upgrade off again. The card goes to the inventory. The Dark Stone that was used is lost. */
+export function detachUpgrade(hero, itemId, upgradeId) {
+  let card = null;
+  const change = (item) => {
+    const up = item?.id === itemId && (item.upgrades || []).find((u) => u.id === upgradeId);
+    if (!up) return item;
+    card = up.card || { id: up.id, name: up.name, slot: 'Upgrade', effects: [up.description].filter(Boolean), tags: up.tags || ['Upgrade'], ...(up.mods ? { mods: up.mods } : {}), ...(up.slotsNeeded ? { slotsNeeded: up.slotsNeeded } : {}), ...(up.scale ? { scale: up.scale } : {}) };
+    return { ...item, upgrades: item.upgrades.filter((u) => u !== up) };
+  };
+  const gear = Object.fromEntries(Object.entries(hero.gear || {}).map(([slot, item]) => [slot, change(item)]));
+  const inventory = (hero.inventory || []).map(change);
+  return card ? { gear, inventory: [...inventory, card] } : null;
+}
+
+/** Weight with the Suspensor: "counts as having one fewer Weight". */
+export const lighter = (item) => (item?.upgrades || []).filter((u) => u.name === 'Suspensor').length;
+export const upgradeCardId = (u) => cardIdOf(u.card || u);
 
 /**
  * Helper: merge an item's own mods + any upgrade mods into one object.

@@ -71,8 +71,10 @@ test('loot handed out while a dialog is open is kept', async () => {
   let h = await hero();
   assert.deepEqual([bag(h).includes('Loot One'), bag(h).includes('Star Pin')], [true, false]);
   assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem('sob:treasurePool')))).at(-1).name, 'Star Pin');
+  await card('Sight').getByRole('button', { name: 'Attach to an Item' }).click();
   await award('Loot Two');
-  await card('Sight').locator('select').selectOption('rifle');
+  await page.evaluate(() => window.confirm());
+  await page.locator('dialog[open] .gear-choice').first().click();
   await page.waitForTimeout(150);
   h = await hero();
   assert.deepEqual([bag(h).includes('Loot Two'), bag(h).includes('Sight'), h.inventory.find((i) => i.id === 'rifle').upgrades[0].name], [true, false, 'Sight']);

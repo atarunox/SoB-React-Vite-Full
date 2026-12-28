@@ -122,7 +122,9 @@ export function equipItem(hero, slot, itemId, prepare = (item) => item) {
 export function itemDarkStone(it) {
   if (!isRealItem(it)) return 0;
   const n = Number(it.contains?.darkStone ?? it.carries?.darkStone ?? (typeof it.darkStone === 'number' ? it.darkStone : 0)) || 0;
-  return n || (it.darkStoneIcon || it.hasDarkStone || it.dsIcon || it.darkstone || it.darkStone === true || it.isDarkStone ? 1 : 0);
+  // Attached Upgrades keep their own Dark Stone icon.
+  const extra = (it.upgrades || []).reduce((sum, u) => sum + (Number(u?.darkStone) || (u?.darkStone === true ? 1 : 0)), 0);
+  return extra + (n || (it.darkStoneIcon || it.hasDarkStone || it.dsIcon || it.darkstone || it.darkStone === true || it.isDarkStone ? 1 : 0));
 }
 
 /** All the Dark Stone a Hero carries: loose shards, worn items and the inventory. */

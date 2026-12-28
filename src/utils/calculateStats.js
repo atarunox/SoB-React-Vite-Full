@@ -203,10 +203,15 @@ function printedLine(line) {
   return line.replace(PRINTED, (_, n, stat) => `${PRINTED_KEY[stat.toLowerCase()] || stat} ${n}`);
 }
 
-/** Bonuses that grow with the Hero: { stat, per: 'mutation' | 'level' | 'wounds', max }. 'wounds' is one for every Level of Wounds. */
+/** Without the growing bonuses, so that one of them can ask for a finished Skill. */
+const plainGear = (gear) => Object.fromEntries(Object.entries(gear || {}).map(([k, i]) => [k, i && { ...i, scale: null, upgrades: i.upgrades?.map((u) => ({ ...u, scale: null })) }]));
+const icons = (i) => toNumber(i?.darkStone, 0) || (i?.darkStone === true ? 1 : 0);
+/** Bonuses that grow with the Hero: { stat, per, max }. per: 'mutation', 'level', 'wounds' (one for every Level of Wounds), 'Spirit', or 'darkStoneIcon' (on worn Items and their Upgrades). */
 function scaledMods(item, hero) {
   const level = Math.max(1, toNumber(hero.level, 1)), max = toNumber(hero.maxHealth, 0);
   const count = { mutation: (Array.isArray(hero.mutations) ? hero.mutations : []).filter((m) => m && !m.removed).length, level, wounds: Math.floor(Math.max(0, max - toNumber(hero.currentHealth, max)) / level) };
+  if (item.scale.some((s) => s.per === 'Spirit')) count.Spirit = toNumber(calculateCurrentStats({ ...hero, gear: plainGear(hero.gear) }).stats.Spirit, 0);
+  if (item.scale.some((s) => s.per === 'darkStoneIcon')) count.darkStoneIcon = equippedItems(hero.gear).reduce((n, { item: i }) => n + icons(i) + (i.upgrades || []).reduce((m, u) => m + icons(u), 0), 0);
   return item.scale.map(({ stat, per, max: top }) => [stat, Math.min(top ?? Infinity, count[per] || 0)]);
 }
 
@@ -215,7 +220,7 @@ export function collectGearMods(gearObj = {}, hero = null) {
   // A two-handed item sits in both hands but only counts once.
   for (const { item } of equippedItems(gearObj)) {
     if (isPlaceholder(item)) continue;
-    if (hero && Array.isArray(item.scale)) for (const [k, v] of scaledMods(item, hero)) addMod(bucket, k, v);
+    if (hero) for (const s of [item, ...(item.upgrades || [])]) if (Array.isArray(s.scale)) for (const [k, v] of scaledMods(s, hero)) addMod(bucket, k, v);
     const it = item.upgrades?.length ? { ...item, mods: withUpgradeMods(item) } : item;
 
     // Explicit mods object (preferred)
