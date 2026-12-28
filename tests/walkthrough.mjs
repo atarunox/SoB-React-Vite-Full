@@ -364,6 +364,10 @@ try {
   await (await import('./boardWalkthrough.mjs')).boardRound(local,click);
   assert.equal(writes.length, totalWrites, 'Local mode must not contact the shared campaign');
   console.log('Local save, reload, removal and recovery passed');
+  await Promise.all(pages.splice(0).map(p=>p.close()));
+  for (const key of Object.keys(docs)) delete docs[key];
+  const safety = await import('./syncSafetyWalkthrough.mjs');
+  await safety.syncSafety(await client(390),await client(390),click,raceCommits);
   assert.deepEqual(errors, []);
   console.log('Adventure ended and hero reloaded without browser errors');
 } catch (err) {

@@ -134,6 +134,7 @@ function equalHeroLists(a = [], b = []) {
 export function PosseProvider({ children }) {
   const [posse, setPosse] = useState(() => db?.localMode ? readRoster() : []);
   const [ready, setReady] = useState(!!db?.localMode);
+  const [connection,setConnection] = useState('Connecting');
   const [saveError, setSaveError] = useState('');
   const [activeHeroId, setActiveHeroId] = useState(
     () => localStorage.getItem('activeHeroId') || ''
@@ -154,6 +155,7 @@ export function PosseProvider({ children }) {
       colRef,
       { includeMetadataChanges: true },
       (snap) => {
+        setConnection(snap.metadata.fromCache ? 'Waiting for server' : snap.metadata.hasPendingWrites ? 'Saving' : 'Live');
         if (!snap.metadata.fromCache) setReady(true);
         const list = snap.docs
           .filter((d) => !String(d.id).startsWith('hero_'))
@@ -207,7 +209,7 @@ export function PosseProvider({ children }) {
   // ---------------------- API methods ----------------------
 
   const addHero = useCallback(
-    async (heroLike) => {
+    async (heroLike, {createOnly = false} = {}) => {
       if (!heroLike || typeof heroLike !== 'object') {
         console.warn('[PosseContext] addHero called without a valid hero object', heroLike);
         return;
@@ -225,6 +227,7 @@ export function PosseProvider({ children }) {
 
       if (!db || db?.localMode) {
         // Pure local mode
+        if (createOnly && posseRef.current.some(h => normalizeDocId(h.id || h.localId) === id)) return false;
         setActiveHeroId(id);
         setPosse((prev) => {
           const exists = prev.some(
@@ -249,7 +252,14 @@ export function PosseProvider({ children }) {
       // Firestore mode
       try {
         const ref = doc(db, 'heroes', id);
-        await setDoc(ref, strip(merged), { merge: true });
+        if (createOnly) {
+          const created = await runTransaction(db, async tx => {
+            if ((await tx.get(ref)).exists()) return false;
+            tx.set(ref, strip(merged));
+            return true;
+          });
+          if (!created) return false;
+        } else await setDoc(ref, strip(merged), { merge: true });
         setActiveHeroId(id);
         return true;
       } catch (err) {
@@ -484,7 +494,7 @@ export function PosseProvider({ children }) {
 
   const value = useMemo(
     () => ({
-      posse, saveError, ready,
+      posse, saveError, ready, connection,
       activeHeroId,
       setActiveHeroId,
       addHero,
@@ -493,7 +503,7 @@ export function PosseProvider({ children }) {
       removeHero,
       saveAwards,
     }),
-    [posse, saveError, ready, activeHeroId, addHero, updateHero, removeHero, saveAwards]
+    [posse, saveError, ready, connection, activeHeroId, addHero, updateHero, removeHero, saveAwards]
   );
 
   return (

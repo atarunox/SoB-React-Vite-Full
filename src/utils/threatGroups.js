@@ -90,14 +90,14 @@ export function buildThreatGroups(card,world,ENEMY_CARDS,posse,extraElite = 0) {
 }
 
 /** Draws and builds a Threat. `mission` brings in its optional modes and Challenge decks. */
-export function startThreat(world, level, sheets, posse, mission = null) {
+export function startThreat(world, level, sheets, posse, mission = null, rollModeDie) {
   const brutal = getEliteAndBrutal(posse).brutal;
   const { elite, up } = threatChanges(mission);
   const at = raiseLevel(level, up);
   const challenge = challengeOf(mission);
   // A Mission's own boss is never swapped for another Enemy.
   const boss = challenge?.epic && at === 'epic';
-  const theme = boss ? { notes: [], card: null } : themeThreat(mission, at);
+  const theme = boss ? { notes: [], card: null } : themeThreat(mission, at, Math.random, rollModeDie);
   const pool = theme.card ? { world: 'Mines', cards: [theme.card] } : challengeThreats(challenge, at);
   let card = drawThreat(world, at, sheets, posse.length, brutal, Math.random, pool || undefined)
     || (pool && drawThreat(world, at, sheets, posse.length, brutal));
@@ -109,6 +109,6 @@ export function startThreat(world, level, sheets, posse, mission = null) {
   if (!groups?.length) return null;
   if (theme.notes.length) groups[0].threatNotes = [...theme.notes, ...groups[0].threatNotes];
   if (up && at !== level) groups[0].threatNotes = [`Extra Guards: drawn one level higher (${at}).`, ...groups[0].threatNotes];
-  groups = unleash(themeGroups(outlawGroups(groups, mission), mission), challenge);
+  groups = unleash(themeGroups(outlawGroups(groups, mission, Math.random, rollModeDie), mission, Math.random, rollModeDie), challenge);
   return {card, groups};
 }

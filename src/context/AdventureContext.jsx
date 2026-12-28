@@ -1,9 +1,10 @@
 import { arriveFromAdventure } from '../utils/townState';
+import { sameSavedValue } from '../utils/sameSavedValue';
 import { newMission } from '../utils/mission.mjs';
 import { saveWithHistory, TRACK, validSave } from '../utils/saveHistory.mjs';
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { db } from '../firebase/firebaseConfig';
-import { doc, setDoc, onSnapshot } from 'firebase/firestore';
+import { doc, setDoc, onSnapshot, runTransaction } from 'firebase/firestore';
 
 const AdventureContext = createContext(null);
 
@@ -42,6 +43,7 @@ export function AdventureProvider({ children }) {
   const [state, setState] = useState(loadLocal);
   const [syncError, setSyncError] = useState('');
   const [storageError, setStorageError] = useState('');
+  const [connection, setConnection] = useState('Connecting');
 
   const initialState = useRef(state);
   useEffect(() => {
@@ -84,13 +86,18 @@ export function AdventureProvider({ children }) {
     if (isLocal) return;
     const ref = doc(db, FIRESTORE_DOC, FIRESTORE_ID);
     const unsub = onSnapshot(ref, {includeMetadataChanges:true}, (snap) => {
+      setConnection(snap.metadata?.fromCache ? 'Waiting for server' : snap.metadata?.hasPendingWrites ? 'Saving' : 'Live');
       if (snap.metadata?.fromCache && !hasRemote.current) return;
+      if (!snap.metadata?.fromCache) hasRemote.current = true;
       if (snap.exists()) {
         const data = { ...DEFAULT_STATE, ...snap.data() };
         current.current = data;
         hasRemote.current = true;
         setState(data);
         setSyncError('');
+      } else if (!snap.metadata?.fromCache) {
+        current.current = {...DEFAULT_STATE};
+        setState(current.current);
       }
     }, (err) => {
       setSyncError('Adventure updates from the cloud are unavailable.');
@@ -104,13 +111,12 @@ export function AdventureProvider({ children }) {
   const updateAdventure = useCallback((patch, replace = false) => {
     // A cached map can predate another phone's moves. Never send that whole
     // track as the first write when tapping a position or tile link on reload.
-    if (!isLocal && !hasRemote.current && !replace && patch && typeof patch === 'object' &&
-        Object.keys(patch).some(k=>k.startsWith('at:') || k.startsWith('link:') || k.startsWith('fit:'))) {
-      setSyncError('Wait for the shared map to load, then move again.');
+    if (!isLocal && !hasRemote.current && !replace) {
+      setSyncError('Wait for the shared adventure to load, then try again.');
       return;
     }
     const prev = current.current;
-    const next = typeof patch === 'function' ? patch(prev) : { ...prev, ...patch };
+    const next = typeof patch === 'function' ? patch(prev) : replace ? {...DEFAULT_STATE,...patch} : { ...prev, ...patch };
     current.current = next;
     setState(next);
     if (isLocal) return;
@@ -123,6 +129,53 @@ export function AdventureProvider({ children }) {
         console.warn('[Adventure] Firestore write error:', err.message);
       });
   }, [isLocal]);
+
+  // Replace the document, not just its present keys. Newer tiles and doors
+  // must not leak into the restored map. Reject a change since confirmation.
+  const restoreTrack = useCallback(async (view, saved) => {
+    if (!validSave(TRACK, saved)) return false;
+    if (isLocal) {
+      if (current.current !== view) return false;
+      updateAdventure(saved, true);
+      return true;
+    }
+    if (!hasRemote.current) return false;
+    const ref = doc(db, FIRESTORE_DOC, FIRESTORE_ID);
+    try {
+      return await runTransaction(db, async tx => {
+        const now = {...DEFAULT_STATE, ...(await tx.get(ref)).data()};
+        if (!sameSavedValue(now,view)) return false;
+        tx.set(ref, saved);
+        return true;
+      });
+    } catch { return false; }
+  }, [isLocal,updateAdventure]);
+
+  // Rebuild the requested edit against the latest tile on each retry. A stale
+  // rotation must not undo a Scavenged marker, door, or encounter status.
+  const editMap = useCallback(async (view, recipe) => {
+    const patchFor = latest => {
+      if (!latest?.active || !view.mission?.id || latest.mission?.id !== view.mission.id ||
+          latest.mission.tiles.length !== view.mission.tiles.length) throw Error('Map changed');
+      return recipe(latest);
+    };
+    try {
+      if (isLocal) updateAdventure(patchFor(current.current));
+      else {
+        if (!hasRemote.current) throw Error('Loading');
+        const ref = doc(db, FIRESTORE_DOC, FIRESTORE_ID);
+        await runTransaction(db, async tx => {
+          const patch = patchFor((await tx.get(ref)).data());
+          tx.update(ref, patch);
+        });
+      }
+      setSyncError('');
+      return true;
+    } catch {
+      setSyncError('Map edit not saved. Check the shared map and try again.');
+      return false;
+    }
+  }, [isLocal, updateAdventure]);
 
   const advanceDepth = useCallback(() => {
     updateAdventure(prev => ({
@@ -189,14 +242,15 @@ export function AdventureProvider({ children }) {
     return roll;
   }, [updateAdventure]);
 
-  const resetAdventure = useCallback((config = {}) => {
+  const resetAdventure = useCallback(async (config = {}, party = [], prepare, saveLocal) => {
     const next = {
       ...DEFAULT_STATE,
       trackLength: config.trackLength ?? DEFAULT_STATE.trackLength,
       growingDreadSpaces: config.growingDreadSpaces ?? DEFAULT_STATE.growingDreadSpaces,
       bloodSpatterSpaces: config.bloodSpatterSpaces ?? DEFAULT_STATE.bloodSpatterSpaces,
       hbtdThreshold: config.hbtdThreshold ?? DEFAULT_STATE.hbtdThreshold,
-      darkness: config.trackLength ?? DEFAULT_STATE.trackLength,
+      depth: config.start?.depth ?? 0,
+      darkness: config.start?.darkness ?? config.trackLength ?? DEFAULT_STATE.trackLength,
       modifiers: config.modifiers ?? DEFAULT_STATE.modifiers,
       active: true,
       lanternBearerId: config.lanternBearerId ?? null,
@@ -207,8 +261,44 @@ export function AdventureProvider({ children }) {
       crossWorldHeroes: current.current.crossWorldHeroes !== false,
       heroWorld: current.current.heroWorld || 'Western',
     };
-    updateAdventure(next, true);
-  }, [updateAdventure]);
+    const initial = current.current;
+    const changes = heroes => heroes.map(h => {
+      const result = prepare(h, next.mission.id);
+      // This flag is for updateHero only. This path writes the prepared patch directly.
+      const {poolsDone, ...patch} = result.patch;
+      return {...result,patch};
+    });
+    try {
+      if (initial.active) throw Error('Already active');
+      if (isLocal) {
+        const updates = changes(party);
+        if (updates.length) await saveLocal(updates.map(r => ({id:r.id,...r.patch})));
+        updateAdventure(next, true);
+        return updates;
+      }
+      const ref = doc(db, FIRESTORE_DOC, FIRESTORE_ID);
+      const refs = party.map(h => doc(db,'heroes',h.id || h.localId));
+      const updates = await runTransaction(db, async tx => {
+        const previous = (await tx.get(ref)).data() || {};
+        if (previous.active || previous.mission?.id !== initial.mission?.id) throw Error('Adventure changed');
+        const heroes = await Promise.all(refs.map(async (r,i) => {
+          const h = (await tx.get(r)).data();
+          if (!h || (h.rosterStatus && h.rosterStatus !== 'active')) throw Error('Party changed');
+          return {...h, id:party[i].id || party[i].localId};
+        }));
+        const prepared = changes(heroes);
+        prepared.forEach(({patch},i) => tx.update(refs[i], JSON.parse(JSON.stringify({...patch,updatedAt:Date.now()}))));
+        tx.set(ref, {...next,playerCharts:previous.playerCharts === true,conditionCharts:previous.conditionCharts || null,
+          crossWorldHeroes:previous.crossWorldHeroes !== false,heroWorld:previous.heroWorld || 'Western'});
+        return prepared;
+      });
+      setSyncError('');
+      return updates;
+    } catch {
+      setSyncError('Adventure not started. Check the current posse, adventure and connection before retrying.');
+      return null;
+    }
+  }, [updateAdventure, isLocal]);
 
   const endAdventure = useCallback(() => {
     updateAdventure({ active: false });
@@ -218,6 +308,9 @@ export function AdventureProvider({ children }) {
     <AdventureContext.Provider value={{
       state,
       updateAdventure,
+      editMap,
+      restoreTrack,
+      connection:isLocal ? 'Local' : syncError ? 'Check sync' : connection,
       advanceDepth,
       retreatDepth,
       advanceDarkness,

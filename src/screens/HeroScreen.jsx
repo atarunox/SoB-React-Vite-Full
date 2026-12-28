@@ -38,10 +38,14 @@ function remember(key, value) {
 }
 
 export default function HeroScreen({startDM=false}) {
-  const {posse} = usePosse();
+  const {posse,connection:rosterStatus,saveError} = usePosse();
   const {hero:activeHero,updateHero} = useHero();
-  const {state} = useAdventure();
-  const {battle:{field}} = useCombatState();
+  const {state,connection:trackStatus} = useAdventure();
+  const {battle:{field,connection:battleStatus,mode:battleMode}} = useCombatState();
+  const statuses = [trackStatus,rosterStatus,battleStatus];
+  const sync = saveError || battleMode==='blocked' ? 'Check sync' :
+    battleMode==='local' ? 'Local' :
+    ['Check sync','Waiting for server','Connecting','Saving'].find(s=>statuses.includes(s)) || 'Live';
   const {world} = useWorld();
   const {scale,fullWidth} = useUIScale();
   // CSS zoom scales hit areas too. Keep a physical 44px minimum when shrinking.
@@ -175,6 +179,7 @@ export default function HeroScreen({startDM=false}) {
   return <div className={'tracker'+(fullWidth?' full':'')}>
     <TopBar {...{mode,setMode,dm,switchSide,setUndoSlot}} />
     <div className="status-line" aria-label="Shared status">
+      <span className="sync-status" data-sync={sync} aria-live="polite">{sync}</span>
       <span>{world}</span>
       {state.active ? <><span>Posse {shortSpace(state.depth, state.trackLength)}</span><span>Darkness {shortSpace(state.darkness, state.trackLength)}</span>
         <span>{state.mission?.goal==='clues' ? 'Clues '+state.mission.clues+'/'+state.mission.target : 'Turn '+state.turn}</span></>

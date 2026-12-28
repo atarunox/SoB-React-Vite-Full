@@ -222,7 +222,7 @@ function DicePad({ entry, onDone, onCancel }) {
  * is listed underneath.
  * Explore passes `applied` and `saveCard` so the result is stored with the encounter.
  */
-export default function CardActions({ card, choice: chosen = null, die = null, given = {}, applied = null, saveCard, onChoose, inPlay = false, world: region, tile = null, children, ...hand }) {
+export default function CardActions({ card, choice: chosen = null, die = null, given = {}, applied = null, saveCard, missionResults, onChoose, inPlay = false, world: region, tile = null, children, ...hand }) {
   const { manual = false } = hand;
   const [entry, setEntry] = useState(null);
   const { world: here } = useWorld() || {};
@@ -265,6 +265,9 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
   /** Roll and work everything out first, then save it in one go. */
   async function carryOut(what, from, trigger, about = heroes) {
     if (busy) return;
+    if (missionResults && trigger == null && hand.receipts?.length &&
+        !window.confirm('You already applied some Mission effects by hand. Applying the full result could pay them twice. Continue?')) return;
+    if (missionResults?.[trigger] && !window.confirm('This effect was already applied. Apply it again for another qualifying event or hero?')) return;
     setBusy(true); setError('');
     try {
       const spaces = [...(state.growingDreadSpaces || []), ...(state.bloodSpatterSpaces || [])];
@@ -285,8 +288,8 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
       const { loot, left, ids } = drawRewards(registry, result.draws, world, scannedLoot);
       for (const d of left) result.notes.push(`${d.name}: draw ${d.count} ${d.deck} card${d.count === 1 ? '' : 's'}.`);
       const record = { summary: result.summary, lines: result.lines, loot: loot.map((c) => `${c.drawnFor}: ${c.name}`), notes: result.notes, attack: result.attack, triggers: result.triggers };
-      if (saveCard && !trigger) {
-        if (!await saveCard({ ...result, record, track, loot })) { ids.forEach(registry.release); setError('Not saved. Nothing changed. Try again.'); return; }
+      if (saveCard && (trigger == null || missionResults)) {
+        if (!await saveCard({ ...result, record, track, loot, trigger })) { ids.forEach(registry.release); setError('Not saved. Review the latest result before retrying.'); return; }
       } else {
         if (loot.length && !await battle.commit((f) => ({ ...f, loot: [...f.loot, ...loot] }), [], true)) { ids.forEach(registry.release); setError('Not saved. Nothing changed. Try again.'); return; }
         for (const { id, ...patch } of result.patches) await updateHero({ id, ...patch });
@@ -330,7 +333,7 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
       </>}
       {error && <p role="alert">{error}</p>}
       {done && !inPlay && <Result record={done} />}
-      {plan.triggers.map((t, i) => (showLater(i) ? <Later key={i} trigger={t} heroes={heroes} alone={alone} result={later[i]}
+      {plan.triggers.map((t, i) => (showLater(i) ? <Later key={i} trigger={t} heroes={heroes} alone={alone} result={missionResults?.[i] || later[i]}
         about={alone ? null : heroesFor(`${t.label || ''} ${t.text || ''}`, state, heroes, tile)} ready={(from, who) => complete(t.asks, from, who)} dice={tested(t.steps) && <TestDice table={byTable} onChange={setTable} />} onApply={(from, who) => carryOut(t, from, String(i), who)} /> : null))}
     </fieldset>
     {entry?.options && <ChoicePad key={entry.key} entry={entry} onPick={(i) => { setEntry(null); entry.resolve(i); }}

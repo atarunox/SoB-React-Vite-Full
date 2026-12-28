@@ -245,12 +245,15 @@ export default function StatsTab({diceMode,undoSlot, detailSlot, levelUp, heldHi
   const MAX_UNDO = 30;
   const [undoStack, setUndoStack] = useState([]);
   const [redoStack, setRedoStack] = useState([]);
+  const [historyNotice, setHistoryNotice] = useState('');
+  const historyBusy = useRef(false);
   // Reset stacks when switching heroes
   const heroIdRef = useRef(activeHero?.id || activeHero?.localId);
   useEffect(() => {
     const cur = activeHero?.id || activeHero?.localId;
     if (cur !== heroIdRef.current) {
       heroIdRef.current = cur;
+      setHistoryNotice('');
       setUndoStack([]);
       setRedoStack([]);
     }
@@ -330,9 +333,12 @@ export default function StatsTab({diceMode,undoSlot, detailSlot, levelUp, heldHi
       if (key === 'id' || key === 'updatedAt') continue;
       if (key === 'mutations') snapshot[key] = activeHero.mutations ?? [];
       else if (key === 'currentGrit') snapshot[key] = curGrit;
-      else snapshot[key] = activeHero[key];
+      else if (key === pool?.field) snapshot[key] = pool.value;
+      else snapshot[key] = activeHero[key] ?? 0;
     }
-    setUndoStack((prev) => [...prev.slice(-(MAX_UNDO - 1)), snapshot]);
+    const after = Object.fromEntries(Object.keys(snapshot).map(key => [key,changes[key]]));
+    setHistoryNotice('');
+    setUndoStack((prev) => [...prev.slice(-(MAX_UNDO - 1)), {before:snapshot,after}]);
     setRedoStack([]); // clear redo on new action
   };
   const updateHeroFunc = changes => {
@@ -352,31 +358,29 @@ export default function StatsTab({diceMode,undoSlot, detailSlot, levelUp, heldHi
     return saved;
   }
 
-  const handleUndo = () => {
-    if (!undoStack.length || !activeHero) return;
-    const snapshot = undoStack[undoStack.length - 1];
-    // Save current state for redo before reverting
-    const redoSnapshot = {};
-    for (const key of Object.keys(snapshot)) {
-      redoSnapshot[key] = activeHero[key];
-    }
-    setRedoStack((prev) => [...prev, redoSnapshot]);
-    setUndoStack((prev) => prev.slice(0, -1));
-    applyHeroUpdate(snapshot);
-  };
-
-  const handleRedo = () => {
-    if (!redoStack.length || !activeHero) return;
-    const snapshot = redoStack[redoStack.length - 1];
-    // Save current state for undo
-    const undoSnapshot = {};
-    for (const key of Object.keys(snapshot)) {
-      undoSnapshot[key] = activeHero[key];
-    }
-    setUndoStack((prev) => [...prev, undoSnapshot]);
-    setRedoStack((prev) => prev.slice(0, -1));
-    applyHeroUpdate(snapshot);
-  };
+  async function replay(redo) {
+    const step = (redo ? redoStack : undoStack).at(-1);
+    if (!step || historyBusy.current || !activeHero) return;
+    const id = activeHero.id || activeHero.localId;
+    const [expected, patch] = redo ? [step.before,step.after] : [step.after,step.before];
+    historyBusy.current = true;
+    try {
+      // Check just the edited fields, including on a Firestore retry.
+      const saved = localMode
+        ? Object.keys(expected).every(k => JSON.stringify(activeHero[k]) === JSON.stringify(expected[k]))
+        : await updateHero(id, () => patch, {atomic:true, expected});
+      if (heroIdRef.current !== id) return;
+      if (!saved) {
+        setHistoryNotice('Change not applied. Check the latest hero values and connection.');
+        return;
+      }
+      if (localMode) applyHeroUpdate(patch);
+      setHistoryNotice('');
+      const [take, put] = redo ? [setRedoStack,setUndoStack] : [setUndoStack,setRedoStack];
+      take(prev => prev.filter(item => item !== step));
+      put(prev => [...prev, step]);
+    } finally { historyBusy.current = false; }
+  }
 
   if (!activeHero) return <div>No hero loaded</div>;
 
@@ -608,9 +612,10 @@ export default function StatsTab({diceMode,undoSlot, detailSlot, levelUp, heldHi
   return (
     <div>
       {undoSlot && createPortal(
-        <button onClick={handleUndo} disabled={!undoStack.length} title="Undo last stat change">↶ Undo</button>, undoSlot)}
+        <button onClick={()=>replay(false)} disabled={!undoStack.length} title="Undo last stat change">↶ Undo</button>, undoSlot)}
       {detailSlot && createPortal(
         <button aria-expanded={showDetails} onClick={()=>setShowDetails(v=>!v)}>{showDetails ? 'Hide details' : 'Detailed stats'}</button>, detailSlot)}
+      {historyNotice && <p role="alert">{historyNotice}</p>}
       <ChartNews hero={activeHero} />
       {canLevelUp(activeHero) && !isDead(activeHero) && <button className="level-ready" onClick={levelUp}>
         Ready to level up · {curXP} XP</button>}
@@ -618,7 +623,7 @@ export default function StatsTab({diceMode,undoSlot, detailSlot, levelUp, heldHi
         <div className="flex justify-end mb-2 gap-2 flex-wrap">
           <button
             className="btn btn-sm"
-            onClick={handleRedo}
+            onClick={()=>replay(true)}
             disabled={redoStack.length === 0}
             title="Redo last undone change"
           >

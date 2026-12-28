@@ -1,5 +1,9 @@
 # Shadows of Brimstone — Hero Tracker App
 
+## Coordination for the post-f2207c2 playtest fixes
+
+Codex is handling Mission payouts, StatsTab history, CreateHero IDs, shared map writes, Depth Track setup, sync and recovery, manual dice and enemy spell state. Please coordinate before changing those components, their contexts or browser walkthroughs. Claude can continue independent printed content and data audits on a separate branch. The release branch stays unchanged.
+
 ## Project Overview
 
 React + Vite app for tracking Heroes, Town Visits, and game state for the *Shadows of Brimstone* board game by Flying Frog Productions. Firebase for cloud persistence, localStorage as fallback. Tailwind CSS v4 for styling. Mobile-first target audience.

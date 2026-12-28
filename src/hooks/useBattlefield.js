@@ -3,6 +3,9 @@ import { doc, onSnapshot, runTransaction } from 'firebase/firestore';
 import { db, localMode } from '../firebase/firebaseConfig';
 import { usePosse } from '../context/PosseContext';
 import { survivors } from '../utils/battle.mjs';
+import { useAdventure } from '../context/AdventureContext';
+import { adventureLog } from '../utils/adventureLog';
+import { sameSavedValue } from '../utils/sameSavedValue';
 
 export const freshTurn = () => ({ round:1, done:[], resolved:{}, excluded:{} });
 export const emptyField = () => ({ rev:0, groups:[], turn:freshTurn(), loot:[], rewards:null, healed:{} });
@@ -23,10 +26,12 @@ const decode = snap => snap.exists() ? JSON.parse(snap.data().state) : emptyFiel
 const stale = 'The fight changed on another device. Review the updated state and try again.';
 
 export function useBattlefield() {
+  const {state} = useAdventure();
   const { posse, saveAwards } = usePosse();
   const [field, setField] = useState(localMode ? loadLocal : emptyField);
   const latest = useRef(field);
   const [mode, setMode] = useState(localMode ? 'local' : 'connecting');
+  const [connection,setConnection] = useState('Connecting');
   const [error, setError] = useState('');
   function accept(next) {
     if (next.rev < latest.current.rev) return;
@@ -35,7 +40,8 @@ export function useBattlefield() {
   }
   useEffect(() => {
     if (localMode) return;
-    return onSnapshot(doc(db,'gameState','battlefield'), snap => {
+    return onSnapshot(doc(db,'gameState','battlefield'), {includeMetadataChanges:true}, snap => {
+      setConnection(snap.metadata?.fromCache ? 'Waiting for server' : snap.metadata?.hasPendingWrites ? 'Saving' : 'Live');
       try {
         accept(decode(snap));
         setMode('shared');
@@ -58,13 +64,14 @@ export function useBattlefield() {
         const original = posse.find(h => (h.id || h.localId) === id);
         if (!original || !now) throw Error('Hero unavailable.');
         for (const key of Object.keys(values)) {
-          if (JSON.stringify(now[key]) !== JSON.stringify(original[key])) throw Error(stale);
+          if (!sameSavedValue(now[key],original[key])) throw Error(stale);
         }
         return {id, ...values};
       });
       // Clearing a fight must never clear payments for restored adventure tracks.
       const journal = next.encounterJournal ?? before.encounterJournal;
-      return { next: { ...next, ...(journal && {encounterJournal:journal}), rev:before.rev + 1 }, changes };
+      const activity = adventureLog(before,next,changes,heroes,state,journey?.patch?.mission);
+      return { next: { ...next, ...(activity && {activity}), ...(journal && {encounterJournal:journal}), rev:before.rev + 1 }, changes };
     };
     try {
       setError('');
@@ -90,6 +97,13 @@ export function useBattlefield() {
           if (!now?.active || now.mission?.id !== state.mission.id ||
               now.mission.pending?.drawId !== state.mission.pending?.drawId || now.mission.rev !== state.mission.rev || now.darkness !== state.darkness ||
               now.depth !== state.depth) throw Error('Adventure changed. Review the current route and retry.');
+          // Route edits such as inserting a passage can replace existing tiles.
+          // Refuse stale copies if a player edited one during this action.
+          for (const key of Object.keys(patch)) {
+            if (/^(fit|link|at):/.test(key) && !sameSavedValue(now[key],state[key])) {
+              throw Error('Map changed. Review the current route and retry.');
+            }
+          }
           tx.update(adventure, patch);
         }
         tx.set(ref, {rev:result.next.rev, state:JSON.stringify(result.next)});
@@ -118,5 +132,5 @@ export function useBattlefield() {
       return { ...prev, groups };
     }, [], rebase);
   }
-  return { field, commit, setCombatGroups, mode, error, dismiss:() => setError('') };
+  return { field, commit, setCombatGroups, mode, error, connection, dismiss:() => setError('') };
 }

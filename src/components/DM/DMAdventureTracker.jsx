@@ -6,7 +6,7 @@ import { journeyChange } from '../../utils/mission.mjs';
 import { lanternOf } from '../../utils/positions';
 import { missionById } from '../../data/missions';
 import { startModes } from '../../utils/adventureModes';
-import { PRINTED_TRACK, darknessWon, holdTarget, missionStart, moveDarkness, shortSpace } from '../../utils/depthTrack';
+import { resizeTrack, trackForLength, spaceName, darknessWon, holdTarget, missionStart, moveDarkness, shortSpace } from '../../utils/depthTrack';
 import { holdBack, holdBackDice } from '../../utils/holdBack';
 import DepthEventCard from './DepthEventCard';
 import AdventureJourney, { MissionSetup } from './AdventureJourney';
@@ -93,7 +93,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
   const { battle } = useCombatState();
   if (!adventure) return null;
   const { state, updateAdventure, advanceDepth, retreatDepth, resetAdventure, endAdventure } = adventure;
-  const { posse: roster, updateHero } = usePosse();
+  const { posse: roster, updateHero, saveAwards } = usePosse();
   const [showConfig, setShowConfig] = useState(false);
   const [configDraft, setConfigDraft] = useState({});
   // A Mission's own Hold Back the Darkness target ends with that Mission.
@@ -139,28 +139,33 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
 
   const { startingGrit } = useHouseRules();
   const [startNotes, setStartNotes] = useState([]);
-  const handleStartAdventure = useCallback(() => {
-    const notes = [];
-    for (const hero of posse) {
-      const { patch, log, remind } = startAdventure(hero, { gritToMax: startingGrit === 'max' });
-      updateHero({ id: hero.id || hero.localId, ...patch });
-      notes.push({ name: hero.name, grit: patch.currentGrit, log, remind });
-    }
-    setStartNotes(notes);
+  const [starting,setStarting] = useState(false);
+  const length = configDraft.trackLength ?? 16;
+  const start = missionStart(missionById(configDraft.card),posse.length,length);
+  const invalidLength = !Number.isInteger(length) || length < 6 || length > 20;
+  const tooShort = Object.values(start).some(n=>n<=0);
+  async function handleStartAdventure() {
+    if (starting || invalidLength || tooShort) return;
+    setStarting(true);
     const config = {
+      start,
       ...configDraft,
       modes: startModes(configDraft.modes, posse),
       lanternBearerId: state.lanternBearerId,
-      ...PRINTED_TRACK, ...(configDraft.trackLength ? { trackLength: configDraft.trackLength } : {}),
+      ...trackForLength(length),
       hbtdThreshold: configDraft.hbtdThreshold || normalHold,
       modifiers: configDraft.modifiers ?? state.modifiers ?? DEFAULT_MODIFIERS,
     };
-    resetAdventure(config);
-    const start = missionStart(missionById(config.card), posse.length);
-    if (Object.keys(start).length) updateAdventure(start);
+    const updates = await resetAdventure(config, posse, (hero, id) => ({
+      id:hero.id || hero.localId, name:hero.name,
+      ...startAdventure(hero, {gritToMax:startingGrit === 'max'}, id),
+    }), saveAwards);
+    setStarting(false);
+    if (!updates) return;
+    setStartNotes(updates.map(({name,patch,log,remind})=>({name,grit:patch.currentGrit,log,remind})));
     setDrawnNightmares([]);
     setLanternUsedThisTurn(false);
-  }, [resetAdventure, updateAdventure, configDraft, normalHold, state, posse, startingGrit, updateHero]);
+  }
 
   // Reset lantern ability when turn advances
   const lastTurn = React.useRef(state.turn);
@@ -281,12 +286,14 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
 
 
         </details>
-        <button className="btn btn-primary w-full" onClick={handleStartAdventure}>
+        {invalidLength ? <p role="alert">Choose a whole track length from 6 to 20.</p> :
+          tooShort && <p role="alert">This mission needs a longer track. Choose 16 in Adventure settings.</p>}
+        <button className="btn btn-primary w-full" disabled={starting || invalidLength || tooShort} onClick={handleStartAdventure}>
           Start Adventure
         </button>
 
         {state.lastRoll && (
-          <p className="text-xs text-gray-400 text-center">Previous adventure: Turn {state.turn}, Depth {state.depth}</p>
+          <p className="text-xs text-gray-400 text-center">Previous adventure: Turn {state.turn}, Posse on {spaceName(state.depth,state.trackLength)}</p>
         )}
       </div>
     );
@@ -457,13 +464,14 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label htmlFor={formId+'-track-length'} className="text-xs font-semibold text-gray-600">Track Length</label>
-              <input id={formId+'-track-length'}
-                type="number"
-                className="input input-sm w-full"
-                value={state.trackLength}
-                onChange={e => updateAdventure({ trackLength: Number(e.target.value) || 12 })}
-                min={6} max={20}
-              />
+              <select id={formId+'-track-length'} className="select select-sm w-full"
+                value={state.trackLength} onChange={e=>{
+                  const len=Number(e.target.value);
+                  if (state.mission) adventure.editMap(state, latest=>{const patch=resizeTrack(latest,len);if(!patch) throw Error('Track changed');return patch;});
+                  else updateAdventure(resizeTrack(state,len));
+                }}>
+                {Array.from({length:15},(_,i)=>i+6).map(n=><option key={n} disabled={n!==state.trackLength && !resizeTrack(state,n)}>{n}</option>)}
+              </select>
             </div>
             <div>
               <label htmlFor={formId+'-hbtd-threshold'} className="text-xs font-semibold text-gray-600">Target, first Stage</label>

@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { holdBack, holdBackDice } from '../utils/holdBack';
 import { MissionText } from './DM/MissionCard';
 import { ModeSummary } from './DM/ModeCard';
+import AdventureLog from './AdventureLog';
 import { missionById } from '../data/missions';
 import { depthChart } from '../data/charts/depthEvents';
 import { useAdventure } from '../context/AdventureContext';
@@ -90,6 +91,7 @@ export default function AdventureTrackView() {
       {missionById(m?.card) && <details><summary className="flex min-h-[44px] cursor-pointer items-center font-bold">Mission rules</summary>
         <MissionText mission={missionById(m.card)} /></details>}
       <ModeSummary mission={m} posse={posse} />
+      <AdventureLog mission={m} />
       <p>Hold Back the Darkness <strong>{holdTarget(state)}+</strong></p>
       <h3 className="font-bold">Depth Track</h3>
       {missionFailed && (

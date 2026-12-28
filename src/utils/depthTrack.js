@@ -43,8 +43,26 @@ export function nextDepth(s) {
   return Math.max(0, Math.min(length(s), num(s.depth) + (way === 'up' ? -1 : way === 'still' ? 0 : 1)));
 }
 /** Marker places a Mission starts with. */
-export function missionStart(m, heroes) {
+export function missionStart(m, heroes, len = PRINTED_TRACK.trackLength) {
   const at = m?.start || {};
   const posse = Array.isArray(at.posse) ? at.posse[Math.min(2, Math.max(0, Math.ceil(heroes / 2) - 1))] : at.posse;
-  return { ...(posse ? { depth: 16 - posse } : {}), ...(at.darkness ? { darkness: 16 - at.darkness } : {}) };
+  return { ...(posse ? { depth: len - posse } : {}), ...(at.darkness ? { darkness: len - at.darkness } : {}) };
+}
+
+// Preserve printed numbers, omitting spaces outside a shorter custom track.
+export function trackForLength(len) {
+  const spaces = list => list.map(n => n + len - PRINTED_TRACK.trackLength).filter(n => n > 0 && n < len);
+  return {trackLength:len, growingDreadSpaces:spaces(PRINTED_TRACK.growingDreadSpaces),
+    bloodSpatterSpaces:spaces(PRINTED_TRACK.bloodSpatterSpaces)};
+}
+
+export function resizeTrack(state, len) {
+  const old = state.trackLength;
+  if (!Number.isInteger(len) || len < 6 || len > 20 || old === len) return null;
+  const move = n => n === 0 ? 0 : n + len - old;
+  const tiles = state.mission?.tiles || [];
+  if ([state.depth,state.darkness,...tiles.map(t => t.depth)].some(n => n > 0 && move(n) <= 0)) return null;
+  return {...trackForLength(len),depth:move(state.depth),darkness:move(state.darkness),lastRoll:null,
+    ...(state.mission ? {mission:{...state.mission,rev:state.mission.rev+1,
+      tiles:tiles.map(t=>t.depth == null ? t : {...t,depth:move(t.depth)})}} : {})};
 }

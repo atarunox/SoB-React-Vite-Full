@@ -68,8 +68,9 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
     }
 
     if (saving) return;
-    const timestamp = Date.now();
-    const newId = `hero_${timestamp}`;
+    // Different phones can submit in the same millisecond, even on an HTTP LAN.
+    const newId = globalThis.crypto?.randomUUID?.() ??
+      Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2,'0')).join('');
     const hero = {
       ...newHeroBase(heroData, selectedClassCardObj),
       name,
@@ -88,7 +89,7 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
       Object.assign(hero, addPersonal(hero, personalCards()));
       // Starting gear such as a Worn Trench Coat raises Max Health from the start.
       Object.assign(hero, applyConditionMax({}, { ...hero, gearPools: { Health: 0, Sanity: 0 } }));
-      if (!await addHero(hero)) throw new Error('Hero save failed');
+      if (!await addHero(hero, {createOnly:true})) throw new Error('Hero save failed');
 
       // optional callbacks for parent components
       onCreate?.(hero);

@@ -29,5 +29,6 @@ export function heroPool(hero) {
     .reduce((sum, e) => sum + (Number(e?.[stat]) || 0), base);
   const refills = REFILL.includes(name);
   const saved = hero[poolField(name)];
-  return { name, field: poolField(name), max, refills, value: Math.max(0, Number(saved ?? (STARTS_FULL.includes(name) ? max : 0)) || 0) };
+  const value = Number(saved ?? (STARTS_FULL.includes(name) ? max : 0)) || 0;
+  return { name, field: poolField(name), max, refills, value: Math.max(0, Math.min(max, value)) };
 }

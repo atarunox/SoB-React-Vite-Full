@@ -39,13 +39,18 @@ export function MissionPicker({ draft, setDraft, normalHold = 7 }) {
 }
 
 /** The Mission during the Adventure: what matters now, the rules, and paying the Reward or Failure. */
-export default function MissionCard({ state, world, manual }) {
+export default function MissionCard({ state, world, manual, outcome = {}, saveOutcome, saveManualOutcome }) {
   const m = missionById(state.mission?.card);
-  const [end, setEnd] = useState(null);
+  const [picked, setEnd] = useState(null);
+  const end = outcome.end || picked;
   if (!m) return null;
   const roll = state.lastRoll;
   const [now, card] = !roll ? [] : roll.double ? [m.onDouble, m.doubleCard] : roll.success ? [m.onHeld] : [m.onFail, m.failCard];
-  const act = (rules, key) => <CardActions key={m.id + key} card={{ name: m.name, rules, effect: lines(rules).join(' ') }} world={world} manual={manual} />;
+  const act = (rules, key) => <CardActions key={m.id + key} card={{ name: m.name, rules, effect: lines(rules).join(' ') }} world={world} manual={manual}
+    {...(key === end && saveOutcome ? {
+      applied:outcome.applied, missionResults:outcome.later || {}, saveCard:result=>saveOutcome(key,result),
+      receipts:outcome.effects || [], saveEffects:(...args)=>saveManualOutcome(key,...args)
+    } : {})} />;
   return <section className="space-y-2" aria-label="Mission">
     <p className="text-sm"><b>Goal.</b> {m.goal}</p>
     {(now || card) && <div role="note" className="rounded border-2 border-amber-700 bg-amber-50 p-3 space-y-2 text-sm text-stone-900">
@@ -57,7 +62,9 @@ export default function MissionCard({ state, world, manual }) {
     <Fold title="Mission rules"><MissionText mission={m} /></Fold>
     <Fold title="End of the Mission">
       <div className="flex gap-2" role="group" aria-label="How did it end?">{[['win', 'Success'], ['lose', 'Failure']].map(([k, label]) =>
-        <button key={k} type="button" aria-pressed={end === k} className={'btn min-h-[44px] flex-1' + (end === k ? ' btn-primary' : '')} onClick={() => setEnd(k)}>{label}</button>)}</div>
+        <button key={k} type="button" disabled={!!outcome.end && outcome.end !== k} aria-pressed={end === k} className={'btn min-h-[44px] flex-1' + (end === k ? ' btn-primary' : '')} onClick={() => setEnd(k)}>{label}</button>)}</div>
+      {outcome.end && <p role="status">Mission result saved. Check the applied effects below.</p>}
+      {outcome.effects?.map((e,i)=><p key={i}>{e.name} · {e.label} × {e.count}</p>)}
       {end && <>{lines(m[end]).map((t) => <p key={t}>{t}</p>)}{act(m[end], end)}</>}
     </Fold>
   </section>;

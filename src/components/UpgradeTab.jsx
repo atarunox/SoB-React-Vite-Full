@@ -126,7 +126,7 @@ export default function UpgradeTab({hero, showChart=false}) {
   const heroId = hero.id || hero.localId;
   const [chart,setChart] = useState(showChart);
   const level = Number(hero.level) || 1;
-  const save = patch => updateHero(heroId,patch);
+  const save = build => updateHero(heroId,latest=>levelPatch(latest,build),{atomic:true});
   function applyLevel(build) {
     // Rolls and choices are fixed before the retryable transaction starts.
     return updateHero(heroId,latest=>levelPatch(latest,build),{atomic:true});

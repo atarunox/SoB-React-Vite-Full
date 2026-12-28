@@ -1,3 +1,4 @@
+import { withModeDice } from './exploreDice';
 import React, { useState, useMemo } from 'react';
 import { useWorld } from '../../context/WorldContext';
 import { useAdventure } from '../../context/AdventureContext';
@@ -12,7 +13,7 @@ import { victory } from '../../utils/battle.mjs';
 
 const THREAT_LEVELS = ['low', 'medium', 'high', 'epic'];
 
-export default function DMEnemyPanel() {
+export default function DMEnemyPanel({diceMode}) {
   const ENEMY_CARDS = useEnemyCards();
   const { world } = useWorld();
   const { state } = useAdventure() || {};
@@ -35,7 +36,8 @@ export default function DMEnemyPanel() {
   // Draw threat card and generate groups
   const drawThreatCard = async () => {
     if (victory(combatGroups) && !window.confirm('Start a new fight and discard the previous fight results? Unawarded XP will be lost.')) return;
-    const fight = startThreat(world, threatLevel, ENEMY_CARDS, activePosse, state?.active ? state.mission : null);
+    const fight = withModeDice(diceMode === 'manual', roll => startThreat(world, threatLevel, ENEMY_CARDS, activePosse, state?.active ? state.mission : null, roll));
+    if (fight === undefined) return;
     if (!fight) return alert('No playable Threat with complete enemy stats.');
     const { card, groups:newGroups } = fight;
     if (await setCombatGroups(prev => [...(prev || []), ...newGroups])) setDrawnCard(card);
@@ -94,7 +96,7 @@ export default function DMEnemyPanel() {
       </div>
 
       {/* Active enemies display with cycling/show-all view */}
-      <DMActiveEnemiesPanel
+      <DMActiveEnemiesPanel manual={diceMode === 'manual'}
         combatGroups={combatGroups}
         globalModifiers={[]}
         setCombatGroups={setCombatGroups}

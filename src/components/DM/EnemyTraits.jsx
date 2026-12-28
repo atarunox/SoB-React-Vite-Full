@@ -1,3 +1,4 @@
+import { exploreDice } from './exploreDice';
 import React, { useState } from 'react';
 import { useAdventure } from '../../context/AdventureContext';
 import { addTrait, removeTrait, rollTrait, traitChoices } from '../../utils/enemyTraitCards';
@@ -8,7 +9,7 @@ import { challengeOf } from '../../utils/challenge';
 const btn = 'btn btn-sm btn-outline min-h-[44px]';
 
 /** The printed Trait and Pack cards for an Enemy group: roll one, or pick the one drawn at the table. */
-export default function EnemyTraits({ group, setCombatGroups }) {
+export default function EnemyTraits({ group, setCombatGroups, manual }) {
   const mission = useAdventure()?.state?.mission;
   const [rolled, setRolled] = useState('');
   const [busy, setBusy] = useState(false);
@@ -22,8 +23,10 @@ export default function EnemyTraits({ group, setCombatGroups }) {
   }
   // Roll once out here, so a retried save keeps the same card.
   function roll() {
-    const r = rollTrait(group.name, 1 + Math.floor(Math.random() * 6));
-    setRolled(`Rolled ${r.die}. ${r.card ? `${r.deck}: ${r.card.name}.` : 'No Trait.'}`);
+    const die = always ? 1 : manual ? exploreDice(1, group.name + ' · Trait')?.[0] : 1 + Math.floor(Math.random() * 6);
+    if (!die) return;
+    const r = rollTrait(group.name, die);
+    setRolled((always ? "" : `Rolled ${r.die}. `) + `${r.card ? `${r.deck}: ${r.card.name}.` : 'No Trait.'}`);
     if (r.card) change((g) => addTrait(g, r.card, always ? '' : `Rolled ${r.die}`));
   }
   return <section className="space-y-2 border-t border-leather bg-parchment px-3 py-2 text-sm text-stone-900" aria-label={group.name + ' traits'}>

@@ -60,15 +60,15 @@ export default function App() {
           <WorldProvider>
             <PosseProvider>
               <ClassKeywordFill />
-              <CombatProvider>
-                <HeroProvider>
-                  <AdventureProvider>
+              <AdventureProvider>
+                <CombatProvider>
+                  <HeroProvider>
                     <UIScaleProvider>
                       <AppShell />
                     </UIScaleProvider>
-                  </AdventureProvider>
-                </HeroProvider>
-              </CombatProvider>
+                  </HeroProvider>
+                </CombatProvider>
+              </AdventureProvider>
             </PosseProvider>
           </WorldProvider>
         </DeckRegistryProvider>

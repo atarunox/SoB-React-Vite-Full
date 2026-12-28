@@ -26,6 +26,7 @@ function useSwipe({ onLeft, onRight }) {
 }
 
 export default function DMActiveEnemiesPanel({
+  manual,
   combatGroups = [],
   globalModifiers = [],
   setCombatGroups,
@@ -127,7 +128,7 @@ export default function DMActiveEnemiesPanel({
         className="space-y-4"
       >
         {groupsToShow.map(({ group, idx }) => (
-          <EnemyGroupCard
+          <EnemyGroupCard manual={manual}
             key={group.id || idx}
             group={group}
             groupIdx={idx}

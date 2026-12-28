@@ -9,7 +9,7 @@ import { historyFor, readRoster, ROSTER, TRACK } from '../utils/saveHistory.mjs'
 export default function RecoveryPanel() {
   const { ready, addHero } = usePosse();
   const { setActiveHeroId } = useHero();
-  const { updateAdventure } = useAdventure();
+  const { state, restoreTrack } = useAdventure();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -29,7 +29,7 @@ export default function RecoveryPanel() {
         byte=>byte.toString(16).padStart(2,'0')).join('');
       const copy = { ...hero, id, localId: id, name: name + ' (recovered)', updatedAt: Date.now() };
       localStorage.setItem(id, JSON.stringify(copy));
-      if (!await addHero(copy)) throw new Error('Roster write failed');
+      if (!await addHero(copy, {createOnly:true})) throw new Error('Roster write failed');
       setActiveHeroId(id);
       setMessage('Recovered ' + name + ' as a new hero.');
     } catch {
@@ -57,14 +57,19 @@ export default function RecoveryPanel() {
       {tracks.map(({ time, value }) => (
         <div key={time} className="flex flex-wrap items-center justify-between gap-2 border-t py-2">
           <span>{new Date(time).toLocaleString()} · Turn {value.turn} · Posse on {spaceName(value.depth, value.trackLength)} · Darkness on {spaceName(value.darkness, value.trackLength)}</span>
-          <button className="btn" onClick={() => {
+          <button className="btn" disabled={busy} onClick={async () => {
             const question = localMode ? 'Replace your current adventure track?' :
               'Replace the shared adventure track for everyone?';
             const pending = value.mission?.pending;
             const warning = pending?.card
               ? '\n\nThis restores a pending encounter. Hero changes stay in place. Check for effects and XP already applied before resolving again.'
               : '';
-            if (window.confirm(question + warning)) updateAdventure(() => value);
+            if (!window.confirm(question + warning)) return;
+            setBusy(true);
+            try {
+              setMessage(await restoreTrack(state,value) ? 'Track restored.' :
+                'Not restored. Check the latest track and your connection before retrying.');
+            } finally { setBusy(false); }
           }}>Restore track</button>
         </div>
       ))}

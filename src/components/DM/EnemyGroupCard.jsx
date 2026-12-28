@@ -11,6 +11,7 @@ import StatBreakdownModal from "./StatBreakdownModal";
 import { getEnemyDifficulty } from "../../utils/enemyUtils";
 
 export default function EnemyGroupCard({
+  manual,
   group,
   groupIdx,
   setCombatGroups,
@@ -133,9 +134,9 @@ export default function EnemyGroupCard({
       </div>
 
       <EliteRolls group={group} setCombatGroups={setCombatGroups} />
-      <EnemyTraits group={group} setCombatGroups={setCombatGroups} />
+      <EnemyTraits manual={manual} group={group} setCombatGroups={setCombatGroups} />
       <EnemyAbilities group={group} />
-      <EnemySpells group={group} world={group.baseStats?.world} />
+      <EnemySpells manual={manual} group={group} world={group.baseStats?.world} />
       <EnemyHealth group={group} setCombatGroups={setCombatGroups} />
 
       {/* ── Active modifiers ── */}

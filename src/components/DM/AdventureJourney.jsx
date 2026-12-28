@@ -2,7 +2,7 @@ import { noTown } from '../../utils/townTypes';
 import { withScans } from '../../utils/printedDecks.js';
 import { usePosse } from '../../context/PosseContext';
 import { encounterKey, planAwards, recordEncounter } from '../../utils/encounterReceipts.mjs';
-import { exploreDice } from './exploreDice';
+import { exploreDice, scoreDie, withModeDice } from './exploreDice';
 import CardActions from './CardActions';
 import ConditionReminders from './ConditionReminders';
 import React, { useEffect, useRef, useState } from 'react';
@@ -27,6 +27,8 @@ import ModeCards, { ModePicker, rollComplication } from './ModeCard';
 import { addComplication, changeTokens, extraDecks, fewerDice, freshComplication, modesOf } from '../../utils/adventureModes';
 import { challengeOf } from '../../utils/challenge';
 import MissionCard, { MissionPicker } from './MissionCard';
+import AdventureLog from '../AdventureLog';
+import { owedRolls } from '../../utils/heroConditions';
 import { EncounterCard } from './DMEncounterDrawer';
 
 const idOf = h => h.id || h.localId;
@@ -99,7 +101,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     seen.current = p?.drawId;
   }, [p?.drawId, p?.fromMap]);
 
-  async function save(changes, track = {}, patches = [], groups = null, record = null, drawn = []) {
+  async function save(changes, track = {}, patches = [], groups = null, record = null, drawn = [], key = receiptKey) {
     setBusy(true);
     const fightId = groups && (globalThis.crypto?.randomUUID?.() || String(Date.now()));
     try {
@@ -107,11 +109,25 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
         if (groups && f.groups.length) return false;
         const next = groups ? {...emptyField(), fightId, loot:f.loot, groups} : drawn.length ? {...f, loot:[...f.loot,...drawn]} : f;
         if (!record) return next;
-        return recordEncounter({...next,encounterJournal:f.encounterJournal}, receiptKey, record);
+        return recordEncounter({...next,encounterJournal:f.encounterJournal}, key, record);
       }, patches, false, journeyChange(adventure, changes, track));
     } finally { setBusy(false); }
   }
 
+  // Keep the outcome outside the restorable track, in the same transaction as XP and loot.
+  const endKey = JSON.stringify(['mission-end',m.id]);
+  const outcome = field.encounterJournal?.[endKey] || {};
+  function saveOutcome(end, {patches, track, record, loot:drawn, trigger}) {
+    if ((outcome.end && outcome.end !== end) || (trigger == null && outcome.applied)) return false;
+    const change = trigger == null ? {applied:record} : {later:{...outcome.later,[trigger]:record}};
+    return save({},track,patches,null,{end,...change},drawn,endKey);
+  }
+  function saveManualOutcome(end,entries,patches,move) {
+    if (outcome.end && outcome.end !== end) return false;
+    if (outcome.applied && !window.confirm('The Mission result has already been applied. Add this extra effect by hand?')) return false;
+    const track = move ? {darkness:moveDarkness(state,move)} : {};
+    return save({},track,patches,null,{end,effects:[...(outcome.effects || []),...entries]},[],endKey);
+  }
   function saveEffects(entries, patches, move = 0) {
     const effects = [...(receipt.effects || []), ...entries];
     const track = move ? {darkness:moveDarkness(state,move)} : {};
@@ -151,8 +167,10 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
   }
   /** One draw from the decks: the World's own, the Challenge deck, and one from each optional mode. */
   function drawEncounters({own = true, extra = false} = {}) {
+    const extras = withModeDice(manual, roll => extraDecks(m, Math.random, roll));
+    if (!extras) return;
     const cards = [...(own ? [place(encounters,region)] : []), ...(extra ? [place(challenge.encounters,challenge.name)] : []),
-      ...extraDecks(m).map(x => place(x.deck,x.name))];
+      ...extras.map(x => place(x.deck,x.name))];
     save({pending:{...p,...cards[0],also:cards.slice(1),drawId:newId(),rolls:[]}});
   }
   const saveMode = (id, next) => save({modes:{...m.modes,[id]:next}});
@@ -164,7 +182,9 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     if (!die) return;
     const {card:c, score:after} = addComplication(score, die, posse);
     const brains = Object.keys(after.picks).find(id => after.picks[id] === 'brains');
-    const next = brains ? changeTokens(after, brains, 1+Math.floor(Math.random()*3)) : after;
+    const bonus = brains && scoreDie(manual);
+    if (brains && !bonus) return;
+    const next = brains ? changeTokens(after, brains, bonus) : after;
     save({clues:m.clues+1, modes:{...m.modes,bigScore:next}, ...(c.id === 'recognized' && last ? {pending:{world:region,drawId:newId(),rolls:[],
       entry:{key:c.id,name:c.name,world:'Complication',cycle:0},
       card:JSON.stringify({name:c.name,tags:['Complication'],effects:['Attack! Draw a Threat card','This is an Ambush Attack in this Room.']})}} : {})});
@@ -193,7 +213,8 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
       if (awards.missing.length) return window.alert('Restore the missing hero before awarding XP.');
       patches.push(...awards.patches);
     }
-    const fight = spawn && startThreat(region, level, enemies, posse, m);
+    const fight = spawn && withModeDice(manual, roll => startThreat(region, level, enemies, posse, m, roll));
+    if (spawn && fight === undefined) return;
     if (spawn && !fight) return window.alert('No playable Threat with complete enemy stats.');
     const {card:drawn, groups} = fight || {};
     const before = last.outcome && last.outcome !== 'Clear' ? last.outcome : null;
@@ -203,6 +224,14 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     const where = groups && at < m.tiles.length ? Object.fromEntries(groups.map(g => [placeKey(g.id),[at]])) : {};
     save(changes,where,patches,groups,card && patches.length ? {paid:awards.payments} : null);
   }
+  const tokens = Object.values(m.modes?.bigScore?.tokens || {}).reduce((a,b)=>a+b,0);
+  const markers = m.modes?.warrants?.markers;
+  const reminders = [
+    m.card && !outcome.end && 'Check the printed Mission reward or failure.',
+    tokens > 0 && `Check Loot for ${tokens} Score Tokens.`,
+    markers > 0 && `Check the Warrant payout for ${markers} markers.`,
+    ...posse.flatMap(h=>owedRolls(h).map(o=>h.name+' · '+o.type+' roll owed')),
+  ].filter(Boolean);
   function arrive() {
     const result = failed ? 'Darkness prevailed' : ready ? 'Completed' : 'Withdrew';
     if (!window.confirm(result + '. Start a fresh town stay on day 1? This clears previous visits, lodging and town events. Wounds and conditions stay.')) return;
@@ -219,8 +248,9 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
         <progress aria-label="Objective progress" max={m.target} value={progress(m)} />
       </>}
     </header>
-    <MissionCard {...{state, world, manual}} />
+    <MissionCard key={m.id} {...{state, world, manual, outcome, saveOutcome, saveManualOutcome}} />
     <ModeCards {...{mission:m, posse, world, manual, save:saveMode}} />
+    <AdventureLog mission={m} />
     {/* A new tile opens its card, so the right one can be pulled. It closes once the tile is resolved. */}
     {last && <details className="explore-tile explore-box" key={'tile-'+at} open={!!p && !card || undefined}>
       <summary>
@@ -312,6 +342,10 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
           {m.clues > 0 && <button className={button} onClick={() => save({clues:m.clues-1})}>Remove clue</button>}
         </div>
         <p className="text-xs">{m.clues} clues · {m.fights} fights · {maps[region] ? region : 'Mines'} deck</p>
+        {reminders.length>0 && <details className="explore-box">
+          <summary>Before Town · {reminders.length} to review</summary>
+          {reminders.map((line,i)=><p key={i}>{line}</p>)}
+        </details>}
         <button className={ready && !failed ? primary : button} onClick={arrive}>
           {failed || !ready ? 'Withdraw to town' : 'Return to town'}
         </button>
