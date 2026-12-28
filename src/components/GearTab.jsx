@@ -12,7 +12,7 @@ import churchBlessedAuras from '../data/townLocations/FrontierTown/Church/church
 import { cardIdOf, darkStoneCarried, equipItem, fitsSlot, itemDarkStone, separateCopies, newItem } from '../utils/items.js';
 import { weaponProfile } from '../utils/attackOptions.js';
 import { attachUpgrade, canAttach, isUpgrade } from '../utils/upgradeSlots.js';
-import { grantStartingGear, missingStartingGear, startingGearFor, printedStarters } from '../data/items/startingGear.js';
+import { grantStartingGear, missingStartingGear, startingGearFor } from '../data/items/startingGear.js';
 
 // --------------------------------- helpers ---------------------------------
 const baseGearSlots = [
@@ -337,6 +337,7 @@ export default function GearTab({ hero: heroProp }) {
     .map(ensureItemId);
 
   const inventoryUnique = uniqueById(inventoryRaw);
+  const missingStarters = activeTab === 'Inventory' ? missingStartingGear(viewHero) : [];
 
   // Filtered inventory
   const invFiltered = useMemo(() => {
@@ -732,17 +733,21 @@ export default function GearTab({ hero: heroProp }) {
 
           {dropStatus && <p role="status">{dropStatus}</p>}
           <details className="gear-add"><summary>Add starting gear or personal item</summary>
-          <label className="block text-sm font-semibold">
-            Printed starting gear
+          {missingStarters.length > 0 ? <label className="block text-sm font-semibold">
+            Missing starting gear · {viewHero.heroClass}
             <select className="mt-1 block min-h-[44px] w-full rounded border bg-white px-2 text-base"
               value="" onChange={e => {
-                const card = printedStarters.find(c => c.id === e.target.value);
-                if (card) change(h => ({inventory:[...(h.inventory || []),newItem(card)]}));
+                const id = e.target.value;
+                if (!id) return;
+                changeStored(h => {
+                  const card = missingStartingGear(h).find(c => c.id === id);
+                  return card ? { inventory: [...(h.inventory || []), newItem(card)] } : null;
+                }).then(saved => { if (!saved) setDropStatus('Check your gear. This item may already be on the Hero.'); });
               }}>
               <option value="">Add a starting item…</option>
-              {printedStarters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {[...new Map(missingStarters.map(c => [c.id, c])).values()].map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
-          </label>
+          </label> : <p>No missing starting gear for this Hero.</p>}
           <label className="block text-sm">
             <span className="font-semibold">Personal Item</span> (new Heroes draw theirs when created)
             <select

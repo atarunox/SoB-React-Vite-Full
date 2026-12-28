@@ -153,7 +153,6 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
         <div className="bg-[#fdf6e3] rounded p-2 text-sm mb-2 border border-[#e0cfa2] space-y-1">
           <p className="font-semibold">{heroData.keywords.join(' · ')}</p>
           {heroData.abilities.map(a => <p key={a}>{a}</p>)}
-          {heroData.startingItems && <p>Starts with {heroData.startingItems.join(', ')}.{start.cards.some(c => c.needsCard) && ' Use the printed cards for any rules the app is missing.'}</p>}
         </div>
       )}
 
@@ -201,8 +200,8 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
 
       {heroClass && <section className="hero-create-gear" aria-label="Starting gear">
         <h3 className="font-semibold">Starting gear</h3>
-        {start.cards.length > 0 && <ul>{start.cards.map((c, i) => <li key={c.id + i}><strong>{c.name}</strong>
-          {selectedClassCardObj?.startingItems?.includes(c.name) && ' · from ' + selectedClassCardObj.name}
+        {start.entries.length > 0 && <ul>{start.entries.map(({ card: c, fromUpgrade }, i) => <li key={c.id + i}><strong>{c.name}</strong>
+          {' · ' + (fromUpgrade ? selectedClassCardObj.name : heroClass + ' sheet')}
           {c.needsCard && ' · use the printed card'}</li>)}</ul>}
         {Object.entries(selectedClassCardObj?.startingTokens || {}).map(([token, qty]) => <p key={token}>{qty} {token} tokens go in the Side Bag.</p>)}
         {selectedClassCardObj?.replaces && <p>{selectedClassCardObj.name} replaces the {selectedClassCardObj.replaces.join(', ')}.</p>}

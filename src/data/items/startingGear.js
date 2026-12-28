@@ -107,8 +107,11 @@ export function startingGearFor(hero) {
   const added = (upgrade?.startingItems || []).map((name) => byName(name)
     || { id: `starter-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, name, slot: 'Misc', starting: true, needsCard: true, effects: UNKNOWN });
   // A swapped-in weapon is the one to hold.
-  const cards = swapped.length ? [...added, ...own] : [...own, ...added];
-  return { cards, known: !!known, complete: !!known && known.complete !== false };
+  // Track the source per copy. Twin Guns and the Hero sheet use the same Pistol card.
+  const sheet = own.map(card => ({ card, fromUpgrade: false }));
+  const upgradeItems = added.map(card => ({ card, fromUpgrade: true }));
+  const entries = swapped.length ? [...upgradeItems, ...sheet] : [...sheet, ...upgradeItems];
+  return { entries, cards: entries.map(e => e.card), known: !!known, complete: !!known && known.complete !== false };
 }
 
 /** Starting cards this Hero does not have. Counts copies, so Twin Guns needs two Pistols. */

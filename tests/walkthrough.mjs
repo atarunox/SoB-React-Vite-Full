@@ -129,8 +129,13 @@ try {
   assert.equal(await a.locator('select').count(),0);
   await click(a,'Create your first hero');
   await a.getByLabel('Hero Name').fill('Test Ranger');
+  const starters = a.locator('[aria-label="Starting gear"] li');
+  await a.getByLabel('Class',{exact:true}).selectOption({label:'Outlaw'});
+  await a.getByLabel('Class Card').selectOption({label:'Hitman'});
+  assert.deepEqual(await starters.allTextContents(), ['Sawed-Off Shotgun · Hitman','Outlaw Pistol · Outlaw sheet','Bandana · Outlaw sheet']);
   await a.getByLabel('Class',{exact:true}).selectOption({label:'Bandida'});
   await a.getByLabel('Class Card').selectOption({label:'Twin Guns'});
+  assert.deepEqual(await starters.allTextContents(), ['Pistol · Bandida sheet','Pistol · Twin Guns']);
   // Keep the boots test deterministic. Random Personal Items can grant Move.
   await a.getByRole('combobox',{name:'Personal Item',exact:true}).selectOption('personal_shackles');
   await click(a, 'Create Hero');

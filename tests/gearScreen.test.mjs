@@ -82,4 +82,17 @@ test('a token bought before its rules text existed still shows it', async () => 
   await page.getByRole('button', { name: 'Sidebags', exact: true }).click();
   await page.getByText('Discard to Heal D6 Sanity Damage from yourself or an adjacent Hero.').first().waitFor();
 });
+test('starting item picker only offers missing copies from the sheet and chosen card', async () => {
+  await update({selectedClassCard:{name:'Hitman', startingItems:['Sawed-Off Shotgun'], replaces:['Outlaw Pistol']}});
+  await nav('Inventory');
+  await page.locator('.gear-add summary').click();
+  const picker = page.getByLabel(/Missing starting gear/);
+  const options = picker.locator('option:not([value=""])');
+  await picker.waitFor();
+  assert.deepEqual(await options.allTextContents(), ['Sawed-Off Shotgun','Outlaw Pistol','Bandana']);
+  await picker.selectOption({label:'Outlaw Pistol'});
+  await options.filter({hasText:'Outlaw Pistol'}).waitFor({state:'detached'});
+  assert.deepEqual(await options.allTextContents(), ['Sawed-Off Shotgun','Bandana']);
+  assert.equal(bag(await hero()).filter(n => n === 'Outlaw Pistol').length, 1);
+});
 test('no page errors', () => assert.deepEqual(errors, []));
