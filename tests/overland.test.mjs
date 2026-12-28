@@ -34,7 +34,7 @@ function revisit(s, { tile, on }) {
   const next = { ...s, mission: { ...s.mission, tiles: [...s.mission.tiles, knownRow(tile, 1)] } };
   return { ...next, ...knownFit(next, tile, on) };
 }
-const place = (s, name) => { const t = layoutTiles(s)[s.mission.tiles.findIndex((x) => x.name === name)]; return [t.box.map((v) => Math.round(v * 10)), t.quarter]; };
+const place = (s, i) => { const t = layoutTiles(s)[i]; return [t.box.map((v) => Math.round(v * 10)), t.quarter]; };
 
 test('a Mine keeps its tiles and Gates in the same places for the next visit', () => {
   let one = start({}, 9);
@@ -42,13 +42,13 @@ test('a Mine keeps its tiles and Gates in the same places for the next visit', (
   one = explore(one, 'Mines');
   one = explore(one, 'Blasted Wastes', 1, 'Wrecked Airlock');
   one = explore(one, 'Blasted Wastes', null, 'Broken Freighter');
-  const names = one.mission.tiles.map((t) => t.name), before = names.map((n) => place(one, n));
+  const names = one.mission.tiles.map((t) => t.name), before = names.map((_, i) => place(one, i));
   const overland = leaveMine(one, 'left'), mine = mineState(overland, 9);
   assert.equal(mine.layout.length, 4);
   assert.deepEqual(gatesOf(mine), [{ world: 'Blasted Wastes', tiles: 1 }]);
   assert.doesNotMatch(JSON.stringify(overland), /undefined|data:/);
   // The saved map draws the same.
-  assert.deepEqual(names.map((n) => place(asAdventure(mine.layout), n)), before);
+  assert.deepEqual(names.map((_, i) => place(asAdventure(mine.layout), i)), before);
 
   // Back again: straight to the Gate, without the second Mines tile.
   let two = start(overland, 9);
@@ -58,7 +58,7 @@ test('a Mine keeps its tiles and Gates in the same places for the next visit', (
   const ways = knownWays(two);
   assert.deepEqual(ways.map((w) => [w.tile.name, w.gate, w.on]), [[names[1], false, 1], [names[2], true, 1]]);
   two = revisit(two, ways[1]);
-  assert.deepEqual(place(two, names[2]), before[2]);
+  assert.deepEqual(place(two, 1), before[2]);
   // A new tile does not take the doorway to a saved one, and saved cards are not drawn twice.
   for (let i = 0; i < 3; i++) if (hasNewWay(two)) two = explore(two, 'Mines');
   const taken = mine.layout[1], old = new Set(mine.layout.filter((t) => !(DECK[t.world].find((c) => c.id === t.key)?.copies > 1)).map((t) => t.world + t.key)); // The deck holds some tiles twice.
@@ -69,7 +69,7 @@ test('a Mine keeps its tiles and Gates in the same places for the next visit', (
   assert.equal(new Set(later.layout.map((t) => t.u)).size, later.layout.length);
   const full = asAdventure(later.layout);
   // By id: the deck can bring a second tile with the same name.
-  mine.layout.forEach((t, i) => { const at = layoutTiles(full)[later.layout.findIndex((x) => x.u === t.u)]; assert.deepEqual([at.box.map((v) => Math.round(v * 10)), at.quarter], before[i], t.name); });
+  mine.layout.forEach((t, i) => assert.deepEqual(place(full, later.layout.findIndex((x) => x.u === t.u)), before[i], t.name));
   // Every tile comes after the one it hangs on.
   later.layout.forEach((t, i) => assert.ok(!t.from || later.layout.findIndex((x) => x.u === t.from) < i));
 });
