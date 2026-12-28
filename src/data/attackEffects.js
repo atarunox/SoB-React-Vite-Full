@@ -30,6 +30,7 @@ const halfHealth = (c) => (c.hero.currentHealth ?? 10) * 2 <= (c.hero.maxHealth 
 const spendGrit = (damage, extra) => ({ ask: `Use 1 Grit: +${damage} Damage to one Hit`, damage, perHit: true, cost: { grit: 1 }, limit: 'turn', ...extra });
 
 export const ITEM_EFFECTS = {
+  ally_ashigaru_spear: [{ on: 'melee', ask: 'The target is not adjacent (up to 2 spaces away)', damage: 1 }],
   scafford_pistol: [{ self: true, dice: (c) => Math.min(3, c.mutations) }],
   cult_rifle: [{ self: true, ask: '+1 Damage for each Corruption Point, to one Hit', damage: (c) => Number(c.hero.currentCorruption) || 0, perHit: true, limit: 'turn' }],
   cynder_remnant_of_evil: [{ damage: 1, note: 'At the start of each Turn during a Fight, take 1 Corruption Hit.' }],

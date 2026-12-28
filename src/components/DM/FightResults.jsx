@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useCombatState } from '../../hooks/useCombatState';
 import { emptyField } from '../../hooks/useBattlefield';
 import { scoreBattle, victory, survivors } from '../../utils/battle.mjs';
+import { isAllyId } from '../../utils/allies';
 import { d3 } from '../../utils/diceHelpers';
 
 import { isDead } from '../../utils/heroConditions';
@@ -61,7 +62,7 @@ export default function FightResults({ posse, openDrawer, diceMode, changeDice }
   const won = victory(groups);
   const unclaimed = loot.filter(c => !c.claimedBy).length;
   const pending = heroes.filter(({id,h}) => !field.healed[id]?.done && needsHealing(h)).length;
-  const missing = kills.filter(k => !heroes.some(r => r.id === k.killer)).length;
+  const missing = kills.filter(k => !isAllyId(k.killer) && !heroes.some(r => r.id === k.killer)).length;
   const unknown = kills.filter(k => k.unknown).length;
   const invalid = !heroes.length || heroes.some(({xp,h}) => !Number.isSafeInteger(xp) || xp < 0 ||
     !Number.isSafeInteger(Number(h.xp || 0)+xp));
@@ -109,6 +110,7 @@ export default function FightResults({ posse, openDrawer, diceMode, changeDice }
             figures:{...g.figures, [k.index]:{...g.figures[k.index],killer}}})}));
         }}>
         <option value="">Unassigned</option>
+        {isAllyId(k.killer) && <option value={k.killer}>An Ally · no XP</option>}
         {heroes.map(({id,h}) => <option key={id} value={id}>{h.name}</option>)}
       </select>
     </div>)}

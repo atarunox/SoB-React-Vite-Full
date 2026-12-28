@@ -9,6 +9,8 @@
 const D8_GUN = { hitDie: 8, damageDie: 8, critOn: 6 };
 
 export const WEAPONS = {
+  ally_blacksmith_tools: { melee: true, damageDie: 'Peril' },
+  ally_ashigaru_spear: { melee: true },
   scafford_pistol: { kind: 'pistol', range: 8, shots: 1 },
   cult_rifle: { kind: 'rifle', range: 8, shots: 2, damage: 1 },
   bw_dune_rifle: { kind: 'rifle', range: 9, shots: 4, note: 'Critical Hits only ignore 1 point of Defense.' },

@@ -1,0 +1,130 @@
+import React, { useState } from 'react';
+import HeroSheet from './HeroSheet';
+import IncomingHits, { manualRoll } from './IncomingHits';
+import { useAdventure } from '../context/AdventureContext';
+import { usePosse } from '../context/PosseContext';
+import { ALLY_CARDS } from '../data/allies';
+import { bagOf } from '../utils/itemCatalog';
+import { isRealItem } from '../utils/items';
+import { ADVANCED, active, alliesOf, allyNamed, allyNumbers, canCarry, carried, changeAlly, dismiss, fighter, handItem, handToken, hire, hirePrice, hireProblem, keepOn, keepPrice, levelUp, moveStone, mutate, mutationDue, sideOf, takeItem, takeToken, traitsOf, wear } from '../utils/allies';
+import './HeroAllies.css';
+
+const money = (n) => '$' + n;
+const Step = ({ label, value, max, less, more, busy }) => <div className="ally-step"><span>{label}<b>{value}{max != null && ` / ${max}`}</b></span>
+  <button type="button" aria-label={`${label}: 1 less`} disabled={busy || value <= 0} onClick={less}>−</button>
+  <button type="button" aria-label={`${label}: 1 more`} disabled={busy || (max != null && value >= max)} onClick={more}>+</button></div>;
+
+const FIELDS = [['health', 'Health'], ['sanity', 'Sanity'], ['resistance', 'Corruption Resistance'], ['Initiative', 'Initiative'], ['Move', 'Move'], ['Combat', 'Combat'], ['Melee To-Hit', 'Melee To Hit'], ['Ranged To-Hit', 'Range To Hit'], ['Defense', 'Defense'], ['Willpower', 'Willpower']];
+
+function Hire({ hero, posse, busy, act, close }) {
+  const [card, setCard] = useState('blacksmith'), [kind, setKind] = useState('basic'), [free, setFree] = useState(false), [veteran, setVeteran] = useState(false), [paid, setPaid] = useState('');
+  const [own, setOwn] = useState({ name: '' }), [text, setText] = useState('');
+  const known = ALLY_CARDS[card], kinds = known ? ['basic', ADVANCED].filter((k) => known[k]) : ['basic', ADVANCED], side = kinds.includes(kind) ? kind : kinds[0];
+  const number = (k) => Math.max(0, Math.floor(Number(own[k])) || 0);
+  const typed = known ? null : { cost: number('cost'), each: side !== ADVANCED, health: number('health'), sanity: number('sanity'), resistance: number('resistance'), rules: text.trim() ? [['Abilities', text.trim().slice(0, 900)]] : [], carry: { weight: 0, darkStone: 0, tokens: 0 },
+    stats: Object.fromEntries(FIELDS.slice(3).filter(([k]) => own[k]).map(([k]) => [k, /Hit|Defense|Will/.test(k) ? `${number(k)}+` : number(k)])) };
+  const spec = { card: known ? card : null, kind: side, name: known ? '' : own.name, own: typed, free, veteran: veteran && side === ADVANCED }, view = sideOf(spec);
+  const price = free ? 0 : paid !== '' ? Math.max(0, Math.floor(Number(paid)) || 0) : hirePrice(spec, hero), problem = hireProblem(posse, spec.card, side), poor = (Number(hero.gold) || 0) < price;
+  const ready = known || (own.name.trim() && (side !== ADVANCED || (typed.health && typed.sanity)));
+  const senior = Math.min(...posse.map((h) => Number(h.level) || 1)) >= 5;
+  return <HeroSheet title="Hire an Ally" close={close} busy={busy} footer={<button className="btn btn-primary" disabled={busy || !!problem || poor || !ready}
+    onClick={async () => { if (await act((h) => hire(h, spec, price, posse))) close(); }}>{problem ? 'Not allowed' : !ready ? 'Fill in the card first' : poor ? `Needs ${money(price)}` : price ? `Hire for ${money(price)}` : 'Add for free'}</button>}>
+    <label>Ally<select value={card} onChange={(e) => { setCard(e.target.value); setPaid(''); }}>{Object.entries(ALLY_CARDS).map(([k, a]) => <option key={k} value={k}>{a.name}</option>)}<option value="">Another Ally: type in the card</option></select></label>
+    {kinds.length > 1 && <div className="ally-pick">{kinds.map((k) => <button key={k} type="button" aria-pressed={side === k} onClick={() => { setKind(k); setPaid(''); }}>{k === ADVANCED ? 'Advanced' : 'Basic'}</button>)}</div>}
+    <p>{side === ADVANCED ? 'A model that moves, fights and can be killed.' : 'A token with an ability. He leaves at the end of the Adventure.'}</p>
+    {problem && <p role="alert" className="ally-alert">{problem}</p>}
+    {!known && <><label>Name<input value={own.name} maxLength={40} onChange={(e) => setOwn({ ...own, name: e.target.value })} /></label>
+      <div className="ally-form">{[['cost', 'Cost ($)'], ...(side === ADVANCED ? FIELDS : [])].map(([k, label]) => <label key={k}>{label}<input type="number" inputMode="numeric" min="0" value={own[k] ?? ''} onChange={(e) => setOwn({ ...own, [k]: e.target.value })} /></label>)}</div>
+      <label>Abilities<textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} /></label></>}
+    <label className="ally-check"><input type="checkbox" checked={free} onChange={(e) => setFree(e.target.checked)} /> Free, from a card or event. This Adventure only.</label>
+    {side === ADVANCED && senior && <label className="ally-check"><input type="checkbox" checked={veteran} onChange={(e) => { setVeteran(e.target.checked); setPaid(''); }} /> Veteran: double cost, double Health and Sanity</label>}
+    {!free && <label>Price<input type="number" inputMode="numeric" min="0" value={paid} placeholder={String(hirePrice(spec, hero))} onChange={(e) => setPaid(e.target.value)} /></label>}
+    {view.image && <img className="ally-card" src={view.image} alt={`${known.name}, ${side} side`} />}
+    {!view.image && known && <Rules side={view} />}
+  </HeroSheet>;
+}
+const Rules = ({ side }) => side.rules.map(([n, t]) => <p key={n}><b>{n}.</b> {t}</p>);
+
+function Sheet({ hero, ally, posse, busy, act, manual, close }) {
+  const { state } = useAdventure(), [hits, setHits] = useState([]), [note, setNote] = useState(''), [item, setItem] = useState(''), [token, setToken] = useState('');
+  const id = ally.uid, name = allyNamed(ally), side = sideOf(ally), n = allyNumbers(ally, posse), big = ally.kind === ADVANCED, traits = traitsOf(ally), load = carried(ally), me = big && fighter(ally, posse), out = ally.dead || ally.over;
+  const set = (change) => act((h) => changeAlly(h, id, change)), step = (key, by, max) => set((a) => wear(a, { [key]: Math.max(0, Math.min(max ?? 999, (Number(a[{ currentHealth: 'health', currentSanity: 'sanity', currentCorruption: 'corruption', currentGrit: 'grit' }[key]]) || 0) + by)) }));
+  const die = (label) => (manual ? manualRoll(1, 6, label)[0] : 1 + Math.floor(Math.random() * 6));
+  const change = (patch) => act((h) => changeAlly(h, id, (a) => wear(a, patch)));
+  async function mutation() {
+    let d; try { d = die('Mutation'); } catch { return; }
+    const again = (ally.mutations || []).includes(d);
+    if (await set((a) => (mutationDue(a, n) ? mutate(a, d) : null))) setNote(again ? `Rolled ${d}: the same Mutation again. ${name} is turned into a pile of goo.` : side.warps ? `Rolled ${d}: ${side.warps.chart[d - 1].name}.` : `Rolled ${d}. Look it up on his card.`);
+  }
+  async function upgrade() {
+    let d; try { do d = die('Upgrade. Duplicates are rolled again'); while ((ally.upgrades || []).includes(d)); } catch { return; }
+    if (await set((a) => levelUp(a, d))) setNote(`Rolled ${d}: ${side.chart.chart[d - 1].name}. +${side.chart.health} Health, +${side.chart.sanity} Sanity.`);
+  }
+  async function cancel(target) {
+    let d; try { d = die('Cancel a Growing Dread card'); } catch { return; }
+    if (await set((a) => (a.used ? null : { ...a, used: true }))) setNote(`Rolled ${d}: ${d >= target ? 'the Growing Dread card is canceled.' : 'it is not canceled.'}`);
+  }
+  const steel = traits.find((t) => t.cancel), price = keepPrice(ally, hero), room = (hero.inventory || []).filter((i) => isRealItem(i) && canCarry(ally, n, i)), bag = bagOf(hero).items;
+  return <HeroSheet title={name} close={close} busy={busy}>
+    <p className="ally-type">{side.type} · {big ? 'Advanced' : 'Basic'}{ally.veteran ? ' · Veteran' : ''}{ally.free ? ' · Free this Adventure' : ''}</p>
+    {note && <p role="status" className="ally-note">{note}</p>}
+    {out && <section className="ally-way"><h3>{ally.dead ? 'Killed' : 'The Adventure is over'}</h3>
+      <p>{ally.dead ? 'Allies are not knocked out and cannot use Revive Tokens. Between Adventures you can bring him back for his price, plus $200 for each Upgrade. He keeps his Upgrades and Mutations.' : 'Pay to keep him for the next one, or let him go.'}</p>
+      <button className="btn" disabled={busy || (ally.dead && state.active) || (Number(hero.gold) || 0) < price} onClick={() => act((h) => keepOn(h, id, posse))}>{ally.dead && state.active ? 'Bring him back in Town' : (Number(hero.gold) || 0) < price ? `Needs ${money(price)}` : `${ally.dead ? 'Bring him back' : 'Keep him'} for ${money(price)}`}</button>
+      {ally.dead && <button className="btn" disabled={busy} onClick={() => set((a) => { const { dead, ...rest } = a; return { ...rest, health: Math.max(1, a.health), sanity: Math.max(1, a.sanity) }; })}>Not dead: that was a mistake</button>}</section>}
+    {big && mutationDue(ally, n) && <button className="btn btn-primary ally-wide" disabled={busy} onClick={mutation}>Corruption is at {n.resistance}. Roll a Mutation</button>}
+    {big && !out && <div className="ally-fight"><IncomingHits hero={me.hero} stat={(k) => me.stats[{ Melee: 'Melee To-Hit', Ranged: 'Ranged To-Hit' }[k] || k]} diceMode={manual ? 'manual' : 'auto'} heldHits={hits} setHeldHits={setHits}
+      apply={change} savePatch={(_, patch) => ({ id: hero.id || hero.localId, ...changeAlly(hero, id, (a) => wear(a, patch)) })} /></div>}
+    {big && <>
+      <div className="ally-steps">
+        <Step label="Health" value={ally.health} max={n.health} busy={busy} less={() => step('currentHealth', -1)} more={() => step('currentHealth', 1, n.health)} />
+        <Step label="Sanity" value={ally.sanity} max={n.sanity} busy={busy} less={() => step('currentSanity', -1)} more={() => step('currentSanity', 1, n.sanity)} />
+        <Step label="Corruption" value={ally.corruption || 0} max={n.resistance || undefined} busy={busy} less={() => step('currentCorruption', -1)} more={() => step('currentCorruption', 1)} />
+        {n.grit > 0 && <Step label="Grit" value={ally.grit || 0} max={n.grit} busy={busy} less={() => step('currentGrit', -1)} more={() => step('currentGrit', 1, n.grit)} />}
+        <Step label="Ally XP" value={ally.xp || 0} busy={busy} less={() => set((a) => ({ ...a, xp: a.xp - 1 }))} more={() => set((a) => ({ ...a, xp: (a.xp || 0) + 1 }))} />
+      </div>
+      <dl className="ally-stats">{['Initiative', 'Move', 'Combat', 'Melee To-Hit', 'Ranged To-Hit', 'Defense', 'Willpower', 'Armor'].filter((k) => me.stats[k] != null && me.stats[k] !== '—' && me.stats[k] !== '').map((k) => <div key={k}><dt>{{ 'Melee To-Hit': 'Melee', 'Ranged To-Hit': 'Range' }[k] || k}</dt><dd>{String(me.stats[k])}</dd></div>)}</dl>
+      {ally.markers && <p>Markers: {Object.entries(ally.markers).filter(([, v]) => v).map(([k, v]) => `${k} ${v === true ? '' : v}`).join(', ')} <button type="button" className="btn" onClick={() => set((a) => ({ ...a, markers: null }))}>Clear markers</button></p>}
+      {side.chart && !ally.dead && <button className="btn ally-wide" disabled={busy || (ally.xp || 0) < side.chart.xp || ally.upgrades.length >= 6} onClick={upgrade}>Level up · {side.chart.xp} Ally XP</button>}
+      {steel && !out && <button className="btn ally-wide" disabled={busy || ally.used} onClick={() => cancel(steel.cancel)}>{ally.used ? 'Steel Will: used this Adventure' : `Steel Will: cancel a Growing Dread card on ${steel.cancel}+`}</button>}
+      {traits.map((t) => <p key={t.from + t.name}><b>{t.name}</b> ({t.from}). {t.text}</p>)}
+      {(n.carry.weight > 0 || n.carry.darkStone > 0 || n.carry.tokens > 0 || load.weight + load.darkStone + load.tokens > 0) && <details className="ally-pack"><summary>Carries · Weight {load.weight}/{n.carry.weight}{n.carry.darkStone > 0 && ` · Dark Stone ${load.darkStone}/${n.carry.darkStone}`}{n.carry.tokens > 0 && ` · Tokens ${load.tokens}/${n.carry.tokens}`}</summary>
+        <p>He uses what he carries. {hero.name || 'The Hero'} hands it over here.</p>
+        {(ally.items || []).map((i) => <div key={i.id} className="ally-line"><b>{i.name}</b><button className="btn" disabled={busy} onClick={() => act((h) => takeItem(h, id, i.id))}>Take back</button></div>)}
+        {(ally.tokens || []).map((t, at) => <div key={t + at} className="ally-line"><b>{t}</b><button className="btn" disabled={busy} onClick={() => act((h) => takeToken(h, id, at, true))}>Used</button><button className="btn" disabled={busy} onClick={() => act((h) => takeToken(h, id, at))}>Take back</button></div>)}
+        {!ally.dead && n.carry.weight > 0 && <div className="ally-line"><select aria-label="Item to hand over" value={item} onChange={(e) => setItem(e.target.value)}><option value="">{room.length ? 'Choose an Item' : 'No Item he can carry'}</option>{room.map((i) => <option key={i.id} value={i.id}>{i.name} · Weight {Number(i.weight) || 0}</option>)}</select>
+          <button className="btn" disabled={busy || !room.some((i) => i.id === item)} onClick={async () => { if (await act((h) => handItem(h, id, item))) setItem(''); }}>Hand over</button></div>}
+        {!ally.dead && n.carry.tokens > load.tokens && <div className="ally-line"><select aria-label="Token to hand over" value={token} onChange={(e) => setToken(e.target.value)}><option value="">{bag.length ? 'Choose a Token' : 'No Tokens in the Side Bag'}</option>{bag.map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}</select>
+          <button className="btn" disabled={busy || !bag.some((t) => t.name === token)} onClick={() => act((h) => handToken(h, id, token))}>Hand over</button></div>}
+        {(n.carry.darkStone > 0 || load.darkStone > 0) && <Step label="Dark Stone" value={load.darkStone} max={ally.dead ? load.darkStone : Math.min(n.carry.darkStone, load.darkStone + (Number(hero.darkStone) || 0))} busy={busy} less={() => act((h) => moveStone(h, id, -1))} more={() => act((h) => moveStone(h, id, 1))} />}
+      </details>}
+      <p className="ally-fine">Fights like a Hero, but gets no Critical Hits, draws no Loot, and does not Explore or take Skill tests.</p></>}
+    {side.image ? <img className="ally-card" src={side.image} alt={`${name} card`} /> : <Rules side={side} />}
+    {big && side.chart && <details><summary>Upgrade and Mutation cards</summary><img className="ally-card" src={side.chart.image} alt="Upgrades" loading="lazy" /><img className="ally-card" src={side.warps.image} alt="Mutations" loading="lazy" /></details>}
+    <button className="btn ally-wide" disabled={busy} onClick={async () => { if (window.confirm(`${name} leaves the Posse. What he carries goes back to ${hero.name || 'the Hero'}.`) && await act((h) => dismiss(h, id))) close(); }}>Let him go</button>
+  </HeroSheet>;
+}
+
+/** The Allies a Hero hired. */
+export default function HeroAllies({ hero, diceMode }) {
+  const { posse, updateHero } = usePosse(), [open, setOpen] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const team = active(posse), mine = alliesOf(hero), shown = mine.find((a) => a.uid === open);
+  const act = async (change) => {
+    if (!change(hero)) return false;
+    setBusy(true); setError('');
+    let ok = false;
+    try { ok = !!(await updateHero(hero.id || hero.localId, change, { atomic: true, requirePatch: true })); } finally { setBusy(false); }
+    if (!ok) setError('Not saved. Check the connection and try again.');
+    return ok;
+  };
+  return <section className="hero-allies" aria-label="Allies">
+    {error && <p role="alert" className="ally-alert">{error}</p>}
+    {mine.map((a) => { const n = allyNumbers(a, team), side = sideOf(a), big = a.kind === ADVANCED; return <button key={a.uid} type="button" className="ally-row" onClick={() => setOpen(a.uid)}>
+      {side.image && <img src={side.image} alt="" loading="lazy" />}<span><strong>{allyNamed(a)}</strong>
+        <small>{a.dead ? 'Killed' : a.over ? 'Keep him or let him go' : big ? `Health ${a.health}/${n.health} · Sanity ${a.sanity}/${n.sanity}` : 'Basic Ally'}</small>
+        {big && mutationDue(a, n) && <small className="ally-alert">Mutation roll owed</small>}{big && !a.dead && side.chart && a.xp >= side.chart.xp && <small>Ready to level up</small>}</span></button>; })}
+    <button type="button" className="btn ally-wide" onClick={() => setOpen('hire')}>Hire an Ally</button>
+    {open === 'hire' && <Hire {...{ hero, busy, act }} posse={team} close={() => setOpen(null)} />}
+    {shown && <Sheet key={shown.uid} {...{ hero, busy, act }} ally={shown} posse={team} manual={diceMode === 'manual'} close={() => setOpen(null)} />}
+  </section>;
+}

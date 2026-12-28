@@ -1,4 +1,5 @@
 // What changes on a hero when an Adventure starts and ends.
+import { endAllies } from './allies.js';
 import { normalizeConditionsObject } from './mergeConditions.js';
 import { calculateCurrentStats } from './calculateStats.js';
 import { activeConditions, applyConditionMax } from './heroConditions.js';
@@ -86,9 +87,10 @@ export function startAdventure(hero, { gritToMax = false } = {}, id = String(Dat
 
 /** Results and Town effects that end with the Adventure. */
 const DEPUTY = 'deputized_cunning_plus1';
-export function endAdventure(hero, random = Math.random) {
+/** success: true when the Mission was completed. */
+export function endAdventure(hero, random = Math.random, success = false) {
   const ended = Object.values(normalizeConditionsObject(hero.conditions)).flat().filter((c) => c && !c.removed && untilEnd(c));
-  const patch = {};
+  const patch = { ...endAllies(hero, success) };
   if (ended.length) Object.assign(patch, withPools(hero, { conditions: keep(hero.conditions, untilEnd) }));
   // "For the next 2 Adventures": one fewer left.
   const left = normalizeConditionsObject(patch.conditions ?? hero.conditions);

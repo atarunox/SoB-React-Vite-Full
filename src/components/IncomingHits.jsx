@@ -7,6 +7,8 @@ import React, {useState,useRef,useEffect} from 'react';
 import HeroSheet from './HeroSheet';
 import HealingList from './HealingList';
 import {AttackFields,DefenseFields} from './HeroActions';
+import { usePosse } from '../context/PosseContext';
+import { allyHelp } from '../utils/allies';
 import {getAttackOptions,applyChoices} from '../utils/attackOptions';
 import {equippedAttack,scopesFor,currentUses,unavailable,costText} from '../utils/equippedAttack';
 import {useAdventure} from '../context/AdventureContext';
@@ -42,7 +44,7 @@ export function manualRoll(count, sides = 6, label = 'Roll', min=1) {
   }
 }
 
-export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode, heldHits=[], setHeldHits, prepareResources=patch=>patch,attackOnly=false,disabled=false }) {
+export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode, heldHits=[], setHeldHits, prepareResources=patch=>patch,savePatch=(id,patch)=>({id,...prepareResources(patch)}),attackOnly=false,disabled=false }) {
   const [sheet,setSheet] = useState('');
   const [weaponId,setWeapon] = useState(null);
   const [picks,setPicks]=useState({});
@@ -59,6 +61,8 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
   const [enemyMode, setEnemyMode] = useState('melee');
   const group = combatGroups.find(g => String(g.id) === source);
   const actorId=hero?.id || hero?.localId;
+  const { posse=[] } = usePosse() || {};
+  const help=hero?.isAlly ? [] : allyHelp(posse);
   const pending=battle?.field?.attacks?.[actorId];
   const queue=sheet==='Attack' && pending;
   const [hitId,setHitId]=useState(null);
@@ -66,7 +70,7 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
   const staged=sheet==='Attack' && !queue && combatGroups.some(g=>survivors(g).length);
   const manualAttack=sheet==='Manual entry' && outgoing;
   // Basic Combat is always legal, but a held weapon is the first choice.
-  const options=sheet && outgoing ? getAttackOptions(hero,group)
+  const options=sheet && outgoing ? getAttackOptions(hero,group,help)
     .filter(o=>!manualAttack || o.parts.length===1)
     .map(o=>{
       const part=o.parts[0];
@@ -87,8 +91,8 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
   const option=queue ? rolled && {...rolled,choices:rolled.choices.filter(c=>c.parts.includes(hit.index) && !queue.spent.includes(c.id))}
     : staged && baseOption ? {...baseOption,choices:baseOption.choices.filter(c=>!c.perHit)} : baseOption;
   const bonusGroups=staged && option ? combatGroups.filter(g=>{
-    const standard=getAttackOptions(hero,null).find(o=>o.id===option.id);
-    const targeted=getAttackOptions(hero,g).find(o=>o.id===option.id);
+    const standard=getAttackOptions(hero,null,help).find(o=>o.id===option.id);
+    const targeted=getAttackOptions(hero,g,help).find(o=>o.id===option.id);
     return targeted?.parts.some((p,i)=>p.dice!==standard?.parts[i]?.dice ||
       p.toHit!==standard?.parts[i]?.toHit);
   }) : [];
@@ -138,7 +142,7 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
     setSource('');
     setEnemyMode('melee');
     setFigure('');
-    const held=action==='Attack' ? getAttackOptions(hero,null).filter(o=>o.parts.some(p=>p.weaponId)) : [];
+    const held=action==='Attack' ? getAttackOptions(hero,null,help).filter(o=>o.parts.some(p=>p.weaponId)) : [];
     setWeapon(action==='Attack' && held.length<=1 ? held[0]?.id ?? 'melee' : null);
     setPicks({});
     selectHit(action==='Defend' ? heldHits[0] : null);
@@ -233,8 +237,8 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
       }
       const hasCost=Object.keys(patch).length>0;
       if (staged || queue) {
-        const patches=hasCost ? [{id:actorId,...prepareResources(patch)}] : [];
-        const rolledAttack=staged && queueAttack(hero,combatGroups,option,picks,result);
+        const patches=hasCost ? [savePatch(actorId,patch)] : [];
+        const rolledAttack=staged && queueAttack(hero,combatGroups,option,picks,result,help);
         if (queue) {
           result.log.push(group.name+' #'+(target.index+1)+' · Hit '+(hit.id+1));
           if (result.totalWounds>=target.hp) for (const d of mechanics.onDeath) result.log.push('When killed: '+d.text);
@@ -252,7 +256,7 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
           if (field.rewards || !survivors(live).some(f=>f.index===target.index)) throw Error('Target no longer available.');
           return {...field,groups:field.groups.map(g=>g.id===group.id
             ? changeFigure(g,target.index,result.totalWounds,undefined,id) : g)};
-        },hasCost ? [{id,...prepareResources(patch)}] : [],!hasCost);
+        },hasCost ? [savePatch(id,patch)] : [],!hasCost);
         if (!saved) return setLog(['Attack not saved. Check the battlefield before retrying.']);
         if (group) {
           const left=survivors(saved.groups.find(g=>g.id===group.id)).find(f=>f.index===target.index);
@@ -281,7 +285,7 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
     <div className="hero-actions">
       <button onClick={()=>openAction('Attack')}>{pending?'Assign hits ('+pending.hits.length+')':'Attack'}</button>
       <button onClick={()=>openAction('Defend')}>Defend{heldHits.length ? ' ('+heldHits.length+')' : ''}</button>
-      <button className="heal" onClick={()=>openAction('Healing')}>Healing</button>
+      {saveHealing && <button className="heal" onClick={()=>openAction('Healing')}>Healing</button>}
     </div>
     <div className="more-actions">
       <button className="btn" onClick={()=>openAction('Manual entry')}>Manual entry</button>
@@ -321,7 +325,7 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
         {sheet==='Healing' && !combatGroups.length && <p><b>After a Fight</b> · Roll D3 to recover, using the button below.</p>}
         {sheet==='Manual entry' && <div className="manual-fields">
         <label>Type<br /><select className="border p-2" value={kind} onChange={e => { setKind(e.target.value); setWeapon(null); setLog([]); }}>
-          {Object.keys(resolvers).map(k => <option key={k} disabled={k === 'Post-combat healing' && !!combatGroups.length}>{k}</option>)}
+          {Object.keys(resolvers).map(k => <option key={k} disabled={k === 'Post-combat healing' && (!saveHealing || !!combatGroups.length)}>{k}</option>)}
         </select></label>
         {(attack || outgoing) && <>
           <label className="max-w-full">Enemy group<br />

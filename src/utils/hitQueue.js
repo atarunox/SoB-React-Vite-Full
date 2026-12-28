@@ -3,10 +3,10 @@ import {survivors,changeFigure} from './battle.mjs';
 
 // Freeze the attack profile at roll time. Each target keeps its own damage
 // modifiers, while costs, extra shots and usage limits are paid just once.
-export function queueAttack(hero,groups,option,picks,result) {
+export function queueAttack(hero,groups,option,picks,result,help) {
   if (!result.hits.length) return null;
   const profiles=groups.filter(g=>survivors(g).length).map(group=>{
-    const variant=getAttackOptions(hero,group).find(o=>o.id===option.id);
+    const variant=getAttackOptions(hero,group,help).find(o=>o.id===option.id);
     if (!variant || variant.blocked) return null;
     const ready=applyChoices(variant,picks);
     return {groupId:group.id,option:{

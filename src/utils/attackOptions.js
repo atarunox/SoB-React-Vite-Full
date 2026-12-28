@@ -107,7 +107,8 @@ function statWarnings(hero, stats) {
   return out;
 }
 
-export function getAttackOptions(hero, target = null) {
+/** help: effects from others in the Posse, such as Allies. */
+export function getAttackOptions(hero, target = null, help = []) {
   if (!hero) return [];
   const { stats } = calculateCurrentStats(hero);
   const enemy = { ...(target?.baseStats || target || {}), ...(target?.modifiedStats || {}) };
@@ -143,7 +144,7 @@ export function getAttackOptions(hero, target = null) {
     targetDefense: Number(enemy.defense) || 0,
     mutations: (Array.isArray(hero.mutations) ? hero.mutations : []).filter((m) => m && !m.removed).length,
   };
-  const effects = collectEffects(hero, gear);
+  const effects = [...collectEffects(hero, gear), ...help];
   const warnings = statWarnings(hero, stats);
 
   function build({ id, type, label, weapons, profileOverride, extra = {} }) {
@@ -182,6 +183,8 @@ export function getAttackOptions(hero, target = null) {
         if (off && !belt && !classCardsOf(hero).some((x) => x.name === 'Twin Guns')) { part.toHit = Math.min(6, part.toHit + 1); part.why.push({ label: 'Off-hand gun', change: 'needs 1 higher to hit' }); }
       }
       if (rules.noCrit.all || rules.noCrit[type]) { part.canCrit = false; part.why.push({ label: 'Injury or Mutation', change: 'no Critical Hits' }); }
+      // Allies do not get Critical Hits, unless an Upgrade says so.
+      if (hero.isAlly && !(hero.allyCrits && type === 'melee')) { part.canCrit = false; part.why.push({ label: 'Ally', change: 'no Critical Hits' }); }
       if (type === 'ranged' && kind !== 'bow' && kind !== 'crossbow' && kind !== 'scroll' && kind !== 'shuriken') {
         const artifact = w.item.isArtifact || w.item.artifact || words(w.item.tags).has('artifact');
         if (rules.noGuns) option.blocked = 'Your injuries or Mutations stop you using guns.';
