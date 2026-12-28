@@ -363,33 +363,27 @@ export function PosseProvider({ children }) {
           normalizeDocId(h.localId) === id
       );
 
-      const merged = current
-        ? sanitize({
-            ...applyConditionMax(current, { ...current, ...updates }),
-            id,
-            localId: current.localId || updates.localId || id,
-            updatedAt: Date.now(),
-          })
-        : sanitize({
-            ...updates,
-            id,
-            localId: updates.localId || id,
-            updatedAt: Date.now(),
-          });
+      // A delayed action from a closed sheet must never recreate a deleted
+      // hero from a partial patch. Only addHero can create a roster entry.
+      if (!current) return false;
+      const merged = sanitize({
+        ...applyConditionMax(current, { ...current, ...updates }),
+        id,
+        localId: current.localId || updates.localId || id,
+        updatedAt: Date.now(),
+      });
 
       // Only transmit changed top-level fields. Never resend stale HP when
       // a different client is adjusting gold or gear at the same time.
       const changes = strip(merged);
-      if (current) {
-        const before = strip(current);
-        for (const key of Object.keys(changes)) {
-          if (key === 'updatedAt' || stableStringify(before[key]) === stableStringify(changes[key])) {
-            delete changes[key];
-          }
+      const before = strip(current);
+      for (const key of Object.keys(changes)) {
+        if (key === 'updatedAt' || stableStringify(before[key]) === stableStringify(changes[key])) {
+          delete changes[key];
         }
-        if (!Object.keys(changes).length) return;
-        changes.updatedAt = merged.updatedAt;
       }
+      if (!Object.keys(changes).length) return;
+      changes.updatedAt = merged.updatedAt;
 
       // Sync posseRef immediately so back-to-back writes in the same
       // tick (e.g. writeHero({gold}) then writeHero({corruption}))
@@ -400,31 +394,18 @@ export function PosseProvider({ children }) {
           : h
       );
 
-      // Always update React state immediately for responsive UI
-      setPosse((prev) => {
-        const exists = prev.some(
-          (h) =>
-            normalizeDocId(h.id) === id ||
-            normalizeDocId(h.localId) === id
-        );
-        const next = exists
-          ? prev.map((h) =>
-              normalizeDocId(h.id) === id ||
-              normalizeDocId(h.localId) === id
-                ? merged
-                : h
-            )
-          : [...prev, merged];
-
-        return next;
-      });
+      // Keep other pending edits and never insert an entry during an update.
+      setPosse(prev => prev.map(h =>
+        normalizeDocId(h.id) === id || normalizeDocId(h.localId) === id
+          ? {...h,...changes}
+          : h
+      ));
 
       if (db && !db.localMode) {
         // Also persist to Firestore
         const ref = doc(db, 'heroes', id);
         try {
-          if (current) await updateDoc(ref, changes);
-          else await setDoc(ref, changes, { merge: true });
+          await updateDoc(ref, changes);
         } catch (error) {
           setSaveError('Could not sync hero changes. Check your cloud connection.');
           console.error('Hero update failed', error);
@@ -438,6 +419,8 @@ export function PosseProvider({ children }) {
     async (idOrLocalId) => {
       const id = normalizeDocId(idOrLocalId);
 
+      // Prevent another write in the same tick from finding this deleted hero.
+      posseRef.current = posseRef.current.filter(h=>normalizeDocId(h.id ?? h.localId) !== id);
       // Optimistic local update
       setPosse((prev) => {
         const next = prev.filter(

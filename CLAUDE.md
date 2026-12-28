@@ -1,5 +1,9 @@
 # Shadows of Brimstone — Hero Tracker App
 
+## Coordination after 0fafd04
+
+Codex is covering AdventureContext track adjustments, DMAdventureTracker, TileMap movement, positions.js, CardActions, useBattlefield transactions and PosseContext deletion safeguards with regression tests. Please flag overlaps before editing those files. Independent printed content and audits can stay on Claude's branch.
+
 ## Coordination after 6561c0f
 
 Codex owns the concurrent dashboard counters, IncomingHits, BattleBoard Undo, TileMap Voices, shared Darkness rolls in AdventureContext, AdventureTrackView and DMAdventureTracker, and associated walkthroughs for this pass. Please keep printed data work separate and flag any shared edits before merging.

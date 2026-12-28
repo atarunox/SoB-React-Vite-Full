@@ -93,6 +93,24 @@ export async function syncSafety(a,b,click,raceCommits) {
   await b.waitForFunction(()=>game.adventure.state['fit:1']?.spin===0);
   console.log('Concurrent rotation and Scavenged marker preserved on one tile');
 
+  for (const method of ['advanceDepth','advanceDarkness']) {
+    await raceCommits(phones.map(p=>()=>p.evaluate(m=>game.adventure[m](),method)));
+  }
+  for (const p of phones) await p.waitForFunction(()=>game.adventure.state.depth===3 && game.adventure.state.darkness===14);
+  console.log('Concurrent Depth and Darkness taps each moved two spaces');
+
+  // Hold a card open while the other device edits its target. The entire
+  // transaction must fail, including the reward and track movement.
+  await a.evaluate(()=>{window.openCard=game.combat.battle.commit; window.cardView=game.adventure.state;});
+  await b.evaluate(()=>game.posse.updateHero({id:'test-pool',currentHealth:5}));
+  await value('currentHealth',5);
+  assert.equal(await a.evaluate(()=>window.openCard(f=>({...f,loot:[...f.loot,{id:'stale-loot'}]}),
+    [{id:'test-pool',currentHealth:1}],false,{state:window.cardView,patch:{darkness:13}})),null);
+  for (const p of phones) assert.deepEqual(await p.evaluate(()=>[
+    game.adventure.state.darkness,game.combat.battle.field.loot.some(c=>c.id==='stale-loot'),
+    game.posse.posse.find(h=>h.id==='test-pool').currentHealth]),[14,false,5]);
+  console.log('Rejected stale card effect without partial loot or track changes');
+
   await a.evaluate(()=>game.posse.updateHero({id:'test-pool',currentGrit:4,
     gear:{Light:{id:'mining_lantern::test',slot:'Light Source',name:'Mining Lantern'}}}));
   for (const p of phones) await p.waitForFunction(()=>game.posse.posse.find(h=>h.id==='test-pool').currentGrit===4);
@@ -121,4 +139,11 @@ export async function syncSafety(a,b,click,raceCommits) {
   await spells(b).getByRole('button',{name:'Done',exact:true}).click();
   await spells(a).locator('select').waitFor();
   console.log('Enemy spell shared, restored and dismissed across devices');
+  await a.evaluate(()=>game.posse.removeHero('test-pool'));
+  await b.waitForFunction(()=>!game.posse.posse.some(h=>h.id==='test-pool'));
+  assert.equal(await b.evaluate(()=>game.posse.updateHero({id:'test-pool',xp:100})),false);
+  await b.reload();
+  await b.waitForFunction(()=>window.game?.posse.posse.length===2);
+  assert.equal(await b.evaluate(()=>game.posse.posse.some(h=>h.id==='test-pool')),false);
+  console.log('Delayed edits cannot recreate removed heroes');
 }

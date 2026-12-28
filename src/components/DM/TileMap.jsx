@@ -6,7 +6,7 @@ import { usePosse } from '../../context/PosseContext';
 import { figures, survivors } from '../../utils/battle.mjs';
 import { isDead } from '../../utils/heroConditions';
 import { rollND } from '../../utils/diceHelpers';
-import { figurePlace, gatherPatch, joined, lanternHolder, linkKey, linksOf, movePatch, neighbours, placeKey, placeOf, tileCount, spendMatches, voicesFor } from '../../utils/positions';
+import { checkedMove, figurePlace, gatherPatch, joined, lanternHolder, linkKey, linksOf, movePatch, neighbours, placeKey, placeOf, tileCount, spendMatches, voicesFor } from '../../utils/positions';
 import { hearVoices } from '../../utils/voices';
 import { manualRoll } from '../IncomingHits';
 import { canTurn, deadEnd, doorPatch, fitPatch, layoutTiles, markPatch, nudgePatch, overlaps, passageBefore, scavengePatch, tileImage, turnPatch } from '../../utils/tileLayout';
@@ -76,7 +76,8 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
   const crossing = moving ? overlaps(tiles, moving.n) : [];
 
   function go(tile, edge) {
-    updateAdventure(movePatch(state, active.id, tile, { edge, group: active.group, figure: active.figure ?? null }));
+    edit(latest => checkedMove(state, latest, s => movePatch(s, active.id, tile,
+      { edge, group: active.group, figure: active.figure ?? null }), active.group?.id));
     if (!only) pick(null);
   }
   const save = (changes, patch) => battle.commit((f) => f, [], false, journeyChange({ state, updateAdventure }, changes, patch));
@@ -180,7 +181,7 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
           {edge && <button type="button" className="btn" onClick={() => go(n, true)}>On the edge with {active.on.find((m) => joined(state, m, n))}</button>}
         </div>}
         {!only && !active && <div className="tile-row">
-          {heroes.some((h) => { const p = placeOf(state, idOf(h)); return p.length > 1 || p[0] !== n; }) && <button type="button" className="btn" onClick={() => updateAdventure(gatherPatch(state, heroes.map(idOf), n))}>All Heroes here</button>}
+          {heroes.some((h) => { const p = placeOf(state, idOf(h)); return p.length > 1 || p[0] !== n; }) && <button type="button" className="btn" onClick={() => edit(latest => checkedMove(state, latest, s => gatherPatch(s, heroes.map(idOf), n)))}>All Heroes here</button>}
           {n > 1 && <details><summary>Joined to</summary><div className="tile-row" role="group" aria-label={`Tiles joined to tile ${n}`}>
             {Array.from({ length: n - 1 }, (_, i) => i + 1).map((m) => { const on = linksOf(state, n).includes(m); return <button key={m} type="button" className="btn" aria-pressed={on}
               onClick={() => edit(latest => ({ [linkKey(n)]: on ? linksOf(latest, n).filter((x) => x !== m) : [...new Set([...linksOf(latest, n), m])] }))}>{m}</button>; })}

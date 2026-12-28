@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { explorePatch, figurePlace, gatherPatch, heroesFor, horrorReach, linksOf, movePatch, placeOf, tileRules, tilesApart, spendMatches, voicesFor, voicesHits } from '../src/utils/positions.js';
+import { checkedMove, explorePatch, figurePlace, gatherPatch, heroesFor, horrorReach, linksOf, movePatch, placeOf, tileRules, tilesApart, spendMatches, voicesFor, voicesHits } from '../src/utils/positions.js';
 import { officialEnemies } from '../src/data/enemyCards/officialEnemies.js';
 import { hexcrawlEnemies } from '../src/data/enemyCards/hexcrawlEnemies.js';
 import { normalizeEnemyData } from '../src/utils/enemyUtils.js';
@@ -110,4 +110,17 @@ test('an encounter in play reminds only the Heroes on its tile', () => {
   s.mission.encounters = [{ name: 'Acid Drips', tile: 1, activeCard: JSON.stringify({ effects: ['Any time a Hero starts their Activation on this Map Tile, they must pass an Agility 5+ test.', 'This Map Tile may be Scavenged up to 3 times.'] }) }];
   assert.equal(tileRules(s, cy).length, 1);
   assert.equal(tileRules(s, bob).length, 0);
+});
+
+
+test('moves guard only the affected heroes, figures and group positions',()=>{
+  const view = board(3), other = board(3,{'at:bob':[1]});
+  const move = s => movePatch(s,'ann',2);
+  assert.deepEqual(checkedMove(view,other,move),{'at:ann':[2]});
+  assert.throws(()=>checkedMove(view,other,s=>gatherPatch(s,['ann','bob'],2)));
+  assert.throws(()=>checkedMove(view,board(3,{'at:ann':[1]}),move));
+  const group = pack();
+  assert.throws(()=>checkedMove(view,board(3,{'at:g:0':[1]}),s=>movePatch(s,'g',2,{group}),'g'));
+  assert.throws(()=>checkedMove(view,board(3,{'at:g':[1]}),s=>movePatch(s,'g',2,{group,figure:1}),'g'));
+  assert.throws(()=>checkedMove(view,board(3,{'link:3':[1]}),s=>movePatch(s,'ann',2,{edge:true})));
 });

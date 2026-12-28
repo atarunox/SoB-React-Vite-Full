@@ -6,7 +6,7 @@ import { journeyChange } from '../../utils/mission.mjs';
 import { lanternOf } from '../../utils/positions';
 import { missionById } from '../../data/missions';
 import { startModes } from '../../utils/adventureModes';
-import { resizeTrack, trackForLength, spaceName, darknessWon, holdTarget, missionStart, moveDarkness, shortSpace } from '../../utils/depthTrack';
+import { resizeTrack, trackForLength, spaceName, darknessWon, holdTarget, missionStart, shortSpace } from '../../utils/depthTrack';
 import { cardIdOf } from '../../utils/items';
 import { holdBackDice } from '../../utils/holdBack';
 import DepthEventCard from './DepthEventCard';
@@ -406,10 +406,10 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
         <div className="space-y-1">
           <span className="text-xs font-semibold text-gray-600">Darkness (manual)</span>
           <div className="flex gap-1">
-            <button className="btn btn-sm btn-outline flex-1 min-h-[44px]" onClick={() => updateAdventure(prev => ({ ...prev, darkness: moveDarkness(prev, 1) }))}>
+            <button className="btn btn-sm btn-outline flex-1 min-h-[44px]" onClick={() => adventure.advanceDarkness()}>
               Advance ←
             </button>
-            <button className="btn btn-sm btn-outline flex-1 min-h-[44px]" onClick={() => updateAdventure(prev => ({ ...prev, darkness: moveDarkness(prev, -1) }))}>
+            <button className="btn btn-sm btn-outline flex-1 min-h-[44px]" onClick={() => adventure.retreatDarkness()}>
               Retreat →
             </button>
           </div>

@@ -21,9 +21,10 @@ const autoUI = { roll: rollND, peril: rollPeril, promptChoice: (message) => (win
 // The controls behind "Do it by hand": tick heroes, tap an effect.
 function ByHand({ card, journeyTest, journeyRolls = [], receipts = [], saveEffects, manual = false }) {
   const ui = manual ? { ...autoUI, roll:manualRoll, peril:()=>manualRoll(1,6,'Peril',3)[0] } : autoUI;
-  const { posse, updateHero, getLatestHero } = usePosse();
+  const { posse, getLatestHero } = usePosse();
   const heroes = (posse || []).filter((h) => (h.rosterStatus ?? 'active') === 'active');
-  const { state, updateAdventure } = useAdventure();
+  const { state, advanceDarkness, updateAdventure } = useAdventure();
+  const { battle } = useCombatState();
   const parsed = useMemo(() => parseCard(card), [card]);
   const {darkness} = parsed;
   const tests = parsed.tests.filter(t => !journeyTest || t.stat !== journeyTest.stat || Number(t.target) !== journeyTest.target);
@@ -77,7 +78,9 @@ function ByHand({ card, journeyTest, journeyRolls = [], receipts = [], saveEffec
       if (saveEffects) {
         if (!await saveEffects(entries,patches)) return setLog(['Not saved. Review the shared effects before retrying.']);
       } else {
-        for (const patch of patches) await updateHero(patch);
+        const guard = state.active ? {state,updateAdventure,patch:{}} : null;
+        if (!await battle.commit(f=>f,patches,false,guard))
+          return setLog(['Not saved. Review the latest heroes before retrying.']);
       }
       setLog(lines);
     } catch (err) {
@@ -93,7 +96,7 @@ function ByHand({ card, journeyTest, journeyRolls = [], receipts = [], saveEffec
       const n = darkness === 'D3' ? (manual ? manualRoll(1,3,'Darkness')[0] : Math.ceil(rollND(1)[0]/2)) : Number(darkness);
       if (saveEffects) {
         if (!await saveEffects([{kind:'darkness',label:'Darkness',count:n}],[],n)) return setLog(['Darkness was not saved.']);
-      } else await updateAdventure(prev => ({ ...prev, darkness: moveSpaces(prev, n) }));
+      } else if (!await advanceDarkness(n)) return setLog(['Darkness was not saved.']);
       setLog(['Darkness moved '+n+' forward.']);
     } catch (err) {
       setLog([err.name==='AbortError' ? 'Cancelled.' : 'Could not move Darkness.']);
@@ -238,7 +241,7 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
   // The choice is for skill tests. Saves and damage follow the Explore dice setting.
   const ui = { ...autoUI, ...(manual ? { roll: pad, reroll: pad, peril: async () => (await pad(1, 6, 'Peril die', 3))[0] } : {}), rollTest: byTable ? pad : rollND,
     choose, promptChoice: (message, options = [{ label: 'Yes' }, { label: 'No' }]) => choose(message, options.map((o) => o.label ?? o)) };
-  const { posse, updateHero, getLatestHero } = usePosse();
+  const { posse, getLatestHero } = usePosse();
   const heroes = (posse || []).filter((h) => (h.rosterStatus ?? 'active') === 'active');
   const { state, updateAdventure } = useAdventure();
   const { growingDreadDeck = [], growingDreadHand = [], setGrowingDreadDeck, setGrowingDreadHand, addToHand, battle } = useCombatState();
@@ -290,10 +293,16 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
       const record = { summary: result.summary, lines: result.lines, loot: loot.map((c) => `${c.drawnFor}: ${c.name}`), notes: result.notes, attack: result.attack, triggers: result.triggers };
       if (saveCard && (trigger == null || missionResults)) {
         if (!await saveCard({ ...result, record, track, loot, trigger })) { ids.forEach(registry.release); setError('Not saved. Review the latest result before retrying.'); return; }
-      } else {
-        if (loot.length && !await battle.commit((f) => ({ ...f, loot: [...f.loot, ...loot] }), [], true)) { ids.forEach(registry.release); setError('Not saved. Nothing changed. Try again.'); return; }
-        for (const { id, ...patch } of result.patches) await updateHero({ id, ...patch });
-        if (Object.keys(track).length) updateAdventure(track);
+      } else if (loot.length || result.patches.length || Object.keys(track).length) {
+        // Even outside Explore, never award the loot separately from the cost.
+        const guard = state.active ? {state,updateAdventure,patch:track} : null;
+        const saved = await battle.commit(f=>loot.length ? {...f,loot:[...f.loot,...loot]} : f,
+          result.patches,false,guard);
+        if (!saved) {
+          ids.forEach(registry.release);
+          setError('Not saved. Review the latest heroes and adventure before retrying.');
+          return;
+        }
       }
       if (result.dread) {
         const drawn = growingDreadDeck.slice(0, result.dread).map((c) => ({ ...c, hidden: true }));

@@ -78,7 +78,7 @@ export function useBattlefield() {
       if (mode === 'local') {
         const {next, changes} = apply(latest.current, patches.map(p => posse.find(h => (h.id || h.localId) === p.id)));
         localStorage.setItem(cacheKey, JSON.stringify(next));
-        if (journey) journey.updateAdventure(journey.patch);
+        if (journey && Object.keys(journey.patch).length) journey.updateAdventure(journey.patch);
         accept(next);
         if (changes.length) await saveAwards(changes);
         return next;
@@ -94,8 +94,10 @@ export function useBattlefield() {
           const adventure = doc(db,'gameState','adventure');
           const now = (await tx.get(adventure)).data();
           const { state, patch } = journey;
-          if (!now?.active || now.mission?.id !== state.mission.id ||
-              now.mission.pending?.drawId !== state.mission.pending?.drawId || now.mission.rev !== state.mission.rev || now.darkness !== state.darkness ||
+          if (!now?.active || now.mission?.id !== state.mission?.id ||
+              now.mission?.pending?.drawId !== state.mission?.pending?.drawId || now.mission?.rev !== state.mission?.rev ||
+              (now.turn ?? 1) !== state.turn || !sameSavedValue(now.lastRoll ?? null,state.lastRoll ?? null) ||
+              (now.trackLength ?? 12) !== state.trackLength || now.darkness !== state.darkness ||
               now.depth !== state.depth) throw Error('Adventure changed. Review the current route and retry.');
           // Route edits such as inserting a passage can replace existing tiles.
           // Refuse stale copies if a player edited one during this action.
@@ -104,7 +106,7 @@ export function useBattlefield() {
               throw Error('Map changed. Review the current route and retry.');
             }
           }
-          tx.update(adventure, patch);
+          if (Object.keys(patch).length) tx.update(adventure, patch);
         }
         tx.set(ref, {rev:result.next.rev, state:JSON.stringify(result.next)});
         result.changes.forEach(({id, ...values}, i) =>

@@ -5,6 +5,7 @@
 // phones moving two Heroes at once never undo each other. No saved place means the
 // newest tile, so nobody has to be moved while the Posse stays together.
 // A figure standing on the edge between two tiles is on both of them.
+import { sameSavedValue } from './sameSavedValue.js';
 import { survivors } from './battle.mjs';
 import { isRealItem } from './items.js';
 import { pieceOf } from './tileCards.js';
@@ -60,6 +61,18 @@ export function movePatch(state, id, tile, { edge = false, group = null, figure 
   if (group && figure == null) for (const key of Object.keys(state)) if (key.startsWith(placeKey(id) + ':') && state[key]) patch[key] = null;
   return patch;
 }
+// Recompute both the affected keys and the destination. A group move can
+// clear individual figures, and a changed doorway can invalidate an edge.
+export function checkedMove(view, latest, makePatch, groupId) {
+  const intended = makePatch(view);
+  const patch = makePatch(latest);
+  const keys = Object.keys(patch);
+  if (groupId) keys.push(placeKey(groupId));
+  if (!sameSavedValue(intended,patch) || keys.some(k=>!sameSavedValue(view[k],latest[k])))
+    throw Error('Position changed');
+  return patch;
+}
+
 export const gatherPatch = (state, ids, tile) => Object.assign({}, ...ids.map((id) => movePatch(state, id, tile)));
 
 /**

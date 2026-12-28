@@ -1,3 +1,4 @@
+import { moveDarkness } from '../utils/depthTrack';
 import { holdBack } from '../utils/holdBack';
 import { arriveFromAdventure } from '../utils/townState';
 import { sameSavedValue } from '../utils/sameSavedValue';
@@ -152,12 +153,15 @@ export function AdventureProvider({ children }) {
     } catch { return false; }
   }, [isLocal,updateAdventure]);
 
-  // Rebuild the requested edit against the latest tile on each retry. A stale
-  // rotation must not undo a Scavenged marker, door, or encounter status.
-  const editMap = useCallback(async (view, recipe) => {
+  // Re-evaluate only relative operations on retries. A change of mission,
+  // track length or map layout must never redirect an old tap.
+  const editTrack = useCallback(async (view, recipe, map = false) => {
     const patchFor = latest => {
-      if (!latest?.active || !view.mission?.id || latest.mission?.id !== view.mission.id ||
-          latest.mission.tiles.length !== view.mission.tiles.length) throw Error('Map changed');
+      if (!view.active || !latest.active || latest.mission?.id !== view.mission?.id ||
+          latest.trackLength !== view.trackLength || latest.mission?.card !== view.mission?.card)
+        throw Error('Adventure changed');
+      if (map && (!view.mission?.id || latest.mission.tiles.length !== view.mission.tiles.length))
+        throw Error('Map changed');
       return recipe(latest);
     };
     try {
@@ -166,45 +170,28 @@ export function AdventureProvider({ children }) {
         if (!hasRemote.current) throw Error('Loading');
         const ref = doc(db, FIRESTORE_DOC, FIRESTORE_ID);
         await runTransaction(db, async tx => {
-          const patch = patchFor((await tx.get(ref)).data());
+          const patch = patchFor({...DEFAULT_STATE,...(await tx.get(ref)).data()});
           tx.update(ref, patch);
         });
       }
       setSyncError('');
       return true;
     } catch {
-      setSyncError('Map edit not saved. Check the shared map and try again.');
+      setSyncError((map ? 'Map' : 'Track')+' edit not saved. Check the current adventure and try again.');
       return false;
     }
   }, [isLocal, updateAdventure]);
 
-  const advanceDepth = useCallback(() => {
-    updateAdventure(prev => ({
-      ...prev,
-      depth: Math.min(prev.trackLength, prev.depth + 1),
-    }));
-  }, [updateAdventure]);
-
-  const retreatDepth = useCallback(() => {
-    updateAdventure(prev => ({
-      ...prev,
-      depth: Math.max(0, prev.depth - 1),
-    }));
-  }, [updateAdventure]);
-
-  const advanceDarkness = useCallback((spaces = 1) => {
-    updateAdventure(prev => ({
-      ...prev,
-      darkness: Math.max(0, prev.darkness - spaces),
-    }));
-  }, [updateAdventure]);
-
-  const retreatDarkness = useCallback((spaces = 1) => {
-    updateAdventure(prev => ({
-      ...prev,
-      darkness: Math.min(prev.trackLength, prev.darkness + spaces),
-    }));
-  }, [updateAdventure]);
+  const editMap = (view, recipe) => editTrack(view, recipe, true);
+  const shiftDepth = n => editTrack(state, latest => ({
+    depth:Math.max(0,Math.min(latest.trackLength,latest.depth+n))
+  }));
+  const advanceDepth = () => shiftDepth(1);
+  const retreatDepth = () => shiftDepth(-1);
+  const advanceDarkness = (spaces = 1) => editTrack(state, latest => ({
+    darkness:moveDarkness(latest, spaces)
+  }));
+  const retreatDarkness = (spaces = 1) => advanceDarkness(-spaces);
 
   // Roll once outside the transaction. A simultaneous roll must not replace
   // the first result or charge the lantern bearer for a discarded reroll.
