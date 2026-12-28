@@ -5,7 +5,7 @@ import { otherWorldArtifacts } from '../src/data/items/otherWorldArtifacts.js';
 import blacksmith from '../src/data/townLocations/FrontierTown/Blacksmith/blacksmithUpgrades.js';
 import scrapArmor from '../src/data/townLocations/BlastedWastesTown/WastelandWorkshop/wastelandWorkshopArmor.js';
 import glyphs from '../src/data/townLocations/FrontierTown/IndianTradingPost/indianTradingPostItems.js';
-import { attachCost, attachUpgrade, canAttach, detachUpgrade, isUpgrade, looseUpgrades, placesFor, slotsNeeded, slotsRemaining } from '../src/utils/upgradeSlots.js';
+import { attachCost, attachUpgrade, canAttach, detachUpgrade, isUpgrade, looseUpgrades, placesFor, slotsNeeded, slotsRemaining, upgradeText } from '../src/utils/upgradeSlots.js';
 import { getAttackOptions } from '../src/utils/attackOptions.js';
 import { calculateCurrentStats, gearPools } from '../src/utils/calculateStats.js';
 import { itemDarkStone, newItem } from '../src/utils/items.js';
@@ -49,4 +49,12 @@ test('Town Upgrades go on what they say, and forged ones are marked permanent', 
   const h = mk({ inventory: [grip, own('pistol')] }), done = attachUpgrade(h, grip.id, 'pistol');
   assert.equal(done.inventory[0].upgrades[0].forged, true);
   assert.equal(done.darkStone, undefined);
+});
+test('an attached Upgrade says what it does, and not how it was attached', () => {
+  const on = (u) => { const h = mk({ darkStone: 9, inventory: [u, own('scafford_pistol')] }); return attachUpgrade(h, u.id, 'scafford_pistol').inventory[0].upgrades[0]; };
+  assert.equal(upgradeText(on(own('eagle_feather'))), '+1 Agility. +2 Health.');
+  assert.equal(upgradeText(on(own('mark_of_the_dead'))), '+1 Damage to Undead Enemies.');
+  assert.equal(upgradeText(on({ ...glyphs.find((g) => g.id === 'itp_war_glyph') })), 'Limit 1. Once per Adventure, gain +2 Combat until the end of the turn.');
+  assert.equal(upgradeText({ name: 'Old', description: '', mods: { Health: 2 } }), '+2 Health');
+  for (const u of [...all.filter(isUpgrade), ...blacksmith]) assert.ok(upgradeText(u).length > 5, u.name);
 });

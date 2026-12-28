@@ -62,6 +62,14 @@ function withoutRange(modifiers) {
   return Object.keys(rest).length ? rest : null;
 }
 
+/** What an Upgrade does, without the part about attaching it. */
+export function upgradeText(up) {
+  const lines = [].concat(up?.card?.effects || up?.effects || up?.card?.description || up?.description || []).filter((x) => typeof x === 'string');
+  const text = lines.map((x) => x.replace(/\buse \d+ dark stone\b[^.]*\battach[^.]*\.\s*/gi, '').replace(/\battach to [^.]*\.\s*/gi, '').replace(/\brequires \d+ upgrade slots?\.\s*/gi, '').replace(/^\s*bonus:\s*/i, '').trim()).filter(Boolean);
+  if (text.length) return text.map((x) => (/[.!?]$/.test(x) ? x : x + '.')).join(' ');
+  return Object.entries(up?.mods || {}).filter(([, v]) => v).map(([k, v]) => `${typeof v === 'number' && v > 0 ? '+' : ''}${v} ${k.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase())}`).join(', ');
+}
+
 /** Added to the Item by a smith in Town: a permanent change. */
 const isForged = (item) => String(item?.type || '').toLowerCase() === 'upgrade' && !item.slot;
 export const isUpgrade = (item) => String(item?.type || '').toLowerCase() === 'upgrade' || !!item?.isAttachment
