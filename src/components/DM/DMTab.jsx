@@ -24,6 +24,7 @@ import DMHexcrawlPanel from './DMHexcrawlPanel';
 import DMPlayerList from './DMPlayerList';
 import TownPhaseTab from './TownPhaseTab';
 import DMLootPoolPanel from './DMLootPoolPanel';
+import DMGiveItems from './DMGiveItems';
 import DMTradePanel from './DMTradePanel';
 import DMItemGenerator from './DMItemGenerator';
 import DMHandPanel from './DMHandPanel';
@@ -273,6 +274,7 @@ const TABS = [
   { id: 'map',          label: 'Map',              component: MapWithWorld },
   { id: 'encounters',   label: 'Encounters',       component: EncounterWithWorld },
   { id: 'loot',         label: 'Loot Pool',        component: DMLootPoolPanel },
+  { id: 'items',        label: 'Give Items',       component: DMGiveItems },
   { id: 'trade',        label: 'Trade Items',      component: DMTradePanel },
   { id: 'itemGen',      label: 'Item Generator',   component: DMItemGenerator },
   { id: 'charts',       label: 'Charts',           component: DMChartPanel },
@@ -420,7 +422,7 @@ export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot
   const extra = sections.slice(shortcuts.length);
   return (
     <div>
-      <nav className={phase==='Explore'?'subnav explore-nav':phase==='Tools'?'subnav tools-nav':'subnav'} aria-label="DM sections">
+      <nav className={phase==='Explore'?'subnav explore-nav':phase==='Tools'?'subnav tools-nav':phase==='Rewards'?'subnav rewards-nav':'subnav'} aria-label="DM sections">
         {shortcuts.map(tab=>
           <button key={tab.id} aria-current={currentDrawer===tab.id?'page':undefined}
             onClick={()=>setCurrentDrawer(tab.id)}>{tab.label}</button>)}
@@ -466,7 +468,7 @@ export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot
                 board={tab.id==='battle'} diceMode={diceMode} changeDice={changeDice}
                 undoSlot={currentDrawer===tab.id ? undoSlot : null}
                 // Posse / heroes
-                posse={['battle', 'initiative', 'loot', 'results', 'adventure', 'map'].includes(tab.id) ? activePosse : posse}
+                posse={['battle', 'initiative', 'loot', 'items', 'results', 'adventure', 'map'].includes(tab.id) ? activePosse : posse}
                 openDrawer={setCurrentDrawer}
                 updateHero={updateHero}
                 // World

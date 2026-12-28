@@ -1,0 +1,18 @@
+.give-items label { display: grid; gap: 4px; font-weight: 650; }
+.give-items :is(input, select) { width: 100%; font-weight: 400; font-size: 16px; }
+.give-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.give-switch [aria-pressed="true"] { background: var(--wine); color: #fff9e8; }
+.give-status:empty { display: none; }
+.give-status { font-weight: 650; }
+.give-list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.give-row { border: 1px solid var(--rule); background: #fffaf0; border-radius: 9px; padding: 8px 10px; min-width: 0; }
+.give-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.give-line > span { min-width: 0; overflow-wrap: anywhere; }
+.give-line small { display: block; font-size: 14px; color: #593b28; }
+.give-line .btn { flex: none; }
+.give-row summary { cursor: pointer; display: flex; align-items: center; min-height: 44px; font-size: 14px; }
+.give-row p { margin: 0 0 6px; font-size: 15px; }
+.give-row summary::before { content: '▸'; margin-right: 6px; }
+.give-row details[open] summary::before { content: '▾'; }
+.subnav.rewards-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 760px) { .subnav.rewards-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

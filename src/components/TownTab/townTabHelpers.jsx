@@ -1,20 +1,12 @@
 // src/components/TownTab/townTabHelpers.js
 import { calculateCurrentStats } from '../../utils/calculateStats';
 import { getConditionRules } from '../../utils/conditionRules';
+import { nextSideBag, tokenGrant } from '../../utils/sideBag';
+
+export { nextSideBag, tokenGrant };
 
 // ---------- Small utils ----------
 const isObj = (v) => v && typeof v === 'object';
-
-// What a token item puts in the Side Bag. Shops write this three ways; the
-// printed line ("Gain 1 Whiskey Token") names the token for Scavenger Rot Gut.
-export function tokenGrant(item) {
-  for (const line of [].concat(item?.effects || [], item?.effect || [])) {
-    const m = typeof line === 'string' && line.match(/^Gain (\d+) (.+?) Tokens?\b/i);
-    if (m) return { type: m[2], amount: Number(m[1]) };
-  }
-  if (item?.grantsToken) return item.grantsToken;
-  return item?.category === 'TokenPurchase' ? { type: item.name || 'Token', amount: 1 } : null;
-}
 
 export const isTokenPurchase = (item) => !!tokenGrant(item);
 
@@ -481,40 +473,6 @@ export const getMutationList = (hero) => collectByType(hero, 'mutation');
 
 // Side bag update (structured format matching GearTab's sidebags)
 // Returns { capacity, items } suitable for hero.sidebags
-export function nextSideBag(hero, tokenType, addAmount) {
-  const sb = hero?.sidebags;
-  const base = (sb && typeof sb === 'object' && !Array.isArray(sb))
-    ? sb : { capacity: 6, items: [] };
-  const capacity = Number.isFinite(base.capacity) ? base.capacity : 6;
-  const items = Array.isArray(base.items) ? base.items.map(i => ({ ...i })) : [];
-  const delta = Number(addAmount || 0);
-
-  // Also merge from legacy flat sideBag if present and items is empty
-  if (items.length === 0) {
-    const legacy = hero?.sideBag || hero?.sideBagTokens;
-    if (legacy && typeof legacy === 'object' && !Array.isArray(legacy)) {
-      for (const [name, count] of Object.entries(legacy)) {
-        const qty = Math.max(0, Number(count) || 0);
-        if (qty > 0 && name) items.push({ id: `token_${Date.now()}_${name}`, name, qty });
-      }
-    }
-  }
-
-  const idx = items.findIndex(i => (i.name || '').toLowerCase() === (tokenType || '').toLowerCase());
-  if (idx >= 0) {
-    const newQty = Math.max(0, (items[idx].qty ?? 1) + delta);
-    if (newQty <= 0) {
-      items.splice(idx, 1);
-    } else {
-      items[idx] = { ...items[idx], qty: newQty };
-    }
-  } else if (delta > 0) {
-    items.push({ id: `token_${Date.now()}_${tokenType}`, name: tokenType, qty: delta });
-  }
-
-  return { capacity, items };
-}
-
 // --------- UI category helpers ----------
 export const labelForCategory = (raw) => {
   if (!raw) return 'Category';

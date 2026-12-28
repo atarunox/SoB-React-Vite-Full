@@ -178,6 +178,22 @@ export function DeckRegistryProvider({ children }) {
     return maps.owMap.get(pickId) || null;
   };
 
+  // Take: a card given by name leaves its deck too. False when it was not in one.
+  const take = (id) => {
+    const meta = idIndex.get(id);
+    if (!meta) return false;
+    if (meta.deck === "GEAR") {
+      if (maps.gearMap.get(id)?.packId) {
+        if (packDrawn.current.has(id)) return false;
+        packDrawn.current.add(id);
+        return true;
+      }
+      return gearAvailRef.current.delete(id);
+    }
+    if (meta.deck === "MINE") return mineAvailRef.current.delete(id);
+    return !!owAvailRef.current.get(meta.tag || "__ANY__")?.delete(id);
+  };
+
   // Release: add back to its original pool
   const release = (id) => {
     const meta = idIndex.get(id);
@@ -211,6 +227,7 @@ export function DeckRegistryProvider({ children }) {
       setPacks,
       drawMineArtifact,
       drawOtherWorldArtifact,
+      take,
       release,
     }),
     [maps]
