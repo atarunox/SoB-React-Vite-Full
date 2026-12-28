@@ -4,6 +4,7 @@ import { newItem, fitsSlot, isRealItem } from '../../utils/items.js';
 
 const keyOf = (heroClass) => String(heroClass || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const jargono = (p) => (p.tags || []).includes('Jargono');
+const trederra = (p) => (p.tags || []).includes('Trederra');
 
 /**
  * cards: the deck to draw from. An empty deck means the class has its own
@@ -14,7 +15,7 @@ export function personalDeck(heroClass) {
   const count = key === 'drifter' ? 2 : 1;
   if (key === 'trederranveteran') return { name: 'Trederran', own: true, count, cards: [] };
   if (key === 'jargononative') return { name: 'Jargono', own: true, count, cards: personalItems.filter(jargono) };
-  return { name: 'Personal Item', own: false, count, cards: personalItems.filter((p) => !jargono(p)) };
+  return { name: 'Personal Item', own: false, count, cards: personalItems.filter((p) => !jargono(p) && !trederra(p)) };
 }
 
 export function drawPersonal(heroClass, taken = [], random = Math.random) {
@@ -22,7 +23,9 @@ export function drawPersonal(heroClass, taken = [], random = Math.random) {
   return pool.length ? pool[Math.floor(random() * pool.length)] : null;
 }
 
-export const typedPersonal = (name) => ({
+const plain = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+/** A card typed by name: the real one when the app has it. */
+export const typedPersonal = (name) => personalItems.find((p) => plain(p.name) === plain(name)) || ({
   id: 'personal_typed_' + name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_'), name: name.trim(), slot: 'Misc', tags: ['Personal'],
   personal: true, needsCard: true, effects: ['Card text not entered yet. Use the printed card.'],
 });

@@ -9,7 +9,13 @@ export const HERO_CLASS_CARDS = {
   ] },
   'Jargono Native': { classCards: [
     {"id":"pit_fighter","name":"Pit Fighter","description":"If starting an activation adjacent to an Enemy recover a Grit on D6 5+. Once per turn with a Shield equipped force a reroll of one just-rolled Enemy Hit against you.","effects":{}},
+    {"id":"serpent_slayer","name":"Serpent Slayer","description":"+1 Move, and you may move through other models. You are also immune to Poison markers. Start with Dark Stone Daggers instead of the Tribal Shield and Dark Stone Blade.","effects":{"Move":1},"startingItems":["Dark Stone Daggers"],"replaces":["Tribal Shield","Dark Stone Blade"]},
     {"id":"treetop_hunter","name":"Treetop Hunter","description":"Ranged To Hit 4+. Once per turn when you kill with a Bow gain +1 Shot with that Bow. Start with Jargono Bow instead of Tribal Shield.","effects":{"Ranged To-Hit":"4+"},"startingItems":["Jargono Bow"],"replaces":["Tribal Shield"]},
+  ] },
+  'Wandering Samurai': { classCards: [
+    {"id":"ronin","name":"Ronin","description":"+1 Max Fury and +1 Strength. When drawing Loot cards you may draw one extra, then choose one to discard. May not use Samurai Battle Tactics that are Keyword Healing.","effects":{"Max Fury":1,"Strength":1},"startingItems":["Samurai Armor","Ronin's Helmet"]},
+    {"id":"sword_master","name":"Sword Master","description":"Rapid Strike: Any time you kill an Enemy with a Combat Hit using a Blade Hand Weapon, you immediately gain +1 Combat for that Attack (Limit +3).","effects":{}},
+    {"id":"quiet_traveler","name":"Quiet Traveler","description":"Gain D3+1 Fury at the start of every Fight. Your two-handed Hand Weapons only take up one hand for you to use.","effects":{}},
   ] },
   'Law Man': { classCards: [
     {"id":"frontier_justice","name":"Frontier Justice","description":"Spend 1 Grit for +3 Damage to one Hit, once per Hit.","effects":{}},

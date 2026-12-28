@@ -175,9 +175,11 @@ export function getAttackOptions(hero, target = null) {
         part.dice += rules.shotsDeltaRanged; part.why.push({ label: 'Injury', change: `${signed(rules.shotsDeltaRanged)} shot` });
       }
       if (both) {
-        part.canCrit = false;
-        part.why.push({ label: 'Firing two guns', change: 'no Critical Hits' });
-        if (off && !classCardsOf(hero).some((x) => x.name === 'Twin Guns')) { part.toHit = Math.min(6, part.toHit + 1); part.why.push({ label: 'Off-hand gun', change: 'needs 1 higher to hit' }); }
+        // Outlaw's Gun Belt: ignore the penalty for Dual Wielding.
+        const belt = gear.some((g) => cardIdOf(g.item) === 'outlaws_gun_belt');
+        if (belt) part.why.push({ label: "Outlaw's Gun Belt", change: 'no penalty for two guns' });
+        else { part.canCrit = false; part.why.push({ label: 'Firing two guns', change: 'no Critical Hits' }); }
+        if (off && !belt && !classCardsOf(hero).some((x) => x.name === 'Twin Guns')) { part.toHit = Math.min(6, part.toHit + 1); part.why.push({ label: 'Off-hand gun', change: 'needs 1 higher to hit' }); }
       }
       if (rules.noCrit.all || rules.noCrit[type]) { part.canCrit = false; part.why.push({ label: 'Injury or Mutation', change: 'no Critical Hits' }); }
       if (type === 'ranged' && kind !== 'bow' && kind !== 'crossbow' && kind !== 'scroll' && kind !== 'shuriken') {

@@ -1,6 +1,7 @@
 // Every item card the app knows, as one searchable list, and how the DM gives one to a
 // Hero or takes one away. Entry: { key, name, kind, from, slot, text, card, token }.
 // `token` ({ type, amount }) goes in the Side Bag instead of the inventory.
+import { DEC28_FOREST, VOID_SECRETS } from '../data/items/dec28Cards.js';
 import { gearCards } from '../data/items/gearCards.js';
 import { mineArtifacts } from '../data/items/mineArtifacts.js';
 import { otherWorldArtifacts } from '../data/items/otherWorldArtifacts.js';
@@ -9,10 +10,12 @@ import { STARTING_CARDS } from '../data/items/startingGear.js';
 import { flattenTokens } from '../data/SidebagLibrary.js';
 import { additionalCards } from './printedDecks.js';
 import { equipItem, equippedItems, HANDS, isRealItem, newItem } from './items.js';
+import { ANY, addCard, deckClass, deckOf, dropCard, newUid, owedDraws } from './heroDecks.js';
+import { HERO_DECKS } from '../data/heroDecks.js';
 import { sameSavedValue } from './sameSavedValue.js';
 import { nextSideBag, tokenGrant } from './sideBag.js';
 
-export const KINDS = ['Gear', 'Artifact', 'Town item', 'Side Bag Token', 'Personal Item', 'Starting gear'];
+export const KINDS = ['Gear', 'Artifact', 'Town item', 'Side Bag Token', 'Personal Item', 'Starting gear', 'Void Secret'];
 
 const flat = (v) => [v].flat(3).filter((x) => typeof x === 'string' && x.trim());
 export const cardText = (c) => [...new Set([...flat(c.effects), ...flat(c.effect), ...flat(c.description), ...flat(c.text), ...flat(c.restrictions)])];
@@ -60,6 +63,8 @@ export function itemCatalog({ shops = [], scanned = {}, hexcrawl = false } = {})
     else { const same = norm(c.name) + '|' + cardText(c).map(norm).join('|'); if (!sold.has(same)) sold.set(same, entry(c, 'Town item', name)); }
   }
   list.push(...sold.values(), ...tokens.values());
+  add(DEC28_FOREST, 'Artifact', (c) => c.world);
+  add(VOID_SECRETS, 'Void Secret', () => 'Void Secret');
   add(personalItems, 'Personal Item', () => 'Personal Items');
   add(STARTING_CARDS, 'Starting gear', () => 'Starting gear');
   // The same print can be in a deck twice.
@@ -81,10 +86,15 @@ export const bagOf = (hero) => nextSideBag(hero, '', 0);
 const has = (hero, id) => [...(hero.inventory || []), ...Object.values(hero.gear || {})].some((i) => i?.id === id);
 
 /** What one Hero gets: { token } or { item }, with an id of its own. */
-export const gift = (e) => (e.token ? { token: e.token } : { item: newItem(e.card) });
+export const gift = (e) => (e.deckCard ? { deckCard: { ...e.deckCard, uid: newUid() } } : e.token ? { token: e.token } : { item: newItem(e.card) });
 
-export function givePatch(hero, { token, item }) {
+export function givePatch(hero, { token, item, deckCard }) {
   if (!hero) return null;
+  if (deckCard) {
+    // It answers a draw the Hero is owed, if there is one.
+    const owed = owedDraws(hero).find((d) => d.from.includes(deckCard.deck));
+    return addCard(hero, owed?.key || ANY, deckCard.deck, { id: deckCard.id }, deckCard.uid);
+  }
   if (token) return bagPatch(hero, token.type, token.amount);
   return has(hero, item.id) ? null : { inventory: [...(hero.inventory || []), item] };
 }
@@ -118,7 +128,8 @@ export function takePatch(hero, { token, item, slot }) {
 }
 
 /** Undo of a gift: the Hero may have put it on in the meantime. */
-export function ungivePatch(hero, { token, item }) {
+export function ungivePatch(hero, { token, item, deckCard }) {
+  if (deckCard) return hero && dropCard(hero, deckCard.uid);
   if (token || !hero) return takePatch(hero, { token });
   const worn = equippedItems(hero.gear).find((g) => g.item.id === item.id), carried = (hero.inventory || []).find((i) => i?.id === item.id);
   return worn ? takePatch(hero, worn) : carried ? takePatch(hero, { item: carried }) : null;
@@ -131,3 +142,40 @@ export function returnPatch(hero, { token, item, slot }) {
   const free = (item.twoHanded && HANDS.includes(slot) ? HANDS : [slot]).every((s) => !isRealItem(hero.gear?.[s]));
   return (free && item.id && equipItem({ ...hero, ...back }, slot, item.id)) || back;
 }
+
+/* ---------------- A stack of cards, by name ---------------- */
+/**
+ * Reads a list of card names (one on each line, or with ; between them) into rows of { name, options }.
+ * "2x Pistol" is two rows. "Lucky Charm (Personal Item)" picks one kind when a name is on several cards.
+ */
+export function readStack(text, catalog) {
+  const rows = [];
+  for (const raw of String(text || '').split(/[\n;]+/)) {
+    const m = /^\s*(?:(\d)\s*x\s+)?(.+?)\s*(?:\(([^)]+)\))?\s*$/i.exec(raw);
+    if (!m || !norm(m[2])) continue;
+    const named = (name) => catalog.filter((e) => e.find.name === norm(name)), whole = named(`${m[2]} ${m[3] || ''}`);
+    let options = whole.length ? whole : named(m[2]);
+    const kind = norm(m[3] || ''), only = kind && !whole.length ? options.filter((e) => norm(e.kind) === kind || norm(e.from) === kind || e.card.id === m[3]) : [];
+    if (only.length) options = only;
+    // The printed card comes before a Town shop's copy or starting gear of the same name.
+    options = [...options].sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind));
+    for (let i = 0; i < Math.min(9, Number(m[1]) || 1); i++) rows.push({ name: m[2].trim(), options });
+  }
+  return rows.slice(0, 80);
+}
+/** The Spells, Sermons, Tricks or Battle Tactics this Hero can hold, as entries for readStack. */
+export const deckEntries = (hero) => (deckClass(hero)?.decks || []).flatMap((deck) => (HERO_DECKS[deck]?.cards || []).map((card) =>
+  ({ ...entry(card, 'Hero deck', HERO_DECKS[deck].name), deckCard: { deck, id: card.id } })));
+/** Which rows the Hero already has, copy for copy, so a second import adds nothing twice. */
+export function alreadyHas(hero, rows) {
+  const held = [...belongings(hero).filter((x) => x.item), ...deckOf(hero)].map((x) => norm(x.name));
+  return rows.map((r) => { const at = held.indexOf(norm(r.options[0]?.name || r.name)); if (at < 0) return false; held.splice(at, 1); return true; });
+}
+/** Several gifts in one save, and the way back. */
+export const giveAll = (hero, gifts) => { const next = gifts.reduce((h, g) => h && { ...h, ...givePatch(h, g) }, hero); return next && changed(hero, next); };
+export function ungiveAll(hero, gifts) {
+  let next = hero;
+  for (const g of [...gifts].reverse()) { const patch = ungivePatch(next, g); if (!patch) return null; next = { ...next, ...patch }; }
+  return changed(hero, next);
+}
+const changed = (a, b) => Object.fromEntries(Object.entries(b).filter(([k, v]) => v !== a[k]));

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bagOf, belongings, gift, givePatch, itemCatalog, returnPatch, searchItems, takePatch, ungivePatch } from '../src/utils/itemCatalog.js';
+import { alreadyHas, deckEntries, giveAll, readStack, ungiveAll, bagOf, belongings, gift, givePatch, itemCatalog, returnPatch, searchItems, takePatch, ungivePatch } from '../src/utils/itemCatalog.js';
 import { equipItem } from '../src/utils/items.js';
 
 const shops = [{ name: 'General Store', items: [
@@ -70,4 +70,23 @@ test('tokens go in the Side Bag and come out of it, old saves too', () => {
   assert.equal(bagOf(h).items[0].qty, 2);
   h = { ...h, ...ungivePatch(h, bandages) };
   assert.deepEqual([bagOf(h).items, belongings(h), takePatch(h, x)], [[], [], null]);
+});
+
+test('a scanned stack is read by name, given in one go, and undone in one go', () => {
+  const rows = readStack('Jade Coin\n2x Pistol; bugle\n\nLucky Charm (Personal Item)\nNot A Card', list);
+  assert.deepEqual(rows.map((r) => [r.name, r.options[0]?.name]), [['Jade Coin', 'Jade Coin'], ['Pistol', 'Pistol'], ['Pistol', 'Pistol'], ['bugle', 'Bugle'], ['Lucky Charm', 'Lucky Charm'], ['Not A Card', undefined]]);
+  assert.ok(rows[4].options.every((e) => e.kind === 'Personal Item'));
+  const hero = { inventory: [], gear: {}, gold: 5 }, gifts = rows.slice(0, 5).map((r) => gift(r.options[0]));
+  const after = { ...hero, ...giveAll(hero, gifts) };
+  assert.deepEqual([after.inventory.length, after.gold], [5, 5]);
+  assert.deepEqual(alreadyHas({ ...hero, inventory: after.inventory.filter((_, i) => i !== 2) }, rows), [true, true, false, true, true, false]);
+  assert.deepEqual({ ...after, ...ungiveAll(after, gifts) }.inventory, []);
+});
+test('Spells in the stack go to the deck of a Hero who can cast them', () => {
+  const shaman = { heroClass: 'DarkStoneShaman', stats: {}, inventory: [], gear: {} };
+  const [wolf, coin] = readStack('Wolf Form; Jade Coin', [...deckEntries(shaman), ...list]), gifts = [wolf, coin].map((r) => gift(r.options[0]));
+  assert.deepEqual([wolf.options[0].kind, deckEntries({ heroClass: 'Outlaw' })], ['Hero deck', []]);
+  const after = { ...shaman, ...giveAll(shaman, gifts) };
+  assert.deepEqual([after.deckCards[0].id, after.deckCards[0].from, after.inventory.length], ['wolf-form', 'start:0', 1]);
+  assert.deepEqual([alreadyHas(after, [wolf, coin]), { ...after, ...ungiveAll(after, gifts) }.deckCards], [[true, true], []]);
 });

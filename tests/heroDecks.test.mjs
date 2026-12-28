@@ -2,14 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { DECK_CLASSES, HERO_DECKS, newCardDecks } from '../src/data/heroDecks.js';
-import { addCard, castResult, cardUsed, deckOf, deckPool, dropCard, editCard, keepDrawn, owedDraws, ownCard, payFor, readyCards, spendMore, startDraw, useStamp } from '../src/utils/heroDecks.js';
+import { addCard, castResult, castXp, enhance, spiritResult, cardUsed, deckOf, deckPool, dropCard, editCard, keepDrawn, owedDraws, ownCard, payFor, readyCards, spendMore, startDraw, useStamp } from '../src/utils/heroDecks.js';
 import { printedReference } from '../src/data/printedHeroReference.js';
 
 const mk = (heroClass, o = {}) => ({ id: heroClass, heroClass, stats: {}, ...o });
 const names = (h) => deckOf(h).map((c) => c.name);
 
 test('scanned decks are whole and every card has its picture', () => {
-  assert.deepEqual(['tricks', 'blessing', 'judgement'].map((d) => HERO_DECKS[d].cards.length), [8, 6, 5]);
+  assert.deepEqual(['tricks', 'blessing', 'judgement', 'battle', 'protection', 'shapeshifting', 'wanderer'].map((d) => HERO_DECKS[d].cards.length), [8, 6, 5, 6, 6, 6, 12]);
   for (const d of Object.values(HERO_DECKS)) for (const c of d.cards) assert.ok(existsSync('public' + c.image), c.image);
   assert.equal(printedReference.find((g) => g.category === 'Gambler · Gambling Tricks').entries.length, 8);
   for (const c of Object.values(DECK_CLASSES)) for (const s of c.start) assert.ok(s.from.every((d) => HERO_DECKS[d]));
@@ -46,7 +46,7 @@ test('real cards can be added by name when a deck is not scanned', () => {
   sam = { ...sam, ...editCard(sam, 'u', ownCard({ ...own, cost: 3 })) };
   assert.equal(deckOf(sam)[0].cost, 3);
   const shaman = mk('DarkStoneShaman', { classCard: { name: 'Spirit Shaper' } });
-  assert.equal(deckOf({ ...shaman, ...editCard(shaman, 'fixed:Bear Form', ownCard({ name: 'x', text: 'Become a Bear' })) })[0].text, 'Become a Bear');
+  assert.equal(deckOf({ ...shaman, ...editCard(shaman, 'fixed:Bear Form', ownCard({ name: 'x', text: 'Become a Bear' })) })[0].cast, 11);
 });
 test('using a card spends its tokens once a turn, and a new turn refills Faith but not Fortune', () => {
   let p = mk('Preacher'); const card = deckOf(p)[0], stamp = useStamp(card, { field: {}, adventure: { active: true, turn: 3 } });
@@ -64,4 +64,25 @@ test('the casting roll counts the highest 2 dice and sees doubles there', () => 
   assert.deepEqual(castResult(smite, [4, 4]), { total: 8, passed: false, short: 1, doubles: true });
   assert.deepEqual(castResult(smite, [4, 4], 1).passed, true);
   assert.deepEqual(castResult(smite, [1, 5, 1, 4]), { total: 9, passed: true, short: 0, doubles: false });
+});
+
+const cardIn = (deck, name) => ({ ...HERO_DECKS[deck].cards.find((c) => c.name === name), uid: 'u' });
+test('Spirit Magik assigns the best dice up to the Power Level', () => {
+  const bear = cardIn('shapeshifting', 'Bear Form'), fire = cardIn('protection', 'Inner Fire');
+  assert.deepEqual(spiritResult(bear, [6, 5, 1, 1]), { total: 11, counted: null, assigned: 2, passed: true, surge: true });
+  assert.deepEqual([spiritResult(bear, [5, 5, 5]).passed, spiritResult(bear, [1, 1]).surge], [false, false]);
+  assert.deepEqual([spiritResult(fire, [4, 4, 3, 6, 5, 4]).counted, spiritResult(fire, [3, 1]).passed], [4, false]);
+  assert.deepEqual([enhance({ darkStone: 2 }, bear, 0), enhance({ darkStone: 2 }, bear, 2), enhance({ darkStone: 0 }, bear, 0)], [{ darkStone: 1 }, null, null]);
+});
+test('Spell XP: once an Adventure for a first cast, by the count for the rest', () => {
+  const bear = cardIn('shapeshifting', 'Bear Form'), mission = { active: true, mission: { id: 'm' } };
+  const h = { xp: 5, ...castXp({ xp: 5 }, bear, 1, mission) };
+  assert.deepEqual([h.xp, castXp(h, bear, 1, mission), castXp(h, bear, 1, { active: true, mission: { id: 'n' } }).xp], [35, null, 65]);
+  assert.deepEqual([castXp({ xp: 0 }, cardIn('battle', 'Tribal Wrath'), 3).xp, castXp({ xp: 0 }, cardIn('battle', 'Lightning Field'), 1)], [15, null]);
+});
+test('Battle Tactics that spend up to the Hero Level, or work many times a turn', () => {
+  const sam = mk('WanderingSamurai', { level: 2, currentFury: 9 }), pay = (n, spend, level = 2) => payFor({ ...sam, level }, cardIn('wanderer', n), spend, 't');
+  assert.deepEqual([pay('Meditation', 3), pay('Meditation', 2).currentFury], [null, 3]);
+  const uses = (p) => Object.keys(p.usedOnce).length;
+  assert.deepEqual([uses(pay('Rejuvenate', 4)), uses(pay('Flowing Water', 3)), uses(pay('Flowing Water', 3, 3))], [0, 1, 0]);
 });

@@ -16,3 +16,7 @@
 .give-row details[open] summary::before { content: '▾'; }
 .subnav.rewards-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 760px) { .subnav.rewards-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.give-import textarea { display: block; width: 100%; padding: 8px; border: 1px solid var(--rule); border-radius: 8px; background: #fffaf0; font-size: 1rem; }
+.give-import > .btn { width: 100%; min-height: 44px; margin-top: 10px; }
+.give-import .give-pick { display: flex; flex: 1; align-items: center; gap: 10px; min-height: 44px; min-width: 0; margin: 0; }
+.give-pick input { flex: none; width: 24px; height: 24px; }

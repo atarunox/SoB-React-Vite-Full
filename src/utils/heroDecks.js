@@ -40,7 +40,7 @@ export const extraDraw = (hero) => ({ key: ANY, from: deckClass(hero)?.decks || 
 
 /** Cards still in that deck: not a starting card, and not with this Posse. */
 export function deckPool(deck, posse) {
-  const out = new Set(posse.flatMap((h) => [...(h.deckCards || []).map((e) => e.deck + e.id), ...(h.deckDraw?.ids || []).map((id) => h.deckDraw.deck + id)]));
+  const out = new Set(posse.flatMap((h) => [...(deckClass(h)?.fixed || []).map(([d, name]) => d + known(d, name)?.id), ...(h.deckCards || []).map((e) => e.deck + e.id), ...(h.deckDraw?.ids || []).map((id) => h.deckDraw.deck + id)]));
   return (HERO_DECKS[deck]?.cards || []).filter((c) => !c.starting && !out.has(deck + c.id));
 }
 const findDraw = (hero, key) => (key === ANY ? extraDraw(hero) : owedDraws(hero).find((d) => d.key === key));
@@ -98,8 +98,8 @@ export const cardUsed = (hero, card, stamp) => hero.usedOnce?.[useKey(card.uid)]
 /** Pay for a card and mark it used. Null when it is used already or the tokens are not there. */
 export function payFor(hero, card, spend, stamp) {
   const pool = heroPool(hero), cost = Math.max(0, Math.floor(Number(spend)) || 0);
-  if (cardUsed(hero, card, stamp) || cost < (card.cost ?? 0) || (cost && (!pool || pool.value < cost))) return null;
-  return { usedOnce: { ...hero.usedOnce, [useKey(card.uid)]: stamp }, ...(cost ? { [pool.field]: pool.value - cost } : {}) };
+  if (cardUsed(hero, card, stamp) || (card.upToLevel && cost > (Number(hero.level) || 1)) || cost < (card.cost ?? 0) || (cost && (!pool || pool.value < cost))) return null;
+  return { usedOnce: { ...hero.usedOnce, ...(card.multi && (Number(hero.level) || 1) >= card.multi ? {} : { [useKey(card.uid)]: stamp }) }, ...(cost ? { [pool.field]: pool.value - cost } : {}) };
 }
 export function spendMore(hero, amount) {
   const pool = heroPool(hero);
@@ -115,4 +115,22 @@ export function readyCards(hero) {
 export function castResult(card, dice, add = 0) {
   const best = [...dice].sort((a, b) => b - a).slice(0, 2), total = best.reduce((a, b) => a + b, add);
   return { total, passed: card.cast == null ? null : total >= card.cast, short: card.cast == null ? 0 : Math.max(0, card.cast - total), doubles: best.length === 2 && best[0] === best[1] };
+}
+
+/**
+ * Spirit Magik: assign the best dice, up to the Spell's Power Level. `*` Spells count each assigned die of
+ * `each` or more instead of a total. Two or more unassigned 1s are a Darkness Surge.
+ */
+export function spiritResult(card, dice) {
+  const sorted = [...dice].sort((a, b) => b - a), best = sorted.slice(0, card.power), rest = sorted.slice(card.power);
+  const total = best.reduce((a, b) => a + b, 0), counted = card.cast === '*' ? best.filter((n) => n >= card.each).length : null;
+  return { total, counted, assigned: best.length, passed: counted == null ? total >= card.cast : counted > 0, surge: rest.filter((n) => n === 1).length >= 2 };
+}
+/** Dark Stone Enhancement: discard 1 Dark Stone for 2 more dice, up to the Power Level times. */
+export const enhance = (hero, card, already) => (already < (card.power || 0) && Number(hero.darkStone) >= 1 ? { darkStone: Number(hero.darkStone) - 1 } : null);
+/** "First Time Cast per Adventure" XP. Null when it was paid already. */
+export function castXp(hero, card, times, adventure) {
+  const key = 'deckxp:' + card.uid, mission = adventure?.active ? 'mission ' + (adventure.mission?.id || '') : null;
+  if (!card.xp || (card.first && mission && hero.usedOnce?.[key] === mission)) return null;
+  return { xp: (Number(hero.xp) || 0) + card.xp * (card.per ? Math.max(0, times) : 1), ...(card.first && mission ? { usedOnce: { ...hero.usedOnce, [key]: mission } } : {}) };
 }

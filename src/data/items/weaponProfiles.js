@@ -9,6 +9,12 @@
 const D8_GUN = { hitDie: 8, damageDie: 8, critOn: 6 };
 
 export const WEAPONS = {
+  scafford_pistol: { kind: 'pistol', range: 8, shots: 1 },
+  cult_rifle: { kind: 'rifle', range: 8, shots: 2, damage: 1 },
+  bw_dune_rifle: { kind: 'rifle', range: 9, shots: 4, note: 'Critical Hits only ignore 1 point of Defense.' },
+  forest_enchanted_pistol: { kind: 'pistol', range: 5, shots: 1, manual: 'Roll 2D6 To Hit yourself. On doubles, add that number to the Damage and take 1 Corruption Hit.' },
+  personal_boot_knife: { kind: 'knife', range: 4, shots: 1, damage: 2, free: 'fight' },
+  rusty_shovel: { melee: true, combat: 1, hitDie: 8, damageDie: 8, free: 'fight' },
   heavy_pick_axe: { melee: true, hitDie: 8, damage: 1, note: 'Requires Strength 4.' },
   old_dark_stone_carbine: { kind: 'shotgun', range: 10, shots: 2, damageDie: 8, cost: { corruptionHits: 1 } },
   // Forbidden Fortress starting gear
