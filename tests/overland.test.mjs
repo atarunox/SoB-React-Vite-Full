@@ -68,7 +68,8 @@ test('a Mine keeps its tiles and Gates in the same places for the next visit', (
   assert.ok(names.every((n) => later.layout.some((t) => t.name === n)));
   assert.equal(new Set(later.layout.map((t) => t.u)).size, later.layout.length);
   const full = asAdventure(later.layout);
-  names.forEach((n, i) => assert.deepEqual(place(full, n), before[i], n));
+  // By id: the deck can bring a second tile with the same name.
+  mine.layout.forEach((t, i) => { const at = layoutTiles(full)[later.layout.findIndex((x) => x.u === t.u)]; assert.deepEqual([at.box.map((v) => Math.round(v * 10)), at.quarter], before[i], t.name); });
   // Every tile comes after the one it hangs on.
   later.layout.forEach((t, i) => assert.ok(!t.from || later.layout.findIndex((x) => x.u === t.from) < i));
 });
