@@ -1,3 +1,4 @@
+import {sameSavedValue} from '../../utils/sameSavedValue';
 import React,{useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {useCombatState} from '../../hooks/useCombatState';
@@ -85,10 +86,19 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
       revert.mutations=hero.mutations || [];
     }
     const next=await commit(f=>f,[patch]);
-    if (next) setUndo({rev:next.rev,patch:revert});
+    if (next) setUndo({rev:next.rev,patch:revert,expected:patch});
   }
   async function undoLast() {
     if (!undoReady) return prevTurn();
+    // Hero-only writes do not advance the battlefield revision.
+    if (undo.expected) {
+      const latest=posse.find(p=>idOf(p)===undo.expected.id);
+      if (!latest || Object.keys(undo.expected).some(k=>k!=='id' && !sameSavedValue(undo.expected[k],latest[k]))) {
+        setUndo(null);
+        window.alert('Undo skipped. The hero changed after this adjustment.');
+        return;
+      }
+    }
     if (await commit(f=>undo.groups?{...f,groups:undo.groups}:f,undo.patch?[undo.patch]:[])) setUndo(null);
   }
   function stripValue(name) {return h['current'+name] ?? values['Current'+name] ?? 0;}

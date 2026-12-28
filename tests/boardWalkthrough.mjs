@@ -65,6 +65,16 @@ export async function boardRound(page,click) {
   await press('Close');
   await board.getByRole('button',{name:'Health 9'}).waitFor();
   await page.getByTitle('Undo last adjustment').click();
+  await board.getByRole('button',{name:'Health 10'}).waitFor();
+  await board.getByRole('button',{name:'Health 10'}).click();
+  await page.getByRole('dialog').getByRole('button',{name:'−'}).click();
+  await press('Close');
+  await board.getByRole('button',{name:'Health 9'}).waitFor();
+  await page.evaluate(()=>game.posse.updateHero({id:game.posse.posse.find(h=>h.name==='Rose').id,currentHealth:8}));
+  await board.getByRole('button',{name:'Health 8'}).waitFor();
+  await page.getByTitle('Undo last adjustment').click();
+  assert.equal(await page.evaluate(()=>game.posse.posse.find(h=>h.name==='Rose').currentHealth),8);
+  await page.evaluate(()=>game.posse.updateHero({id:game.posse.posse.find(h=>h.name==='Rose').id,currentHealth:10}));
   await board.getByLabel('Battle dice mode').selectOption('manual');
   await page.evaluate(()=>{
     window.answers=['6 6','3','1'];

@@ -39,9 +39,9 @@ export function ResourceBars({resources, change, refill}) {
             <div style={{width:(max>0 ? Math.min(100, Math.max(0, value/max*100)) : 0)+'%'}} />
           </div>}
         </div>
-        <button aria-label={'Decrease '+name} disabled={value<=0} onClick={()=>change(name,value-1)}>−</button>
-        <button aria-label={'Increase '+name} disabled={value>=max} onClick={()=>change(name,value+1)}>+</button>
-        {refill===name && value<max && <button className="resource-refill" onClick={()=>change(name,max)}>Refill {name}</button>}
+        <button aria-label={'Decrease '+name} disabled={value<=0} onClick={()=>change(name,value,-1,max)}>−</button>
+        <button aria-label={'Increase '+name} disabled={value>=max} onClick={()=>change(name,value,1,max)}>+</button>
+        {refill===name && value<max && <button className="resource-refill" onClick={()=>change(name,value,0,max,true)}>Refill {name}</button>}
       </div>;
     })}
   </section>;
@@ -60,9 +60,9 @@ export function Supplies({supplies, change}) {
       </button>)}
     </div>
     {row && <div className="supply-change">
-      <button aria-label={'Decrease '+open} disabled={row[1]<=0} onClick={()=>change(open,row[1]-1)}>−</button>
+      <button aria-label={'Decrease '+open} disabled={row[1]<=0} onClick={()=>change(open,row[1],-1)}>−</button>
       <span>{open}</span>
-      <button aria-label={'Increase '+open} onClick={()=>change(open,row[1]+1)}>+</button>
+      <button aria-label={'Increase '+open} onClick={()=>change(open,row[1],1)}>+</button>
     </div>}
   </section>;
 }

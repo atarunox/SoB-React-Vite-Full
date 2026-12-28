@@ -7,7 +7,8 @@ import { lanternOf } from '../../utils/positions';
 import { missionById } from '../../data/missions';
 import { startModes } from '../../utils/adventureModes';
 import { resizeTrack, trackForLength, spaceName, darknessWon, holdTarget, missionStart, moveDarkness, shortSpace } from '../../utils/depthTrack';
-import { holdBack, holdBackDice } from '../../utils/holdBack';
+import { cardIdOf } from '../../utils/items';
+import { holdBackDice } from '../../utils/holdBack';
 import DepthEventCard from './DepthEventCard';
 import AdventureJourney, { MissionSetup } from './AdventureJourney';
 import React, { useState, useMemo, useCallback } from 'react';
@@ -107,7 +108,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
     modifiers: { ...(p.modifiers ?? state.modifiers ?? DEFAULT_MODIFIERS), nightmare: { ...nightmareDraft, ...patch } },
   }));
   const activeNightmare = state.modifiers?.nightmare ?? DEFAULT_MODIFIERS.nightmare;
-  const [lanternUsedThisTurn, setLanternUsedThisTurn] = useState(false);
+  const lanternUsedThisTurn = !!state.lastRoll?.rerolled;
 
   const posse = posseProp;
 
@@ -123,14 +124,14 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
     return lanternBearers.find(b => b.heroId === state.lanternBearerId) || lanternBearers[0] || null;
   }, [state.lanternBearerId, lanternBearers]);
 
-  const lanternAbility = currentBearer?.lantern?.id ? LANTERN_ABILITIES[currentBearer.lantern.id] : null;
+  const lanternAbility = LANTERN_ABILITIES[cardIdOf(currentBearer?.lantern)];
   const usesPerilDie = lanternAbility?.perilDie || false;
 
   const manual = diceMode === 'manual';
-  const rollDarkness = useCallback(async (dice, reroll = false) => {
+  const rollDarkness = useCallback(async (dice, payment = null) => {
     const rolled = dice || await holdBackDice(usesPerilDie);
-    updateAdventure(prev => holdBack(prev, rolled, { rolledBy: currentBearer?.heroName || 'DM', peril: usesPerilDie, reroll }));
-  }, [updateAdventure, currentBearer, usesPerilDie]);
+    return adventure.rollHBtD(rolled, {rolledBy:currentBearer?.heroName || 'DM',peril:usesPerilDie,reroll:!!payment},payment,saveAwards);
+  }, [adventure, currentBearer, usesPerilDie, saveAwards]);
   const handleRoll = useCallback(() => {
     const dice = manual && exploreDice(2,'Hold Back the Darkness',usesPerilDie);
     if (manual && !dice) return;
@@ -164,17 +165,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
     if (!updates) return;
     setStartNotes(updates.map(({name,patch,log,remind})=>({name,grit:patch.currentGrit,log,remind})));
     setDrawnNightmares([]);
-    setLanternUsedThisTurn(false);
   }
-
-  // Reset lantern ability when turn advances
-  const lastTurn = React.useRef(state.turn);
-  React.useEffect(() => {
-    if (state.turn !== lastTurn.current) {
-      setLanternUsedThisTurn(false);
-      lastTurn.current = state.turn;
-    }
-  }, [state.turn]);
 
   const handleRerollHBtD = useCallback(() => {
     if (!currentBearer || !lanternAbility?.reroll) return;
@@ -192,16 +183,8 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
 
     const dice = manual && exploreDice(2,'Reroll darkness',usesPerilDie);
     if (manual && !dice) return;
-    // Deduct Grit
-    updateHero(heroId, (h) => ({
-      ...h,
-      currentGrit: Math.max(0, (Number(h.currentGrit ?? h.Grit ?? 0)) - gritCost),
-    }));
-
-    setLanternUsedThisTurn(true);
-
-    rollDarkness(dice, true);
-  }, [currentBearer, lanternAbility, posse, updateHero, rollDarkness, usesPerilDie, manual]);
+    rollDarkness(dice, {id:heroId, hero, cost:gritCost});
+  }, [currentBearer, lanternAbility, posse, rollDarkness, usesPerilDie, manual]);
 
   const missionFailed = darknessWon(state) && state.active;
   const dangerZone = state.darkness <= 2 && !darknessWon(state) && !lastMission?.flee && state.active;

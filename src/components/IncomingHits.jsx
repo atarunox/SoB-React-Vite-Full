@@ -259,7 +259,9 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
           result.log.push(group.name+' #'+(target.index+1)+' · '+(!left?'Defeated':left.hp+'/'+left.max+' HP'));
           if (!left) for (const d of mechanics.onDeath) result.log.push('When killed: '+d.text);
         }
-      } else if (hasCost) apply(patch);
+      } else if (hasCost && (await apply(patch)) === false) {
+        return setLog(['Not saved. Check the latest hero values before retrying.', ...result.log]);
+      }
       if (outgoing) setPicks({});
       if (sheet==='Defend' && selected) remove(selected);
       setLog(result.log);
@@ -302,9 +304,10 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
             if (saved) setSheet('');
           }} options={options} weapon={weapon} picks={picks} uses={uses} reason={reason}
           resetScopes={combatGroups.length ? [] : adventure?.active ? ['turn','fight'] : ['turn','fight','adventure']}
-          reset={limits=>{
+          reset={async limits=>{
             if (window.confirm('Refresh tabletop uses for '+limits.join(' and ')+'?')) {
-              apply({attackUses:uses.filter(u=>!limits.includes(u.limit))});
+              if ((await apply({attackUses:uses.filter(u=>!limits.includes(u.limit))})) === false)
+                return setLog(['Uses not reset. Check the latest hero values.']);
               setPicks({});
             }
           }}

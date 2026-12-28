@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { holdBack, holdBackDice } from '../utils/holdBack';
+import { cardIdOf } from '../utils/items';
+import { holdBackDice } from '../utils/holdBack';
 import { MissionText } from './DM/MissionCard';
 import { ModeSummary } from './DM/ModeCard';
 import AdventureLog from './AdventureLog';
@@ -42,7 +43,7 @@ function TrackSpaceMini({ index, depth, darkness, trackLength, gdSpaces, bsSpace
 }
 
 export default function AdventureTrackView() {
-  const { state, updateAdventure } = useAdventure();
+  const { state, rollHBtD } = useAdventure();
   const {world} = useWorld();
   const m = state.mission;
   const { activeHeroId } = useHero();
@@ -72,7 +73,7 @@ export default function AdventureTrackView() {
     return hero?.name || null;
   }, [state.lanternBearerId, posse]);
 
-  const usesPerilDie = lanternItem?.id === 'mine_void_lantern';
+  const usesPerilDie = cardIdOf(lanternItem) === 'mine_void_lantern';
 
   if (!state.active) return null;
 
@@ -143,7 +144,7 @@ export default function AdventureTrackView() {
           className="btn btn-sm btn-warning w-full font-semibold min-h-[44px]"
           onClick={async () => {
             const dice = await holdBackDice(usesPerilDie);
-            updateAdventure(prev => holdBack(prev, dice, { rolledBy: activeHero?.name || 'Hero', peril: usesPerilDie }));
+            await rollHBtD(dice, { rolledBy: activeHero?.name || 'Hero', peril: usesPerilDie });
           }}
         >
           Roll Hold Back the Darkness

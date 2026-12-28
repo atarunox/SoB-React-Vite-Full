@@ -169,9 +169,11 @@ export default function HeroScreen({startDM=false}) {
   const light = lanternHolder(state,active);
   const holdsLantern = !!light && (light.id || light.localId)===resolvedHeroId;
 
-  if (!activeHero && !dm) return <div className="max-w-lg mx-auto bg-amber-50 p-6 text-center">
+  // A first hero arriving from another device must not unmount an open draft.
+  const [creating, setCreating] = useState(false);
+  if ((!activeHero || creating) && !dm) return <div className="max-w-lg mx-auto bg-amber-50 p-6 text-center">
     <p className="font-bold mb-4">{posse.length ? 'Choose a hero' : 'Start your posse'}</p>
-    <HeroSelector placeholder="Choose a hero…" />
+    <HeroSelector placeholder="Choose a hero…" creating={creating} onCreatingChange={setCreating} />
     <RecoveryPanel />
     <button className="btn mt-4" onClick={()=>setMode('DM')}>Open DM mode</button>
   </div>;

@@ -1,4 +1,5 @@
 import { sameSavedValue } from '../src/utils/sameSavedValue.js';
+import { counterStep } from '../src/utils/heroCounter.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { missionById } from '../src/data/missions.js';
@@ -36,4 +37,16 @@ test('sync guards ignore map key order but detect changes and reordered arrays',
   assert.equal(sameSavedValue({tile},{tile:{shut:[1,2],spin:1}}),true);
   assert.equal(sameSavedValue(tile,{...tile,spin:2}),false);
   assert.equal(sameSavedValue(tile,{...tile,shut:[2,1]}),false);
+});
+
+
+test('counter taps use committed values, respect caps and preserve other mutations',()=>{
+  assert.equal(counterStep({currentHealth:10},'currentHealth',9,1,10),null);
+  assert.deepEqual(counterStep({gold:3},'gold',20,-10),{before:{gold:3},after:{gold:0}});
+  assert.deepEqual(counterStep({},'currentFortune',3,-1,3),{before:{currentFortune:3},after:{currentFortune:2}});
+  const hero={currentCorruption:4,mutations:[{name:'Existing'}]};
+  const step=counterStep(hero,'currentCorruption',3,1,5);
+  assert.deepEqual(step.before,hero);
+  assert.deepEqual(step.after,{currentCorruption:0,mutations:[{name:'Existing'},{name:'Mutation — Roll Needed'}]});
+  assert.equal(hero.mutations.length,1);
 });

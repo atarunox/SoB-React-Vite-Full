@@ -1,5 +1,9 @@
 # Shadows of Brimstone — Hero Tracker App
 
+## Coordination after 6561c0f
+
+Codex owns the concurrent dashboard counters, IncomingHits, BattleBoard Undo, TileMap Voices, shared Darkness rolls in AdventureContext, AdventureTrackView and DMAdventureTracker, and associated walkthroughs for this pass. Please keep printed data work separate and flag any shared edits before merging.
+
 ## Coordination for the post-f2207c2 playtest fixes
 
 Codex is handling Mission payouts, StatsTab history, CreateHero IDs, shared map writes, Depth Track setup, sync and recovery, manual dice and enemy spell state. Please coordinate before changing those components, their contexts or browser walkthroughs. Claude can continue independent printed content and data audits on a separate branch. The release branch stays unchanged.

@@ -104,7 +104,11 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
       const used = matches && spendMatches(now);
       const { patch, log } = used ? { patch: used, log: ['Matches discarded: Voices in the Dark ignored.'] }
         : await hearVoices({ hero: now, hits: v.hits, roll: manual ? manualRoll : rollND, confirm: (m) => window.confirm(m) });
-      await updateHero({ id: idOf(hero), ...patch });
+      const expected = Object.fromEntries(Object.keys(patch).map(key => [key, now[key]]));
+      if (!await updateHero(idOf(hero), () => patch, {atomic:true, expected})) {
+        setHeard([hero.name,'Not saved. Review the latest hero values before retrying.']);
+        return;
+      }
       setHeard([hero.name, ...log]);
     } catch (e) { setHeard([e.name === 'AbortError' ? 'Cancelled. Nothing changed.' : 'Not saved. Try again.']); } finally { setBusy(false); }
   }

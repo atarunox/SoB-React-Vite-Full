@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom';
 import { heroPool } from '../utils/heroPools';
 // src/components/StatsTab.jsx
+import { counterStep } from '../utils/heroCounter';
 import React, { useRef, useState, useEffect } from 'react';
 import LayoutEditor from './LayoutEditor';
 import ChartNews from './ChartNews';
@@ -238,7 +239,9 @@ const resolveThresholdFromAnySource = (statKey, merged = {}, brk = {}) => {
 
 export default function StatsTab({diceMode,undoSlot, detailSlot, levelUp, heldHits,setHeldHits}) {
   const { hero: activeHero, updateHero } = useHero();
-  const {posse} = usePosse();
+  const {posse,getLatestHero} = usePosse();
+  const counterQueue = useRef(Promise.resolve());
+  const [pendingTaps,setPendingTaps] = useState(0);
   const { statsScale } = useUIScale();
 
   // ---- Undo / Redo history for stat changes ----
@@ -337,14 +340,46 @@ export default function StatsTab({diceMode,undoSlot, detailSlot, levelUp, heldHi
       else snapshot[key] = activeHero[key] ?? 0;
     }
     const after = Object.fromEntries(Object.keys(snapshot).map(key => [key,changes[key]]));
+    recordStep({before:snapshot,after});
+  };
+  function recordStep(step) {
     setHistoryNotice('');
-    setUndoStack((prev) => [...prev.slice(-(MAX_UNDO - 1)), {before:snapshot,after}]);
+    setUndoStack((prev) => [...prev.slice(-(MAX_UNDO - 1)), step]);
     setRedoStack([]); // clear redo on new action
   };
   const updateHeroFunc = changes => {
     rememberUndo(changes);
     applyHeroUpdate(changes);
   };
+  function adjust(key, value, delta, max, refill = false) {
+    const id = activeHero.id || activeHero.localId;
+    const original = posse.find(h=>(h.id || h.localId)===id);
+    if (!original) return;
+    // Serialize bursts of taps on this phone. Firestore serializes other phones.
+    setPendingTaps(n=>n+1);
+    counterQueue.current = counterQueue.current.then(async () => {
+      let step;
+      const apply = latest => {
+        step = counterStep(latest,key,value,delta,max,refill);
+        return step?.after;
+      };
+      if (localMode) {
+        const latest = getLatestHero(id);
+        if (!latest) throw Error();
+        const patch = apply(latest);
+        if (patch) await updateHero({id,...patch});
+      } else {
+        // The displayed cap depends on the hero's build. Don't use an outdated cap.
+        const expected = max == null ? undefined : Object.fromEntries(
+          ['gear','skills','levelBonuses','upgradeTree','maxHealth','maxSanity','maxGrit','maxCorruption']
+            .map(k=>[k,original[k]]));
+        if (!await updateHero(id,apply,{atomic:true,expected})) throw Error();
+      }
+      if (step && heroIdRef.current===id) recordStep(step);
+    }).catch(()=>{
+      if (heroIdRef.current===id) setHistoryNotice('Change not applied. Check the latest hero values and connection.');
+    }).finally(()=>setPendingTaps(n=>n-1));
+  }
   async function saveHealing(patch) {
     if (localMode) { updateHeroFunc(patch); return true; }
     const id=activeHero.id || activeHero.localId;
@@ -601,7 +636,7 @@ export default function StatsTab({diceMode,undoSlot, detailSlot, levelUp, heldHi
   }
 
   const pool = heroPool(activeHero);
-  const applyResources = patch => updateHeroFunc(prepareResources(patch));
+  const applyResources = patch => saveHealing(prepareResources(patch));
 
   const curDS = toNum(activeHero.darkStone ?? 0, 0);
   const curGold = toNum(activeHero.gold ?? 0, 0);
@@ -612,7 +647,7 @@ export default function StatsTab({diceMode,undoSlot, detailSlot, levelUp, heldHi
   return (
     <div>
       {undoSlot && createPortal(
-        <button onClick={()=>replay(false)} disabled={!undoStack.length} title="Undo last stat change">↶ Undo</button>, undoSlot)}
+        <button onClick={()=>replay(false)} disabled={pendingTaps>0 || !undoStack.length} title="Undo last stat change">↶ Undo</button>, undoSlot)}
       {detailSlot && createPortal(
         <button aria-expanded={showDetails} onClick={()=>setShowDetails(v=>!v)}>{showDetails ? 'Hide details' : 'Detailed stats'}</button>, detailSlot)}
       {historyNotice && <p role="alert">{historyNotice}</p>}
@@ -624,7 +659,7 @@ export default function StatsTab({diceMode,undoSlot, detailSlot, levelUp, heldHi
           <button
             className="btn btn-sm"
             onClick={()=>replay(true)}
-            disabled={redoStack.length === 0}
+            disabled={pendingTaps>0 || redoStack.length === 0}
             title="Redo last undone change"
           >
             Redo
@@ -778,10 +813,10 @@ export default function StatsTab({diceMode,undoSlot, detailSlot, levelUp, heldHi
           ['Health',curHealth,maxHealth], ['Sanity',curSanity,maxSanity],
           ['Grit',curGrit,maxGrit], ['Corruption',curCor,maxCor],
           ...(pool ? [[pool.name,pool.value,pool.max]] : []),
-        ]} change={(name,value)=>name===pool?.name ? updateHeroFunc({[pool.field]:value}) : applyResources({['current'+name]:value})}
+        ]} change={(name,value,delta,max,refill)=>adjust(name===pool?.name ? pool.field : 'current'+name,value,delta,max,refill)}
           refill={pool?.refills ? pool.name : null} />
         <Supplies supplies={[['Dark Stone',curDS],['Scrap',curScrap],['Tech',curTech]]}
-          change={(name,value)=>updateHeroFunc({[{'Dark Stone':'darkStone',Scrap:'scrap',Tech:'tech'}[name]]:value})} />
+          change={(name,value,delta)=>adjust({'Dark Stone':'darkStone',Scrap:'scrap',Tech:'tech'}[name],value,delta)} />
         <IncomingHits saveHealing={saveHealing} heldHits={heldHits} setHeldHits={setHeldHits} prepareResources={prepareResources} diceMode={diceMode} hero={{...activeHero, currentGrit:curGrit}} stat={getStatValue}
           apply={applyResources} />
 
@@ -802,14 +837,14 @@ export default function StatsTab({diceMode,undoSlot, detailSlot, levelUp, heldHi
             <div className="flex justify-center gap-2">
               <button
                 className="btn btn-sm px-2 sm:px-3"
-                onClick={() => updateHeroFunc({ gold: Math.max(0, curGold - 10) })}
+                onClick={() => adjust('gold',curGold,-10)}
                 disabled={curGold <= 0}
               >
                 -10
               </button>
               <button
                 className="btn btn-sm px-2 sm:px-3"
-                onClick={() => updateHeroFunc({ gold: curGold + 10 })}
+                onClick={() => adjust('gold',curGold,+10)}
               >
                 +10
               </button>
@@ -824,12 +859,12 @@ export default function StatsTab({diceMode,undoSlot, detailSlot, levelUp, heldHi
             <div className="flex justify-center gap-2">
               <button
                 className="btn btn-sm px-2 sm:px-3"
-                onClick={() => updateHeroFunc({ xp: Math.max(0, curXP - 5) })}
+                onClick={() => adjust('xp',curXP,-5)}
                 disabled={curXP <= 0}
               >
                 -5
               </button>
-              <button className="btn btn-sm px-2 sm:px-3" onClick={() => updateHeroFunc({ xp: curXP + 5 })}>
+              <button className="btn btn-sm px-2 sm:px-3" onClick={() => adjust('xp',curXP,+5)}>
                 +5
               </button>
             </div>

@@ -11,7 +11,10 @@ export async function syncSafety(a,b,click,raceCommits) {
     await p.getByRole('combobox',{name:'Personal Item',exact:true}).selectOption('personal_shackles');
     await p.evaluate(()=>{window.clockNow=Date.now;Date.now=()=>1800000000991;});
   }));
-  await Promise.all(phones.map(p=>click(p,'Create Hero')));
+  await click(a,'Create Hero');
+  await b.waitForFunction(()=>game.posse.posse.length===1);
+  assert.equal(await b.getByLabel('Hero Name').inputValue(),'Simultaneous 1');
+  await click(b,'Create Hero');
   await Promise.all(phones.map(async p=>{
     await p.evaluate(()=>{ Date.now=window.clockNow; });
     await p.waitForFunction(()=>game.posse.posse.length===2);
@@ -36,6 +39,20 @@ export async function syncSafety(a,b,click,raceCommits) {
   await a.getByText(/Change not applied/).waitFor();
   assert.equal(await a.evaluate(()=>game.active.hero.currentHealth),6);
   console.log('Same-time creation, first Fortune Undo/Redo and conflicting Health Undo verified');
+
+  await b.evaluate(()=>game.active.setActiveHeroId('test-pool'));
+  await b.waitForFunction(()=>game.active.hero?.currentHealth===6);
+  await click(b,'Stats');
+  await raceCommits(phones.map(p=>()=>click(p,'Decrease Health')));
+  for (const p of phones) await p.waitForFunction(()=>game.active.hero.currentHealth===4);
+  await a.getByRole('button',{name:'Decrease Health',exact:true}).evaluate(el=>{el.click();el.click()});
+  await value('currentHealth',2);
+  await undo();
+  await value('currentHealth',3);
+  await b.waitForFunction(()=>game.active.hero.currentHealth===3);
+  await raceCommits([()=>click(a,'Increase Health'),()=>click(b,'Decrease Health')]);
+  for (const p of phones) await p.waitForFunction(()=>game.active.hero.currentHealth===3);
+  console.log('Concurrent counter edits, rapid taps and Undo of a single tap verified');
 
   for (const p of phones) { await click(p,'DM'); await click(p,'Adventure'); }
   await a.locator('#printed-mission').selectOption({label:'The Vengeful Spirit'});
@@ -75,6 +92,23 @@ export async function syncSafety(a,b,click,raceCommits) {
   assert.equal(await a.evaluate(()=>game.adventure.restoreTrack(game.adventure.state,window.staleView)),true);
   await b.waitForFunction(()=>game.adventure.state['fit:1']?.spin===0);
   console.log('Concurrent rotation and Scavenged marker preserved on one tile');
+
+  await a.evaluate(()=>game.posse.updateHero({id:'test-pool',currentGrit:4,
+    gear:{Light:{id:'mining_lantern::test',slot:'Light Source',name:'Mining Lantern'}}}));
+  for (const p of phones) await p.waitForFunction(()=>game.posse.posse.find(h=>h.id==='test-pool').currentGrit===4);
+  await raceCommits(phones.map(p=>()=>p.evaluate(()=>game.adventure.rollHBtD([4,5],{rolledBy:'Tester'}))));
+  for (const p of phones) await p.waitForFunction(()=>game.adventure.state.turn===2);
+  const reroll = p=>p.getByRole('button',{name:/Mining Lantern.*Reroll for 2 Grit/});
+  await raceCommits(phones.map(p=>()=>reroll(p).evaluate(el=>el.click())));
+  for (const p of phones) {
+    await p.waitForFunction(()=>game.adventure.state.lastRoll?.rerolled &&
+      game.posse.posse.find(h=>h.id==='test-pool').currentGrit===2);
+    await p.reload();
+    await p.waitForFunction(()=>window.game?.adventure.state.lastRoll?.rerolled);
+    assert.equal(await p.evaluate(()=>game.adventure.state.turn),2);
+    assert.equal(await reroll(p).count(),0);
+  }
+  console.log('One Darkness roll and one Mining Lantern charge across two DMs and reload');
 
   await a.evaluate(()=>game.combat.setCombatGroups([{id:'mage',name:'Caster',count:1,
     baseStats:{health:4,initiative:2,abilities:['Shadow Magik']},modifiers:[],eliteAbilityList:[]}]));

@@ -1,3 +1,4 @@
+import { holdBack } from '../utils/holdBack';
 import { arriveFromAdventure } from '../utils/townState';
 import { sameSavedValue } from '../utils/sameSavedValue';
 import { newMission } from '../utils/mission.mjs';
@@ -205,42 +206,51 @@ export function AdventureProvider({ children }) {
     }));
   }, [updateAdventure]);
 
-  const rollHBtD = useCallback((rolledBy = 'DM', diceOverride = null, manualDice = null) => {
-    const d6 = () => Math.floor(Math.random() * 6) + 1;
-    let roll;
-    if (manualDice) {
-      roll = manualDice[0] + manualDice[1];
-    } else if (diceOverride === 'peril') {
-      const perilTable = [3, 3, 4, 4, 5, 6];
-      roll = perilTable[Math.floor(Math.random() * 6)] + perilTable[Math.floor(Math.random() * 6)];
-    } else {
-      roll = d6() + d6();
-    }
-
-    updateAdventure(prev => {
-      const success = roll >= prev.hbtdThreshold;
-      const nextDarkness = success ? prev.darkness : Math.max(0, prev.darkness - 1);
-      const landedSpace = nextDarkness;
-      const next = {
-        ...prev,
-        darkness: nextDarkness,
-        turn: prev.turn + 1,
-        lastRoll: {
-          roll,
-          threshold: prev.hbtdThreshold,
-          success,
-          rolledBy,
-          diceType: diceOverride || '2d6',
-          timestamp: Date.now(),
-          landedOnGD: !success && prev.growingDreadSpaces.includes(landedSpace),
-          landedOnBS: !success && prev.bloodSpatterSpaces.includes(landedSpace),
-        },
+  // Roll once outside the transaction. A simultaneous roll must not replace
+  // the first result or charge the lantern bearer for a discarded reroll.
+  const rollHBtD = useCallback(async (dice, options, payment, saveLocal) => {
+    const view = state;
+    const {turn,darkness,lastRoll} = holdBack(view,dice,options);
+    const patch = {turn,darkness,lastRoll:payment ? {...lastRoll,rerolled:true} : lastRoll};
+    const unchanged = now => now.active && now.mission?.id === view.mission?.id &&
+      now.mission?.card === view.mission?.card &&
+      ['turn','lastRoll','depth','darkness','trackLength','lanternBearerId','hbtdThreshold',
+       'growingDreadSpaces','bloodSpatterSpaces'].every(k=>sameSavedValue(now[k],view[k]));
+    try {
+      if (!!options.reroll !== !!payment || (payment && (!view.lastRoll || view.lastRoll.rerolled)))
+        throw Error('Invalid reroll');
+      const charge = hero => {
+        const grit = Number(hero?.currentGrit ?? hero?.Grit ?? 0);
+        if (!hero || !sameSavedValue(hero.gear,payment.hero.gear) || !(grit >= payment.cost))
+          throw Error('Lantern bearer changed');
+        return {currentGrit:grit-payment.cost};
       };
-      return next;
-    });
-
-    return roll;
-  }, [updateAdventure]);
+      if (isLocal) {
+        if (!unchanged(current.current)) throw Error('Turn changed');
+        const cost = payment && charge(payment.hero);
+        updateAdventure(patch);
+        if (payment) await saveLocal([{id:payment.id,...cost}]);
+      } else {
+        if (!hasRemote.current) throw Error('Still connecting');
+        const ref = doc(db,FIRESTORE_DOC,FIRESTORE_ID);
+        await runTransaction(db,async tx=>{
+          const now = {...DEFAULT_STATE,...(await tx.get(ref)).data()};
+          if (!unchanged(now)) throw Error('Turn changed');
+          if (payment) {
+            const bearer = doc(db,'heroes',payment.id);
+            const cost = charge((await tx.get(bearer)).data());
+            tx.update(bearer,cost);
+          }
+          tx.update(ref,patch);
+        });
+      }
+      setSyncError('');
+      return true;
+    } catch {
+      setSyncError('Darkness roll not saved. Check the latest turn, lantern bearer and connection.');
+      return false;
+    }
+  }, [state,isLocal,updateAdventure]);
 
   const resetAdventure = useCallback(async (config = {}, party = [], prepare, saveLocal) => {
     const next = {

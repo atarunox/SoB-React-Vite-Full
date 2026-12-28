@@ -11,12 +11,16 @@ export default function HeroSelector({
   activeHeroId,
   placeholder = "Select a hero…",
   autoSelectFirst = true,
+  creating,
+  onCreatingChange,
 }) {
   const { posse, activeHeroId: ctxActiveId, setActiveHeroId: ctxSetActive } = usePosse();
 
   // If parent doesn’t control the value, keep our own local selection
   const [localActiveId, setLocalActiveId] = useState("");
-  const [showCreate, setShowCreate] = useState(false);
+  const [localCreate, setLocalCreate] = useState(false);
+  const showCreate = creating ?? localCreate;
+  const setShowCreate = onCreatingChange ?? setLocalCreate;
 
   // List of heroes (id + display name)
   const heroes = useMemo(
@@ -60,7 +64,7 @@ export default function HeroSelector({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        {heroes.length>0 && <select aria-label="Choose a hero"
+        {!showCreate && heroes.length>0 && <select aria-label="Choose a hero"
           className="flex-1 min-w-32 max-w-full px-2 py-3 bg-amber-50 border border-amber-900 rounded-lg font-semibold"
           value={currentId || ""}
           onChange={(e) => notifyChange(e.target.value)}
