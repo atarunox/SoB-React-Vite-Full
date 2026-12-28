@@ -95,7 +95,9 @@ export function startThreat(world, level, sheets, posse, mission = null) {
   const { elite, up } = threatChanges(mission);
   const at = raiseLevel(level, up);
   const challenge = challengeOf(mission);
-  const theme = themeThreat(mission, at);
+  // A Mission's own boss is never swapped for another Enemy.
+  const boss = challenge?.epic && at === 'epic';
+  const theme = boss ? { notes: [], card: null } : themeThreat(mission, at);
   const pool = theme.card ? { world: 'Mines', cards: [theme.card] } : challengeThreats(challenge, at);
   let card = drawThreat(world, at, sheets, posse.length, brutal, Math.random, pool || undefined)
     || (pool && drawThreat(world, at, sheets, posse.length, brutal));

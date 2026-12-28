@@ -10,6 +10,7 @@ const fromPack = (pack, own, random) => pack > 0 && random() < pack / (pack + ow
 
 /** The Challenge Threats to draw from this time, or null for a normal card. */
 export function challengeThreats(challenge, level, random = Math.random) {
+  if (challenge?.epic && level === 'epic') return { world: 'Mines', cards: challenge.epic };
   const cards = challenge?.threats.filter((c) => c.level === level) || [];
   return fromPack(size(cards), challenge?.ownThreats, random) ? { world: 'Mines', cards } : null;
 }

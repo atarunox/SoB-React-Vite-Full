@@ -28,6 +28,8 @@ export const CHALLENGES = {
       threat('Bestial Eruption', 'medium', [['1', 'Dark Stone Scorpion'], ['D3', 'Sand Crabs']], ground + ' If only 1 Sand Crab spawns, add 1 additional Dark Stone Scorpion.'),
       threat('Bestial Eruption', 'high', [['2', 'Dark Stone Scorpion'], ['3', 'Sand Crabs']], ground),
     ],
+    // The Epic Threat is always the boss. Give it out in the lair.
+    epic: [threat('The Devil of Black Rock', 'epic', [['1', 'The Devil of Black Rock']], '')],
     darkness: [
       { id: 'cp2_infected_scratch', name: 'Infected Scratch', copies: 2, tags: ['Darkness', 'Challenge'], effect: 'One Random Hero that currently has at least 1 Wound takes this card as an Injury. Infection: any time you take a Wound (after Defense, Armor, etc.) it counts as 2 Wounds. If KO\'d by Wounds, roll Injury using only a D8. It can no longer be canceled as a Darkness card, lasts beyond this Adventure and must be healed as an Injury.' },
       { id: 'cp2_endless_waves', name: 'Endless Waves', tags: ['Darkness', 'Challenge'], remainsInPlay: true, effect: 'During the next Fight, whenever an XL or smaller Enemy is killed, roll a D6 (may not be modified or Re-rolled). On 1 or 2, add a new Enemy of that type to the board, placed like the rest of that Enemy Group.' },

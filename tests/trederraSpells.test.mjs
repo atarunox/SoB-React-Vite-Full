@@ -28,6 +28,8 @@ test('Challenge Pack 2 deck sizes match the scans', () => {
   const c = CHALLENGES.rampage_at_black_rock;
   for (const level of ['low', 'medium', 'high']) assert.equal(count(c.threats.filter((t) => t.level === level)), 5);
   assert.equal(count(c.darkness), 4);
+  const boss = startThreat('Mines', 'epic', S, [hero('a'), hero('b')], { card: 'rampage_at_black_rock', modes: startModes(['lostArmy'], [hero('a')]) });
+  assert.deepEqual(boss.groups.map((g) => [g.name, g.count, g.traits.length]), [['The Devil of Black Rock', 1, 0]]);
   assert.equal(challengeDarkness(c, () => 0).name, 'Infected Scratch');
 });
 
