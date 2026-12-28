@@ -22,3 +22,7 @@ export const TOWNS = [
 export const mineOf = (n) => MINES.find((m) => m.n === Number(n)) || null;
 /** The D20 Mine chart. 1 to 3 are not a place of their own. */
 export const MINE_CHART = { 1: 'Any Mine you choose', 2: 'The nearest Mine', 3: 'The last Mine you visited' };
+
+/** What the Town Tracker prints for the smaller places. Every other Town has up to 8 Locations. */
+const FORT = { kind: 'Fort', max: 4, always: ['frontierOutpost'], noTrait: true }, CAMP = { kind: 'Camp', max: 2, always: [] };
+export const TOWN_LIMITS = { 3: FORT, 13: FORT, 16: FORT, 15: CAMP, 17: CAMP, 20: { kind: 'Settlement', max: 1, always: ['church'], noTrait: true } };

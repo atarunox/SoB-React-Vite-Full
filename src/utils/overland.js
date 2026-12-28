@@ -168,3 +168,26 @@ export function leaveMine(state, result) {
   const visit = { id: m.id, day: ov.day, title: m.title || 'Exploration', result, tiles: m.tiles.length };
   return changeMine(ov, m.mine, { visits: [...mine.visits.filter((v) => v.id !== m.id), visit].slice(-20), layout: m.saved || !mine.layout.length ? layoutFrom(state, mine.layout) : mine.layout });
 }
+
+/* ---------------- Notes the Posse shares ---------------- */
+export const placeKey = (hex) => { const s = siteAt(hex); return s ? `${s.kind}-${s.n}` : `hex-${hex[0]}-${hex[1]}`; };
+/** The hex and name behind a note's key. */
+export function placeOf(key) {
+  const [kind, a, b] = key.split('-'), s = kind === 'hex' ? null : [...MINES, ...TOWNS].find((x) => x.kind === kind && x.n === Number(a));
+  return s ? { hex: [s.c, s.r], name: s.name } : { hex: [Number(a), Number(b)], name: 'Open country' };
+}
+export const notesAt = (ov, key) => ov?.notes?.[key] || [];
+export function addNote(ov, key, note) {
+  const text = String(note.text || '').trim().slice(0, 300);
+  return text ? { ...ov, notes: { ...ov.notes, [key]: [...notesAt(ov, key), { id: note.id, by: note.by || 'Posse', text, day: ov.day }].slice(-30) } } : null;
+}
+export function removeNote(ov, key, id) {
+  const { [key]: list = [], ...others } = ov.notes || {}, left = list.filter((x) => x.id !== id);
+  return { ...ov, notes: left.length ? { ...others, [key]: left } : others };
+}
+/** Other Worlds found so far, each with the Mines that have a Gate to it. */
+export function worldsFound(ov) {
+  const out = {};
+  for (const m of MINES) for (const g of gatesOf(mineState(ov, m.n))) (out[g.world] ??= []).push({ n: m.n, name: m.name, tiles: g.tiles });
+  return Object.entries(out).map(([world, mines]) => ({ world, mines })).sort((a, b) => a.world.localeCompare(b.world));
+}

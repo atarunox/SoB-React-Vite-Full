@@ -46,10 +46,11 @@ function TrackSpaceMini({ index, depth, darkness, trackLength, gdSpaces, bsSpace
 const Overland = React.lazy(() => import('./DM/OverlandMap'));
 export function PlayerMap({ state }) {
   const [open, setOpen] = React.useState(false);
-  if (!state.overland?.party) return null;
+  const { activeHeroId } = useHero(), { posse } = usePosse();
+  if (!state.overland?.party || state.overland.off) return null;
   return <details className="rounded-lg border border-amber-700 bg-amber-50 p-3 text-stone-900" onToggle={(e) => setOpen(e.currentTarget.open)}>
-    <summary className="flex min-h-[44px] cursor-pointer items-center font-bold">Overland Map</summary>
-    {open && <React.Suspense fallback={<p role="status">Loading…</p>}><Overland readOnly /></React.Suspense>}
+    <summary className="flex min-h-[44px] cursor-pointer items-center font-bold">Overland Map, notes and Other Worlds</summary>
+    {open && <React.Suspense fallback={<p role="status">Loading…</p>}><Overland readOnly hero={posse.find((h) => (h.id || h.localId) === activeHeroId)} /></React.Suspense>}
   </details>;
 }
 

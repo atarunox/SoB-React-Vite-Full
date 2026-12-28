@@ -9,6 +9,7 @@ import { useHouseRules } from '../../utils/houseRules';
 import OverlandMap from './OverlandMap';
 import { useAdventure } from '../../context/AdventureContext';
 import { mineState, nearestTown, overlandOf, changeMine } from '../../utils/overland';
+import { changeTown } from '../../utils/overlandTowns';
 import { MINE_CHART, mineOf } from '../../data/hexcrawl/overlandMap';
 import HexcrawlText, { HexcrawlMissions } from './HexcrawlText';
 import { rollWildernessEncounter, rollTerrainEncounter, TERRAIN_TYPES, rollJobBoard } from '../../data/hexcrawl/hexcrawlTables';
@@ -55,7 +56,7 @@ function Strike({ n, ov, edit, done }) {
       if (mineState(now,n).status !== status) return null;
       if (status !== 'overrun') return changeMine(now,n,{status:status === 'sealed' ? 'active' : 'overrun'});
       if (nearestTown(now,n)?.n !== town?.n) return null;
-      return town ? {...now,towns:{...now.towns,[town.n]:{destroyed:true}}} : now;
+      return town ? changeTown(now,town.n,{destroyed:true}) : now;
     });
     if (saved) done();
   };

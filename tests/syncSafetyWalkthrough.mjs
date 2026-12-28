@@ -102,6 +102,12 @@ export async function syncSafety(a,b,click,raceCommits) {
     return o?.party?.join()==='5,10' && o.mines[9]?.status==='sealed';
   });
   console.log('Posse move and Mine status from two phones both kept on the Overland Map');
+  await raceCommits(phones.map((p,i)=>()=>p.evaluate(async index=>{
+    const {addNote}=await import('/src/utils/overland.js');
+    return game.adventure.editOverland(o=>addNote(o,'mine-9',{id:'n'+index,by:'Phone '+index,text:'Note '+index}));
+  },i)));
+  for (const p of phones) await p.waitForFunction(()=>game.adventure.state.overland?.notes?.['mine-9']?.length===2);
+  console.log('Two notes written at once on one Mine both kept');
   await raceCommits(phones.map(p=>()=>p.evaluate(()=>game.adventure.editOverland(
     o=>({...o,day:o.day+1}),{expectedDay:1}))));
   for (const p of phones) await p.waitForFunction(()=>game.adventure.state.overland?.day===2);

@@ -2921,7 +2921,7 @@ const foWorldArtifactOffer =
       return hero.lodging === 'Camp';
     }
     // Only show locations belonging to the active town
-    if (!activeTownIds.includes(id)) return false;
+    if (!activeTownIds.includes(id) || townType.absent(id)) return false;
     // Camp lodging restricts to camp only
     if (hero.lodging === 'Camp') return CAMP_SHOPS.includes(id);
     return true;

@@ -5,8 +5,9 @@ import { useAdventure } from '../../context/AdventureContext';
 import { useHouseRules } from '../../utils/houseRules';
 import { WORLD_CARDS } from '../../data/worldCards';
 import { MINES, OVERLAND, TOWNS, mineOf } from '../../data/hexcrawl/overlandMap';
-import { MARKS, RESULTS, STATUSES, asAdventure, changeMine, closed, gatesOf, hexAt, hexCenter, hexDistance, homeWorld, mineMark, mineState, minesByDistance, overlandOf, siteAt } from '../../utils/overland';
+import { MARKS, RESULTS, STATUSES, asAdventure, changeMine, closed, gatesOf, hexAt, hexCenter, hexDistance, homeWorld, mineMark, mineState, minesByDistance, notesAt, overlandOf, placeKey, placeOf, siteAt, worldsFound } from '../../utils/overland';
 import { layoutTiles } from '../../utils/tileLayout';
+import { BuildsDue, PlaceNotes, TownSheet } from './OverlandTown';
 import TileBoard from './TileBoard';
 
 const SIGN = { new: '', done: '✓', failed: '✕', left: '…', sealed: 'S', destroyed: 'D', overrun: 'O' };
@@ -73,6 +74,8 @@ function Board({ ov, picked, onPick }) {
           {SIGN[mark] && <g className="sign"><circle cx={m.x + r} cy={m.y - r * 0.8} r={r * 0.62} strokeWidth={px(1.5)} /><text x={m.x + r} y={m.y - r * 0.8} fontSize={r * 0.85}>{SIGN[mark]}</text></g>}
           {gates > 0 && <g className="gate"><circle cx={m.x + r} cy={m.y + r * 0.8} r={r * 0.62} strokeWidth={px(1.5)} /><text x={m.x + r} y={m.y + r * 0.8} fontSize={r * 0.8}>G</text></g>}
         </g>; })}
+      {Object.keys(ov.notes || {}).map((key) => { const [x, y] = hexCenter(placeOf(key).hex);
+        return <g key={key} className="over-note"><circle cx={x - r} cy={y + r * 0.8} r={r * 0.62} strokeWidth={px(1.5)} /><text x={x - r} y={y + r * 0.8} fontSize={r * 0.8}>N</text></g>; })}
       {party && <g className="over-party">
         <path d={`M${party[0] - r * 1.15} ${party[1] + r * 0.2} v${-r * 2.4}`} strokeWidth={px(3)} /><path className="flag" d={`M${party[0] - r * 1.15} ${party[1] - r * 2.2} l${-r * 1.7} ${r * 0.65} l${r * 1.7} ${r * 0.65} z`} strokeWidth={px(1.5)} /></g>}
     </svg>
@@ -112,7 +115,7 @@ function MineSheet({ ov, n, edit, readOnly }) {
 }
 
 /** The Overland Map with the Posse, every Mine and what happened there. */
-export default function OverlandMap({ readOnly = false, openDrawer }) {
+export default function OverlandMap({ readOnly = false, openDrawer, hero = null }) {
   const { state, editOverland } = useAdventure();
   const ov = overlandOf(state);
   const [picked, pick] = useState(null);
@@ -121,12 +124,14 @@ export default function OverlandMap({ readOnly = false, openDrawer }) {
   const mines = minesByDistance(ov), visited = MINES.filter((m) => mineState(ov, m.n).visits.length).length;
   const ended = MINES.filter((m) => ['sealed', 'destroyed'].includes(mineState(ov, m.n).status)).length;
   const go = (to) => editOverland((now) => ({ ...now, party: to }));
+  const worlds = worldsFound(ov), noted = Object.keys(ov.notes || {});
   const inside = state.active && state.mission?.mine;
   async function enter() { if ((here || await go(hex)) && openDrawer) openDrawer('adventure'); }
   return <section className="overland tile-map" aria-label="Overland Map">
     <p><b>{visited} of {MINES.length}</b> Mines visited · <b>{ended}</b> Sealed or Destroyed{inside ? ` · In ${mineOf(inside)?.name} now` : ''}</p>
     <Board ov={ov} picked={picked} onPick={pick} />
-    <p className="board-key">Flag: Posse · ✓ Completed · ✕ Failed · … Not finished · S Sealed · D Destroyed · O Overrun · G Gate found</p>
+    <p className="board-key">Flag: Posse · ✓ Completed · ✕ Failed · … Not finished · S Sealed · D Destroyed · O Overrun · G Gate found · N Notes</p>
+    <BuildsDue ov={ov} readOnly={readOnly} />
     {!ov.party && !readOnly && !picked && <p role="status">Tap the hex the Posse is on.</p>}
     {hex && <div className="over-site" aria-label="Chosen hex" role="group">
       <h3>{site ? `${site.kind === 'mine' ? 'Mine ' : ''}${String(site.n).padStart(2, '0')} · ${site.name}` : 'Open country'}</h3>
@@ -134,10 +139,16 @@ export default function OverlandMap({ readOnly = false, openDrawer }) {
       {!readOnly && !here && !inside && <button type="button" className="btn btn-primary" onClick={() => go(hex)}>Move the Posse here</button>}
       {site?.kind === 'mine' && !readOnly && !state.active && openDrawer && (closed(ov, site.n) ? <p>{STATUSES[mineState(ov, site.n).status]}: the Heroes cannot go in.</p>
         : <button type="button" className="btn" onClick={enter}>Set up an Adventure here</button>)}
-      {site?.kind === 'town' && (readOnly ? ov.towns[site.n]?.destroyed && <p>Destroyed</p> : <label className="over-row"><input type="checkbox" checked={!!ov.towns[site.n]?.destroyed}
-        onChange={(e) => { const destroyed = e.target.checked; editOverland((now) => ({ ...now, towns: { ...now.towns, [site.n]: { destroyed } } })); }} /> Destroyed</label>)}
+      {site?.kind === 'town' && <TownSheet key={'town' + site.n} {...{ ov, n: site.n, hero, readOnly }} />}
       {site?.kind === 'mine' && <MineSheet key={site.n} {...{ ov, n: site.n, readOnly }} edit={editOverland} />}
+      <PlaceNotes key={placeKey(hex)} ov={ov} place={placeKey(hex)} by={hero?.name || (readOnly ? 'Posse' : 'DM')} />
     </div>}
+    <h3>Other Worlds found</h3>
+    {!worlds.length && <p>None yet. A Gate is saved with its Mine when the Adventure ends.</p>}
+    <div className="over-list">{worlds.flatMap(({ world, mines: at }) => at.map((m, i) => { const site = mineOf(m.n);
+      return <button key={world + m.n + i} type="button" className="btn" onClick={() => pick([site.c, site.r])}><span><b>{world}</b><small>{m.name}{m.tiles ? `, Gate on tile ${m.tiles}` : ''}</small></span></button>; }))}</div>
+    {noted.length > 0 && <details className="over-fold"><summary>Places with notes · {noted.length}</summary><div className="over-list">{noted.map((key) => { const at = placeOf(key), list = notesAt(ov, key);
+      return <button key={key} type="button" className="btn" onClick={() => pick(at.hex)}><span><b>{at.name}</b><small>{list.at(-1).text}</small></span><span>{list.length}</span></button>; })}</div></details>}
     <h3>{ov.party ? 'Nearest Mines' : 'Mines'}</h3>
     <div className="over-list">{(all ? mines : mines.slice(0, 5)).map((m) => { const mark = mineMark(ov, m.n), gates = gatesOf(mineState(ov, m.n));
       return <button key={m.n} type="button" className="btn" aria-pressed={!!site && site.kind === 'mine' && site.n === m.n} onClick={() => pick([m.c, m.r])}>

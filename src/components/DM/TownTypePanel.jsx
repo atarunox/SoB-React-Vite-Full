@@ -1,3 +1,4 @@
+import { changeTown } from '../../utils/overlandTowns';
 import React, { useState } from 'react';
 import TownEvents from '../TownTab/TownEvents';
 import { useTownPrompt } from '../TownTab/TownPrompt';
@@ -22,9 +23,9 @@ const label = (id) => shopDataById[id]?.name || id;
 /** The Specialty Town in play: its rules, Daily Events, Extra Options and special stock. */
 export default function TownTypePanel() {
   const town = useAdventure();
-  const { state, updateAdventure } = town;
+  const { state, updateAdventure, editOverland } = town;
   const { posse, commitInventory, getLatestHero } = usePosse();
-  const [ask, sheet] = useTownPrompt(state.townType);
+  const [ask, sheet] = useTownPrompt(townRules(state).typeId);
   const registry = useDeckRegistry();
   const [event, setEvent] = useState(null);
   const [plague, setPlague] = useState(null);
@@ -35,7 +36,8 @@ export default function TownTypePanel() {
   const offers = state.townOffers || [];
   const standing = FRONTIER_TOWN_IDS.filter((id) => !rules.closed(id));
 
-  const pick = (id) => { setEvent(null); setPlague(null); setLog(''); updateAdventure({ ...noTown, townDaily: state.townDaily ?? null, townType: id || null }); };
+  const pick = (id) => { setEvent(null); setPlague(null); setLog(''); updateAdventure({ ...noTown, townDaily: state.townDaily ?? null, townType: id || null });
+    if (rules.here) editOverland((now) => changeTown(now, rules.here.n, { type: id || null })); };
   const setDestroyed = (ids, text) => { updateAdventure({ townDestroyed: ids }); setLog(text); };
   function destroy(count) {
     const left = [...standing], hit = [];
@@ -99,7 +101,7 @@ export default function TownTypePanel() {
     {sheet}
     <h3>Town type</h3>
     <div className="flex flex-wrap gap-2">
-      <select aria-label="Town type" className="min-h-[44px] min-w-0 flex-1 rounded border px-2" value={state.townType || ''}
+      <select aria-label="Town type" className="min-h-[44px] min-w-0 flex-1 rounded border px-2" value={rules.typeId || ''}
         onChange={async e=>{
           const id = e.target.value;
           if (!type || await ask({title:'Change Town type?',message:'This clears the current Town events, destroyed locations and offers.',action:'Change Town'})) pick(id);

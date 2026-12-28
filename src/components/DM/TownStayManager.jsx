@@ -1,3 +1,4 @@
+import { loseLocations, mapTown } from '../../utils/overlandTowns';
 import { usePosse } from '../../context/PosseContext';
 import { sameTown } from '../../utils/inventoryExchange';
 // src/components/DM/TownStayManager.jsx
@@ -188,7 +189,11 @@ export default function TownStayManager({ posse = [], updateHero, travel, childr
 
   // ---- Town Stay Lifecycle ----
 
-  const handleEndTownStay = () => {
+  const handleEndTownStay = async () => {
+    // Hexcrawl: what burned down in a Town on the map stays that way.
+    const here = mapTown(adventure), gone = here?.town.locations?.filter(id => shut.includes(id)) || [];
+    if (gone.length && window.confirm(`${gone.map(id => shopDataById[id]?.name || id).join(', ')} closed or Destroyed in ${here.name}. Gone for good? Cancel means it opens again.`)
+      && !await town.editOverland(now => loseLocations(now, here.n, gone))) return;
     const state = loadTownState();
     endTownStay(state);
     updateAdventure(noTown);

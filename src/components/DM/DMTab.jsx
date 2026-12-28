@@ -119,7 +119,7 @@ function OptionsPanel({
   }[k] || k);
 
   const houseRules = useHouseRules();
-  const {state:{playerCharts,conditionCharts},updateAdventure} = useAdventure();
+  const {state:{playerCharts,conditionCharts,overland:hexMap},updateAdventure,editOverland} = useAdventure();
   const RadioRule = ({ label, help, ruleKey, options }) => (
     <div role="radiogroup" aria-label={label}>
       <div className="font-semibold">{label}</div>
@@ -188,7 +188,7 @@ function OptionsPanel({
                 type="checkbox"
                 className="checkbox checkbox-sm"
                 checked={!!houseRules.hexEnabled}
-                onChange={(e) => setHouseRule('hexEnabled', e.target.checked)}
+                onChange={(e) => { const on = e.target.checked; setHouseRule('hexEnabled', on); if (hexMap) editOverland(now => ({...now, off:!on})); }}
               />
               <span className="font-semibold">Hexcrawl mode</span>
             <span className="text-sm">Adds overland travel</span>
