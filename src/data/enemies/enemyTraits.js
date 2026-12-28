@@ -1,6 +1,8 @@
+import { completeTraits } from './traitStats.js';
 // Enemy Trait cards, read off the physical cards in May 2026.
 // When an Enemy group appears, roll a D6: on 1-3 it gets one Random Trait.
 // Pack decks are drawn on 4-6 instead. Look them up with traitDeckFor().
+// XP, Bounty and number changes are in traitStats.js. Proofread against the December 2026 scans.
 export const ENEMY_TRAITS = {
   "Harbinger": {
     "cards": [
@@ -38,7 +40,7 @@ export const ENEMY_TRAITS = {
       },
       {
         "name": "Flooding Swarm",
-        "text": "At the end of each Fight round, if there are any Enemies still on the board, add D3+1 Ambushing HellBats to the Fight.\n\nAny HellBat models that cannot be placed each do 2 Horror Hits to every Hero (instead of gaining Elite abilities)."
+        "text": "At the end of each Fight round, if there are any Enemies still on the board, add D3+1 Ambushing HellBats to the Fight (or Peril Die if 5 or 6 Heroes).\n\nAny HellBat models that cannot be placed each do 2 Horror Hits to every Hero (instead of gaining Elite abilities)."
       },
       {
         "name": "Corpse Nesting",
@@ -74,7 +76,7 @@ export const ENEMY_TRAITS = {
     "cards": [
       {
         "name": "From Beyond the Stars",
-        "text": "The Goliath has double its base Health, and gains Keywords Ancient and Alien.\n\nAny time the Goliath does 6 or more Wounds to a Hero during its Activation, that Hero must discard an Item, Side Bag Token, or Dark Stone, consumed by the rampaging creature! It then Heals D6 Wounds (or Promo Wounds if it was a Dark Stone or had a Dark Stone Icon).",
+        "text": "The Goliath has double its base Health, and gains Keywords Ancient and Alien.\n\nAny time the Goliath does 6 or more Wounds to a Hero during its Activation, that Hero must discard an Item, Side Bag Token, or Dark Stone, consumed by the rampaging creature! It then Heals D6 Wounds (or Peril Die Wounds if it was a Dark Stone or had a Dark Stone Icon).",
         "xp": "+5"
       },
       {
@@ -111,7 +113,7 @@ export const ENEMY_TRAITS = {
       },
       {
         "name": "Serrated Claws",
-        "text": "Slasher Combat Hits now use the D8 for Damage and ignore Armor."
+        "text": "Slashers are +2 Health.\n\nSlasher Combat Hits now use the D8 for Damage and ignore Armor."
       },
       {
         "name": "Void Parasites",
@@ -391,7 +393,7 @@ export const PACK_TRAITS = {
       },
       {
         "name": "King Moccasin Tribe",
-        "text": "Heavy Scales - +2 Health but -1 Initiative.\n\nBrute Force - Serpentmen Melee To Hit rolls of 6 ignore Defense.\n\nXP: +10"
+        "text": "Heavy Scales - +2 Health but -1 Initiative.\n\nBrute Force - Serpentmen Melee To Hit rolls of 6 ignore Defense."
       },
       {
         "name": "Bloodbane Tribe",
@@ -405,7 +407,7 @@ export const PACK_TRAITS = {
     "cards": [
       {
         "name": "Brimstone Devils",
-        "text": "Demon Bullets - All Brimstone Devil Ranged To Hit rolls of 1 cause 1 Corruption Hit to the target.\n\nPossessed - +2 Health, immune to Critical Hits, never uses Cower, and they have the Keyword Demon."
+        "text": "Demon Bullets - All Brimstone Devil Ranged To Hit rolls of 1 cause 1 Corruption Hit to the target.\n\nPossessed - +2 Health, immune to Critical Hits, never uses Cover, and they have the Keyword Demon."
       },
       {
         "name": "Fallen Angels",
@@ -474,7 +476,7 @@ export const PACK_TRAITS = {
       },
       {
         "name": "The Henshaw Gang",
-        "text": "Vicious Thieves - The Henshaw Gang have Keyword Outlaw.\n\nFighting Dirty - The Henshaw Gang only have a base Melee To Hit 4+, but each unsaved Hit also adds a Bleeding Marker to the Hero on the D6 roll of 1, 2, or 3.\n\nBounty: $50 Each"
+        "text": "Vicious Thieves - The Henshaw Gang have Keyword Outlaw.\n\nFighting Dirty - The Henshaw Gang only have a base Melee To Hit 4+, but each unsaved Hit also adds a Bleeding Marker to the Hero on the D6 roll of 1, 2, or 3."
       },
       {
         "name": "Brothers of the Wolf",
@@ -496,6 +498,8 @@ export const OTHER_TRAITS = [
     "text": "This Trait can be applied to any Enemy. They gain Keyword Outlaw.\nHard to Handle: +1 Initiative and +2 Move. Always has Cover 5+ (each Hit it would take is prevented on the D6 roll of 5+).\nBounty: These Enemies are worth $25 when killed, or $100 to all Heroes if Large size or bigger."
   }
 ];
+
+completeTraits(ENEMY_TRAITS, PACK_TRAITS, OTHER_TRAITS);
 
 const key = (name) => String(name || '').toLowerCase().replace(/^the /, '').replace(/[^a-z]/g, '').replace(/s$/, '');
 const find = (decks, name) => Object.entries(decks).find(([k]) => key(k) === key(name))?.[1];

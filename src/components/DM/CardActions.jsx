@@ -1,5 +1,6 @@
 import { manualRoll } from '../IncomingHits';
 import { useAdventure } from '../../context/AdventureContext';
+import { fewerDice } from '../../utils/adventureModes';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useCombatState } from '../../hooks/useCombatState';
 import { crossed, moveDarkness as moveSpaces, shortSpace } from '../../utils/depthTrack';
@@ -271,7 +272,7 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
         plan: what, ui, heroes: about.map((h) => getLatestHero(idOf(h)) || h),
         picks: Object.fromEntries(what.asks.map((a) => [a.id, answer(a, from, about)])),
         ...(trigger ? {} : { given, givenDie: die }),
-        board: { darkness: state.trackLength - state.darkness, dread: growingDreadHand.length, passed: spaces.filter((n) => n > state.darkness).length },
+        board: { lessDice: fewerDice(state.active && state.mission), darkness: state.trackLength - state.darkness, dread: growingDreadHand.length, passed: spaces.filter((n) => n > state.darkness).length },
       });
       const track = {};
       if (result.darkness && state.active) {

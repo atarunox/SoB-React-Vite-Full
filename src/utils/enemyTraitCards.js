@@ -1,0 +1,105 @@
+// Puts a Trait card on an Enemy group in the fight, and takes it off again.
+import { OTHER_TRAITS, traitDeckFor } from '../data/enemies/enemyTraits.js';
+import { traitReward } from '../data/enemies/traitStats.js';
+
+const signed = (n) => (n > 0 ? `+${n}` : String(n));
+const isNum = (v) => v !== '' && v != null && Number.isFinite(Number(v));
+const side = (v, brutal) => (Array.isArray(v) ? v[brutal ? 1 : 0] : v);
+
+export const ON_THE_RUN = OTHER_TRAITS.find((c) => c.name.startsWith('On the Run'));
+
+/** Card text as ability lines, each with a name, so the fight can read them. */
+export function traitLines(card) {
+  // A line that is only a number change is already in the stats.
+  const lines = card.text.split('\n').map((l) => l.trim()).filter((l) => l && !/^The \w+ has (?:double|triple) its base Health\.$|^[-+]\d \w+(?:, [-+]\d \w+)*\.?$|^Defense \d\+$/.test(l));
+  return lines.map((l) => (/^\*?[^.]{2,45}(?: - | – |: )/.test(l) ? l.replace(/ - |: /, ' – ') : `${card.name} – ${l}`));
+}
+
+/** What applying the card changes: { stats, done: ['+2 Health'], todo: [...] }. */
+export function traitChange(stats, card) {
+  const s = card.stats || {}, next = { ...stats }, done = [], todo = [];
+  const add = (key, n, label) => {
+    if (!n) return;
+    if (isNum(next[key])) { next[key] = Math.max(0, Number(next[key]) + n); done.push(`${signed(n)} ${label}`); } else todo.push(`${signed(n)} ${label}`);
+  };
+  const weapon = (mode, key, n, label) => {
+    if (!next[mode]) return false;
+    if (!isNum(next[mode][key])) { todo.push(`${signed(n)} ${label}`); return false; }
+    next[mode] = { ...next[mode], [key]: Number(next[mode][key]) + n };
+    return true;
+  };
+  if (s.double) {
+    const base = s.double === 'all' ? Number(next.health) : Number(next.baseHealth ?? next.health) * (s.double - 1);
+    if (isNum(base) && base) { next.health = Number(next.health) + base; done.push(s.double === 3 ? 'Triple base Health' : s.double === 'all' ? 'Double Health' : 'Double base Health'); } else todo.push('Double base Health');
+  }
+  if (s.doubleCombat && isNum(next.combat)) { next.combat = Number(next.combat) * 2; done.push('Double base Combat'); }
+  add('health', s.health, 'Health'); add('combat', s.combat, 'Combat'); add('defense', s.defense, 'Defense');
+  add('initiative', s.initiative, 'Initiative'); add('move', s.move, 'Move');
+  const melee = s.damage || s.meleeDamage;
+  if (melee && weapon('melee', 'damage', melee, 'Damage')) { if (isNum(next.damage)) next.damage = Number(next.damage) + melee; done.push(`${signed(melee)} Melee Damage`); }
+  if (s.damage && weapon('ranged', 'damage', s.damage, 'Ranged Damage')) done.push(`${signed(s.damage)} Ranged Damage`);
+  const to = s.set || {}, brutal = !!stats.brutal;
+  if (to.health !== undefined) { next.health = side(to.health, brutal); done.push(`Health ${next.health}`); }
+  if (to.defense !== undefined) { next.defense = to.defense; done.push(`Defense ${to.defense}`); }
+  const swap = (mode, key, value, label) => {
+    if (value === undefined) return;
+    if (!next[mode]) { todo.push(`${label} ${side(value, brutal)}`); return; }
+    next[mode] = { ...next[mode], [key]: side(value, brutal) }; done.push(`${label} ${side(value, brutal)}`);
+  };
+  swap('melee', 'toHit', to.meleeToHit, 'Melee To Hit'); swap('ranged', 'toHit', to.rangedToHit, 'Ranged To Hit');
+  swap('melee', 'damage', to.meleeDamage, 'Melee Damage'); if (to.meleeDamage !== undefined) next.damage = to.meleeDamage;
+  swap('ranged', 'range', to.range, 'Range'); swap('ranged', 'shots', to.shots, 'Shots'); swap('ranged', 'damage', to.rangedDamage, 'Ranged Damage');
+  if (s.keywords) { next.keywords = [...new Set([...(next.keywords || []), ...s.keywords])]; done.push(...s.keywords.map((k) => `Keyword ${k}`)); }
+  if (s.ambush) { next.ambush = true; done.push('Ambush'); }
+  if (s.xp) {
+    const m = String(next.xp ?? '').trim().match(/^(\d+)(.*)$/);
+    if (m) { next.xp = typeof next.xp === 'number' ? next.xp + s.xp : `${Number(m[1]) + s.xp}${m[2]}`; done.push(`+${s.xp} XP`); } else todo.push(`+${s.xp} XP`);
+  }
+  next.abilities = [...[].concat(stats.abilities || []), ...traitLines(card)];
+  return { stats: next, done, todo };
+}
+
+/** { each } to the killer, or { all } to every Hero. */
+function bountyOf({ stats: s }, enemy) {
+  if (!s?.bounty) return null;
+  return s.bountyLarge && /large/i.test(enemy.size || enemy.Size || '') ? { all: s.bountyLarge } : { each: s.bounty };
+}
+const named = (group) => (group.traits || []).filter((t) => t && typeof t === 'object');
+
+/** The group with one more Trait card on it. The same card is never added twice. */
+export function addTrait(group, card, note = '') {
+  if (named(group).some((t) => t.name === card.name)) return group;
+  const { stats, done, todo } = traitChange(group.modifiedStats || group.baseStats, card);
+  const printed = traitChange(group.baseStats || {}, card).stats;
+  return { ...group, baseStats: printed, modifiedStats: stats, keywords: [...(stats.keywords || group.keywords || [])],
+    traits: [...named(group), { name: card.name, text: card.text, reward: traitReward(card), bounty: bountyOf(card, stats), stats: card.stats || null, done, todo, note }],
+    beforeTraits: group.beforeTraits || { baseStats: group.baseStats, modifiedStats: group.modifiedStats || null } };
+}
+
+/** Takes one card off and works the rest out again from the printed sheet. */
+export function removeTrait(group, name) {
+  const { beforeTraits, ...rest } = group;
+  if (!beforeTraits) return group;
+  const clean = { ...rest, baseStats: beforeTraits.baseStats, modifiedStats: beforeTraits.modifiedStats || undefined, traits: [], keywords: [...(beforeTraits.baseStats?.keywords || [])] };
+  if (!clean.modifiedStats) delete clean.modifiedStats;
+  return named(group).filter((t) => t.name !== name).reduce((g, t) => addTrait(g, t, t.note), clean);
+}
+
+/** Every Trait card that can go on this group: its own decks first, then the ones for any Enemy. */
+export function traitChoices(name, extra = []) {
+  const { trait, pack } = traitDeckFor(name);
+  return [...(trait?.cards || []).map((card) => ({ card, deck: 'Trait' })), ...(pack?.cards || []).map((card) => ({ card, deck: pack.label })),
+    ...extra.map((card) => ({ card, deck: 'This Mission' })), ...OTHER_TRAITS.map((card) => ({ card, deck: 'Any Enemy' }))];
+}
+
+/**
+ * Roll a D6 for the group. 1-3 draws from its Trait deck, 4-6 from its Pack deck.
+ * An "Infamous" group always draws a Pack card. Returns { die, card, deck }.
+ */
+export function rollTrait(name, die, random = Math.random) {
+  const { trait, pack, always } = traitDeckFor(name);
+  const deck = always || die >= 4 ? pack : trait;
+  if (!deck) return { die, card: null, deck: null };
+  const cards = deck.cards.flatMap((c) => Array(c.copies || 1).fill(c));
+  return { die, card: cards[Math.floor(random() * cards.length)], deck: deck === pack ? pack.label : 'Trait' };
+}

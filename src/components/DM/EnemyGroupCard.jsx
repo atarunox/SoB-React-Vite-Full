@@ -1,9 +1,9 @@
 import EliteRolls from './EliteRolls';
 import EnemyAbilities from './EnemyAbilities';
+import EnemyTraits from './EnemyTraits';
 import React, { useState } from "react";
 import EnemyHealth from './EnemyHealth';
 import { getAllStatsWithBreakdown } from "../../utils/enemyModifiers";
-import { TRAIT_DECKS } from "../../data/traitDecks";
 import { DARKNESS_CARDS } from "../../data/darknessCards";
 import { GROWING_DREAD_CARDS } from "../../data/growingDreadCards";
 import StatBreakdownModal from "./StatBreakdownModal";
@@ -39,19 +39,6 @@ export default function EnemyGroupCard({
   // Use brutal flag from enemy data OR from posse level
   const isBrutal = group.baseStats?.brutal ?? brutal;
 
-  const drawTrait = () => {
-    const traitDeck = TRAIT_DECKS[group.baseStats.world] || [];
-    if (traitDeck.length === 0) return;
-    const idx = Math.floor(Math.random() * traitDeck.length);
-    const card = traitDeck[idx];
-    if (!card) return;
-    const newGroups = structuredClone(allGroups);
-    newGroups[groupIdx].modifiers.push({
-      type: "trait", name: card.name, effect: card.effect || {},
-      addKeywords: card.keywords || [], description: card.description || "",
-    });
-    setCombatGroups(newGroups);
-  };
   const drawDarkness = () => {
     const idx = Math.floor(Math.random() * DARKNESS_CARDS.length);
     const card = DARKNESS_CARDS[idx];
@@ -145,6 +132,7 @@ export default function EnemyGroupCard({
       </div>
 
       <EliteRolls group={group} setCombatGroups={setCombatGroups} />
+      <EnemyTraits group={group} setCombatGroups={setCombatGroups} />
       <EnemyAbilities group={group} />
       <EnemyHealth group={group} setCombatGroups={setCombatGroups} />
 
@@ -189,7 +177,6 @@ export default function EnemyGroupCard({
       {/* ── Controls ── */}
       <div className="bg-parchment border-t border-leather px-3 py-2 flex flex-wrap gap-2 items-center">
         <div className="flex gap-1">
-          <button className="btn btn-xs btn-outline" onClick={drawTrait}>Trait</button>
           <button className="btn btn-xs btn-outline" onClick={drawDarkness}>Darkness</button>
           <button className="btn btn-xs btn-outline" onClick={drawGrowingDread}>Grd</button>
         </div>

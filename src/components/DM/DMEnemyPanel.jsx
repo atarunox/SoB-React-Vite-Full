@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useWorld } from '../../context/WorldContext';
+import { useAdventure } from '../../context/AdventureContext';
 import { usePosse } from '../../context/PosseContext';
 import { useCombatState } from "../../hooks/useCombatState";
 
@@ -14,6 +15,7 @@ const THREAT_LEVELS = ['low', 'medium', 'high', 'epic'];
 export default function DMEnemyPanel() {
   const ENEMY_CARDS = useEnemyCards();
   const { world } = useWorld();
+  const { state } = useAdventure() || {};
   const { posse } = usePosse();
   const { combatGroups, setCombatGroups } = useCombatState();
   const [drawnCard, setDrawnCard] = useState(null);
@@ -33,7 +35,7 @@ export default function DMEnemyPanel() {
   // Draw threat card and generate groups
   const drawThreatCard = async () => {
     if (victory(combatGroups) && !window.confirm('Start a new fight and discard the previous fight results? Unawarded XP will be lost.')) return;
-    const fight = startThreat(world, threatLevel, ENEMY_CARDS, activePosse);
+    const fight = startThreat(world, threatLevel, ENEMY_CARDS, activePosse, state?.active ? state.mission : null);
     if (!fight) return alert('No playable Threat with complete enemy stats.');
     const { card, groups:newGroups } = fight;
     if (await setCombatGroups(prev => [...(prev || []), ...newGroups])) setDrawnCard(card);

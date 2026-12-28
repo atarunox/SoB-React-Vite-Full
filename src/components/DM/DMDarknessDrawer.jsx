@@ -1,5 +1,7 @@
 import { withScans } from '../../utils/printedDecks.js';
 import CardActions from './CardActions';
+import { useAdventure } from '../../context/AdventureContext';
+import { challengeDarkness, challengeOf } from '../../utils/challenge';
 import React, { useState } from "react";
 import { DARKNESS_CARDS } from "../../data/darknessCards";
 import { useScannedCards } from "../../hooks/useScannedCards";
@@ -53,6 +55,10 @@ export default function DMDarknessDrawer({ world = "Mines" }) {
 
   const scanned = useScannedCards('darkness');
 
+  // A Challenge Mission's own Darkness cards come up only while it is being played.
+  const { state } = useAdventure() || {};
+  const challenge = state?.active ? challengeOf(state.mission) : null;
+
   // Queue for drawing multiple cards and resolving them 1 by 1
   const [drawQueue, setDrawQueue] = useState([]);
   const [current, setCurrent] = useState(null);
@@ -62,9 +68,10 @@ export default function DMDarknessDrawer({ world = "Mines" }) {
 
   // Draw a single card (or add to queue if one is already showing)
   const drawCard = () => {
-    if (darknessDeck.length === 0) return;
-    const card = darknessDeck[0];
-    setDarknessDeck(darknessDeck.slice(1));
+    const own = challengeDarkness(challenge);
+    if (!own && darknessDeck.length === 0) return;
+    const card = own || darknessDeck[0];
+    if (!own) setDarknessDeck(darknessDeck.slice(1));
     if (current) {
       setDrawQueue(prev => [...prev, card]);
     } else {

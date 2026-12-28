@@ -1,6 +1,8 @@
 import './Tools.css';
 import { spaceName } from '../../utils/depthTrack';
 import { useAdventure } from '../../context/AdventureContext';
+import { useDeckRegistry } from '../../context/DeckRegistryContext';
+import { packGear } from '../../utils/adventureModes';
 // src/components/DM/DMTab.jsx
 import React, { useState, useEffect, useMemo } from 'react';
 import FightResults from './FightResults';
@@ -311,6 +313,11 @@ function calculateEliteAbilities(posse, modifiers = {}) {
 // ------------------------- Main Component ----------------------------------
 export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot, diceMode, changeDice }) {
   const houseRules = useHouseRules();
+  // Gear from an optional pack is drawn only while its mode is on.
+  const { state:adventureState } = useAdventure() || {};
+  const { setPacks } = useDeckRegistry();
+  const packs = packGear(adventureState?.active ? adventureState.mission : null).join();
+  useEffect(() => { setPacks(packs ? packs.split(',') : []); }, [packs, setPacks]);
   // Hexcrawl tab only shows when the house rule is enabled.
   const visibleTabs = houseRules.hexEnabled ? TABS : TABS.filter(t => t.id !== 'hexcrawl');
 

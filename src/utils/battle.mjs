@@ -63,6 +63,7 @@ export function victory(groups) {
 export function scoreBattle(groups) {
   const awards = {};
   const kills = [];
+  let goldAll = 0; // Bounties paid to every Hero.
   function row(id) {
     return awards[id] ??= { killXP:0, woundXP:0, bonusLoot:0 };
   }
@@ -76,6 +77,10 @@ export function scoreBattle(groups) {
       const saved = group.figures?.[f.index] || {};
       for (const [id, amount] of Object.entries(saved.credit || {})) row(id).woundXP += each * amount;
       if (f.alive) continue;
+      for (const { bounty } of group.traits || []) {
+        if (bounty?.all) goldAll += bounty.all;
+        if (bounty?.each && saved.killer) { const r = row(saved.killer); r.gold = (r.gold || 0) + bounty.each; }
+      }
       kills.push({ groupId:group.id, index:f.index, name:group.name, killer:saved.killer, base, unknown:!match });
       if (saved.killer) {
         row(saved.killer).killXP += base;
@@ -83,7 +88,7 @@ export function scoreBattle(groups) {
       }
     }
   }
-  return { awards, kills };
+  return { awards, kills, goldAll };
 }
 
 export function changeMarker(group, index, type, delta) {

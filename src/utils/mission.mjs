@@ -3,17 +3,17 @@ export const objectives = {
   fights: 'Win fights', clues: 'Collect clues',
 };
 
-export function newMission({goal, target, title, card}) {
+export function newMission({goal, target, title, card, modes}) {
   return {
     id: globalThis.crypto?.randomUUID?.() || String(Date.now()), rev: 0,
     goal: Object.hasOwn(objectives, goal) ? goal : 'free',
     target: Math.max(1, Math.min(99, Math.floor(Number(target)) || 1)),
-    title: title?.trim() || '', card: card || null, tiles: [], encounters: [], clues: 0, fights: 0, pending: null,
+    title: title?.trim() || '', card: card || null, modes: modes || null, tiles: [], encounters: [], clues: 0, fights: 0, pending: null,
   };
 }
 
 export function progress(m) {
-  return { tiles:m.tiles.length, encounters:m.encounters.length, fights:m.fights, clues:m.clues }[m.goal] ?? 0;
+  return { tiles:m.tiles.length, encounters:m.encounters.filter(e => e.world !== 'Complication').length, fights:m.fights, clues:m.clues }[m.goal] ?? 0;
 }
 
 export function journeyChange({state, updateAdventure}, changes, track = {}) {

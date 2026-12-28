@@ -5,6 +5,7 @@ import { useHouseRules } from '../../utils/houseRules';
 import { journeyChange } from '../../utils/mission.mjs';
 import { lanternOf } from '../../utils/positions';
 import { missionById } from '../../data/missions';
+import { startModes } from '../../utils/adventureModes';
 import { PRINTED_TRACK, darknessWon, holdTarget, missionStart, moveDarkness, shortSpace } from '../../utils/depthTrack';
 import { holdBack, holdBackDice } from '../../utils/holdBack';
 import DepthEventCard from './DepthEventCard';
@@ -148,6 +149,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
     setStartNotes(notes);
     const config = {
       ...configDraft,
+      modes: startModes(configDraft.modes, posse),
       lanternBearerId: state.lanternBearerId,
       ...PRINTED_TRACK, ...(configDraft.trackLength ? { trackLength: configDraft.trackLength } : {}),
       hbtdThreshold: configDraft.hbtdThreshold || normalHold,
@@ -204,7 +206,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
     return (
       <div className="dm-explore explore-setup">
         <header><h2>New adventure</h2><p>{world} · {posse.length} {posse.length===1?'hero':'heroes'}</p></header>
-        <MissionSetup draft={configDraft} setDraft={setConfigDraft} previous={state.mission} normalHold={normalHold} />
+        <MissionSetup draft={configDraft} setDraft={setConfigDraft} previous={state.mission} normalHold={normalHold} heroes={posse} />
         <details className="explore-box">
           <summary>Adventure settings · {(configDraft.trackLength ?? 16) - 1} numbered spaces</summary>
         <div className="grid grid-cols-2 gap-3">

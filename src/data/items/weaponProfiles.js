@@ -51,6 +51,7 @@ export const WEAPONS = {
   executioner_pistol: { kind: 'pistol', range: 6, shots: 2, damage: 1 },
   the_grave_digger: { kind: 'gun', range: 3, shots: 2, ...D8_GUN },
   long_arm_of_the_law: { kind: 'shotgun', range: 8, shots: 2, ...D8_GUN, note: 'Once per Turn when you kill an Enemy with this Shotgun, you gain +1 Shot.' },
+  beast_hunters_rifle: { kind: 'rifle', range: 10, shots: 2, damage: 1 },
   // Mine Artifacts
   mine_void_scroll: { kind: 'scroll', range: 12, shots: 2, allCrit: true, free: 'fight', note: 'Discard it after this attack. Any Hit counts as a Critical Hit.' },
   mine_dead_man_s_iron: { kind: 'pistol', range: 6, shots: 3 },
@@ -60,6 +61,10 @@ export const WEAPONS = {
   mine_lost_army_pistol: { kind: 'pistol', range: 7, shots: 1, damageDie: 8 },
   mine_hell_pistol: { kind: 'pistol', range: 6, shots: 2 },
   mine_trederran_trench_pistol: { kind: 'pistol', range: 5, shots: 3, damage: 1, cost: { corruptionHits: 1 } },
+  mine_cartwrights_trusty_pistol: { kind: 'pistol', range: 6, shots: 'Agility' },
+  mine_old_blunderbuss: { kind: 'shotgun', range: 4, shots: 1, ...D8_GUN, note: 'Roll the Shots again for every model adjacent to the target, not including you.' },
+  mine_the_judge: { kind: 'pistol', range: 6, shots: 3, hitDie: 8, critOn: 6 },
+  mine_void_pistol: { kind: 'pistol', range: 8, shots: 2, damageDie: 'Peril' },
   // Derelict Ship
   derelict_ship_artifact001: { kind: 'rifle', range: 8, shots: 2, damage: 1 },
   derelict_ship_artifact009: { kind: 'shotgun', range: 4, shots: 2, ...D8_GUN, note: 'A model that takes 1 or more Wounds from this Gun also gains a Stunned marker.' },

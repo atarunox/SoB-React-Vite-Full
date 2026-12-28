@@ -1,3 +1,4 @@
+import { DEC27_ARTIFACTS, DEC27_GEAR, PACK_NAME, PACK_OF } from './dec27Cards.js';
 // Corrections read off Bryan's scans of the Gear and Artifact cards. Each entry
 // replaces those fields of the card with that name. Ids never change, so saved
 // heroes keep their items.
@@ -78,6 +79,7 @@ export function fixMineArtifacts(list) {
     const n = straight(it.name).replace(/ \(.*\)$/, '');
     correct(it, { upgradeSlots: MINE_SLOTS[n] ?? 0, darkStone: MINE_STONE[n] ?? false, weight: MINE_LIGHT.includes(n) ? 0 : 1, ...MINE_FIXES[n] });
   }
+  list.push(...DEC27_ARTIFACTS.filter((n) => !list.some((it) => it.id === n.id)));
   return list;
 }
 
@@ -131,6 +133,8 @@ export function fixOtherWorldArtifacts(list) {
 
 export function fixGear(list) {
   for (const it of list) if (GEAR_FIXES[it.name] && it.source !== 'Hexcrawl') correct(it, GEAR_FIXES[it.name]);
-  for (const n of NEW_GEAR) if (!list.some((it) => it.id === n.id)) list.push({ ...n, ...(n.townOnly ? { noDraw: true } : {}) });
+  // Pack cards are not part of the normal Gear deck (see DeckRegistryContext).
+  for (const it of list) if (PACK_OF[it.id]) Object.assign(it, { noDraw: true, pack: PACK_NAME[PACK_OF[it.id]], packId: PACK_OF[it.id] });
+  for (const n of [...NEW_GEAR, ...DEC27_GEAR]) if (!list.some((it) => it.id === n.id)) list.push({ ...n, ...(n.townOnly ? { noDraw: true } : {}) });
   return list;
 }

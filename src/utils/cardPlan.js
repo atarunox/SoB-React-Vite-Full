@@ -175,12 +175,13 @@ export function readEffects(clause) {
       rest = rest.slice(0, hit.index) + '~'.padEnd(hit[0].length) + rest.slice(hit.index + hit[0].length);
     }
   }
+  if ((m = rest.match(/\b(recovers?|discards?|loses?) all (?:of )?(?:their |your )?Grit\b/i))) { found.push({ kind: /^r/i.test(m[1]) ? 'grit' : 'loseGrit', amount: '20', at: m.index }); cut(m[0]); }
   if ((m = rest.match(/\b(?:recovers?|gives?[^.]*?) (?:a|1) Grit/i))) { found.push({ kind: 'grit', amount: '1', at: m.index }); cut(m[0]); }
   if (/^heals? all wounds/i.test(rest)) { found.push({ kind: 'heal', amount: '999', at: 0 }); cut(/heals? all wounds/i); }
   if ((m = rest.match(/\brolls? (?:once )?on (?:the )?(Injury|Madness|Mutation)(?: (?:table|chart))?/i))) { found.push({ kind: 'chart', chart: m[1], amount: '1', at: m.index }); cut(m[0]); }
   // The Depth Track.
-  if ((m = rest.match(/\bmoves? (?:the )?(Darkness|Hero (?:Posse|Party))(?: marker)? (?:up to )?(\d|D3|D6) (?:steps?|spaces?) (forward|back(?:ward)?)/i))
-    || (m = rest.match(/\b(Darkness)(?: marker)?(?: immediately)? moves? (\d|D3|D6) (?:steps?|spaces?) (forward|back(?:ward)?)/i))) {
+  if ((m = rest.match(/\bmoves? (?:the )?(Darkness|Hero (?:Posse|Party))(?: marker)? (?:up to )?(\d|D3(?:\+\d)?|D6) (?:steps?|spaces?) (forward|back(?:ward)?)/i))
+    || (m = rest.match(/\b(Darkness)(?: marker)?(?: immediately)? moves? (\d|D3(?:\+\d)?|D6) (?:steps?|spaces?) (forward|back(?:ward)?)/i))) {
     found.push({ kind: /dark/i.test(m[1]) ? 'darkness' : 'depth', amount: m[2].toUpperCase(), ...(/back/i.test(m[3]) ? { back: true } : {}), at: m.index }); cut(m[0]);
   } else if ((m = rest.match(/\bmove Darkness back (\d)/i))) { found.push({ kind: 'darkness', amount: m[1], back: true, at: m.index }); cut(m[0]); }
   // "2 Wounds, ignoring Defense" is fully read once the number is.

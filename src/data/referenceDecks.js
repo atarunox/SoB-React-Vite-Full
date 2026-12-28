@@ -1,3 +1,6 @@
+import { ENEMY_TRAITS, PACK_TRAITS, OTHER_TRAITS } from './enemies/enemyTraits.js';
+import { traitReward } from './enemies/traitStats.js';
+import { BIG_SCORE_ENCOUNTERS, JUSTICE_ENCOUNTERS } from './adventureModes.js';
 // Extra decks for the Reference Library, read off the physical cards in May 2026.
 // Loaded only when the Reference Library is opened.
 export const REFERENCE_DECKS = [
@@ -1532,3 +1535,22 @@ export const REFERENCE_DECKS = [
   ]
  }
 ];
+
+// Traits and pack Encounters come from the data the fight and Explore use, so
+// the library always shows the same card.
+const lineOf = (r) => (typeof r === 'string' ? r : r.plain || `${r.action}: ${r.text}`);
+const packText = (c) => [c.flavor, ...(c.rules || []).map(lineOf), ...(c.choices || []).map((x) => `${x.label}: ${x.effects.join(' ')}`)].join('\n');
+const live = [
+  ...Object.entries(ENEMY_TRAITS).map(([name, d]) => ['Enemy Traits: ' + name, d.cards.map((c) => [c.name, [c.text, traitReward(c)], name])]),
+  ...Object.entries(PACK_TRAITS).map(([name, d]) => ['Enemy Packs: ' + d.label, d.cards.map((c) => [c.name, [c.text, traitReward(c)], name])]),
+  ['Enemy Traits: Special', OTHER_TRAITS.map((c) => [c.name, [c.text, traitReward(c)], 'Any Enemy'])],
+  ['Big Score: Encounters', BIG_SCORE_ENCOUNTERS.map((c) => [c.name, [packText(c)], 'The Next Big Score'])],
+  ['Justice Encounters', JUSTICE_ENCOUNTERS.map((c) => [c.name, [packText(c)], 'Long Arm of the Law'])],
+];
+for (const [category, cards] of live) {
+  const entries = cards.map(([item, text, source]) => ({ item, description: text.filter(Boolean).join('\n'), source }));
+  const old = REFERENCE_DECKS.find((d) => d.category === category);
+  if (old) old.entries = entries; else REFERENCE_DECKS.push({ category, entries });
+}
+// Printed as Justice Encounters, not Warrants.
+REFERENCE_DECKS.splice(REFERENCE_DECKS.findIndex((d) => d.category === 'Warrants: Encounters'), 1);

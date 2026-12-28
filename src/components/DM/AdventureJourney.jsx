@@ -23,6 +23,9 @@ import { explorePatch, placeKey } from '../../utils/positions';
 import { darknessWon, moveDarkness, nextDepth } from '../../utils/depthTrack';
 import { needsPassage, newTileFit, passageBefore, tileImage } from '../../utils/tileLayout';
 import TileMap from './TileMap';
+import ModeCards, { ModePicker, rollComplication } from './ModeCard';
+import { addComplication, changeTokens, extraDecks, fewerDice, freshComplication } from '../../utils/adventureModes';
+import { challengeOf } from '../../utils/challenge';
 import MissionCard, { MissionPicker } from './MissionCard';
 import { EncounterCard } from './DMEncounterDrawer';
 
@@ -31,11 +34,12 @@ const decks = ENCOUNTER_DECKS;
 const button = 'btn btn-sm btn-outline min-h-[44px]';
 const primary = 'btn btn-sm btn-primary min-h-[44px]';
 
-export function MissionSetup({ draft, setDraft, previous, normalHold }) {
+export function MissionSetup({ draft, setDraft, previous, normalHold, heroes }) {
   const bind = key => e => setDraft({...draft, [key]:e.target.value});
   return <div className="space-y-2">
     {previous?.arrival && <p className="text-sm">Last expedition · {previous.result} · {previous.tiles.length} tiles · {previous.fights} fights</p>}
     <MissionPicker {...{draft, setDraft, normalHold}} />
+    <ModePicker {...{draft, setDraft, heroes}} />
     <label htmlFor="expedition-name">Mission name (optional)</label>
     <input id="expedition-name" className="input input-bordered w-full" placeholder="e.g. The Lost Mine" aria-label="Mission name"
       maxLength={80} value={draft.title || ''} onChange={bind('title')} />
@@ -139,12 +143,35 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     const extra = needsPassage(next) && passageBefore(next);
     save({tiles:extra ? extra.tiles : next.mission.tiles,pending:{world:region}}, {depth:extra ? extra.depth : depth, ...places, ...fit, ...(extra && extra.patch)});
   }
+  const challenge = challengeOf(m);
+  const newId = () => globalThis.crypto?.randomUUID?.() || String(Date.now());
+  const place = (deck, name) => { const {card:c,entry} = drawCard(deck,m.encounters,name); return {entry,card:JSON.stringify(c)}; };
   function encounter(deck = encounters) {
-    const {card,entry} = drawCard(deck,m.encounters,region);
-    save({pending:{...p,entry,drawId:globalThis.crypto?.randomUUID?.() || String(Date.now()),card:JSON.stringify(card),rolls:[]}});
+    save({pending:{...p,...place(deck,region),drawId:newId(),rolls:[]}});
+  }
+  /** One draw from the decks: the World's own, the Challenge deck, and one from each optional mode. */
+  function drawEncounters({own = true, extra = false} = {}) {
+    const cards = [...(own ? [place(encounters,region)] : []), ...(extra ? [place(challenge.encounters,challenge.name)] : []),
+      ...extraDecks(m).map(x => place(x.deck,x.name))];
+    save({pending:{...p,...cards[0],also:cards.slice(1),drawId:newId(),rolls:[]}});
+  }
+  const saveMode = (id, next) => save({modes:{...m.modes,[id]:next}});
+  /** A Clue: with The Next Big Score on, it also brings a Complication. */
+  function foundClue() {
+    const score = m.modes?.bigScore;
+    if (!score) return save({clues:m.clues+1});
+    const die = rollComplication(score, manual, freshComplication);
+    if (!die) return;
+    const {card:c, score:after} = addComplication(score, die, posse);
+    const brains = Object.keys(after.picks).find(id => after.picks[id] === 'brains');
+    const next = brains ? changeTokens(after, brains, 1+Math.floor(Math.random()*3)) : after;
+    save({clues:m.clues+1, modes:{...m.modes,bigScore:next}, ...(c.id === 'recognized' && last ? {pending:{world:region,drawId:newId(),rolls:[],
+      entry:{key:c.id,name:c.name,world:'Complication',cycle:0},
+      card:JSON.stringify({name:c.name,tags:['Complication'],effects:['Attack! Draw a Threat card','This is an Ambush Attack in this Room.']})}} : {})});
   }
   function test(hero) {
-    const n = Number(calculateCurrentStats(hero).stats[check.stat]);
+    const less = fewerDice(m), base = Number(calculateCurrentStats(hero).stats[check.stat]);
+    const n = less && base > 1 ? base-less : base;
     if (!Number.isInteger(n) || n < 1) return window.alert('Check this stat on the hero sheet and resolve manually.');
     const dice = manual ? exploreDice(n,hero.name+' · '+check.stat) : Array.from({length:n}, () => 1 + Math.floor(Math.random()*6));
     if (!dice) return;
@@ -156,7 +183,9 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     if (die) save({pending:{...p,die}});
   }
   function resolve(spawn) {
-    const changes = {pending:null};
+    // Cards drawn together are played one after the other, on the same tile.
+    const [following,...also] = p.also || [];
+    const changes = {pending:following ? {world:region,tile:at,...following,also,drawId:newId(),rolls:[]} : null};
     const patches = [];
     if (card) {
       changes.encounters = [...m.encounters,{...p.entry,rolls,tile:at,
@@ -164,7 +193,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
       if (awards.missing.length) return window.alert('Restore the missing hero before awarding XP.');
       patches.push(...awards.patches);
     }
-    const fight = spawn && startThreat(region, level, enemies, posse);
+    const fight = spawn && startThreat(region, level, enemies, posse, m);
     if (spawn && !fight) return window.alert('No playable Threat with complete enemy stats.');
     const {card:drawn, groups} = fight || {};
     const before = last.outcome && last.outcome !== 'Clear' ? last.outcome : null;
@@ -191,6 +220,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
       </>}
     </header>
     <MissionCard {...{state, world, manual}} />
+    <ModeCards {...{mission:m, posse, world, manual, save:saveMode}} />
     {/* A new tile opens its card, so the right one can be pulled. It closes once the tile is resolved. */}
     {last && <details className="explore-tile explore-box" key={'tile-'+at} open={!!p && !card || undefined}>
       <summary>
@@ -227,10 +257,17 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
           </details>}
           <div className="flex gap-2 flex-wrap">
             <button className={button} onClick={() => resolve(false)}>Clear passage</button>
-            <button className={primary} onClick={() => encounter()}>Draw encounter{!decks[region] && ' (Mines)'}</button>
+            <button className={primary} onClick={() => drawEncounters()}>Draw encounter{!decks[region] && ' (Mines)'}</button>
+            {challenge && <>
+              <button className={button} onClick={() => drawEncounters({extra:true})}>Draw encounter + Challenge</button>
+              <button className={button} onClick={() => drawEncounters({own:false,extra:true})}>Challenge encounter only</button>
+            </>}
           </div>
+          {challenge && <p>Trail of Gore: a Token with no Clue Icon has 1 extra Challenge encounter.</p>}
+          {extraDecks(m).length > 0 && <p>Also draws 1 {extraDecks(m).map(x => x.name).join(' and 1 ')} encounter.</p>}
         </div>}
         {card && <>
+          {p.also?.length > 0 && <p>After this one: {p.also.length} more encounter{p.also.length === 1 ? '' : 's'} ({p.also.map(x => x.entry.world).join(', ')}).</p>}
           <p ref={cardRef} className="map-playing"><b>Playing on tile {at} · {last.name}</b></p>
           <EncounterCard key={'card-'+m.tiles.length} card={card} hideOutcomes />
 
@@ -271,7 +308,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
       </> : <>
         <div className="flex flex-wrap gap-2">
           <button className={primary+' w-full'} disabled={failed} onClick={explore}>Explore →</button>
-          <button className={button} onClick={() => save({clues:m.clues+1})}>Add clue</button>
+          <button className={button} onClick={foundClue}>Add clue</button>
           {m.clues > 0 && <button className={button} onClick={() => save({clues:m.clues-1})}>Remove clue</button>}
         </div>
         <p className="text-xs">{m.clues} clues · {m.fights} fights · {maps[region] ? region : 'Mines'} deck</p>

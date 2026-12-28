@@ -1,5 +1,7 @@
 import { sheetStats, drawThreat } from './threatDraw.js';
 import { applyThreatEffects } from './threatEffects.js';
+import { outlawGroups, raiseLevel, threatChanges } from './adventureModes.js';
+import { challengeOf, challengeThreats, unleash } from './challenge.js';
 
 // Roll N unique abilities from an elite chart (D6 table, indices 0-5).
 // If the chart has fewer entries than needed, allow repeats.
@@ -51,7 +53,7 @@ export function getEliteAndBrutal(posse) {
   return { elite: Math.max(0, elite), brutal };
 }
 
-export function buildThreatGroups(card,world,ENEMY_CARDS,posse) {
+export function buildThreatGroups(card,world,ENEMY_CARDS,posse,extraElite = 0) {
   const { elite: eliteCount, brutal: isBrutal } = getEliteAndBrutal(posse);
   if (!Array.isArray(card?.enemies)) return [];
   if (card.extras || card.enemies.some(line => 'quantity' in line) || !card.enemies.length) {
@@ -66,7 +68,7 @@ export function buildThreatGroups(card,world,ENEMY_CARDS,posse) {
     if (!enemyData || !Number.isInteger(eg.count) || eg.count <= 0) return null;
     const bonus = applyThreatEffects(enemyData, eg, posse.length);
     const chart = enemyData.eliteChart || [];
-    const rolled = rollEliteAbilities(chart, eliteCount + bonus);
+    const rolled = rollEliteAbilities(chart, eliteCount + bonus + extraElite);
 
     return {
       id: `${Date.now()}-${card.name}-grp${i}`,
@@ -77,7 +79,7 @@ export function buildThreatGroups(card,world,ENEMY_CARDS,posse) {
       modifiedStats: { ...enemyData },
       eliteAbilityList: rolled,
       eliteChart: chart,
-      manualExtraElite: bonus,
+      manualExtraElite: bonus + extraElite,
       threatNotes: [eg.rules, ...(eg.notes || [])].filter(Boolean),
       traits: [],
       keywords: [...(enemyData.keywords || [])],
@@ -87,13 +89,21 @@ export function buildThreatGroups(card,world,ENEMY_CARDS,posse) {
   return groups.every(Boolean) ? groups : [];
 }
 
-export function startThreat(world, level, sheets, posse) {
+/** Draws and builds a Threat. `mission` brings in its optional modes and Challenge decks. */
+export function startThreat(world, level, sheets, posse, mission = null) {
   const brutal = getEliteAndBrutal(posse).brutal;
-  let card = drawThreat(world, level, sheets, posse.length, brutal);
+  const { elite, up } = threatChanges(mission);
+  const at = raiseLevel(level, up);
+  const challenge = challengeOf(mission);
+  let card = drawThreat(world, at, sheets, posse.length, brutal, Math.random, challengeThreats(challenge, at) || undefined)
+    || (challenge && drawThreat(world, at, sheets, posse.length, brutal));
   // An Epic deck whose Enemies have no sheet yet would leave the DM with nothing.
-  const instead = !card && level === 'epic';
+  const instead = !card && at === 'epic';
   if (instead) card = drawThreat(world, 'high', sheets, posse.length, brutal);
-  const groups = card && buildThreatGroups(card, world, sheets, posse);
+  let groups = card && buildThreatGroups(card, world, sheets, posse, elite);
   if (instead && groups?.length) groups[0].threatNotes = ['No Epic card for this World has an enemy sheet in the app, so this is a normal Threat.', ...groups[0].threatNotes];
-  return groups?.length ? {card, groups} : null;
+  if (!groups?.length) return null;
+  if (up && at !== level) groups[0].threatNotes = [`Extra Guards: drawn one level higher (${at}).`, ...groups[0].threatNotes];
+  groups = unleash(outlawGroups(groups, mission), challenge);
+  return {card, groups};
 }

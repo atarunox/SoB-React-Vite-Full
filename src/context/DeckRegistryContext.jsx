@@ -1,6 +1,6 @@
 import { worldTag, additionalCards } from '../utils/printedDecks.js';
 // src/context/DeckRegistryContext.js
-import React, { createContext, useContext, useMemo, useRef, useEffect } from "react";
+import React, { createContext, useContext, useMemo, useRef, useEffect, useCallback } from "react";
 import { gearCards } from "../data/items/gearCards";
 import { isHexEnabled } from '../utils/hexContent';
 import { mineArtifacts } from "../data/items/mineArtifacts";
@@ -122,6 +122,7 @@ export function DeckRegistryProvider({ children }) {
     };
   }, [scannedGear, scannedArtifacts]);
 
+  const packDrawn = useRef(new Set());
   // Mutable working copies of availability
   const gearAvailRef = useRef(new Set(sets.gearIds));
   const mineAvailRef = useRef(new Set(sets.mineIds));
@@ -139,12 +140,16 @@ export function DeckRegistryProvider({ children }) {
   }, [sets]);
 
   // Drawers (remove from availability and return the item)
+  // Gear from an optional pack joins the deck only while its mode is on.
+  const packsRef = useRef([]);
+  const setPacks = useCallback((ids) => { packsRef.current = ids; }, []);
   const drawGear = () => {
-    const eligible = isHexEnabled() ? gearAvailRef.current :
-      new Set([...gearAvailRef.current].filter(id => maps.gearMap.get(id)?.source !== 'Hexcrawl'));
+    const eligible = new Set([...gearAvailRef.current].filter(id => isHexEnabled() || maps.gearMap.get(id)?.source !== 'Hexcrawl'));
+    for (const [id, it] of maps.gearMap) if (packsRef.current.includes(it.packId) && !packDrawn.current.has(id)) eligible.add(id);
     const pickId = pickRandomFromSet(eligible);
     if (!pickId) return null;
     gearAvailRef.current.delete(pickId);
+    if (maps.gearMap.get(pickId)?.packId) packDrawn.current.add(pickId);
     return maps.gearMap.get(pickId) || null;
     // Optional: support copies by keeping a counter instead of a Set
   };
@@ -179,7 +184,8 @@ export function DeckRegistryProvider({ children }) {
     if (!meta) return false;
 
     if (meta.deck === "GEAR") {
-      gearAvailRef.current.add(id);
+      if (maps.gearMap.get(id)?.packId) packDrawn.current.delete(id);
+      else gearAvailRef.current.add(id);
       return true;
     }
 
@@ -202,6 +208,7 @@ export function DeckRegistryProvider({ children }) {
   const value = useMemo(
     () => ({
       drawGear,
+      setPacks,
       drawMineArtifact,
       drawOtherWorldArtifact,
       release,

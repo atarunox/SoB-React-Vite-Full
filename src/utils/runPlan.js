@@ -14,7 +14,7 @@ const within = ([lo, hi], n) => n >= lo && n <= hi;
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 const SAID = {
-  grit: (n) => `recovered ${n} Grit`, loseGrit: (n) => `lost ${n} Grit`, removeCorruption: (n) => `removed ${plural(n, 'Corruption Point')}`,
+  grit: (n) => `recovered ${n > 19 ? 'all' : n} Grit`, loseGrit: (n) => `lost ${n > 19 ? 'all' : n} Grit`, removeCorruption: (n) => `removed ${plural(n, 'Corruption Point')}`,
   corruptionPoint: (n) => `took ${plural(n, 'Corruption Point')}`, darkStone: (n) => `gained ${n} Dark Stone`, loseDarkStone: (n) => `lost ${n} Dark Stone`,
   hits: (n) => `took ${plural(n, 'Hit')}`, horror: (n) => `took ${plural(n, 'Horror Hit')}`, corruption: (n) => `took ${plural(n, 'Corruption Hit')}`,
   wounds: (n) => `took ${plural(n, 'Wound')}, no Defense`, sanity: (n) => `took ${n} Sanity Damage, no Willpower`,
@@ -43,6 +43,7 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
   const rollTest = ui.rollTest || ui.roll;
   let current = null; // The Hero making a choice, or repeating a test.
   let firstTest = null, sharedDie = givenDie;
+  const less = (n) => (board.lessDice ? Math.max(1, n - board.lessDice) : n); // "1 less die on Skill tests"
 
   const change = (id, patch) => live.set(id, { ...live.get(id), ...patch });
   const skill = (id, stat) => Math.max(0, num(calculateCurrentStats(live.get(id)).stats[stat]));
@@ -132,7 +133,7 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
         lines.push(`${name(id)}: Willpower ${need}+ [${d.join(', ')}] · ${rolls[id].successes ? 'Passed' : 'Failed'}`);
         continue;
       }
-      const pool = (t) => mod.dice(t.best ? Math.max(...t.stats.map((s) => skill(id, s))) : t.stats.reduce((n, s) => n + skill(id, s), 0)) + (t.plus === 'mutations' ? times({ times: { of: 'mutations' } }, id) : num(t.plus));
+      const pool = (t) => less(mod.dice(t.best ? Math.max(...t.stats.map((s) => skill(id, s))) : t.stats.reduce((n, s) => n + skill(id, s), 0)) + (t.plus === 'mutations' ? times({ times: { of: 'mutations' } }, id) : num(t.plus)));
       const chance = (t) => 1 - ((t.target - 1) / 6) ** pool(t);
       const use = test.or && chance(test.or) > chance(test) ? test.or : test;
       const label = `${use.best ? use.stats.reduce((a, b) => (skill(id, b) > skill(id, a) ? b : a)) : use.stats.join(' & ')} ${use.target}+`;

@@ -45,12 +45,12 @@ export default function FightResults({ posse, openDrawer, diceMode, changeDice }
   const adventure = useAdventure();
   const { groups, rewards, loot } = field;
   const [adjustments, setAdjustments] = useState({});
-  const { awards, kills } = scoreBattle(groups);
+  const { awards, kills, goldAll } = scoreBattle(groups);
   const heroes = posse.map(h => {
     const id = h.id || h.localId;
     const row = awards[id] || {};
     const xp = Number(adjustments[field.fightId + id] ?? ((row.killXP || 0) + (row.woundXP || 0)));
-    return { id, h, row, xp };
+    return { id, h, row, xp, gold:(row.gold || 0) + goldAll };
   });
   if (!groups.length) return <section className="space-y-3">
     <h2 className="text-xl font-bold">Fight results</h2>
@@ -71,7 +71,8 @@ export default function FightResults({ posse, openDrawer, diceMode, changeDice }
     if (missing &&
       !window.confirm('Some kills have no active hero assigned. Award the displayed totals anyway?')) return;
     const totals = Object.fromEntries(heroes.map(({id,xp}) => [id,xp]));
-    const patches = heroes.filter(r => r.xp).map(({id,h,xp}) => ({id,xp:Number(h.xp || 0)+xp}));
+    const patches = heroes.filter(r => r.xp || r.gold).map(({id,h,xp,gold}) => ({id,
+      ...(xp && {xp:Number(h.xp || 0)+xp}), ...(gold && {gold:Number(h.gold || 0)+gold})}));
     await commit(f => !f.rewards && victory(f.groups) && {...f,rewards:totals}, patches);
   }
   async function finish() {
@@ -115,14 +116,14 @@ export default function FightResults({ posse, openDrawer, diceMode, changeDice }
     {!won && <><p>{groups.reduce((n,g) => n+survivors(g).length,0)} still standing. Defeat the remaining enemies before awarding XP.</p><button className="btn btn-primary" onClick={()=>openDrawer('battle')}>Return to battle</button></>}
     {won && <>
       <h3 className="font-bold text-lg">{rewards ? 'XP awarded' : 'Review XP'}</h3>
-      {heroes.map(({h,id,row,xp}) => <article key={id} className="reward-hero">
+      {heroes.map(({h,id,row,xp,gold}) => <article key={id} className="reward-hero">
         <div className="reward-line">
           <strong>{h.name}</strong>
           {rewards ? <b>+{rewards[id] || 0} XP</b> :
             <label>XP <input aria-label={h.name+' XP award'} inputMode="numeric" type="number" className="w-20 border p-1" min="0" value={xp}
               onChange={e => setAdjustments({...adjustments,[field.fightId+id]:e.target.value})} /></label>}
         </div>
-        <p className="text-sm">Kills {row.killXP || 0} · Wounds {row.woundXP || 0} · Extra loot {row.bonusLoot || 0}</p>
+        <p className="text-sm">Kills {row.killXP || 0} · Wounds {row.woundXP || 0} · Extra loot {row.bonusLoot || 0}{gold > 0 && ` · Bounty $${gold}${rewards ? ' paid' : ''}`}</p>
         {needsHealing(h) && !field.healed[id]?.done && <p>HP {h.currentHealth}/{h.maxHealth} · Sanity {h.currentSanity}/{h.maxSanity}</p>}
         <Recovery manual={diceMode==='manual'} hero={h} field={field} commit={commit} />
       </article>)}

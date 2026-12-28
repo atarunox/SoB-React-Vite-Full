@@ -1,0 +1,69 @@
+// The optional pack modes during an Adventure. Their state lives on the shared
+// mission as `modes`, so every phone sees the same Roles, tokens and cards.
+import { BIG_SCORE_ROLES, COMPLICATIONS, MODES, PERSONAL_STAKES, WARRANTS, modeById } from '../data/adventureModes.js';
+import { hasKeyword } from './keywords.js';
+import { addTrait, ON_THE_RUN } from './enemyTraitCards.js';
+
+const idOf = (h) => h.id || h.localId;
+const shuffled = (list, random) => list.map((v) => [random(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+const LEVELS = ['low', 'medium', 'high', 'epic'];
+
+/** A mode needs at least one Hero with one of its Keywords. */
+export const modeAllowed = (mode, heroes) => mode.needs.some((k) => heroes.some((h) => hasKeyword(h, k)));
+export const modesOf = (mission) => MODES.filter((m) => mission?.modes?.[m.id]);
+
+/** The starting state for the modes picked at setup, or null when none are on. */
+export function startModes(ids, heroes, random = Math.random) {
+  const on = MODES.filter((m) => (ids || []).includes(m.id) && modeAllowed(m, heroes));
+  if (!on.length) return null;
+  const modes = {};
+  for (const { id } of on) modes[id] = id === 'bigScore'
+    // One more Role than there are Heroes, so the last Hero still has a choice.
+    ? { roles: shuffled(BIG_SCORE_ROLES, random).slice(0, heroes.length + 1).map((r) => r.id), picks: {}, tokens: {}, complications: [] }
+    : id === 'warrants' ? { card: null, markers: 0 } : { on: true };
+  return modes;
+}
+
+export const drawWarrant = (random = Math.random) => WARRANTS[Math.floor(random() * WARRANTS.length)].id;
+const active = (mission, id) => !!mission?.modes?.bigScore?.complications.includes(id);
+
+/** What the modes change when a Threat is drawn. */
+export const threatChanges = (mission) => ({ elite: active(mission, 'high_alert') ? 1 : 0, up: active(mission, 'extra_guards') ? 1 : 0 });
+export const raiseLevel = (level, by) => LEVELS[Math.min(LEVELS.length - 1, Math.max(0, LEVELS.indexOf(level)) + by)];
+export const fewerDice = (mission) => (active(mission, 'uninvited_guests') ? 1 : 0);
+
+/** The pack Encounter decks that add a card whenever Encounters are drawn. */
+export const extraDecks = (mission) => modesOf(mission).filter((m) => m.deck).map((m) => ({ deck: m.deck, name: m.deckName }));
+
+/** Which pack Gear is in the Gear deck for this Mission. */
+export const packGear = (mission) => [...new Set(modesOf(mission).map((m) => m.gear).filter(Boolean))];
+
+/** Can this D6 result be used? One already in play is rolled again. */
+export const freshComplication = (score, die) => { const c = COMPLICATIONS[die - 1]; return !!c && (c.again || !score.complications.includes(c.id)); };
+
+/** A Clue was found: the new Complication, and what it does to the tokens. */
+export function addComplication(score, die, heroes) {
+  const card = COMPLICATIONS[die - 1];
+  const tokens = card.id === 'moved_loot' ? Object.fromEntries(heroes.map((h) => [idOf(h), Math.max(0, (score.tokens[idOf(h)] || 0) - 1)])) : score.tokens;
+  return { card, score: { ...score, tokens, complications: score.complications.includes(card.id) ? score.complications : [...score.complications, card.id], last: card.id } };
+}
+export const changeTokens = (score, id, by) => ({ ...score, tokens: { ...score.tokens, [id]: Math.max(0, (score.tokens[id] || 0) + by) } });
+/** Each Role goes to one Hero. Picking the one you hold puts it back. */
+export function pickRole(score, heroId, role) {
+  const picks = Object.fromEntries(Object.entries(score.picks).filter(([id, r]) => id !== heroId && r !== role));
+  if (score.picks[heroId] !== role) picks[heroId] = role;
+  return { ...score, picks };
+}
+
+/** A Matter of Justice: roll for each new Enemy Group. rolls = one D6 for each, or null to roll here. */
+export function outlawGroups(groups, mission, random = Math.random) {
+  if (!mission?.modes?.justice) return groups;
+  return groups.map((g) => {
+    const outlaw = (g.baseStats?.keywords || []).some((k) => /^outlaw$/i.test(k));
+    const die = outlaw ? null : 1 + Math.floor(random() * 6);
+    if (!outlaw && die < 4) return { ...g, threatNotes: [...(g.threatNotes || []), `On the Run roll: ${die}, no.`] };
+    const note = outlaw ? 'Outlaw Enemy' : `Rolled ${die}`;
+    return addTrait(g, { ...ON_THE_RUN, name: 'On the Run', text: ON_THE_RUN.text + '\n' + PERSONAL_STAKES }, note);
+  });
+}
+export { modeById };

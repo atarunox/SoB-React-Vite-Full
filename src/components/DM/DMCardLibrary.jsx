@@ -190,7 +190,7 @@ export default function DMCardLibrary() {
       { id: 'mission', label: 'Missions', cards: missionCards, detail: textOf },
       { id: 'missionRule', label: 'Mission rules', cards: MISSION_RULES, detail: textOf },
       { id: 'nightmare', label: 'Ruinous Nightmares', cards: [...ruinousNightmares], detail: textOf },
-    ].map(cat => ({ ...cat, cards: cat.cards.filter(c => c._docId || !c.noDraw || c.townOnly) }));
+    ].map(cat => ({ ...cat, cards: cat.cards.filter(c => c._docId || !c.noDraw || c.townOnly || c.pack) }));
   }, [enemyMap, sGear, sLoot, sArtifact, sDark, sDread, sEnc, sMap, sDepth, hexOn]);
 
   const [limit,setLimit] = useState(24);
