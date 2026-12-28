@@ -6,7 +6,17 @@ export async function journey(a,b,click,raceCommits) {
   await a.waitForFunction(() => game.adventure.state.active);
   await click(a,'DM');
   await click(a,'Adventure');
-  await click(b,'Explore →');
+  // Force a dead end on the first draw so the route also includes a Cross Passage.
+  await b.evaluate(async () => {
+    const { MAP_DECKS } = await import('/src/data/maps/index.js');
+    const pool = MAP_DECKS.Mines.flatMap(c => Array(c.copies || 1).fill(c));
+    const at = pool.findIndex(c => c.id === 'vampire_nest');
+    if (at < 0) throw Error('Missing Vampire Nest');
+    window.random = Math.random;
+    Math.random = () => (at + 0.5) / pool.length;
+  });
+  try { await click(b,'Explore →'); }
+  finally { await b.evaluate(() => { Math.random = window.random; }); }
   await a.evaluate(() => { window.random = Math.random; Math.random = () => 0; });
   await click(a,'Draw encounter');
   await a.evaluate(() => { Math.random = window.random; });
@@ -14,12 +24,19 @@ export async function journey(a,b,click,raceCommits) {
   await click(b,'Map');
   await b.getByRole('heading',{name:'Mission route'}).waitFor();
   const route = b.locator('.dm-explore:visible .tile-map');
-  await route.locator('button[aria-label^="View card"] img').evaluate(img => img.decode());
-  await route.locator('svg image').evaluate(async node => {
-    const image = new Image();
-    image.src = node.href.baseVal;
-    await image.decode();
-  });
+  // A dead-end draw also places a Cross Passage. Check every face and board piece.
+  const tiles = await b.evaluate(() => game.adventure.state.mission.tiles.map(t => t.name));
+  assert.deepEqual(tiles, ['Cross Passage', 'Vampire Nest']);
+  for (const selector of ['button[aria-label^="View card"] img', 'svg image']) {
+    const images = route.locator(selector);
+    assert.equal(await images.count(), tiles.length);
+    await images.evaluateAll(nodes => Promise.all(nodes.map(node => {
+      if (node instanceof HTMLImageElement) return node.decode();
+      const image = new Image();
+      image.src = node.href.baseVal;
+      return image.decode();
+    })));
+  }
   await click(b,'Resume encounter');
   await b.getByLabel('Threat difficulty').selectOption('high');
   await a.waitForFunction(()=>game.adventure.state.mission.pending.difficulty==='high');
