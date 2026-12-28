@@ -19,7 +19,7 @@
 //   notes: reminders the app does not apply
 //   warnings: bonuses that may be missing from the Hero's stats
 // applyChoices adds oneHit (bonuses the player assigns to a single Hit), adds up cost
-// ({ grit, darkStone, corruptionHits, fury, wounds }), and lists rollShots.
+// ({ grit, darkStone, corruptionHits, fury, ki, wounds }), and lists rollShots.
 import { calculateCurrentStats } from './calculateStats.js';
 import { getConditionRules } from './conditionRules.js';
 import { activeKeywords } from './keywords.js';
@@ -63,7 +63,7 @@ export function weaponProfile(item) {
 function applies(effect, type, kind) {
   if (!effect.on || effect.on === type) return true;
   if (type !== 'ranged') return false;
-  return effect.on === kind || (effect.on === 'gun' && !['bow', 'crossbow', 'scroll'].includes(kind));
+  return effect.on === kind || (effect.on === 'gun' && !['bow', 'crossbow', 'scroll', 'shuriken'].includes(kind));
 }
 
 // Create Hero saves the picked card as selectedClassCard; older heroes use classCard.
@@ -135,7 +135,7 @@ export function getAttackOptions(hero, target = null) {
     return c && !c.removed && !seen.has(key) && seen.add(key);
   }) });
   const ctx = {
-    hero, gear: gear.map((g) => g.item), meleeItems: melee.map((g) => g.item),
+    hero, stats, gear: gear.map((g) => g.item), meleeItems: melee.map((g) => g.item),
     keywords: words(activeKeywords(hero)), target: targetWords,
     targetDefense: Number(enemy.defense) || 0,
     mutations: (Array.isArray(hero.mutations) ? hero.mutations : []).filter((m) => m && !m.removed).length,
@@ -177,7 +177,7 @@ export function getAttackOptions(hero, target = null) {
         if (off && !classCardsOf(hero).some((x) => x.name === 'Twin Guns')) { part.toHit = Math.min(6, part.toHit + 1); part.why.push({ label: 'Off-hand gun', change: 'needs 1 higher to hit' }); }
       }
       if (rules.noCrit.all || rules.noCrit[type]) { part.canCrit = false; part.why.push({ label: 'Injury or Mutation', change: 'no Critical Hits' }); }
-      if (type === 'ranged' && kind !== 'bow' && kind !== 'crossbow' && kind !== 'scroll') {
+      if (type === 'ranged' && kind !== 'bow' && kind !== 'crossbow' && kind !== 'scroll' && kind !== 'shuriken') {
         const artifact = w.item.isArtifact || w.item.artifact || words(w.item.tags).has('artifact');
         if (rules.noGuns) option.blocked = 'Your injuries or Mutations stop you using guns.';
         else if (rules.noGunsUnlessArtifact && !artifact) option.blocked = 'Your Mutation only lets you use Artifact guns.';
@@ -209,9 +209,9 @@ export function getAttackOptions(hero, target = null) {
           damageDie: e.damageDie || null, hitDie: e.hitDie || null, allowCrit: !!e.allowCrit && !(rules.noCrit.all || rules.noCrit[type] || both), critOn: e.critOn || null, ignoreTough: !!e.ignoreTough, ignoresDefense: !!e.ignoresDefense, ignoresArmor: !!e.ignoresArmor, critOnOnes: !!e.critOnOnes, doubleDice: !!e.doubleDice,
         };
         const does = change.dice || change.damage || change.critDamage || change.sixDamage || (change.range && type === 'ranged')
-          || change.damageDice || change.critDamageDice || change.diceRoll || change.damageDie || change.hitDie || change.allowCrit || change.critOn || change.ignoreTough || change.critOnOnes || change.doubleDice;
+          || change.damageDice || change.critDamageDice || change.diceRoll || change.damageDie || change.hitDie || change.allowCrit || change.critOn || change.ignoreTough || change.critOnOnes || change.doubleDice || change.ignoresArmor || change.ignoresDefense;
         if (e.note) option.notes.push(`${e.source}: ${e.note}`);
-        if (e.targetDefense && !defenseSources.has(e.id)) { defenseSources.add(e.id); option.targetDefense += e.targetDefense; }
+        if (e.targetDefense && !defenseSources.has(e.id)) { defenseSources.add(e.id); option.targetDefense += value(e.targetDefense); }
         if (!does) continue;
         if (!e.ask) { change1(part, change, e.source); continue; }
         // Weapon-specific switches are per gun; the rest are asked once for the attack.
@@ -260,6 +260,8 @@ function change1(part, c, source, times = 1) {
   if (c.allowCrit) { part.canCrit = true; say('can get Critical Hits'); }
   if (c.critOn && c.critOn < part.critOn) { part.critOn = c.critOn; say(`Critical Hits on ${c.critOn}+`); }
   if (c.ignoreTough) { part.ignoresTough = true; say('ignores Tough and Endurance'); }
+  if (c.ignoresArmor && !part.ignoresArmor) { part.ignoresArmor = true; say('ignores Armor'); }
+  if (c.ignoresDefense && !part.ignoresDefense) { part.ignoresDefense = true; say('ignores Defense'); }
   if (c.critOnOnes) { part.critOnOnes = true; say('1s are Critical Hits'); }
 }
 

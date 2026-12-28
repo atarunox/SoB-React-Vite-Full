@@ -7,7 +7,7 @@
 const STATS = { agility: 'Agility', cunning: 'Cunning', spirit: 'Spirit', strength: 'Strength', lore: 'Lore', luck: 'Luck',
   initiative: 'Initiative', combat: 'Combat', move: 'Move', health: 'Health', 'max health': 'Health', maxhealth: 'Health',
   sanity: 'Sanity', 'max sanity': 'Sanity', maxsanity: 'Sanity', grit: 'Grit', 'max grit': 'Grit', maxgrit: 'Grit',
-  'max fury': 'Max Fury', fortune: 'Max Fortune', 'max corruption': 'Max Corruption', 'corruption resistance': 'Max Corruption', 'spirit magik': 'Spirit Magik',
+  'max fury': 'Max Fury', 'max ki': 'Max Ki', mana: 'Max Mana', faith: 'Max Faith', fortune: 'Max Fortune', 'max corruption': 'Max Corruption', 'corruption resistance': 'Max Corruption', 'spirit magik': 'Spirit Magik',
   'side bag capacity': 'Side Bag', 'side bag token capacity': 'Side Bag', defense: 'Defense', willpower: 'Willpower',
   armor: 'Armor', 'spirit armor': 'Spirit Armor', melee: 'Melee To-Hit', 'melee to hit': 'Melee To-Hit', 'melee to-hit': 'Melee To-Hit',
   ranged: 'Ranged To-Hit', 'ranged to hit': 'Ranged To-Hit', 'range to hit': 'Ranged To-Hit', 'ranged to-hit': 'Ranged To-Hit' };
@@ -16,10 +16,10 @@ const statOf = (s) => STATS[String(s).trim().toLowerCase()];
 // "+1 Strength", "+D6 Health", "Melee To Hit 3+"
 function parseOne(text) {
   const t = text.trim();
-  const gain = t.match(/^\+(\d+|D\d+)\s+(.+)$/i);
+  const gain = t.match(/^\+(\d+|D\d+|Peril(?= Die ))(?: Die)?\s+(.+)$/i);
   if (gain) {
     const stat = statOf(gain[2]);
-    return stat && { stat, amount: /^D/i.test(gain[1]) ? gain[1].toUpperCase() : Number(gain[1]) };
+    return stat && { stat, amount: /^Peril/i.test(gain[1]) ? 'Peril' : /^D/i.test(gain[1]) ? gain[1].toUpperCase() : Number(gain[1]) };
   }
   const target = t.match(/^(.+?)\s+(\d\+)$/);
   const stat = target && statOf(target[1]);

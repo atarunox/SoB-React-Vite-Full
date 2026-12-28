@@ -7,6 +7,8 @@ import { newHeroBase } from '../utils/heroCard';
 import { applyConditionMax } from '../utils/heroConditions';
 import { HERO_CLASS_CARDS } from '../data/heroClassCards';
 import { usePosse } from '../context/PosseContext';
+import { useAdventure } from '../context/AdventureContext';
+import { crossWorldOn, heroCategories, heroWorldOf } from '../utils/heroWorlds';
 
 function normalizeClassKey(heroClass) {
   return (heroClass || '')
@@ -21,8 +23,11 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
 
   const [saving,setSaving] = useState(false);
   const [saveError,setSaveError] = useState('');
-  const categories = Object.keys(HEROES);
-  const [category, setCategory] = useState(categories[0] || '');
+  const adventure = useAdventure()?.state;
+  const categories = heroCategories(adventure);
+  const [picked, setCategory] = useState('');
+  // The DM can change the setting while this form is open.
+  const category = categories.includes(picked) ? picked : categories[0] || '';
   const [heroClass, setHeroClass] = useState('');
   const [name, setName] = useState('');
   const [selectedCard, setSelectedCard] = useState('');
@@ -57,7 +62,7 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
       alert('Please fill in all required fields.');
       return;
     }
-    if (!heroData) {
+    if (!categories.includes(category) || !heroData) {
       alert('No hero data found for this class.');
       return;
     }
@@ -123,6 +128,8 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
         ))}
       </select>
 
+      {!crossWorldOn(adventure) && <p className="text-sm mb-2">This game uses {heroWorldOf(adventure)} heroes. The DM can change that in Options.</p>}
+
       <label htmlFor={formId+'-class'} className="block font-semibold">Class</label>
       <select id={formId+'-class'}
         className="select w-full mb-2"
@@ -145,7 +152,7 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
         <div className="bg-[#fdf6e3] rounded p-2 text-sm mb-2 border border-[#e0cfa2] space-y-1">
           <p className="font-semibold">{heroData.keywords.join(' · ')}</p>
           {heroData.abilities.map(a => <p key={a}>{a}</p>)}
-          {heroData.startingItems && <p>Starts with {heroData.startingItems.join(', ')}. Use the printed cards for their rules.</p>}
+          {heroData.startingItems && <p>Starts with {heroData.startingItems.join(', ')}.{start.cards.some(c => c.needsCard) && ' Use the printed cards for any rules the app is missing.'}</p>}
         </div>
       )}
 

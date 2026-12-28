@@ -12,7 +12,7 @@
 //   max     can be taken this many times; cost is paid each time
 //   limit   'turn' | 'fight' | 'adventure' reminder. The app does not track it.
 //   note    reminder text only
-// ctx: { hero, keywords, mutations, weapon, meleeItems, gear }
+// ctx: { hero, stats, keywords, mutations, weapon, meleeItems, gear }
 
 const undead = (damage) => ({ vs: ['Undead'], damage });
 const firstHit = (source) => ({ ask: 'First Hit this Fight', damage: 1, perHit: true, limit: 'fight', source });
@@ -24,8 +24,21 @@ const marshalBadge = (on) => [{ on, ask: `Badge used: +2 ${on === 'gun' ? 'Shots
 const BLADE = /blade|sword|knife|hatchet|sabre|saber|dagger|katana|axe\b/i;
 const hasBlade = (c) => c.meleeItems.some((i) => (i.tags || []).includes('Blade') || BLADE.test(i.name || ''));
 const hasShield = (c) => c.gear.some((i) => /shield/i.test(i.name || ''));
+const twoHandedGun = (c) => !!c.weapon?.twoHanded;
+const openHands = (c) => ['Main Hand', 'Off Hand'].filter((slot) => { const it = c.hero.gear?.[slot]; return !it?.name || it.name === 'Empty Slot'; }).length;
+const halfHealth = (c) => (c.hero.currentHealth ?? 10) * 2 <= (c.hero.maxHealth ?? 10);
+const spendGrit = (damage, extra) => ({ ask: `Use 1 Grit: +${damage} Damage to one Hit`, damage, perHit: true, cost: { grit: 1 }, limit: 'turn', ...extra });
 
 export const ITEM_EFFECTS = {
+  fofo_pair_of_sai: [{ on: 'melee', note: 'Once per turn, you may cancel 1 Enemy Combat Hit against you before Defense rolls.' }],
+  fofo_ninjato: [{ on: 'melee', critOn: 5 }],
+  fofo_daimyo_pistol: [{ self: true, ask: 'Spend 2 Fury: +1 Shot', dice: 1, max: 6, cost: { fury: 2 } }],
+  fofo_warlord_s_katana: [{ on: 'melee', ask: 'Ignore Defense and Armor for one Hit', ignoresDefense: true, ignoresArmor: true, perHit: true, limit: 'turn' }],
+  fofo_warrior_s_katana: [{ on: 'melee', ask: 'Spend 2 Fury: +1 Damage to one Hit', damage: 1, perHit: true, cost: { fury: 2 }, limit: 'turn' }],
+  fofo_outlaw_club: [{ on: 'melee', ask: 'Target is Medium or smaller', damage: 1, note: 'Gain $10 for each Enemy you kill.' }],
+  fofo_kama_knives: [{ on: 'melee', targetDefense: (c) => Math.min(0, 2 - c.targetDefense) }],
+  fofo_monk_staff: [{ on: 'melee', ask: 'Held in both hands: D8 for Damage', damageDie: 8 }],
+  fofo_hidden_dagger: [{ note: 'Once per turn during your Move, a Free Attack does 1 automatic Wound, ignoring Defense, to an adjacent model.' }],
   town_dark_stone_pick: [{ on: 'melee', ask: '+1 Damage to one Combat Hit', damage: 1, perHit: true, limit: 'turn' }],
   town_diablo_bullets: [{ on: 'gun', note: 'Each Hit also does 1 extra Wound, bypassing Defense, Armor, Cover and Abilities.' }],
   cynder_book_of_the_ancients: [{ vs: ['Demon', 'Ancient'], ask: '+3 Damage to one Hit (+5 against a Demon that is also Ancient)', damage: (c) => (c.target.has('demon') && c.target.has('ancient') ? 5 : 3), perHit: true, limit: 'adventure' }],
@@ -171,6 +184,54 @@ const perMutation = (c) => Math.min(3, c.mutations);
 
 // Level-up abilities, by the name in the class upgrade chart.
 export const SKILL_EFFECTS = {
+  // Assassin
+  'From the Shadows': [{ ask: 'Target is on the other side of a Barrier', damage: 1 }],
+  'Deadly Accuracy': [{ note: 'Once per Fight, when you roll a Critical Hit, you may turn one other normal Hit from that Attack into a Critical Hit.' }],
+  'Find the Weak Spot': [{ ask: 'Ignore Tough or Endurance for one Hit', ignoreTough: true, perHit: true, limit: 'turn' }],
+  'Dance of Death': [{ on: 'melee', ask: 'Moved 4 spaces this turn: +1 Combat each', dice: 1, max: 4, note: 'These Hits must go to targets that were not adjacent when you Activated.' }],
+  'Chop Chop': [{ on: 'melee', when: (c) => c.meleeItems.some((i) => i.twoHanded) || c.meleeItems.filter((i) => i.slot === 'Hand Weapon').length > 1, dice: 1 }],
+  'Deep Slice': [{ on: 'melee', note: 'Once per turn, add a Bleeding marker to a target you gave a Critical Hit.' }],
+  // Daimyo
+  'Ruthless Volley': [{ on: 'gun', dice: 1 }, { on: 'bow', dice: 1 }],
+  // Samurai Warrior
+  'Growing Rage': [{ on: 'melee', when: halfHealth, dice: 1 }],
+  'Toe to Toe': [{ on: 'melee', size: 'Large', note: 'Once per Adventure, use 1 Grit for +2 Combat for each Large or bigger Enemy adjacent to you (max +6).' }],
+  'Fury Unleashed': [{ on: 'melee', ask: 'Spend Fury: +1 Damage each to one Hit', damage: 1, perHit: true, max: 12, cost: { fury: 1 }, limit: 'fight' }],
+  'Precise Strikes': [{ on: 'melee', note: 'To Hit rolls of 1 may be assigned as Hits that do D3 Wounds each, ignoring Defense.' }],
+  'Battle Formation': [{ on: 'melee', ask: 'Other Heroes or Allies adjacent to you', dice: 1, max: 2 }],
+  // Sorcerer
+  'Ancient Rivalry': [{ vs: ['Void'], damage: 1 }],
+  'Dragon Rage': [{ on: 'melee', note: 'Once per turn, Re-roll one Damage roll for a Combat Hit.' }],
+  'Savage Ferocity': [{ on: 'melee', dice: (c) => 2 * openHands(c) }],
+  // Sumo
+  Smash: [{ on: 'melee', sixDamage: 1 }],
+  Concentration: [{ note: 'Once per turn, Re-roll one of your To Hit rolls.' }],
+  "Sumo's Fury": [{ on: 'melee', ask: 'Spend 2 Fury: +1 Damage to one Hit', damage: 1, perHit: true, cost: { fury: 2 } }],
+  Squeeze: [{ on: 'melee', note: 'When 2 or more non-Critical Hits go to one target, you may add their Damage together as a single Hit.' }],
+  Destroy: [{ on: 'melee', ask: 'Spend 4 Fury: double your Combat', doubleDice: true, cost: { fury: 4 }, limit: 'turn' }],
+  // Traveling Monk
+  'Trained from Birth': [{ on: 'melee', ask: 'Use 1 Grit: +2 Damage to one Hit (+3 against a Demon)', damage: (c) => (c.target.has('demon') ? 3 : 2), perHit: true, cost: { grit: 1 }, limit: 'turn' }],
+  'Speed Lines': [{ ask: 'Target has a lower Initiative than you', damage: 1 }],
+  'Knows No Terror': [{ vs: ['Undead', 'Demon'], damage: 1 }],
+  'The Last Straw': [{ on: 'melee', ask: 'Clothing taken off: +1 Combat each', dice: 1, max: 6, limit: 'adventure' }],
+  // Lawman
+  'Fair Warning': [{ ask: 'Target has a higher Initiative than you', damage: 2 }],
+  Temper: [{ ask: 'Use 2 Grit: add Peril Die Damage to one Hit', damageDice: 'Peril', perHit: true, cost: { grit: 2 }, limit: 'turn', note: 'Add 2 Peril Dice instead if you are at less than half Health.' }],
+  'Judge, Jury and Executioner': [{ ask: 'Use 1 Grit: Critical Hits on 5 or 6 this turn', critOn: 5, cost: { grit: 1 }, limit: 'turn' }],
+  // Preacher
+  Zealot: [{ ask: 'Take 3 Wounds: +D6 Damage to one Hit', damageDice: 'D6', perHit: true, cost: { wounds: 3 }, limit: 'turn' }],
+  'Holy Strike': [{ note: 'Once per turn, Re-roll one of your To Hit rolls.' }],
+  'Tools of the Damned': [{ vs: ['Demon'], damage: 1 }],
+  'Stories of the Void': [{ vs: ['Void'], damage: 1 }],
+  // Rancher
+  'Iron Concentration': [{ on: 'gun', note: 'Once per turn, Re-roll one Damage roll for a Gun Hit.' }],
+  'Void Enhancement': [{ ask: 'Use 1 Dark Stone: +D6 Damage to one Hit', damageDice: 'D6', perHit: true, cost: { darkStone: 1 }, limit: 'turn' }],
+  'Rapid Reload': [{ on: 'gun', when: twoHandedGun, dice: 1 }],
+  Sharpshooter: [{ on: 'gun', note: 'If you kill an Enemy, do D6 Damage to another Enemy in one of the 3 spaces behind it.' }],
+  Fisticuffs: [{ on: 'melee', ask: '+1 Damage to all your Combat Hits', damage: 1, limit: 'fight' }],
+  'Deadly Shot': [{ on: 'gun', critDamage: 3 }],
+  // Indian Scout
+  'Know Your Prey': [{ note: 'Once per turn, Re-roll one Damage roll.' }],
   // Bandido
   Barrage: [{ on: 'gun', ask: 'Use 1 Grit: +1 Shot with each Gun', dice: 1, cost: { grit: 1 }, limit: 'turn' }],
   "Swingin' Fists": [{ on: 'melee', note: 'Instead of a normal Melee Attack, use 1 Grit for a 3 Combat Attack on every adjacent model.' }],
@@ -254,6 +315,10 @@ export const SKILL_EFFECTS = {
 
 // Printed on the Hero sheet itself, by class name in lower case with no spaces.
 export const SHEET_EFFECTS = {
+  assassin: { name: 'Deadly', effects: [{ on: 'melee', ignoresArmor: true }, { on: 'melee', ask: 'It is the only Enemy adjacent to you', damage: 1 }] },
+  soldier: { name: "Soldier's Reload", effects: [{ on: 'gun', when: twoHandedGun, ask: 'You did not Move this turn', dice: 1 }] },
+  sumo: { name: 'Meaty Hands', effects: [{ on: 'melee', dice: openHands }] },
+  travelingmonk: { name: 'Yamabushi', effects: [{ vs: ['Myth'], damage: 1 }, { on: 'melee', ask: 'Spend 2 Ki: +1 Damage each to one Hit', damage: 1, perHit: true, max: 5, cost: { ki: 2 }, limit: 'turn' }] },
   jargononative: { name: "Hunter's Reflexes", effects: [{ vs: ['Beast'], damage: 1 }] },
   preacher: { name: 'Scourge of the Dead', effects: [undead(1)] },
   lawman: { name: 'Laying Down the Law', effects: [{ note: 'Once per Attack, you may Re-roll one To Hit roll.' }] },
@@ -264,6 +329,19 @@ export const SHEET_EFFECTS = {
 // Starting class cards and Trederran factions. Kept apart because some share a
 // name with a skill.
 export const CLASS_CARD_EFFECTS = {
+  // Forbidden Fortress
+  'Smoke Bomb': [{ on: 'melee', ask: 'Smoke Bomb moved you 3 or more spaces', dice: 2, limit: 'turn' }],
+  'Finding a Weakness': [{ note: 'Once per turn, use 1 Grit to double one Damage roll. It also ignores Armor.' }],
+  Outwit: [
+    { on: 'melee', ask: 'Target’s Initiative is no higher than your Cunning', damage: 1 },
+    { on: 'melee', ask: 'Add your Cunning to one Hit', damage: (c) => Number(c.stats.Cunning) || 0, perHit: true, limit: 'adventure' },
+  ],
+  Pounce: [{ on: 'melee', ask: 'Target has not Activated yet this turn', damage: 1 }],
+  'Rising Sun': [spendGrit(2, { on: 'melee' })],
+  'Sharp Shooter': [{ on: 'gun', ask: 'Use 1 Grit: +D6 Damage to one Hit', damageDice: 'D6', perHit: true, cost: { grit: 1 }, limit: 'fight' }],
+  'Demon Fire Claw': [{ on: 'melee', ask: 'Use 1 Grit: +2 Combat and +1 Damage (+2 against a Demon)', dice: 2, damage: (c) => (c.target.has('demon') ? 2 : 1), cost: { grit: 1 }, limit: 'turn' }],
+  'Wrestling Champion': [{ on: 'melee', ask: 'You Pushed this model this turn', damage: 1 }],
+  'Fists of Fury': [{ on: 'melee', note: 'Once per turn, use 1 Grit to roll 1 extra Combat against each adjacent Enemy, or 2 extra against one Large or bigger Enemy.' }],
   'Dirty Fightin’': [{ damage: 1 }],
   'Knockout Punch': [{ note: 'Once per Hit, spend 1 Grit to double the Damage roll.' }],
   'Savage Attack': [{ on: 'melee', ask: 'Spend 1 Grit for +2 Combat until turn end', dice:2, cost:{grit:1}, limit:'turn' }],

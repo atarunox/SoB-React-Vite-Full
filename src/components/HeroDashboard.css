@@ -137,3 +137,6 @@
 @media (min-height:440px) {
   .hero-dashboard .hero-actions {position:sticky;bottom:-16px;z-index:5;padding:4px 0;background:var(--paper)}
 }
+.hero-bar[data-stat=Fury],.hero-bar[data-stat=Rage] {--color:#a33d12}
+.hero-bar[data-stat=Ki],.hero-bar[data-stat=Mana] {--color:#2d6a4f}
+.hero-bar .resource-refill {grid-column:1/-1;font:700 1rem var(--display)}

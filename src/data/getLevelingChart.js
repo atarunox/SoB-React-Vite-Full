@@ -15,6 +15,15 @@ import frontierdoc from './levelingCharts/frontierdocLevelingChart';
 import gambler from './levelingCharts/gamblerLevelingChart';
 import indianscout from './levelingCharts/indianscoutLevelingChart';
 import prospector from './levelingCharts/prospectorLevelingChart';
+import assassin from './levelingCharts/assassinLevelingChart';
+import daimyo from './levelingCharts/daimyoLevelingChart';
+import samuraiwarrior from './levelingCharts/samuraiwarriorLevelingChart';
+import sorcerer from './levelingCharts/sorcererLevelingChart';
+import sumo from './levelingCharts/sumoLevelingChart';
+import travelingmonk from './levelingCharts/travelingmonkLevelingChart';
+import lawman from './levelingCharts/lawmanLevelingChart';
+import preacher from './levelingCharts/preacherLevelingChart';
+import rancher from './levelingCharts/rancherLevelingChart';
 
 const baseMap = {
   Bandido: bandido,
@@ -24,6 +33,15 @@ const baseMap = {
   SaloonGirl: saloongirl,
   TrederranVeteran: trederranveteran,
   WanderingSamurai: wanderingsamurai,
+  Assassin: assassin,
+  Daimyo: daimyo,
+  SamuraiWarrior: samuraiwarrior,
+  Sorcerer: sorcerer,
+  Sumo: sumo,
+  TravelingMonk: travelingmonk,
+  Lawman: lawman,
+  Preacher: preacher,
+  Rancher: rancher,
   Orphan: orphan,
   USMarshall: usmarshall,
   JargonoNative: jargononative,
@@ -36,6 +54,9 @@ const baseMap = {
 };
 
 const aliases = {
+  Sorceress: 'Sorcerer',
+  TravellingMonk: 'TravelingMonk',
+  LawMan: 'Lawman',
   Bandida: 'Bandido',
   USMarshal: 'USMarshall',
   'US Marshal': 'USMarshall',

@@ -1,12 +1,13 @@
 // A Hero's printed numbers, and correcting Heroes made before the sheets were scanned.
 import { ADVENTURE_HEROES } from '../data/adventureHeroes.js';
 import { CLASSIC_HEROES, OLD_BASE } from '../data/classicHeroes.js';
+import { FORTRESS_HEROES } from '../data/fortressHeroes.js';
 
 export const CARD_REV = 2;
 const SKILLS = ['Agility', 'Cunning', 'Spirit', 'Strength', 'Lore', 'Luck', 'Initiative', 'Combat'];
 const MARKS = ['Ranged To-Hit', 'Melee To-Hit', 'Defense', 'Willpower'];
-const keyOf = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^bandido$/, 'bandida').replace(/^usmarshall$/, 'usmarshal');
-const ALL = { ...CLASSIC_HEROES, ...ADVENTURE_HEROES };
+const keyOf = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^bandido$/, 'bandida').replace(/^usmarshall$/, 'usmarshal').replace(/^sorceress$/, 'sorcerer');
+const ALL = { ...CLASSIC_HEROES, ...FORTRESS_HEROES, ...ADVENTURE_HEROES };
 const nameFor = (heroClass) => Object.keys(ALL).find((k) => keyOf(k) === keyOf(heroClass));
 export const printedHero = (heroClass) => ALL[nameFor(heroClass)] || null;
 

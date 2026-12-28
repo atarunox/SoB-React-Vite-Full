@@ -26,12 +26,13 @@ function Tokens({name,value,max}) {
   </div>;
 }
 
-export function ResourceBars({resources, change}) {
+export function ResourceBars({resources, change, refill}) {
   return <section className="hero-bars" aria-label="Hero resources">
     {resources.map(([name,value,max])=>{
-      const token = !icons[name];
-      return <div className={'hero-bar'+(token?' with-tokens':'')} data-stat={name} key={name}>
-        {!token && <svg viewBox="0 0 24 24" aria-hidden="true"><path fillRule="evenodd" d={icons[name]}/></svg>}
+      const token = !!tokenArt[name];
+      const wide = !icons[name];
+      return <div className={'hero-bar'+(wide?' with-tokens':'')} data-stat={name} key={name}>
+        {icons[name] && <svg viewBox="0 0 24 24" aria-hidden="true"><path fillRule="evenodd" d={icons[name]}/></svg>}
         <div>
           <div className="resource-reading"><span>{name}</span><strong>{value} / {max}</strong></div>
           {token ? <Tokens {...{name,value,max}}/> : <div className="resource-track" aria-hidden="true">
@@ -40,6 +41,7 @@ export function ResourceBars({resources, change}) {
         </div>
         <button aria-label={'Decrease '+name} disabled={value<=0} onClick={()=>change(name,value-1)}>−</button>
         <button aria-label={'Increase '+name} disabled={value>=max} onClick={()=>change(name,value+1)}>+</button>
+        {refill===name && value<max && <button className="resource-refill" onClick={()=>change(name,max)}>Refill {name}</button>}
       </div>;
     })}
   </section>;
@@ -83,7 +85,7 @@ export function HeroNumbers({read, special, scale,layout}) {
       <h2>Skills</h2>
       {grid(skills)}
     </section>}
-    {shown("Special") && (special!=='Special' || read('Special')!=='—') &&
+    {special && shown("Special") && (special!=='Special' || read('Special')!=='—') &&
       <div className="hero-special">{special} <strong>{read('Special')}</strong></div>}
   </div>;
 }

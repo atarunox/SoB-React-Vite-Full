@@ -1,4 +1,5 @@
 import { ADVENTURE_HEROES } from './adventureHeroes.js';
+import { FORTRESS_HEROES } from './fortressHeroes.js';
 import { HERO_CLASS_CARDS } from './heroClassCards.js';
 import { otherWorldThreats } from './enemies/otherWorldThreats.js';
 import { printedArtifacts } from './items/printedArtifacts.js';
@@ -33,11 +34,13 @@ const blessings = [
 ];
 const group = (category, rows) => ({category,entries:rows.map(([item,description,source])=>({item,description,source}))});
 const items = cards => cards.map(c=>[c.name,c.effects.join(' '),c.world || c.tags?.join(' · ')]);
-const classes = ['Bandido','Gambler','Gunslinger','Indian Scout','Jargono Native','Law Man','Preacher','Rancher','Saloon Girl','US Marshal'];
+const classes = ['Bandido','Gambler','Gunslinger','Indian Scout','Jargono Native','Law Man','Preacher','Rancher','Saloon Girl','US Marshal',...Object.keys(FORTRESS_HEROES)];
 export const printedReference = [
   group('Starting abilities', classes.flatMap(key=>HERO_CLASS_CARDS[key].classCards.map(c=>
     [c.name,[c.description,...(c.startingItems || [])].join(' · '),key]))),
   group('Adventure Heroes', Object.entries(ADVENTURE_HEROES).map(([name, h]) =>
+    [name, [...h.abilities, 'Starts with ' + h.startingItems.join(', ') + '.'].join('\n'), h.keywords.join(' · ')])),
+  group('Forbidden Fortress Heroes', Object.entries(FORTRESS_HEROES).map(([name, h]) =>
     [name, [...h.abilities, 'Starts with ' + h.startingItems.join(', ') + '.'].join('\n'), h.keywords.join(' · ')])),
   group('Gunslinger', [['Six Shooter', 'Load 6 Dead Eye Shot tokens at game start. Each is one use per game.']]),
   group('Gambler · Gambling Tricks', tricks),

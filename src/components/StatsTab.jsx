@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom';
+import { heroPool } from '../utils/heroPools';
 // src/components/StatsTab.jsx
 import React, { useRef, useState, useEffect } from 'react';
 import LayoutEditor from './LayoutEditor';
@@ -36,16 +37,12 @@ const hasClass = (hero, needle) => {
 
 const DISPLAY_LABELS = {
   Special: (hero) =>
-    hasClass(hero, 'Wandering Samurai')
-      ? 'Fury'
-      : hasClass(hero, 'Dark Stone Shaman')
+    hasClass(hero, 'Dark Stone Shaman')
       ? 'Spirit Magik'
       : hasClass(hero, 'Orphan')
       ? 'Mana'
       : hasClass(hero, 'Gambler')
       ? 'Fortune'
-      : hasClass(hero, 'Preacher')
-      ? 'Faith'
       : 'Special',
 };
 
@@ -460,9 +457,6 @@ export default function StatsTab({diceMode,undoSlot, detailSlot, levelUp, heldHi
 
   /* --------------------------- draggable tiles --------------------------- */
   const getStatValue = (label) => {
-    if (label==='Special' && hasClass(activeHero,'Wandering Samurai')) {
-      return activeHero.currentFury ?? activeHero.fury ?? activeHero.special ?? activeHero.stats?.Fury ?? activeHero.stats?.Special ?? 0;
-    }
     const keyForLookup =
       label === 'Melee'
         ? 'Melee To-Hit'
@@ -606,6 +600,7 @@ export default function StatsTab({diceMode,undoSlot, detailSlot, levelUp, heldHi
     return patch;
   }
 
+  const pool = heroPool(activeHero);
   const applyResources = patch => updateHeroFunc(prepareResources(patch));
 
   const curDS = toNum(activeHero.darkStone ?? 0, 0);
@@ -781,14 +776,16 @@ export default function StatsTab({diceMode,undoSlot, detailSlot, levelUp, heldHi
         <ResourceBars resources={[
           ['Health',curHealth,maxHealth], ['Sanity',curSanity,maxSanity],
           ['Grit',curGrit,maxGrit], ['Corruption',curCor,maxCor],
-        ]} change={(name,value)=>applyResources({['current'+name]:value})} />
+          ...(pool ? [[pool.name,pool.value,pool.max]] : []),
+        ]} change={(name,value)=>name===pool?.name ? updateHeroFunc({[pool.field]:value}) : applyResources({['current'+name]:value})}
+          refill={pool?.refills ? pool.name : null} />
         <Supplies supplies={[['Dark Stone',curDS],['Scrap',curScrap],['Tech',curTech]]}
           change={(name,value)=>updateHeroFunc({[{'Dark Stone':'darkStone',Scrap:'scrap',Tech:'tech'}[name]]:value})} />
         <IncomingHits saveHealing={saveHealing} heldHits={heldHits} setHeldHits={setHeldHits} prepareResources={prepareResources} diceMode={diceMode} hero={{...activeHero, currentGrit:curGrit}} stat={getStatValue}
           apply={applyResources} />
 
         <HeroNumbers layout={layout} read={label=>label==='Move' ? movement(getStatValue(label)) : displayVal(getStatValue(label))}
-          scale={statsScale} special={DISPLAY_LABELS.Special(activeHero)} />
+          scale={statsScale} special={pool ? null : DISPLAY_LABELS.Special(activeHero)} />
         <HeroKeywordsPanel
           hero={activeHero}
           onChange={(keywords) => applyHeroUpdate({ keywords, _classKeywordsFilled: true })}

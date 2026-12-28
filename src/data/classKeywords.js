@@ -5,11 +5,12 @@
 // class's keywords. It lists only keywords that have an action.
 import { ADVENTURE_HEROES } from './adventureHeroes.js';
 import { CLASSIC_HEROES } from './classicHeroes.js';
+import { FORTRESS_HEROES } from './fortressHeroes.js';
 
 const keyOf = (name) => String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const CLASS_KEYWORDS = {
   // Printed on the Hero sheets.
-  ...Object.fromEntries(Object.entries({ ...CLASSIC_HEROES, ...ADVENTURE_HEROES }).map(([name, h]) => [keyOf(name), h.keywords])),
+  ...Object.fromEntries(Object.entries({ ...CLASSIC_HEROES, ...FORTRESS_HEROES, ...ADVENTURE_HEROES }).map(([name, h]) => [keyOf(name), h.keywords])),
   bandido: ['Outlaw'],
 };
 

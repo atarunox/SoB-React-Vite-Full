@@ -37,6 +37,7 @@ import { ENEMY_CARDS } from '../../data/enemyCards';
 import { WORLD_CARDS_BY_CAMPAIGN } from '../../data/worldCards';
 import { getActiveModifiers } from '../../utils/dynamicModifiers';
 import { chartSet, useHouseRules, setHouseRule } from '../../utils/houseRules';
+import HeroWorldsSetting from './HeroWorldsSetting';
 import { filterHexWorlds } from '../../utils/hexContent';
 
 // --- Small wrappers to embed drawers and respect current world -------------
@@ -173,6 +174,8 @@ function OptionsPanel({
                 <span className="text-sm">{label}</span>
               </label>)}
           </div>
+
+          <HeroWorldsSetting/>
 
           </div>
       </section>

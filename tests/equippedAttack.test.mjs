@@ -72,7 +72,7 @@ test('turn, fight and adventure limits refresh independently',()=>{
 
 test('pay Dark Stone and Fury for blade bonuses and roll an extra Peril die for Void Assembly',async()=>{
   const hero=fighter('',{gear:{'Main Hand':{id:'mine_black_fang_hatchet',name:'Hatchet',slot:'Hand Weapon',tags:['Blade']}},
-    darkStone:1,special:5,upgradeTree:[{name:'Power Discipline'}]});
+    darkStone:1,currentFury:5,upgradeTree:[{name:'Power Discipline'}]});
   const blade=await run(hero,'melee',[[6,4],[6,3],[6,4]],{select:[0,1]});
   assert.equal(blade.totalWounds,10);
   assert.equal(blade.patch.darkStone,0);

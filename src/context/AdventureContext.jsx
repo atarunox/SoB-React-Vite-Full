@@ -204,6 +204,8 @@ export function AdventureProvider({ children }) {
       // Persist the shared chart policy in the same write as the new track.
       playerCharts: current.current.playerCharts === true,
       conditionCharts: current.current.conditionCharts || null,
+      crossWorldHeroes: current.current.crossWorldHeroes !== false,
+      heroWorld: current.current.heroWorld || 'Western',
     };
     updateAdventure(next, true);
   }, [updateAdventure]);

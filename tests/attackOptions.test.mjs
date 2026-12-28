@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { STARTING_CARDS } from '../src/data/items/startingGear.js';
 import fs from 'node:fs';
 import {getAttackOptions, applyChoices, weaponProfile} from '../src/utils/attackOptions.js';
 import {WEAPONS} from '../src/data/items/weaponProfiles.js';
@@ -23,12 +24,13 @@ const enemy = (...keywords) => ({ baseStats: { defense: 3, Size: 'Medium', keywo
 
 test('every table entry matches a real item, ability or class card', () => {
   const town = fs.readdirSync('src/data/townLocations', {recursive:true}).filter((f) => f.endsWith('.js'))
-    .map((f) => fs.readFileSync(`src/data/townLocations/${f}`, 'utf8')).join('') + fs.readFileSync('src/data/items/startingGear.js', 'utf8');
+    .map((f) => fs.readFileSync(`src/data/townLocations/${f}`, 'utf8')).join('') + fs.readFileSync('src/data/items/startingGear.js', 'utf8')
+    + STARTING_CARDS.map((c) => `'${c.id}'`).join();
   for (const id of [...Object.keys(WEAPONS), ...Object.keys(ITEM_EFFECTS)]) assert.ok(items.has(id) || town.includes(`'${id}'`), id);
   const trees = fs.readdirSync('src/data/skillTrees').map((f) => fs.readFileSync(`src/data/skillTrees/${f}`, 'utf8')).join('')
     + fs.readFileSync('src/data/levelingCharts/jargononativeLevelingChart.js', 'utf8');
   for (const name of Object.keys(SKILL_EFFECTS)) assert.ok(trees.replace(/\\/g, '').includes(name), name);
-  const cards = fs.readFileSync('src/data/heroClassCards.js', 'utf8');
+  const cards = fs.readFileSync('src/data/heroClassCards.js', 'utf8') + fs.readFileSync('src/data/fortressHeroes.js', 'utf8');
   for (const name of Object.keys(CLASS_CARD_EFFECTS)) assert.ok(cards.includes(name), name);
 });
 

@@ -27,13 +27,13 @@ export function limited(item,uses) {
   return !!usedLimit(item,uses);
 }
 
-const resources = {grit:'currentGrit',darkStone:'darkStone',fury:'currentFury'};
+const resources = {grit:'currentGrit',darkStone:'darkStone',fury:'currentFury',ki:'currentKi'};
 export function costText(cost) {
-  const labels={grit:'Grit',darkStone:'Dark Stone',fury:'Fury',corruptionHits:'Corruption hits',wounds:'Wounds'};
+  const labels={grit:'Grit',darkStone:'Dark Stone',fury:'Fury',ki:'Ki',corruptionHits:'Corruption hits',wounds:'Wounds'};
   return Object.entries(cost).map(([key,n])=>n+' '+labels[key]).join(' · ');
 }
 function balance(hero,key) {
-  return Number(hero[resources[key]] ?? hero[key] ?? (key==='fury' ? hero.fury ?? hero.special ?? hero.stats?.Fury ?? hero.stats?.Special : 0)) || 0;
+  return Number(hero[resources[key]] ?? hero[key]) || 0;
 }
 export function unavailable(option,hero,uses,picks={}) {
   if (option.blocked) return option.blocked;

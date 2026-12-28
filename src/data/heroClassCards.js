@@ -1,4 +1,7 @@
+import { FORTRESS_CLASS_CARDS } from './fortressHeroes.js';
+
 export const HERO_CLASS_CARDS = {
+  ...FORTRESS_CLASS_CARDS,
   'Indian Scout': { classCards: [
     {"id":"heightened_senses","name":"Heightened Senses","description":"Once per turn reroll one To Hit or Defense die.","effects":{}},
     {"id":"savage_attack","name":"Savage Attack","description":"Once per turn spend 1 Grit for +2 Combat until turn end.","effects":{}},

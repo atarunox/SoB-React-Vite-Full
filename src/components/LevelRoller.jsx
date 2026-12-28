@@ -1,18 +1,22 @@
 import React, { useState } from 'react';
 import SkillSwap from './SkillSwap';
 import { capGains } from '../utils/skillCap';
+import { rollPeril } from '../utils/diceHelpers';
 import { LEVEL_RESULTS, levelParts, nextLevelXp, parseReward, rewardText, rollLevelResult, takenResults } from '../utils/progression';
 
-const sides = (amount) => Number(String(amount).slice(1));
-const isDie = (amount) => /^D\d+$/.test(amount);
-const validDie = (n,die) => Number.isInteger(n) && n>=1 && n<=sides(die);
+// The Peril Die has no 1 or 2.
+const lowest = (die) => die==='Peril' ? 3 : 1;
+const sides = (die) => die==='Peril' ? 6 : Number(String(die).slice(1));
+const isDie = (amount) => /^(D\d+|Peril)$/.test(amount);
+const rollOf = (die) => die==='Peril' ? rollPeril() : 1 + Math.floor(Math.random() * sides(die));
+const validDie = (n,die) => Number.isInteger(n) && n>=lowest(die) && n<=sides(die);
 const validShare = (n,total) => n!=='' && Number.isInteger(Number(n)) && Number(n)>=0 && Number(n)<=total;
 
 function Amount({ die, value, onChange, label }) {
   return <span className="upgrade-actions">
-    <input inputMode="numeric" type="number" min="1" max={sides(die)} value={value ?? ''} aria-label={label}
+    <input inputMode="numeric" type="number" min={lowest(die)} max={sides(die)} value={value ?? ''} aria-label={label}
       placeholder={die} onChange={(e) => onChange(e.target.value)} />
-    <button type="button" onClick={() => onChange(1 + Math.floor(Math.random() * sides(die)))}>Roll {die}</button>
+    <button type="button" onClick={() => onChange(rollOf(die))}>Roll {die}</button>
   </span>;
 }
 
@@ -74,7 +78,7 @@ function Reward({entry, label, hero, apply}) {
             setRolls({...rolls,[i]:v});
             setHealthShare({...healthShare,[i]:undefined});
           }}/>
-          {!validRoll && rolls[i] && <small>Enter a whole number from 1 to {sides(choice.amount)}.</small>}
+          {!validRoll && rolls[i] && <small>Enter a whole number from {lowest(choice.amount)} to {sides(choice.amount)}.</small>}
         </div>}
         {part.mix && validRoll && <div className="upgrade-split">
           <label>To Health<input type="number" inputMode="numeric" min="0" max={total}

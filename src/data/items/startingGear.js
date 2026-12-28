@@ -8,6 +8,7 @@
 // Classes with no source are left out, so the Gear screen can say so.
 import { gearCards } from './gearCards.js';
 import { ADVENTURE_HEROES } from '../adventureHeroes.js';
+import { FORTRESS_GEAR, FORTRESS_HEROES } from '../fortressHeroes.js';
 import { newItem, fitsSlot, isRealItem, equippedItems, HANDS } from '../../utils/items.js';
 
 // Starting cards that are not in the Gear deck. They stay out of gearCards so
@@ -18,6 +19,9 @@ const card = (id, name, slot, extra = {}) => ({ id, name, slot, starting: true,
   effects: UNKNOWN, needsCard: true, twoHanded: false, ...extra });
 
 export const STARTING_CARDS = [
+  ...FORTRESS_GEAR,
+  // The Sorcerer's Starting Upgrade. Its card has not been scanned.
+  card('spell_elemental_blast', 'Elemental Blast', 'Spell'),
   { id: 'marshal_badge', name: 'Marshal Badge', slot: 'Badge', starting: true, twoHanded: false,
     effects: ['Once per Adventure, give all Heroes +2 Shots with a Gun or +2 Combat (they choose) during their next Activation.'] },
   { id:'dynamite_satchel', name:'Dynamite Satchel', slot:'Container', starting:true, weight:1, value:400, effects:['Outlaw only. Holds up to 5 Dynamite tokens.'] },
@@ -87,6 +91,9 @@ const itemIdNamed = (name) => STARTING_CARDS.find((c) => c.name === name && c.id
 for (const [name, h] of Object.entries(ADVENTURE_HEROES))
   CLASS_STARTING_GEAR[name.toLowerCase().replace(/[^a-z0-9]/g, '')] = { items: h.startingItems.map(itemIdNamed), source: 'printed Hero sheet' };
 
+for (const [name, h] of Object.entries(FORTRESS_HEROES))
+  CLASS_STARTING_GEAR[name.toLowerCase().replace(/[^a-z0-9]/g, '')] = { items: h.startingItems.map((n) => byName(n).id), source: 'printed Hero sheet' };
+
 export function startingGearFor(hero) {
   const key = String(hero?.heroClass || '').toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^bandida$/, 'bandido');
   const known = CLASS_STARTING_GEAR[key];
@@ -111,7 +118,7 @@ export function missingStartingGear(hero) {
   });
 }
 
-const WEAR_IN = ['Main Hand', 'Off Hand', 'Head', 'Torso', 'Coat', 'Face', 'Badge', 'Container', 'Misc'];
+const WEAR_IN = ['Main Hand', 'Off Hand', 'Head', 'Torso', 'Coat', 'Face', 'Pants', 'Badge', 'Container', 'Misc'];
 
 /**
  * Add the missing starting cards, wearing each one where there is room and

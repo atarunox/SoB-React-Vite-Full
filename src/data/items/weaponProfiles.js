@@ -9,6 +9,11 @@
 const D8_GUN = { hitDie: 8, damageDie: 8, critOn: 6 };
 
 export const WEAPONS = {
+  // Forbidden Fortress starting gear
+  fofo_shuriken: { kind: 'shuriken', range: 5, shots: 2, free: 'fight', note: 'Not while adjacent to Enemies.' },
+  fofo_daimyo_pistol: { kind: 'pistol', range: 4, shots: 2, damage: 1 },
+  fofo_flintlock_rifle: { kind: 'rifle', range: 10, shots: 1, damageDie: 'Peril', damage: 1, note: 'Hits may not be assigned to Enemies adjacent to you.' },
+  fofo_daimyo_war_fan: { melee: true, combat: 1, free: 'turn', note: 'Requires Cunning 4. If this wounds an Enemy, gain D3 Fury instead of only 1.' },
   mine_bloodborn_pistol: { kind:'pistol', range:7, shots:2, note:'Count only Blood Spatter spaces passed, excluding the current space.' },
   personal_fathers_pistol: { kind:'pistol', range:6, shots:1, hitDie:8, damage:2, free:'adventure', note:'May be used regardless of class restrictions.' },
   jargono_bow: { kind:'bow', range:7, shots:1, critOn:5, damageDie:8 },

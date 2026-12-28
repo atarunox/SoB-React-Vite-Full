@@ -15,6 +15,15 @@ import skillTree_FrontierDoc from './skillTrees/skillTree_FrontierDoc.js';
 import skillTree_IndianScout from './skillTrees/skillTree_IndianScout.js';
 import skillTree_Orphan from './skillTrees/skillTree_Orphan.js';
 import skillTree_WanderingSamurai from './skillTrees/skillTree_WanderingSamurai.js';
+import skillTree_Assassin from './skillTrees/skillTree_Assassin.js';
+import skillTree_Daimyo from './skillTrees/skillTree_Daimyo.js';
+import skillTree_SamuraiWarrior from './skillTrees/skillTree_SamuraiWarrior.js';
+import skillTree_Sorcerer from './skillTrees/skillTree_Sorcerer.js';
+import skillTree_Sumo from './skillTrees/skillTree_Sumo.js';
+import skillTree_TravelingMonk from './skillTrees/skillTree_TravelingMonk.js';
+import skillTree_Lawman from './skillTrees/skillTree_Lawman.js';
+import skillTree_Preacher from './skillTrees/skillTree_Preacher.js';
+import skillTree_Rancher from './skillTrees/skillTree_Rancher.js';
 
 const baseMap = {
   Bandido: skillTree_Bandido,
@@ -33,11 +42,23 @@ const baseMap = {
   IndianScout: skillTree_IndianScout,
   Orphan: skillTree_Orphan,
   WanderingSamurai: skillTree_WanderingSamurai,
+  Assassin: skillTree_Assassin,
+  Daimyo: skillTree_Daimyo,
+  SamuraiWarrior: skillTree_SamuraiWarrior,
+  Sorcerer: skillTree_Sorcerer,
+  Sumo: skillTree_Sumo,
+  TravelingMonk: skillTree_TravelingMonk,
+  Lawman: skillTree_Lawman,
+  Preacher: skillTree_Preacher,
+  Rancher: skillTree_Rancher,
 };
 
 // Map common variants → canonical keys used above
 const aliases = {
   Bandida: 'Bandido',
+  Sorceress: 'Sorcerer',
+  TravellingMonk: 'TravelingMonk',
+  LawMan: 'Lawman',
   USMarshal: 'USMarshall',   // no “second l” in your heroClass string
   'US Marshal': 'USMarshall',
   'US Marshall': 'USMarshall',
