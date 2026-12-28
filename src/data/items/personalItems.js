@@ -193,6 +193,7 @@ export const personalItems = [
     "personal": true
   },
   {"id":"personal_roughskin_gloves","name":"Roughskin Gloves","slot":"Gloves","tags":["Personal","Clothing","Gloves"],"effects":["+1 Strength. Once per turn reroll one Melee To Hit die."],"mods":{"Strength":1},"personal":true},
+  {"id":"personal_lucky_charm","name":"Lucky Charm","slot":"Misc","tags":["Personal","Charm"],"effects":["+1 Luck.","Once per Adventure, ignore all Damage from a single source."],"mods":{"Luck":1},"personal":true},
   {"id":"personal_travel_hat","name":"Travel Hat","slot":"Hat","tags":["Personal","Clothing","Hat"],"effects":["+1 Move. Gain Traveler. Roll an extra die on Skill tests while Traveling between Adventures."],"mods":{"Move":1},"personal":true},
   {"id":"personal_black_feather","name":"Black Feather","slot":"Misc","tags":["Personal","Tribal"],"effects":["+1 Spirit. Once per Adventure cancel a Darkness card."],"mods":{"Spirit":1},"personal":true},
   {"id":"personal_broken_arrowhead","name":"Broken Arrowhead","slot":"Misc","tags":["Personal","Tribal"],"effects":["+1 Luck. Heal 2 Wounds/Sanity in any combination whenever a Large or bigger Enemy is placed."],"mods":{"Luck":1},"personal":true},

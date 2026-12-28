@@ -6,6 +6,8 @@ import { HEROES } from '../data/heroes';
 import { newHeroBase } from '../utils/heroCard';
 import { applyConditionMax } from '../utils/heroConditions';
 import { HERO_CLASS_CARDS } from '../data/heroClassCards';
+import CardPicture, { pictureOf } from './CardPicture';
+import { GearDetails } from './GearTab';
 import { usePosse } from '../context/PosseContext';
 import { useAdventure } from '../context/AdventureContext';
 import { crossWorldOn, heroCategories, heroWorldOf } from '../utils/heroWorlds';
@@ -201,9 +203,11 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
 
       {heroClass && <section className="hero-create-gear" aria-label="Starting gear">
         <h3 className="font-semibold">Starting gear</h3>
-        {start.cards.length > 0 && <ul>{start.cards.map((c, i) => <li key={c.id + i}><strong>{c.name}</strong>
-          {selectedClassCardObj?.startingItems?.includes(c.name) && ' · from ' + selectedClassCardObj.name}
-          {c.needsCard && ' · use the printed card'}</li>)}</ul>}
+        {start.cards.length > 0 && <ul className="hero-create-cards">{start.cards.map((c, i) => <li key={c.id + i} className="card-row">
+          <CardPicture item={c}><GearDetails item={c} /></CardPicture>
+          <div><strong>{c.name}</strong>
+            {selectedClassCardObj?.startingItems?.includes(c.name) && <small>From {selectedClassCardObj.name}</small>}
+            {c.needsCard ? <p>Not in the app yet. Use the printed card.</p> : <GearDetails item={c} />}</div></li>)}</ul>}
         {Object.entries(selectedClassCardObj?.startingTokens || {}).map(([token, qty]) => <p key={token}>{qty} {token} tokens go in the Side Bag.</p>)}
         {selectedClassCardObj?.replaces && <p>{selectedClassCardObj.name} replaces the {selectedClassCardObj.replaces.join(', ')}.</p>}
         {classCards.length > 0 && !selectedCard && <p>Your class card may change this.</p>}
@@ -226,7 +230,9 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
                 </select>
                 <button type="button" className="btn" onClick={() => setPick(i, drawPersonal(heroClass, personal.filter((_, n) => n !== i))?.id || '')}>Draw</button>
               </div>
-              {pick && <p>{pick.effects.join(' ')}</p>}
+              {pick && <div className="hero-create-personal" role="status">
+                {pictureOf(pick) && <img key={pick.id} className="card-reveal" src={pictureOf(pick)} alt="" width="380" height="530" />}
+                <strong>{pick.name}</strong><p>{pick.effects.join(' ')}</p></div>}
             </> : <>
               <p>Those cards aren't in the app yet. Type the name of the one you drew, or leave it blank.</p>
               <input aria-label={label} className="input w-full" value={personal[i] || ''} placeholder="Name on the card" onChange={e => setPick(i, e.target.value)} />

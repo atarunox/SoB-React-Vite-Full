@@ -8,6 +8,7 @@ import { useHouseRules } from '../../utils/houseRules';
 import { tabsByShop } from '../../data/townLocations/tabsByShop.js';
 import { shopDataById } from '../../data/shopDataByID';
 import { KINDS, bagOf, belongings, gift, givePatch, itemCatalog, returnPatch, searchItems, takePatch, ungivePatch } from '../../utils/itemCatalog';
+import CardPicture from '../CardPicture';
 import { RichText } from '../../utils/richText.jsx';
 
 const SHOPS = Object.entries(tabsByShop).map(([id, tabs]) => ({ name: shopDataById[id]?.name || id, items: (typeof tabs === 'function' ? tabs({}) : tabs).flatMap((t) => t.items) }));
@@ -16,9 +17,9 @@ const nameOf = (h) => h?.name || h?.heroName || h?.heroClass || 'Hero';
 const PAGE = 20;
 const label = (e) => (e.token && e.token.amount > 1 ? `${e.token.amount} ${e.token.type} Tokens` : e.name);
 
-function Row({ name, about, text, action, act, disabled }) {
+function Row({ card, name, about, text, action, act, disabled }) {
   return <li className="give-row">
-    <div className="give-line"><span><strong>{name}</strong><small>{about}</small></span>
+    <div className="give-line"><CardPicture item={card} /><span><strong>{name}</strong><small>{about}</small></span>
       <button type="button" className="btn btn-primary" aria-label={`${action} ${name}`} disabled={disabled} onClick={act}>{action}</button></div>
     {text.length > 0 && <details><summary>Card text</summary>{text.map((t, i) => <p key={i}><RichText text={t} /></p>)}</details>}
   </li>;
@@ -98,8 +99,8 @@ export default function DMGiveItems({ posse = [] }) {
     <p>{list.length} {list.length === 1 ? 'item' : 'items'}</p>
     {!list.length && <p>{taking && !query ? `${who} has no items.` : 'Nothing matches. For an item that is not in the app, use Tools → Item Generator.'}</p>}
     <ul className="give-list">
-      {taking ? list.slice(0, shown).map((x) => <Row key={x.key} name={x.name} about={x.token ? `Side Bag · ${x.qty}` : x.slot ? `Worn · ${x.where}` : x.where} text={x.text} action={x.token ? 'Take 1' : 'Take'} act={() => take(x)} disabled={busy} />)
-        : list.slice(0, shown).map((e) => <Row key={e.key} name={e.name} about={[e.kind === e.from ? '' : e.kind, e.from, e.slot, e.token?.amount > 1 && `gives ${label(e)}`].filter(Boolean).join(' · ')} text={e.text} action="Give" act={() => give(e)} disabled={busy || !targets.length} />)}
+      {taking ? list.slice(0, shown).map((x) => <Row key={x.key} card={x.item} name={x.name} about={x.token ? `Side Bag · ${x.qty}` : x.slot ? `Worn · ${x.where}` : x.where} text={x.text} action={x.token ? 'Take 1' : 'Take'} act={() => take(x)} disabled={busy} />)
+        : list.slice(0, shown).map((e) => <Row key={e.key} card={e.kind === 'Town item' ? null : e.card} name={e.name} about={[e.kind === e.from ? '' : e.kind, e.from, e.slot, e.token?.amount > 1 && `gives ${label(e)}`].filter(Boolean).join(' · ')} text={e.text} action="Give" act={() => give(e)} disabled={busy || !targets.length} />)}
     </ul>
     {list.length > shown && <button type="button" className="btn" onClick={() => setShown(shown + PAGE * 2)}>Show more</button>}
   </section>;

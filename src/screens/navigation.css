@@ -157,7 +157,10 @@
 .hero-create :is(select,input) {max-width:100%;min-height:44px;background:#fffdf7;border:1px solid #917352;border-radius:7px;padding:8px;color:var(--ink);font-size:1rem}
 .hero-create .flex {flex-wrap:wrap;margin-top:8px}
 .hero-create-gear {display:grid;gap:8px;margin:0 0 12px;padding:10px;border:1px solid var(--rule);border-radius:9px;background:#fff8e8}
-.hero-create-gear li {margin-left:1.1rem;list-style:disc}
+.hero-create-cards {display:grid;gap:10px}
+.hero-create-cards li + li {padding-top:10px;border-top:1px solid var(--rule)}
+.hero-create-cards small {display:block;font-size:.875rem}
+.hero-create-personal {margin-top:10px;text-align:center}
 .hero-create-gear .btn {min-height:44px}
 .hero-create .btn {min-width:min(100%,7rem)}
 .hero-create .btn:disabled {opacity:1;background:#ebddc5;color:#665039;border-color:#947959;box-shadow:none}
