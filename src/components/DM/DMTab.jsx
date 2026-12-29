@@ -82,11 +82,6 @@ function ExploreDeck({ map = false, ...props }) {
         {!map && item.die && <p>Encounter roll · {item.die}</p>}
       </details>;
     }).reverse()}
-    <details className="explore-box">
-      <summary>Separate {map?'map':'encounter'} deck</summary>
-      <p>Draws here do not change your mission.</p>
-      {deck}
-    </details>
   </div>;
 }
 
