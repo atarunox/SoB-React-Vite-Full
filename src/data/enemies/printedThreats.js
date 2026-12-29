@@ -336,6 +336,14 @@ const COPIES = {
     "Wasteland Terralisk": 2,
     "Wasteland Battle": 2
   },
+  "Derelict Ship/null": {
+    // Counted by Bryan in his deck.
+    "B.E.A.C.O.N. Drones": 2,
+    "Dark Stranglers": 2,
+    "Necronauts": 2,
+    "Setaris Ravagers": 2,
+    "Shadow Lurkers": 2
+  },
   "Caverns of Cynder/null": {
     "Lava Men": 3,
     "Hell Hounds": 2,

@@ -64,3 +64,9 @@ test('the Blasted Wastes Threat deck has its 27 cards', () => {
   assert.equal(cards.reduce((n, c) => n + (c.copies || 1), 0), 27);
   assert.deepEqual(cards.filter((c) => c.copies === 2).map((c) => c.name).sort(), ['Bone Scorpions', 'Sand Crabs', 'Setaris Ravagers', 'Trun Gladiators', 'Void Runners', 'Wasteland Battle', 'Wasteland Hunters', 'Wasteland Scavengers', 'Wasteland Terralisk']);
 });
+
+test('the Derelict Ship Threat deck has its 19 cards', () => {
+  const { cards } = threatPool('Derelict Ship', 'low');
+  assert.equal(cards.reduce((n, c) => n + (c.copies || 1), 0), 19);
+  assert.deepEqual(cards.filter((c) => c.copies === 2).map((c) => c.name).sort(), ['B.E.A.C.O.N. Drones', 'Dark Stranglers', 'Necronauts', 'Setaris Ravagers', 'Shadow Lurkers']);
+});
