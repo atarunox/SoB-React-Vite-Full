@@ -59,9 +59,33 @@ function makeExpandedItemEntry(item, kind, sourceLootName, drawnFor, lootXp = 0)
   };
 }
 
+const OTHER_WORLDS = ['Jargono', 'Targa', 'Cynder', 'Trederra', 'Derelict Ship', 'Blasted Wastes'];
+const isRelicCard = (card) => /^relic from another place/.test(textOf(card));
+
+/** Deals cards without putting them back, and shuffles again when the deck is empty. */
+export function dealer(cards, random = Math.random) {
+  let pile = [];
+  return () => {
+    if (!pile.length) pile = [...cards];
+    return pile.splice(Math.floor(random() * pile.length), 1)[0];
+  };
+}
+
 // Expand a drawn loot card into a concrete item when appropriate
-export function expandLoot(deck, baseCard, drawnFor, worldName) {
+export function expandLoot(deck, baseCard, drawnFor, worldName, random = Math.random) {
   const inMines = isMinesWorld(worldName);
+
+  // "Something in the Sand": the card names the Artifact deck, wherever it is drawn.
+  if (/draw\s+a\s+blasted wastes artifact/.test(textOf(baseCard))) {
+    const item = deck.drawOtherWorldArtifact('Blasted Wastes');
+    if (item) return makeExpandedItemEntry(item, 'Artifact', baseCard.name, drawnFor, baseCard.xp);
+  }
+  if (isRelicCard(baseCard)) {
+    const die = 1 + Math.floor(random() * 6), from = OTHER_WORLDS[Math.floor(random() * OTHER_WORLDS.length)];
+    const item = die < 5 ? deck.drawGear() : die === 5 ? deck.drawMineArtifact() : deck.drawOtherWorldArtifact(from);
+    if (item) return makeExpandedItemEntry(item, die < 5 ? 'Gear' : 'Artifact',
+      `Relic From Another Place (rolled ${die}: ${die < 5 ? 'Gear' : die === 5 ? 'Mine Artifact' : from + ' Artifact'})`, drawnFor, baseCard.xp);
+  }
 
   // Gear draw card (may swap to Artifact if NOT Mines)
   if (isGearDrawCard(baseCard)) {
@@ -117,13 +141,13 @@ const DRAWS = /^(?:(Mine|Targa|Derelict Ship|Blasted Wastes) )?(Loot|Gear|Artifa
 export function drawRewards(deck, draws, world, scannedLoot = [], random = Math.random, only = null) {
   const loot = [], left = [], ids = [];
   const base = LOOT_DECKS[normalizeWorldKey(world)] || LOOT_DECKS.Mines;
-  const pool = only || [...base, ...additionalCards(base, scannedLoot)];
+  const next = dealer(only || [...base, ...additionalCards(base, scannedLoot)], random);
   for (const d of draws) {
     const kind = d.deck.match(DRAWS);
     let missing = 0;
     for (let i = 0; i < d.count; i++) {
       let entry = null;
-      if (kind && /loot/i.test(kind[2])) entry = expandLoot(deck, pool[Math.floor(random() * pool.length)], d.name, world);
+      if (kind && /loot/i.test(kind[2])) entry = expandLoot(deck, next(), d.name, world, random);
       else if (kind) {
         const from = kind[1] ? (/^mine$/i.test(kind[1]) ? 'Mines' : kind[1]) : world;
         const gear = /gear/i.test(kind[2]);

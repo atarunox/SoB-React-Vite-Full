@@ -154,7 +154,7 @@ export async function splitBattle(a,b,click) {
   for(const p of [a,b]) {
     await p.waitForFunction(()=>!game.adventure.state.active && game.adventure.state.mission.result==='Completed');
     await p.waitForFunction(()=>JSON.parse(localStorage.getItem('sob_town_state_v3'))?.day===1);
-    assert.deepEqual(await p.evaluate(()=>game.posse.posse.map(h=>[h.name,h.xp,h.gold]).sort()),[['Rose',20,100],['Test Ranger',125,100]]);
+    assert.deepEqual(await p.evaluate(()=>game.posse.posse.map(h=>[h.name,h.xp,h.gold]).sort()),[['Rose',20,250],['Test Ranger',125,100]]);
   }
 
   console.log('Three-way split, attacks, defeat, edge, regroup, rewards and Town day 1 synced');
