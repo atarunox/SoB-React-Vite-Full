@@ -105,6 +105,7 @@ const TWICE = {
   Jargono: ['A Murky Clearing', 'A Swampy Trail'],
   'The Canyons': ['A Rocky Gulch', 'A Canyon Clearing'],
   'Targa Plateau': ['A Frozen Path', 'An Ancient Street'],
+  'Derelict Ship': ['A Hydroponic Garden', 'A Habitat Ring'],
 };
 // Both Mines sets together: these come 3 or 4 times.
 const MINES_COPIES = { 'A Rail Tunnel': 4, 'A Mining Room': 4, 'A Rail Split': 3, 'Short Passage': 3, 'Mid Passage': 3, 'Long Passage': 3, 'Cross Passage': 3, 'T-Junction Passage': 3, 'Corner Passage': 3 };
