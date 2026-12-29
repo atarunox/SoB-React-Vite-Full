@@ -77,6 +77,7 @@ test('physical copies do not multiply definitions or mix worlds and prices',()=>
   assert.equal(worldTag('Caverns of Cynder'),'Cynder');
   const added=withScans([{name:'Bugle',value:300}],[{name:'Bugle',value:300},{name:'Bugle',value:1600}]);
   assert.equal(added.length,2);
+  assert.deepEqual(MAP_DECKS['Targa Plateau'].filter(c=>c.copies===2).map(c=>c.name),['A Frozen Path','An Ancient Street']);
   assert.equal(withScans(MAP_DECKS.Jargono,[{name:'t junction passage'}]).length,17);
   assert.ok(printedReference.some(d=>d.entries.some(e=>e.item==='Cleansing Fire')));
 });

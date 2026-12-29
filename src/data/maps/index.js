@@ -104,6 +104,7 @@ const TWICE = {
   'Caverns of Cynder': ['A Lava Bridge', 'A Magma Tunnel'],
   Jargono: ['A Murky Clearing', 'A Swampy Trail'],
   'The Canyons': ['A Rocky Gulch', 'A Canyon Clearing'],
+  'Targa Plateau': ['A Frozen Path', 'An Ancient Street'],
 };
 for (const [world, names] of Object.entries(TWICE)) for (const c of MAP_DECKS[world]) if (names.includes(c.name)) c.copies = 2;
 
