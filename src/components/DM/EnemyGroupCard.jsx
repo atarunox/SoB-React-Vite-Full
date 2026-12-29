@@ -1,3 +1,4 @@
+import { fullDeck } from '../../data/deckCopies';
 import EliteRolls from './EliteRolls';
 import EnemyAbilities from './EnemyAbilities';
 import EnemyTraits from './EnemyTraits';
@@ -42,8 +43,7 @@ export default function EnemyGroupCard({
   const isBrutal = group.baseStats?.brutal ?? brutal;
 
   const drawDarkness = () => {
-    const idx = Math.floor(Math.random() * DARKNESS_CARDS.length);
-    const card = DARKNESS_CARDS[idx];
+    const deck = fullDeck(DARKNESS_CARDS), card = deck[Math.floor(Math.random() * deck.length)];
     const newGroups = structuredClone(allGroups);
     newGroups[groupIdx].modifiers.push({
       type: "darkness", name: card.name, effect: card.effect || {},
@@ -52,8 +52,7 @@ export default function EnemyGroupCard({
     setCombatGroups(newGroups);
   };
   const drawGrowingDread = () => {
-    const idx = Math.floor(Math.random() * GROWING_DREAD_CARDS.length);
-    const card = GROWING_DREAD_CARDS[idx];
+    const deck = fullDeck(GROWING_DREAD_CARDS), card = deck[Math.floor(Math.random() * deck.length)];
     const newGroups = structuredClone(allGroups);
     newGroups[groupIdx].modifiers.push({
       type: "growingDread", name: card.name, effect: card.effect || {},

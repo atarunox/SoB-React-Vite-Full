@@ -1,3 +1,4 @@
+import { fullDeck } from '../../data/deckCopies';
 import { withScans } from '../../utils/printedDecks.js';
 import CardActions from './CardActions';
 import React, { useState, useEffect } from 'react';
@@ -189,7 +190,7 @@ export default function DMEncounterDrawer({ world = 'Mines' }) {
 
   useEffect(() => {
     const cards = withScans(ENCOUNTER_DECKS[world] || ENCOUNTER_DECKS.Mines, scanned);
-    setDeck(shuffle([...cards]));
+    setDeck(shuffle(fullDeck(cards)));
     setCurrent(null);
     setDiscard([]);
     setInPlay([]);
@@ -230,7 +231,7 @@ export default function DMEncounterDrawer({ world = 'Mines' }) {
 
   const reset = () => {
     const cards = withScans(ENCOUNTER_DECKS[world] || ENCOUNTER_DECKS.Mines, scanned);
-    setDeck(shuffle([...cards]));
+    setDeck(shuffle(fullDeck(cards)));
     setCurrent(null);
     setDiscard([]);
     setInPlay([]);
@@ -249,7 +250,7 @@ export default function DMEncounterDrawer({ world = 'Mines' }) {
       {current && (
         <div className="mt-4">
           <EncounterCard card={current} />
-          <CardActions key={current.id || current.name} card={current} />
+          <CardActions key={(current.id || current.name) + deck.length} card={current} />
           <div className="flex flex-wrap gap-2 mt-3">
             <button className="btn btn-info btn-sm min-h-[44px]" onClick={addCurrentToHand}>
               Add to Hand

@@ -1,3 +1,4 @@
+import { fullDeck } from '../../data/deckCopies';
 import { withScans } from '../../utils/printedDecks.js';
 // src/components/DM/DMGrowingDreadDrawer.jsx
 import CardActions from './CardActions';
@@ -45,7 +46,7 @@ export default function DMGrowingDreadDrawer({ world = "Mines" }) {
   React.useEffect(() => {
     if (seededFor.current === world) return;
     seededFor.current = world;
-    const pool = withScans(filterByWorld(GROWING_DREAD_CARDS, world), scanned);
+    const pool = fullDeck(withScans(filterByWorld(GROWING_DREAD_CARDS, world), scanned));
     const seeded = shuffleFY(pool);
     setGrowingDreadDeck(seeded);
     setGrowingDreadHand([]);
@@ -85,12 +86,12 @@ export default function DMGrowingDreadDrawer({ world = "Mines" }) {
   };
 
   const reshuffle = () => {
-    const pool = withScans(filterByWorld(GROWING_DREAD_CARDS, world), scanned);
+    const pool = fullDeck(withScans(filterByWorld(GROWING_DREAD_CARDS, world), scanned));
     setGrowingDreadDeck(shuffleFY(pool));
   };
 
   const resetAll = () => {
-    const pool = withScans(filterByWorld(GROWING_DREAD_CARDS, world), scanned);
+    const pool = fullDeck(withScans(filterByWorld(GROWING_DREAD_CARDS, world), scanned));
     setGrowingDreadDeck(shuffleFY(pool));
     setGrowingDreadHand([]);
     setGrowingDreadActive([]);

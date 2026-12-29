@@ -1,5 +1,6 @@
+import { withCopies } from './deckCopies.js';
 
-export const DARKNESS_CARDS = [
+const cards = [
   { id:'deadly_onslaught', name:'Deadly Onslaught', tags:['Darkness','Attack'], effect:'During the current Fight, or the next if outside combat, all Enemies may move through other models and gain +1 Combat/Shot on their Attacks.' },
   {
     name: "Occult Offering",
@@ -441,5 +442,7 @@ export const DARKNESS_CARDS = [
     remainsInPlay: true
   }
 ];
+
+export const DARKNESS_CARDS = withCopies('Darkness', cards);
 
 export default function Placeholder() { return null; }

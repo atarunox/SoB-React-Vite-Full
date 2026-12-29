@@ -1,4 +1,5 @@
 // One list of Encounter decks, keyed by world name as the World cards print it.
+import { withCopies } from '../deckCopies.js';
 import { mineEncounters } from './mineEncounters.js';
 import { blastedWastesEncounters } from './wastesEncounters.js';
 import { canyonEncounters } from './canyonEncounters.js';
@@ -14,7 +15,7 @@ import { jargonoEncounters } from './jargonoEncounters.js';
 
 const MINES = withPrinted('Mines', mineEncounters);
 
-export const ENCOUNTER_DECKS = {
+const PRINTED = {
   'Caverns of Cynder': withTargets('Caverns of Cynder', withFlavor('Caverns of Cynder', cynderEncounters)),
   Jargono: withTargets('Jargono', withFlavor('Jargono', jargonoEncounters)),
   Mines: MINES,
@@ -24,6 +25,7 @@ export const ENCOUNTER_DECKS = {
   'Derelict Ship': withFlavor('Derelict Ship', derelictShipEncounters),
   Trederra: trederraEncounters,
 };
+export const ENCOUNTER_DECKS = Object.fromEntries(Object.entries(PRINTED).map(([world, cards]) => [world, withCopies(world, cards)]));
 
 // Some OtherWorld tiles explicitly reference an encounter from the Mine deck.
 export function advancedEncounter(name, deck) {

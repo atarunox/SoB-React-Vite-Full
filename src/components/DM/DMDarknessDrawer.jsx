@@ -1,3 +1,4 @@
+import { fullDeck } from '../../data/deckCopies';
 import { withScans } from '../../utils/printedDecks.js';
 import CardActions from './CardActions';
 import { useAdventure } from '../../context/AdventureContext';
@@ -138,7 +139,7 @@ export default function DMDarknessDrawer({ world = "Mines" }) {
   };
 
   const reshuffle = () => {
-    setDarknessDeck(shuffleFY(withScans(DARKNESS_CARDS, scanned)));
+    setDarknessDeck(shuffleFY(fullDeck(withScans(DARKNESS_CARDS, scanned))));
     setCurrent(null);
     setDrawQueue([]);
   };
@@ -193,7 +194,7 @@ export default function DMDarknessDrawer({ world = "Mines" }) {
             <button onClick={holdCard} className="btn btn-info btn-sm">Add to Hand</button>
             <button onClick={discardCard} className="btn btn-secondary btn-sm">Discard</button>
           </div>
-          <CardActions key={current.name} card={current} />
+          <CardActions key={current.name + darknessDeck.length + '-' + drawQueue.length} card={current} />
         </div>
       )}
 
