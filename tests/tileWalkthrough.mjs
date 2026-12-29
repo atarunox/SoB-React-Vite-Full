@@ -23,6 +23,16 @@ export async function checkTileMoves(a,b) {
     await check(p,3,3);
     assert.equal(await map(p).locator('svg image').count(),3);
   }));
+  await b.evaluate(()=>game.adventure.updateAdventure({recordOnly:true}));
+  for(const p of players){
+    await map(p).getByText('The DM moves everyone on this map.').waitFor();
+    assert.equal(await map(p).locator('svg image').count(),3);
+    assert.equal(await map(p).locator('.tile-piece:enabled').count(),0);
+    assert.equal(await map(p).getByRole('button',{name:/^(Move to |Mark tile |Roll for |Use Matches)/}).count(),0);
+  }
+  await b.evaluate(()=>game.adventure.updateAdventure({recordOnly:false}));
+  for(const p of players) await map(p).locator('.tile-piece:enabled').first().waitFor();
+  console.log('Record keeping only locked both player maps and restored movement when disabled');
   await map(a).getByRole('button',{name:'Show all 3 tiles'}).click();
   await Promise.all([a,b].map((p,i)=>map(p).getByRole('button',{name:'Move to '+(i+1),exact:true}).click()));
   await Promise.all(players.map(p=>check(p,1,2)));

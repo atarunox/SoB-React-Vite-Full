@@ -159,7 +159,7 @@ const btn = 'btn min-h-[44px]';
 const tested = (steps) => steps.some((s) => s.test || s.repeat);
 
 /** Hero buttons for what only the players know: who takes the test, or who it happened to. */
-function Ask({ ask, heroes, value, onChange, onTarget }) {
+function Ask({ ask, heroes, value, onChange, onTarget, votes = {} }) {
   if (ask.type === 'target') return <div>
     <p className="font-semibold">{ask.label}: which Hero icon is on the card?</p>
     <div className="flex flex-wrap gap-2">{[['each', 'Every Hero'], ['one', 'One Hero'], ['random', 'Random Hero']].map(([k, label]) =>
@@ -172,7 +172,7 @@ function Ask({ ask, heroes, value, onChange, onTarget }) {
     <div className="flex flex-wrap gap-2">{heroes.map((h) => {
       const id = idOf(h), picked = on.includes(id);
       return <button key={id} type="button" aria-pressed={picked} className={btn + (picked ? ' btn-primary' : '')}
-        onClick={() => onChange(ask.id, many ? (picked ? on.filter((x) => x !== id) : [...on, id]) : id)}>{picked ? '✓ ' : ''}{h.name}</button>;
+        onClick={() => onChange(ask.id, many ? (picked ? on.filter((x) => x !== id) : [...on, id]) : id)}>{picked ? '✓ ' : ''}{h.name}{votes[id] > 0 && ` · ${votes[id]} vote${votes[id] === 1 ? '' : 's'}`}</button>;
     })}
       {ask.random && <button type="button" aria-pressed={on.includes('random')} className={btn + (on.includes('random') ? ' btn-primary' : '')}
         onClick={() => onChange(ask.id, 'random')}>{on.includes('random') ? '✓ ' : ''}Random</button>}</div>
@@ -225,9 +225,10 @@ function DicePad({ entry, onDone, onCancel }) {
  * One button that does what the card says: tests, saves, damage, rewards, Growing
  * Dread and the Depth Track. What needs the table (cards to draw, tokens to pick)
  * is listed underneath.
+ * `voted` ({ ask, count, leader }) is the Heroes' vote for who takes the test. The DM's own tap wins.
  * Explore passes `applied` and `saveCard` so the result is stored with the encounter.
  */
-export default function CardActions({ card, choice: chosen = null, die = null, given = {}, applied = null, saveCard, missionResults, onChoose, inPlay = false, world: region, tile = null, children, ...hand }) {
+export default function CardActions({ card, choice: chosen = null, die = null, given = {}, applied = null, saveCard, missionResults, onChoose, voted = null, inPlay = false, world: region, tile = null, children, ...hand }) {
   const { manual = false } = hand;
   const [entry, setEntry] = useState(null);
   const { world: here } = useWorld() || {};
@@ -262,7 +263,7 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
     return alone ? planCard(card, { choice: option, die, targets: { ...icons, ...Object.fromEntries(first.asks.filter((a) => a.type === 'target').map((a) => [a.id, 'each'])) } }) : first;
   }, [card, option, die, icons, alone]);
   const done = applied || local;
-  const answer = (ask, from = picks, about = heroes) => from[ask.id] ?? (ask.random ? 'random' : alone && ask.type !== 'target' ? idOf(heroes[0]) : ask.type === 'heroes' && !ask.none ? about.map(idOf) : undefined);
+  const answer = (ask, from = picks, about = heroes) => from[ask.id] ?? (voted?.ask === ask.id && voted.leader ? voted.leader : null) ?? (ask.random ? 'random' : alone && ask.type !== 'target' ? idOf(heroes[0]) : ask.type === 'heroes' && !ask.none ? about.map(idOf) : undefined);
   const complete = (asks, from, about) => asks.every((a) => { const v = answer(a, from, about); return v !== undefined && [v].flat().length > 0; });
 
   function pickIcon(id, who) { saveIcon(id, who); setIcons((prev) => ({ ...prev, [id]: who })); }
@@ -332,7 +333,7 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
     <fieldset disabled={busy} className="min-w-0 space-y-3">
       {!done && !inPlay && option == null && plan.choices.length > 0 ? null : <>
         {!done && !inPlay && doable && <>
-          {plan.asks.map((a) => (alone && a.type !== 'target' ? null : <Ask key={a.id + a.type} ask={a} heroes={heroes} value={picks[a.id]}
+          {plan.asks.map((a) => (alone && a.type !== 'target' ? null : <Ask key={a.id + a.type} ask={a} heroes={heroes} value={picks[a.id] ?? (voted?.ask === a.id ? voted.leader ?? undefined : undefined)} votes={voted?.ask === a.id ? voted.count : undefined}
             onChange={(id, v) => setPicks((prev) => ({ ...prev, [id]: v }))} onTarget={pickIcon} />))}
           {tested(plan.steps) && <TestDice table={byTable} onChange={setTable} />}
           <button type="button" className="btn btn-primary min-h-[44px] w-full" disabled={!heroes.length || !complete(plan.asks)}

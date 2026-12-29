@@ -1,0 +1,8 @@
+.ko-banner.encounter-banner { background: #5b3a12; }
+.sheet-body p.encounter-story { font-style: italic; font-size: 1.1rem; line-height: 1.45; margin-bottom: 12px; }
+.sheet-body p.encounter-test { padding: 10px 12px; margin: 10px 0; border: 2px solid #7d1219; border-radius: 8px; font-size: 1.15rem; font-weight: 700; }
+.encounter-options { display: grid; gap: 8px; margin: 10px 0; }
+.action-sheet .encounter-option { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 52px; text-align: left; }
+.encounter-option small { display: block; font-size: .9rem; font-weight: 400; }
+.encounter-option em { flex: none; font-style: normal; }
+.action-sheet .encounter-option[aria-pressed=true] { background: #7d1219; color: #fff; }

@@ -286,6 +286,7 @@ export function AdventureProvider({ children }) {
       mission: newMission(config),
       // Persist the shared chart policy in the same write as the new track.
       playerCharts: current.current.playerCharts === true,
+      recordOnly: current.current.recordOnly === true,
       conditionCharts: current.current.conditionCharts || null,
       crossWorldHeroes: current.current.crossWorldHeroes !== false,
       heroWorld: current.current.heroWorld || 'Western',
@@ -321,7 +322,7 @@ export function AdventureProvider({ children }) {
         }));
         const prepared = changes(heroes);
         prepared.forEach(({patch},i) => tx.update(refs[i], JSON.parse(JSON.stringify({...patch,updatedAt:Date.now()}))));
-        tx.set(ref, {...next,playerCharts:previous.playerCharts === true,conditionCharts:previous.conditionCharts || null,
+        tx.set(ref, {...next,playerCharts:previous.playerCharts === true,recordOnly:previous.recordOnly === true,conditionCharts:previous.conditionCharts || null,
           crossWorldHeroes:previous.crossWorldHeroes !== false,heroWorld:previous.heroWorld || 'Western',overland:map});
         return prepared;
       });

@@ -45,6 +45,17 @@ export async function journey(a,b,click,raceCommits) {
   await b.getByLabel('Threat difficulty').selectOption('high');
   await a.waitForFunction(()=>game.adventure.state.mission.pending.difficulty==='high');
   assert.equal(await a.getByLabel('Threat difficulty').inputValue(),'high');
+  // Two phones vote at the same moment, and a DM vote changes nothing else. Both must be kept.
+  const castVote = (page,i) => page.evaluate(async i => {
+    const {promptOf,votePatch} = await import('/src/utils/encounterVote.js');
+    const {state,editMap} = game.adventure, ids = game.posse.posse.map(h=>h.id);
+    return editMap(state,latest=>votePatch(latest,promptOf(state),ids[i],ids[0]));
+  },i);
+  const rev = await a.evaluate(()=>game.adventure.state.mission.rev);
+  assert.deepEqual(await Promise.all([castVote(a,0),castVote(b,1)]),[true,true]);
+  for (const page of [a,b]) await page.waitForFunction(()=>Object.keys(game.adventure.state.encounterVotes?.who || {}).length===2);
+  assert.equal(await a.evaluate(()=>game.adventure.state.mission.rev),rev);
+  console.log('Two simultaneous encounter votes both kept');
   const hp = await a.evaluate(()=>game.posse.posse.map(h=>[h.id,h.currentHealth]));
   async function pickWound(page) {
     const panel = page.locator('.explore-journey');

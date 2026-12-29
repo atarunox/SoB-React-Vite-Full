@@ -1,5 +1,6 @@
 // src/screens/HeroScreen.jsx
 import OnceTracker from '../components/OnceTracker';
+import EncounterPrompt from '../components/EncounterPrompt';
 import KnockedOut from '../components/KnockedOut';
 import HeroDeck from '../components/HeroDeck';
 import HeroFaction from '../components/HeroFaction';
@@ -208,6 +209,7 @@ export default function HeroScreen({startDM=false}) {
         <span>{state.mission?.goal==='clues' ? 'Clues '+state.mission.clues+'/'+state.mission.target : 'Turn '+state.turn}</span></>
         : <span>{state.mission?.arrival ? 'In town' : 'Between adventures'}</span>}
     </div>
+    <EncounterPrompt posse={active} mine={resolvedHeroId} hidden={dm} />
     <KnockedOut posse={active} mine={resolvedHeroId} dm={dm || mode==='Both'} manual={diceMode==='manual'} />
     <div className="tracker-body">
       <main className="tracker-pane" ref={playerPane} aria-hidden={dm} inert={dm?'':undefined}>

@@ -9,6 +9,7 @@ import FightResults from './FightResults';
 import { phases } from '../../screens/Navigation';
 import DMDarknessDrawer from './DMDarknessDrawer';
 import WorldDrawer from './WorldDrawer';
+import PhoneUseSetting from './PhoneUseSetting';
 import DMEnemyPanel from './DMEnemyPanel';
 import TileMap from './TileMap';
 import { tileImage } from '../../utils/tileLayout';
@@ -175,6 +176,8 @@ function OptionsPanel({
                 <span className="text-sm">{label}</span>
               </label>)}
           </div>
+
+          <PhoneUseSetting/>
 
           <HeroWorldsSetting/>
 
