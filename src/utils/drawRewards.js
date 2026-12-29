@@ -110,13 +110,14 @@ const DRAWS = /^(?:(Mine|Targa|Derelict Ship|Blasted Wastes) )?(Loot|Gear|Artifa
 
 /**
  * Cards for "draw 2 Loot cards" and the like. `draws` is [{ name, deck, count }].
+ * `only` replaces the Loot deck, for a One Shot game.
  * Returns { loot, left, ids }: cards for the Loot Pool, draws the app has no deck
  * for, and the ids to give back if the save fails.
  */
-export function drawRewards(deck, draws, world, scannedLoot = [], random = Math.random) {
+export function drawRewards(deck, draws, world, scannedLoot = [], random = Math.random, only = null) {
   const loot = [], left = [], ids = [];
   const base = LOOT_DECKS[normalizeWorldKey(world)] || LOOT_DECKS.Mines;
-  const pool = [...base, ...additionalCards(base, scannedLoot)];
+  const pool = only || [...base, ...additionalCards(base, scannedLoot)];
   for (const d of draws) {
     const kind = d.deck.match(DRAWS);
     let missing = 0;

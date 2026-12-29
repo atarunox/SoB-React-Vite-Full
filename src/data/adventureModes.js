@@ -110,6 +110,10 @@ export const MODES = [
   { id: 'badlands', name: 'The Badlands', pack: 'Promo', needs: [], deckName: 'Badlands', chance: 3, deck: BADLANDS_ENCOUNTERS, enemyTrait: { name: 'The Badlands', text: 'Dark Stone Hunger - +1 Damage on Attacks for every full set of 3 Dark Stone the target carries (max +3).\nTargets - Picks targets in order of most Dark Stone carried, not at Random.', stats: { health: 2 } },
     rules: [['Where', 'For any Mission that starts at the Mine Entrance. The changes still apply in an OtherWorld. Only one Adventure card may be used per Mission.'], ['Badlands Encounters', 'Whenever you draw one or more Encounters, roll a D6. On 1-3 also draw one Badlands Encounter. These 5 cards are kept out of the Mines deck while this is on.'], ['Enemies', 'All Enemies gain +2 Health and +1 Damage for every full set of 3 Dark Stone their target carries (max +3). They pick targets in order of most Dark Stone carried.'],
       ['Loot', 'Whenever a Hero draws one or more Loot cards, they may also roll a D6: 1-2 +1 Dark Stone, 3 +2 Dark Stone, 4-5 a Gear card, 6 an Artifact.']] },
+  { id: 'oneShot', name: 'One Shot game', pack: 'One Shot Card Set', needs: [],
+    rules: [['One-off games only', 'This is not intended for campaign play. Heroes will likely become very overpowered. It can also help new or struggling Heroes for one Adventure.'],
+      ['Loot and Scavenge', 'All Loot and Scavenge cards come from the One Shot decks. Your normal decks are not used or changed.'],
+      ['Bonus Upgrades', 'At the start of any Turn, Heroes may spend Gold and Dark Stone on Bonus Upgrades. They are discarded at the end of the Adventure.']] },
 ];
 export const modeById = (id) => MODES.find((m) => m.id === id) || null;
 export const PERSONAL_STAKES = 'Personal Stakes – To Hit rolls of 6+ are -1 Defense for the Hero. Against a Law Hero they are also +2 Damage.';

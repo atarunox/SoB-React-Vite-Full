@@ -1,4 +1,5 @@
 // What changes on a hero when an Adventure starts and ends.
+import { stripOneShot } from './oneShotStrip.js';
 import { endAllies } from './allies.js';
 import { normalizeConditionsObject } from './mergeConditions.js';
 import { factionOf } from '../data/factions.js';
@@ -99,13 +100,14 @@ export function endAdventure(hero, random = Math.random, success = false) {
     const next = { ...hero, ...calm }, max = Math.max(1, Number(next.maxHealth || 10) + (gain || 0));
     const before = { ...calm, ...(gain ? { maxHealth: max, currentHealth: gain > 0 ? Number(next.currentHealth ?? max) + gain : Math.min(max, Number(next.currentHealth ?? max)) } : {}) };
     const { patch, log } = settle({ ...hero, ...before }, random, success);
-    return { patch: { ...before, ...patch, poolsDone: true }, log: [...log, ...(calm ? ['No longer a Werewolf Hero'] : []), ...(gain ? [`Reason to Fight: ${gain > 0 ? '+' : ''}${gain} Health`] : [])] };
+    return { patch: { ...before, ...patch }, log: [...log, ...(calm ? ['No longer a Werewolf Hero'] : []), ...(gain ? [`Reason to Fight: ${gain > 0 ? '+' : ''}${gain} Health`] : [])] };
   }
   return settle(hero, random, success);
 }
 function settle(hero, random, success) {
   const ended = Object.values(normalizeConditionsObject(hero.conditions)).flat().filter((c) => c && !c.removed && untilEnd(c));
-  const patch = { ...endAllies(hero, success === true) };
+  const patch = { ...stripOneShot(hero) };
+  Object.assign(patch, endAllies({ ...hero, ...patch }, success === true));
   if (hero.markers?.bleeding) patch.markers = { ...hero.markers, bleeding: 0 };
   if (ended.length) Object.assign(patch, withPools(hero, { conditions: keep(hero.conditions, untilEnd) }));
   // "For the next 2 Adventures": one fewer left.

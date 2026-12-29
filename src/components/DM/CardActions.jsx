@@ -1,5 +1,7 @@
 import { manualRoll } from '../IncomingHits';
 import { useAdventure } from '../../context/AdventureContext';
+import { ONE_SHOT_LOOT } from '../../data/oneShot';
+import { oneShotOn } from '../../utils/oneShot';
 import { fewerDice } from '../../utils/adventureModes';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useCombatState } from '../../hooks/useCombatState';
@@ -288,7 +290,7 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
         for (const at of over.blood) result.notes.push(`Darkness reached space ${shortSpace(at, state.trackLength)}, a Blood Spatter space.`);
       }
       if (result.depth && state.active) track.depth = Math.max(0, Math.min(state.trackLength, state.depth + result.depth));
-      const { loot, left, ids } = drawRewards(registry, result.draws, world, scannedLoot);
+      const { loot, left, ids } = drawRewards(registry, result.draws, world, scannedLoot, Math.random, oneShotOn(state) ? ONE_SHOT_LOOT : null);
       for (const d of left) result.notes.push(`${d.name}: draw ${d.count} ${d.deck} card${d.count === 1 ? '' : 's'}.`);
       const record = { summary: result.summary, lines: result.lines, loot: loot.map((c) => `${c.drawnFor}: ${c.name}`), notes: result.notes, attack: result.attack, triggers: result.triggers };
       if (saveCard && (trigger == null || missionResults)) {

@@ -1,5 +1,7 @@
 import './Explore.css';
 import { exploreDice } from './exploreDice';
+import { maxGritOf } from '../../utils/heroConditions';
+import { TrustyLantern } from '../OneShotShop';
 import { InnerDarkness } from '../TransformCurse';
 import { curseOf } from '../../utils/transformCurses';
 import { startAdventure, endPatches } from '../../utils/adventureEffects';
@@ -341,6 +343,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
         {state.lastRoll?.double && posse.map(h => <InnerDarkness key={(h.id || h.localId)+state.lastRoll.timestamp} hero={h} manual={manual} />)}
         {state.lastRoll && !state.lastRoll.success && posse.filter(h => curseOf(h)?.name === 'Vampire Hero').map(h => <p key={h.id || h.localId}>
           <strong>{h.name} · Life Drain.</strong> Other non-Vampire Heroes on the same Map Tile take 1 Sanity Damage, ignoring Willpower. {h.name} Heals that much Sanity.</p>)}
+        {state.lastRoll?.success && <TrustyLantern key={state.lastRoll.timestamp} posse={posse} maxGritOf={maxGritOf} />}
         {lanternAbility && <p>{lanternAbility.desc}</p>}
         {lanternAbility?.reroll && state.lastRoll && !lanternUsedThisTurn &&
           <button className="btn w-full" onClick={handleRerollHBtD} disabled={missionFailed}>

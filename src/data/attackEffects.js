@@ -92,6 +92,7 @@ export const ITEM_EFFECTS = {
   poisoned_dagger: [{ on: 'melee', sixDamage: 2 }],
   dark_stone_blade: [{ on: 'melee', critOn: 5 }],
   cynder_fire_parasite: [{ on: 'melee', damage: 1 }],
+  one_shot_yokai_tooth: [{ ask: 'Discard the Yokai Tooth: +D6 Damage to one Hit', damageDice: 'D6', perHit: true, discards: true }],
   scorpion_claw_blade: [{ on: 'melee', ask: 'Ignore Armor for one Hit', ignoresArmor: true, perHit: true, limit: 'turn' }],
   desert_pike: [{ on: 'melee', damage: 1, note: 'Hits may go to targets up to 2 spaces away.' }],
   vento_glaive: [{ on: 'melee', damage: 1 }],

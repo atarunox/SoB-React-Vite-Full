@@ -10,6 +10,7 @@ import * as mineMod from '../src/data/items/mineArtifacts.js';
 import * as otherMod from '../src/data/items/otherWorldArtifacts.js';
 import { ALLY_WEAPONS } from '../src/data/allies.js';
 import * as dec28 from '../src/data/items/dec28Cards.js';
+import * as oneShot from '../src/data/oneShot.js';
 import * as personalMod from '../src/data/items/personalItems.js';
 
 const items = new Map();
@@ -17,7 +18,7 @@ const walk = (x) => {
   if (Array.isArray(x)) x.forEach(walk);
   else if (x && typeof x === 'object') { if (x.id && x.name) items.set(x.id, x); else Object.values(x).forEach(walk); }
 };
-[gearMod, mineMod, otherMod, personalMod, dec28, { ALLY_WEAPONS }].forEach((m) => walk(Object.values(m)));
+[gearMod, mineMod, otherMod, personalMod, dec28, oneShot, { ALLY_WEAPONS }].forEach((m) => walk(Object.values(m)));
 const get = (id) => { assert.ok(items.has(id), id); return structuredClone(items.get(id)); };
 const hero = (extra = {}) => ({ heroClass: 'Test', level: 3, currentSanity: 10, maxSanity: 10, gear: {}, keywords: [],
   stats: { Combat: 2, 'Melee To-Hit': '4+', 'Ranged To-Hit': '5+' }, ...extra });

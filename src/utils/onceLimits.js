@@ -12,6 +12,7 @@ export function onceAbilities(hero = {}) {
   for (const [i, a] of [].concat(hero.abilities || []).entries()) typeof a === 'string' ? add(a.split(/:| [–—-] /)[0].trim(), a, 'ability:' + i) : add(a?.name, a?.description || a?.effect, 'ability:' + a?.name);
   const card = hero.selectedClassCard || hero.classCard;
   if (card?.name) add(card.name, [card.description, card.effect].filter((x) => typeof x === 'string').join(' '), 'card:' + card.name);
+  for (const { item } of equippedItems(hero.gear || {})) for (const u of item.upgrades || []) if (u?.card?.oneShot) add(u.name, u.card.effects.join(' '), 'upgrade:' + u.id);
   for (const { item } of equippedItems(hero.gear || {})) add(item.name, [].concat(item.effects, item.description, item.effect).filter((x) => typeof x === 'string').join(' '), 'item:' + (item.id ?? cardIdOf(item)));
   // Town training and blessings: "Once per Fight...", "Once during the next Adventure...".
   for (const c of activeConditions(hero)) if (!c.fromChart) add(c.name, String(c.effectText ?? '').replace(/once during the next adventure/i, 'Once per Adventure'), 'condition:' + (c.id ?? c.name));

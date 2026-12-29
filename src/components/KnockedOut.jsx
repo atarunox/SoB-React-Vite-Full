@@ -7,6 +7,7 @@ import { usePosse } from '../context/PosseContext';
 import { useCombatState } from '../hooks/useCombatState';
 import { survivors } from '../utils/battle.mjs';
 import { rollND } from '../utils/diceHelpers';
+import { annox, annoxOwner } from '../utils/oneShot';
 import { beginRecovery, canEarnHelp, cancelRecovery, healPatch, helpUp, isKO, koCharts, koStage, ownToken, revivesLeft, setRevives, splitRange, useToken } from '../utils/knockedOut';
 import { isDead, owedRolls } from '../utils/heroConditions';
 import './KnockedOut.css';
@@ -43,6 +44,7 @@ function Sheet({ hero, posse, dm, manual, close }) {
   const run = async (go) => { setBusy(true); setError(''); let ok = false; try { ok = await go(); } finally { setBusy(false); } if (!ok) setError('Not saved. Someone may have done this already. Check the Hero and try again.'); return ok; };
   const act = (change) => run(async () => !!change(hero) && updateHero(id, change, { atomic: true, requirePatch: true }));
   const mission = (recipe, ids) => run(() => commitInventory(ids, recipe, adventure));
+  const amulet = annoxOwner(posse);
   const own = hero.fortuneReviveToken, owed = owedRolls(hero).find((r) => r.source === 'Knocked out');
   return <HeroSheet title={`${name} is knocked out`} close={close} busy={busy}>
     {error && <p role="alert" className="ko-alert">{error}</p>}
@@ -52,6 +54,8 @@ function Sheet({ hero, posse, dm, manual, close }) {
       {(tokens > 0 || own) && <section className="ko-way"><h3>Revive Token</h3><p>Back to full Health and Sanity, and recover 1 Grit. No Injury or Madness roll.</p>
         {own && <button className="btn" disabled={busy} onClick={() => act(ownToken)}>Use {name}&apos;s own token</button>}
         {tokens > 0 && <button className="btn" disabled={busy} onClick={() => mission(([h], s) => useToken(h, s, posse.length), [id])}>Use a Posse token · {tokens} left</button>}</section>}
+      {amulet && <section className="ko-way"><h3>Amulet of Annox</h3><p>At the start of a Turn. {name} heals 2D6 (any mix) without rolling for Injury or Madness.</p>
+        <button className="btn" disabled={busy} onClick={() => mission((list) => annox(list, amulet.id), [...new Set([id, idOf(amulet.hero)])])}>Discard {idOf(amulet.hero) === id ? 'your' : `${amulet.hero.name}'s`} Amulet</button></section>}
       {fighting && standing.length > 0 && <section className="ko-way"><h3>Helped up by a Hero</h3>
         <p>The helper is next to {name} and gives up their Attack. There can be no Enemies on {name}&apos;s Map Tile. {name} rolls for {list(charts)}, heals 2D6, and does not Activate this turn.</p>
         <label>Helper<select value={helper} onChange={(e) => { setHelper(e.target.value); setBonus(false); }}><option value="">Choose a Hero</option>{standing.map((h) => <option key={idOf(h)} value={idOf(h)}>{h.name}</option>)}</select></label>
@@ -65,7 +69,7 @@ function Sheet({ hero, posse, dm, manual, close }) {
       {dm || state.playerCharts ? <DMChartPanel key={owed.type} hero={hero} embedded player={!dm} /> : <p className="ko-alert">The DM rolls this for you. Your 2D6 healing comes next.</p>}
     </>}
     {stage === 'heal' && <Heal {...{ hero, manual, busy, act }} />}
-    {stage !== 'choose' && <button type="button" className="ko-back" disabled={busy} onClick={() => act(cancelRecovery)}>Go back to the choices</button>}
+    {stage !== 'choose' && hero.ko?.how !== 'amulet' && <button type="button" className="ko-back" disabled={busy} onClick={() => act(cancelRecovery)}>Go back to the choices</button>}
     {dm && state.active && state.mission && <div className="ko-split ko-count"><button type="button" aria-label="One less Revive Token" disabled={busy || !tokens} onClick={() => mission((_, s) => ({ heroes: [], town: setRevives(s, revivesLeft(s, posse.length) - 1) }), [])}>−</button>
       <b>Posse Revive Tokens: {tokens}</b><button type="button" aria-label="One more Revive Token" disabled={busy} onClick={() => mission((_, s) => ({ heroes: [], town: setRevives(s, revivesLeft(s, posse.length) + 1) }), [])}>+</button></div>}
   </HeroSheet>;

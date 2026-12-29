@@ -144,6 +144,11 @@ export async function equippedAttack({option,picks,scopes,hero,enemy,ui,getStat,
       updateHero:(_,values)=>Object.assign(patch,values)});
     log.push(...saves.log);
   }
+  for (const c of option.choices) if (paid[c.id] && c.discards) {
+    patch.gear=Object.fromEntries(Object.entries(hero.gear || {}).filter(([,i])=>i?.id!==c.discards));
+    patch.inventory=(hero.inventory || []).filter(i=>i?.id!==c.discards);
+    log.push(c.source+' discarded.');
+  }
   const spent=[option,...option.choices.filter(c=>paid[c.id])].filter(c=>c.limit);
   if (option.free) spent.push(freeUse);
   if (spent.length) patch.attackUses=[...uses,...spent.map(item=>({id:useId(item),limit:item.limit,scope:scopes[item.limit]}))];

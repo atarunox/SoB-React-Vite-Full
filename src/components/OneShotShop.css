@@ -1,0 +1,14 @@
+.one-shot {display:grid;gap:10px;font-size:15px}
+.one-shot section {display:grid;gap:8px}
+.one-shot h4 {margin:6px 0 0;font-size:17px;font-weight:700}
+.one-shot label {display:grid;gap:4px;font-weight:700}
+.one-shot select,.one-shot button {min-height:44px;padding:8px 12px;border:1px solid #92714a;border-radius:8px;background:#fffaf0;color:#1c1917;font-weight:700}
+.one-shot button:disabled {opacity:.55}
+.one-shot small {display:block;font-size:14px;font-weight:400}
+.one-shot-purse {display:flex;flex-wrap:wrap;gap:6px 16px}
+.one-shot-row {display:flex;align-items:center;gap:8px}
+.one-shot-row > :first-child {flex:1;min-width:0}
+.one-shot article {display:flex;gap:10px;padding:8px;border:1px solid #92714a;border-radius:8px;background:#fffaf0}
+.one-shot article img {width:84px;height:auto;align-self:flex-start;border-radius:4px}
+.one-shot article > div {flex:1;min-width:0;display:grid;gap:4px}
+.one-shot article button {background:#8b1a22;border-color:#8b1a22;color:#fff}

@@ -3,7 +3,7 @@ import { cardIdOf, equippedItems, isRealItem } from './items.js';
 
 /** Most Upgrades fill one slot. A few print two. */
 const textOf = (u) => [u?.restrictions, u?.effects].flat().filter((x) => typeof x === 'string').join(' ');
-export const slotsNeeded = (upgrade) => Number(upgrade?.slotsNeeded) || Number(/\b(\d) (?:open )?(?:upgrade )?slots\b/i.exec(textOf(upgrade))?.[1]) || 1;
+export const slotsNeeded = (upgrade) => upgrade?.slotsNeeded === 0 ? 0 : Number(upgrade?.slotsNeeded) || Number(/\b(\d) (?:open )?(?:upgrade )?slots\b/i.exec(textOf(upgrade))?.[1]) || 1;
 /** "Use 2 Dark Stone to Attach to any Item." */
 export const attachCost = (upgrade) => Number(/\buse (\d+) dark stone\b[^.]*\battach/i.exec(textOf(upgrade))?.[1]) || 0;
 
@@ -45,7 +45,7 @@ export function applyUpgrade(item, upgrade) {
       // Shop upgrades call these `modifiers`. Range only affects its own Gun.
       mods: upgrade.mods ?? withoutRange(upgrade.modifiers),
       ...(upgrade.tags ? { tags: upgrade.tags } : {}),
-      ...(slotsNeeded(upgrade) > 1 ? { slotsNeeded: slotsNeeded(upgrade) } : {}),
+      ...(slotsNeeded(upgrade) !== 1 ? { slotsNeeded: slotsNeeded(upgrade) } : {}),
       ...(upgrade.scale ? { scale: upgrade.scale } : {}),
       // A real card can come off again. Work forged on in Town cannot.
       ...(isRealItem(upgrade) && upgrade.id ? { card: upgrade, darkStone: upgrade.darkStone || false } : {}),

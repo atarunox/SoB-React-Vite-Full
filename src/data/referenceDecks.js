@@ -1,6 +1,7 @@
 import { ENEMY_TRAITS, PACK_TRAITS, OTHER_TRAITS } from './enemies/enemyTraits.js';
 import { DEADMANS_SHOTS, SERPENT_MAGIK, SHADOW_MAGIK } from './enemies/spellDecks.js';
 import { traitReward } from './enemies/traitStats.js';
+import { ONE_SHOT_CARDS, ONE_SHOT_LOOT, ONE_SHOT_SCAVENGE, priceText } from './oneShot.js';
 import { BIG_SCORE_ENCOUNTERS, JUSTICE_ENCOUNTERS } from './adventureModes.js';
 // Extra decks for the Reference Library, read off the physical cards in May 2026.
 // Loaded only when the Reference Library is opened.
@@ -1546,6 +1547,9 @@ const live = [
   ...Object.entries(PACK_TRAITS).map(([name, d]) => ['Enemy Packs: ' + d.label, d.cards.map((c) => [c.name, [c.text, traitReward(c)], name])]),
   ['Enemy Traits: Special', OTHER_TRAITS.map((c) => [c.name, [c.text, traitReward(c)], 'Any Enemy'])],
   ['Big Score: Encounters', BIG_SCORE_ENCOUNTERS.map((c) => [c.name, [packText(c)], 'The Next Big Score'])],
+  ['One Shot: Loot', ONE_SHOT_LOOT.map((c) => [c.name, [c.effect, '25 XP'], 'One Shot Card Set'])],
+  ['One Shot: Scavenge', ONE_SHOT_SCAVENGE.filter((c) => c.id !== 'one_shot_scavenge_nothing_here_2').map((c) => [c.name, [c.flavor, c.effect], 'One Shot Card Set'])],
+  ['One Shot: Bonus Upgrades', ONE_SHOT_CARDS.map((c) => [c.name, [c.effects.join(' '), priceText(c.price)], 'One Shot Card Set'])],
   ['Shadow Magik', SHADOW_MAGIK.map((c) => [c.name, [packText(c)], 'Hellfire Witch and other Cynder Spellcasters'])],
   ['Serpent Magik', SERPENT_MAGIK.map((c) => [c.name, [packText(c), 'Mastery: ' + c.mastery], 'Serpentmen Shaman'])],
   ["Deadman's Shots", DEADMANS_SHOTS.map((c) => [c.name, [packText(c)], 'The Undead Gunslinger'])],

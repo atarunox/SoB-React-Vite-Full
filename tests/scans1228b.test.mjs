@@ -63,8 +63,9 @@ test('Werewolf Hero: no Items, Defense 5+, and back again with the same Wounds',
   wolf = saved(wolf, { currentHealth: 14 });
   const calm = put(wolf, changeBack(wolf));
   assert.deepEqual([calm.maxHealth, calm.currentHealth, curseOf(calm).name], [18, 0, 'Curse of the Werewolf']);
-  const ended = saved(wolf, endAdventure(wolf).patch);
+  const ended = put(wolf, endAdventure(wolf).patch);
   assert.equal(curseOf(ended).turned, undefined);
+  assert.ok(!('poolsDone' in ended));
   const down = saved(h, { currentHealth: 0, ko: { how: 'alone' }, chartRolls: [{ type: 'Injury', source: 'Knocked out' }] });
   const up = put(down, rage({ ...down, currentGrit: 2 }));
   assert.ok(up.currentHealth > 0); assert.deepEqual(up.chartRolls, []);
@@ -79,7 +80,7 @@ test('Trederran Factions change the Hero', () => {
   assert.equal(nextLevelXp(hero({ level: 1 })), 500);
   assert.equal(startAdventure(faction('Kharkarus Konfederacy')).patch.fortuneReviveToken, true);
   const army = faction('Liberation Army');
-  assert.deepEqual([true, 'failed', false].map((s) => saved(army, endAdventure(army, Math.random, s).patch).maxHealth), [17, 14, 16]);
+  assert.deepEqual([true, 'failed', false].map((s) => put(army, endAdventure(army, Math.random, s).patch).maxHealth), [17, 14, 16]);
   assert.ok(activeKeywords(army).includes('Fanatic'));
 });
 test('the new cards are in their decks', () => {

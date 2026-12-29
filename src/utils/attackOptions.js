@@ -79,6 +79,8 @@ function collectEffects(hero, gear) {
     // A Mark works the same on another Item.
     for (const up of item.upgrades || []) add(ITEM_EFFECTS[cardIdOf(up?.card || up)], `${up?.name} (${item.name})`, item, `mark ${up?.id || up?.name}@${item.id}`);
   }
+  // A Bonus Item works from the inventory too: it is discarded to use it.
+  for (const item of hero.inventory || []) if (item?.oneShot === 'yokai_tooth') add(ITEM_EFFECTS[cardIdOf(item)], item.name, item, `item ${item.id}`);
   for (const skill of hero.upgradeTree || []) add(SKILL_EFFECTS[skill?.name], skill?.name, null, `skill ${skill?.name}`);
   const classKey = String(hero.heroClass || '').toLowerCase().replace(/[^a-z]/g, '').replace(/^usmarshall$/, 'usmarshal').replace(/^sorceress$/, 'sorcerer');
   for (const [result, e] of Object.entries(LEVEL_EFFECTS[classKey] || {}))
@@ -228,7 +230,7 @@ export function getAttackOptions(hero, target = null, help = []) {
         // Weapon-specific switches are per gun; the rest are asked once for the attack.
         const shared = option.choices.find((x) => x.id === e.id);
         if (shared) { shared.parts.push(index); continue; }
-        option.choices.push({ id: e.id, label: e.ask, source: e.source, max: e.max || 1, cost: e.cost || {}, limit: e.limit || null, perHit: !!e.perHit, parts: [index], change });
+        option.choices.push({ id: e.id, label: e.ask, source: e.source, max: e.max || 1, cost: e.cost || {}, limit: e.limit || null, perHit: !!e.perHit, parts: [index], change, ...(e.discards ? { discards: e.item.id } : {}) });
       }
       option.parts.push(part);
     });

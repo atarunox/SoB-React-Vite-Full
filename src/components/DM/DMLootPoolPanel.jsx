@@ -9,6 +9,11 @@ import { ARTIFACT_DECKS } from "../../data/artifactDecks"; // unchanged manual b
 import { useDeckRegistry } from "../../context/DeckRegistryContext";
 import { useCombatState } from '../../hooks/useCombatState';
 import { scoreBattle, victory } from '../../utils/battle.mjs';
+import { useAdventure } from '../../context/AdventureContext';
+import { ONE_SHOT_LOOT, ONE_SHOT_LISTS } from '../../data/oneShot';
+import { bagFull, listFor, oneShotOn } from '../../utils/oneShot';
+import { nextSideBag } from '../../utils/sideBag';
+import { maxGritOf } from '../../utils/heroConditions';
 import { factionOf } from '../../data/factions';
 import { useScannedCards } from "../../hooks/useScannedCards";
 
@@ -163,19 +168,25 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
     return setLootPool(lootPool.map((item, i) => i === idx ? card : item), patches);
   }
   const scannedLoot = useScannedCards("loot", world);
+  // A One Shot game has its own Loot deck, and never mixes in the normal cards.
+  const oneShot = oneShotOn(useAdventure()?.state);
+  const lootDeck = oneShot ? ONE_SHOT_LOOT : [...(LOOT_DECKS[world] || LOOT_DECKS["Mines"] || []), ...scannedLoot];
   const [lootHistory, setLootHistory] = useState([]);
   const deck = useDeckRegistry();
 
   const preExpandCard = (card, drawnFor, worldName) => expandLoot(deck, card, drawnFor, worldName);
 
   async function drawLoot() {
-    const deckDef = [...(LOOT_DECKS[world] || LOOT_DECKS["Mines"] || []), ...scannedLoot];
+    const deckDef = lootDeck;
     if (!deckDef.length) return;
 
     const bonus = victory(field.groups) && !field.bonusDrawn ? scoreBattle(field.groups).awards : {};
     const recipients = posse.flatMap(hero => Array(1 + (bonus[hero.id || hero.localId]?.bonusLoot || 0)).fill(hero));
+    let pile = [];
     const newLoot = recipients.map((hero) => {
-      const base = deckDef[Math.floor(Math.random() * deckDef.length)];
+      // The One Shot deck is only 8 cards: deal them out, and shuffle again when it is empty.
+      if (oneShot && !pile.length) pile = [...deckDef];
+      const base = oneShot ? pile.splice(Math.floor(Math.random() * pile.length), 1)[0] : deckDef[Math.floor(Math.random() * deckDef.length)];
       return preExpandCard(base, hero.name, world);
     });
 
@@ -208,7 +219,7 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
     const old = lootPool[idx];
     if (!old || old.claimedBy) return;
     if (old._isExpanded && old.id) deck.release(old.id);
-    const deckDef = [...(LOOT_DECKS[world] || LOOT_DECKS["Mines"] || []), ...scannedLoot];
+    const deckDef = lootDeck;
     if (!deckDef.length) return;
     const base = deckDef[Math.floor(Math.random() * deckDef.length)];
     const replacement = preExpandCard(base, old.drawnFor, world);
@@ -227,7 +238,10 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
     const patch = { id: hero.id || hero.localId };
     // XP printed on the Loot card. It moves with the card.
     if (card.lootXp && !factionOf(hero)?.noLootXp) patch.xp = Math.max(0, n(hero.xp) + sign * n(card.lootXp));
-    if (card.resolvedResources) {
+    if (card.token) {
+      if (sign > 0 ? bagFull(hero) : !nextSideBag(hero, '', 0).items.some(t => t.name === card.token)) return false;
+      patch.sidebags = nextSideBag(hero, card.token, sign);
+    } else if (card.resolvedResources) {
       for (const [field, amount] of Object.entries(deltaFromResolved(card.resolvedResources))) {
         patch[field] = n(hero[field]) + sign * amount;
         if (patch[field] < 0) return false;
@@ -252,15 +266,19 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
     return patch;
   }
 
-  async function claimLoot(idx, heroId) {
+  async function claimLoot(idx, heroId, token) {
     const original = lootPool[idx];
     if (!original || original.claimedBy) return;
     const hero = posse.find(h => (h.id || h.localId) === heroId);
     if (!hero || !updateHero) return;
+    if (token && bagFull(hero)) return alert(hero.name + "'s Side Bag is full.");
+    // "You may Recover a Grit."
+    const grit = original.grit && (Number(hero.currentGrit) || 0) < maxGritOf(hero) ? { currentGrit: 1 } : {};
+    const pays = original.pays && { ...original.pays, ...grit };
     const card = {
-      ...original,
+      ...original, ...(token ? { token } : {}),
       _instanceId: original._instanceId || uuid(),
-      resolvedResources: original._isExpanded ? null : original.resolvedResources ||
+      resolvedResources: original._isExpanded || token ? null : original.resolvedResources || pays ||
         resolvePayoutFromName(original.name || original.effect || ''),
     };
     if (!await assign(idx, {...card, claimedBy:heroId}, changeOwner(hero, card, 1))) return;
@@ -316,7 +334,7 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
     <fieldset disabled={pending} className="dm-rewards min-w-0">
       {pending && <p role="status">Saving loot…</p>}
       <header className="reward-line">
-        <h2>Loot Pool</h2>
+        <h2>{oneShot ? 'One Shot Loot Pool' : 'Loot Pool'}</h2>
         <span>{posse.length} {posse.length===1?'hero':'heroes'} · {world}</span>
       </header>
       <ConditionReminders heroes={posse} when="loot" />
@@ -373,6 +391,7 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
               </div>
             )}
 
+            {card.oneShot && !card._isExpanded && <p className="text-sm">One Shot Loot · {card.effect}</p>}
             <ItemDetails card={card} />
 
             {card.resolvedResources?.breakdown && (
@@ -473,7 +492,12 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
                 </>
               ) : (
                 <>
-                  {posse.map((h) => (
+                  {card.chooseToken ? posse.map(h => <label key={h.id || h.localId} className="block w-full font-bold">{h.name}
+                    <select className="select select-bordered w-full" style={{minHeight:44}} value="" aria-label={'Token for '+h.name}
+                      onChange={e => e.target.value && claimLoot(idx, h.id || h.localId, e.target.value)}>
+                      <option value="">Claim: choose a Token</option>
+                      {[...new Set([...listFor(h.heroClass).tokens, ...ONE_SHOT_LISTS.flatMap(l => l.tokens)])].map(t => <option key={t}>{t}</option>)}
+                    </select></label>) : posse.map((h) => (
                     <button
                       key={h.id || h.localId}
                       className="btn btn-xs btn-outline"
