@@ -25,10 +25,11 @@ const idOf = (h) => h.id || h.localId;
 /**
  * Who is on which Map Tile. Tap a figure, then where it goes. A figure on the edge
  * of a tile can be on two. `only` is the one Hero a player may move on their own phone.
+ * `locked`: a player only looks, and the DM moves everyone.
  * `track` ({ state, updateAdventure, addPassage }) is a map kept outside the Adventure.
  * `children` go right under the map.
  */
-export default function TileMap({ posse, only = null, manual = false, track = null, short = false, children = null }) {
+export default function TileMap({ posse, only = null, locked = false, manual = false, track = null, short = false, children = null }) {
   const shared = useAdventure();
   const { state, updateAdventure } = track || shared;
   const edit = recipe => track ? updateAdventure(recipe(state)) : shared.editMap(state, recipe);
@@ -36,7 +37,7 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
   const { updateHero, getLatestHero } = usePosse();
   const [dmPick, pick] = useState(null);
   // Switching the active hero on Play must also change whose token moves.
-  const picked = only ?? dmPick;
+  const picked = locked ? null : only ?? dmPick;
   const [all, showAll] = useState(false);
   const [heard, setHeard] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -123,7 +124,7 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
     <TileBoard tiles={tiles} pieces={pieces} active={active} picked={picked} focus={active?.on.at(-1) ?? count} fitting={doors ? null : moving?.n ?? null} doors={!!moving && doors}
       marks={marks} scavs={scavs} onMark={(n) => read(reading === n ? null : n)}
       onDoor={(n, door) => edit(latest => doorPatch(latest, n, door))}
-      canPick={(p) => !only || p.key === only} onPick={(key) => pick(picked === key && !only ? null : key)}
+      canPick={(p) => !locked && (!only || p.key === only)} onPick={(key) => pick(picked === key && !only ? null : key)}
       onTile={(n) => (!active.on.includes(n) || active.on.length > 1) && go(n)}
       onExit={(from, exit) => edit(latest => fitPatch(latest, moving.n, from, exit))} />
     {(pieces.some((p) => p.horror) || Object.keys(marks).length > 0 || holder || anyScav) && <p className="board-key">{[holder && 'Gold ring: Lantern', pieces.some((p) => p.horror) && 'F Fear · T Terror · U Unspeakable Terror', Object.keys(marks).length > 0 && '★ encounter, tap to read', anyScav && 'Green: Scavenged'].filter(Boolean).join(' · ')}</p>}
@@ -154,7 +155,7 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
       {canTurn(tiles[count - 1]) && <button type="button" className="btn" onClick={() => edit(latest => turnPatch(latest, count))}>↻ Turn tile {count}</button>}
       <button type="button" className="btn" onClick={() => fitTile(count)}>Edit tiles &amp; doors</button>
     </div>}
-    <p role="status">{active ? <><b>{active.name}</b> is on tile {active.on.join(' and ')}. Tap where to go.</> : 'Tap a Hero or Enemy, then a tile.'}</p>
+    <p role="status">{active ? <><b>{active.name}</b> is on tile {active.on.join(' and ')}. Tap where to go.</> : locked ? 'The DM moves everyone on this map.' : 'Tap a Hero or Enemy, then a tile.'}</p>
     {group && survivors(group).length > 1 && <div className="tile-row" role="group" aria-label="Move the group or one figure">
       <button type="button" className="btn" aria-pressed={one == null} onClick={() => pick(group.id)}>Whole group</button>
       {survivors(group).map((f) => <button key={f.index} type="button" className="btn" aria-pressed={one === f.index} onClick={() => pick(placeKey(group.id, f.index))}>#{f.index + 1}</button>)}
@@ -167,7 +168,7 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
       return <li key={n} className={here ? 'here' : ''} aria-label={`Tile ${n}, ${tile.name}`}>
         <div className="tile-head"><b>{n}</b><span>{tile.name}{next.length > 0 && <small>Next to {next.join(', ')}</small>}</span></div>
         <div className="tile-row">{pieces.filter((p) => p.on.includes(n)).map((p) => <button key={p.key} type="button" className={'tile-piece ' + p.kind}
-          aria-pressed={picked === p.key} disabled={!!only && p.key !== only} onClick={() => pick(picked === p.key && !only ? null : p.key)}>
+          aria-pressed={picked === p.key} disabled={locked || (!!only && p.key !== only)} onClick={() => pick(picked === p.key && !only ? null : p.key)}>
           {p.name}{p.light && ' · Lantern'}{p.horror && ` · ${p.horror.name}`}{p.on.length > 1 && ` · edge of ${p.on.join('/')}`}</button>)}</div>
         {!active && marksOf(n).map((m) => <button key={m.name} type="button" className="btn tile-note" onClick={() => read(n)}>★ {m.name}<small>{{ ready: 'Advanced encounter, not played yet', play: 'In play · what it does', done: 'Done' }[m.status]}</small></button>)}
         {(!only || here) && <div className="tile-row">

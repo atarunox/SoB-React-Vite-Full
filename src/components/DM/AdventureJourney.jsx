@@ -1,3 +1,6 @@
+import VotePanel from './VotePanel';
+import { promptOf, tally } from '../../utils/encounterVote';
+import { isDead } from '../../utils/heroConditions';
 import { noTown } from '../../utils/townTypes';
 import { withScans } from '../../utils/printedDecks.js';
 import { usePosse } from '../../context/PosseContext';
@@ -99,6 +102,8 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
   const ready = m.goal === 'free' || progress(m) >= m.target;
   const rolls = p?.rolls || [];
   const applied = receipt.applied;
+  const asked = promptOf(state), alive = posse.filter(h => !isDead(h)).map(idOf);
+  const voted = asked?.ask ? {ask:asked.ask,...tally(state,asked,alive)} : null;
   const attack = applied?.attack || rolls.some(r => r.attack) || branch?.effects?.includes('Attack! Draw a Threat card') ||
     table?.effect === 'Attack! Draw a Threat card';
   const awards = planAwards(rolls,roster,receipt.paid);
@@ -336,7 +341,8 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
             <strong>Already applied</strong>
             {receipt.effects.map((r,i)=><p key={i}>{r.name && r.name+' · '}{r.label} × {r.count}</p>)}
           </section>}
-          <CardActions world={region} key={(card.id || card.name)+'-'+(p.drawId || m.tiles.length)+'-'+(p.choice ?? '')} card={card} choice={p.choice ?? null} onChoose={rolls.length ? undefined : (i) => save({pending:{...p,choice:i}})} die={p.die ?? null}
+          {!applied && !rolls.length && <VotePanel key={'votes-'+p.drawId} posse={posse} />}
+          <CardActions voted={voted} world={region} key={(card.id || card.name)+'-'+(p.drawId || m.tiles.length)+'-'+(p.choice ?? '')} card={card} choice={p.choice ?? null} onChoose={rolls.length ? undefined : (i) => save({pending:{...p,choice:i}})} die={p.die ?? null}
             given={Object.fromEntries(rolls.map(r => [r.id,r.dice]))} applied={applied} saveCard={saveCard}
             manual={manual} journeyTest={check} journeyRolls={rolls} receipts={receipt.effects || []} saveEffects={saveEffects}>
             {(card.rollTable?.dice === 'D6' || (card.followUp?.roll === 'D6' && card.followUp.table)) &&

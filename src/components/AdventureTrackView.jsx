@@ -13,6 +13,7 @@ import { usePosse } from '../context/PosseContext';
 import { useWorld } from '../context/WorldContext';
 import { objectives, progress } from '../utils/mission.mjs';
 import { lanternOf, tileCount } from '../utils/positions';
+import { recordOnly } from '../utils/encounterVote';
 import TileMap from './DM/TileMap';
 import { darknessWon, holdTarget, shortSpace, spaceName } from '../utils/depthTrack';
 
@@ -110,7 +111,7 @@ export default function AdventureTrackView() {
       )}
 
       {/* Lantern bearer roll button */}
-      {(isLanternBearer || (hasLantern && !state.lanternBearerId)) && !missionFailed && (
+      {(isLanternBearer || (hasLantern && !state.lanternBearerId)) && !missionFailed && !recordOnly(state) && (
         <button
           className="btn btn-sm btn-warning w-full font-semibold min-h-[44px]"
           onClick={async () => {
@@ -125,7 +126,7 @@ export default function AdventureTrackView() {
       {/* The map comes first: it is what players open this page for. */}
       {activeHero && <section aria-label="Map" className="space-y-2">
         <h3 className="font-bold">Map</h3>
-        {tileCount(state) > 0 ? <TileMap posse={posse} only={activeHeroId} />
+        {tileCount(state) > 0 ? <TileMap posse={posse} only={activeHeroId} locked={recordOnly(state)} />
           : <p>No Map Tiles yet. The map appears here as soon as the DM explores the first one.</p>}
       </section>}
 
