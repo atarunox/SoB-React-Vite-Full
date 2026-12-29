@@ -3,7 +3,7 @@ import { v4 as uuid } from 'uuid';
 // src/components/DM/DMLootPoolPanel.jsx
 import ConditionReminders from './ConditionReminders';
 import React, { useState } from "react";
-import { expandLoot } from "../../utils/drawRewards";
+import { dealer, expandLoot } from "../../utils/drawRewards";
 import { LOOT_DECKS } from "../../data/lootDecks";
 import { ARTIFACT_DECKS } from "../../data/artifactDecks"; // unchanged manual button
 import { useDeckRegistry } from "../../context/DeckRegistryContext";
@@ -182,12 +182,10 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
 
     const bonus = victory(field.groups) && !field.bonusDrawn ? scoreBattle(field.groups).awards : {};
     const recipients = posse.flatMap(hero => Array(1 + (bonus[hero.id || hero.localId]?.bonusLoot || 0)).fill(hero));
-    let pile = [];
+    // Deal from one shuffled deck, so a card cannot come up more often than it is printed.
+    const next = dealer(deckDef);
     const newLoot = recipients.map((hero) => {
-      // The One Shot deck is only 8 cards: deal them out, and shuffle again when it is empty.
-      if (oneShot && !pile.length) pile = [...deckDef];
-      const base = oneShot ? pile.splice(Math.floor(Math.random() * pile.length), 1)[0] : deckDef[Math.floor(Math.random() * deckDef.length)];
-      return preExpandCard(base, hero.name, world);
+      return preExpandCard(next(), hero.name, world);
     });
 
     setPending(true);
@@ -496,7 +494,7 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
                     <select className="select select-bordered w-full" style={{minHeight:44}} value="" aria-label={'Token for '+h.name}
                       onChange={e => e.target.value && claimLoot(idx, h.id || h.localId, e.target.value)}>
                       <option value="">Claim: choose a Token</option>
-                      {[...new Set([...listFor(h.heroClass).tokens, ...ONE_SHOT_LISTS.flatMap(l => l.tokens)])].map(t => <option key={t}>{t}</option>)}
+                      {(card.tokens || [...new Set([...listFor(h.heroClass).tokens, ...ONE_SHOT_LISTS.flatMap(l => l.tokens)])]).map(t => <option key={t}>{t}</option>)}
                     </select></label>) : posse.map((h) => (
                     <button
                       key={h.id || h.localId}

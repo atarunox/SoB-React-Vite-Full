@@ -20,9 +20,10 @@ export function challengeDarkness(challenge, random = Math.random) {
   const cards = challenge.darkness.flatMap((c) => Array(c.copies || 1).fill(c));
   return cards[Math.floor(random() * cards.length)];
 }
-/** Beast Unleashed: one Trait for every Beast in this Fight, except the boss. */
+/** Beast Unleashed: one Trait for every Beast in this Fight, except the boss. Bound by Darkness: every Enemy but the boss. */
 export function unleash(groups, challenge, random = Math.random) {
   if (!challenge?.traits.length) return groups;
+  if (challenge.traitForAll) return groups.map((g) => (g.name === challenge.boss ? g : addTrait(g, challenge.traits[0], challenge.traits[0].name)));
   const card = challenge.traits[Math.floor(random() * challenge.traits.length)];
   return groups.map((g) => ((g.baseStats?.keywords || []).some((k) => /^beast$/i.test(k)) && g.name !== challenge.boss ? addTrait(g, card, 'Beast Unleashed') : g));
 }

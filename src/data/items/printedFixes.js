@@ -1,4 +1,4 @@
-import { DEC28_GEAR, DEC28_MINE, DEC28_WORLDS } from './dec28Cards.js';
+import { DEC28_GEAR, DEC28_MINE, DEC28_WORLDS, TARGA_ARTIFACTS } from './dec28Cards.js';
 import { DEC27_ARTIFACTS, DEC27_GEAR, PACK_NAME, PACK_OF } from './dec27Cards.js';
 // Corrections read off Bryan's scans of the Gear and Artifact cards. Each entry
 // replaces those fields of the card with that name. Ids never change, so saved
@@ -26,6 +26,10 @@ function correct(it, fix) {
 const none = { weight: 0 };
 
 export const GEAR_FIXES = {
+  // Printed in a red bar on the card.
+  'Outlaw Pistol': { restrictions: ['Outlaw Only'] },
+  'Rattlesnake Fangs': { restrictions: ['Law or Outlaw Only'] },
+  'Rusty Badge': { restrictions: ['Law or Outlaw Only'] },
   // The replacement rules are on the Hero leaflets.
   'Collection Jar': { restrictions: ["If lost, buy another for $800 at the Doc's Office"] },
   Lasso: { effects: ['Once per Fight, at any time, choose an Enemy within Range 5 and Line of Sight to Rope.', 'While Roped, that Enemy may not move and is -1 Combat and -1 Defense.', "At the start of each of that Enemy's Activations, make a Strength 5+ test to keep it Roped (6+ if Large, or 6+ with 2 successes if Extra Large or bigger). If failed, it is released.", 'Enemies that can move through other models break free automatically.'], restrictions: ['Limit 1', 'Cowboy Only', 'May not be sold, given away or chosen as an Item to discard. If lost, replaced free at the start of any Town Stay'] },
@@ -132,11 +136,28 @@ export function fixOtherWorldArtifacts(list) {
     if (fix || (it.world === 'Derelict Ship' && it.rules)) correct(it, fix || {});
     if (PLACEHOLDERS.includes(it.name)) it.noDraw = true;
   }
-  list.push(...[...NEW_WASTES, ...DEC28_WORLDS].filter((n) => !list.some((it) => it.id === n.id)));
+  list.push(...[...NEW_WASTES, ...DEC28_WORLDS, ...TARGA_ARTIFACTS].filter((n) => !list.some((it) => it.id === n.id)));
   return list;
 }
 
+// In the app since its first version, but in none of Bryan's Gear scans. He believes those hold his whole
+// Gear deck (29 December 2026), so these are not drawn, sold or given out. Heroes who own one keep it.
+// If one turns up in his box, take it off this list.
+const UNSCANNED = new Set(`
+  ally_stray_dog rusty_hatchet spiked_knuckles coal_shovel mask_of_suffering hero_badge
+  iron_shield black_powder_satchel amulet_of_cleansing holy_symbol frontier_poncho campfire_kit
+  battle_mask lucky_charm tome_of_darkness sacred_tome dark_stone_shard old_bible
+  ghost_tome sharpening_stone ghost_gloves tarnished_spurs dark_stone_dust holy_water_vial
+  bloodthirsty_blade mysterious_map spectral_essence mask_of_horrors blessed_cross bone_talisman
+  blacksmiths_apron plated_gloves ghost_shroud hat_of_vengeance relic_crossbow shadow_cloak
+  ancient_blade dark_stone_boots battle_hat lantern_of_shadows iron_fist_gauntlet belt_of_the_dead
+  skull_ring rusted_chainmail face_mask bandida_boots cowpuncher_belt spirit_dagger
+  ghost_pendant ritual_mask sacred_cloak stone_buckle witch_hunters_blade smoke_bomb
+  dark_stone_spikes lucky_dice trederran_trench_coat trederran_trench_pistol trederran_mask spirit_beads
+`.trim().split(/\s+/));
+
 export function fixGear(list) {
+  for (const it of list) if (UNSCANNED.has(it.id)) Object.assign(it, { noDraw: true, unscanned: true });
   for (const it of list) if (GEAR_FIXES[it.name] && it.source !== 'Hexcrawl') correct(it, GEAR_FIXES[it.name]);
   // Pack cards are not part of the normal Gear deck (see DeckRegistryContext).
   for (const it of list) if (PACK_OF[it.id]) Object.assign(it, { noDraw: true, pack: PACK_NAME[PACK_OF[it.id]], packId: PACK_OF[it.id] });

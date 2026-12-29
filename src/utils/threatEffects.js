@@ -23,6 +23,7 @@ export function applyThreatEffects(stats, line, heroes) {
     stats.combat -= 1;
     stats.health = stats.baseHealth ?? stats.health;
   }
+  if (/From Hell - These Enemies have \+3 Health/.test(rules)) stats.health = Number(stats.health) + 3;
   if (/Enraged/.test(rules) && name === 'Dark Stone Scorpion')
     stats.melee = {...stats.melee, toHit:'3+'};
 

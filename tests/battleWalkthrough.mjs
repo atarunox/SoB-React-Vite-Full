@@ -182,24 +182,24 @@ export async function battle(page, observer, click) {
   await button('Claim as Marshal');
   await page.getByText(/0 unclaimed · 2 distributed/).waitFor();
   await observer.waitForFunction(id => game.posse.posse.find(h => h.id === id)?.gold === 350 &&
-    game.posse.posse.find(h => h.id === 'marshal')?.gold === 100, ranger);
+    game.posse.posse.find(h => h.id === 'marshal')?.gold === 250, ranger);
   assert.equal(await observer.evaluate(() => game.posse.posse.find(h => h.id === 'marshal').currentHealth), 9);
   await button('Finish distribution');
-  console.log('Two heroes defeated three Tentacles over two rounds. Both received 100 gold across a reload.');
+  console.log('Two heroes defeated three Tentacles over two rounds. One got 100 Gold and one 250, dealt from one deck, across a reload.');
   // A rolled award must retain its amount if it changes hands or returns.
   await fixed(0, () => button('Draw Loot for Each Hero'));
   await fixed(.99, () => button('Claim as Marshal'));
   const gold = async (id, value) => observer.waitForFunction(([key, amount]) =>
     game.posse.posse.find(h => h.id === key)?.gold === amount, [id, value]);
-  await gold('marshal',400);
+  await gold('marshal',550);
   await page.getByLabel(/^Transfer /).first().selectOption(ranger);
-  await gold('marshal',100);
+  await gold('marshal',250);
   await gold(ranger,650);
   await button('Return to Pool');
   await gold(ranger,350);
   await page.getByText(/2 unclaimed · 0 distributed/).waitFor();
   await fixed(0, () => button('Claim as Marshal'));
-  await gold('marshal',400);
+  await gold('marshal',550);
   await button('Claim as Test Ranger');
   await button('Finish distribution');
   await fixed(.85, () => button('Draw Loot for Each Hero'));

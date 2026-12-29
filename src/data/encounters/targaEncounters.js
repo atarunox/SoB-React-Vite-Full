@@ -557,5 +557,7 @@ export const targaEncounters = [
     effects: [
       "Attack! - You are attacked by an Otherworld Threat native to the Targa Plateau."
     ]
-  }
+  },
+  // Spider pack, scanned 29 December 2026.
+  { id: 'targa_webbed_egg_sacks', name: 'Webbed Egg Sacks', tags: ['Encounter', 'Environment', 'Attack'], flavor: 'Thick webs hold large, leathery egg sacks to the walls and floor. You lean in, and the nearest one bulges as something moves inside.', effects: ['Each Hero: Cunning 6+. If passed, gain 25 XP. If failed, gain D3-1 Webbed markers.', 'If half or more of the Heroes failed this test, Attack! 2 Peril Dice Ancient Spiders and 2 Egg Sacks'] },
 ];

@@ -67,8 +67,8 @@ test('targeted health and attacks use the correct sheet side without mutating th
   assert.equal(attackProfile(jeb.baseStats,'ranged').shots,4);
 });
 
-test('all 285 scans resolve atomically or skip, for each band and side', () => {
-  assert.equal(printedThreats.length,285);
+test('all 310 scans resolve atomically or skip, for each band and side', () => {
+  assert.equal(printedThreats.length,310);
   const before = JSON.stringify(officialEnemies);
   for (const card of printedThreats) for (const size of [1,3,5]) for (const brutal of [true,false]) {
     for (const group of spawn(card,size,brutal)) {
@@ -104,7 +104,7 @@ test('an incomplete draw rerolls the whole card and unavailable extras never lea
 });
 
 test('every Low and Medium Mine card can be drawn', () => {
-  for (const [level,total] of [['low',39],['medium',59]]) {
+  for (const [level,total] of [["low",48],["medium",67]]) {
     const cards = threatPool('Mines',level).cards;
     assert.equal(cards.length,total);
     assert.deepEqual(cards.filter(c => c.enemies.length && !spawn(c).length).map(c=>c.name),[]);
@@ -135,7 +135,7 @@ test('Threat draws follow the printed notes and deck counts', async () => {
   assert.equal(drawThreat('Mines', 'medium', sheets, 3, false, roll(0.9), one('1 Harvester', 'medium')).enemies[0].count, 1);
   const shaman = (n, l, r) => /joins them/.test(drawThreat('Mines', l, sheets, 3, false, roll(r), one(n, l)).effect);
   assert.deepEqual([shaman('D3+1 Black Fang Tribe', 'low', 0.2), shaman('D3+1 Black Fang Tribe', 'low', 0), shaman('Peril Die Black Fang Tribe', 'medium', 0.2), shaman('Peril Die Black Fang Tribe', 'medium', 0.4)], [false, true, true, false]);
-  assert.equal(printedThreats.filter((c) => c.world === 'Mines' && c.level === 'high').reduce((n, c) => n + c.copies, 0), 94);
+  assert.equal(printedThreats.filter((c) => c.world === 'Mines' && c.level === 'high').reduce((n, c) => n + c.copies, 0), 96);
   assert.ok(printedThreats.every((c) => c.enemies.every((e) => e.quantity)));
 });
 

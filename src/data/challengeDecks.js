@@ -1,6 +1,5 @@
-// Challenge Packs, read off Bryan's scans of 27 December 2026. Their cards belong to their own Mission and are never mixed
+// Challenge Packs, read off Bryan's scans. Their cards belong to their own Mission and are never mixed
 // into the normal decks: nothing here is imported by the world decks. While the
-// While the
 // Mission is on, utils/challenge.js draws from these plus a few normal cards.
 const swarm = 'Swarm - These Enemies move through other models.';
 const armored = 'Pack Hunters - While there are any Sand Crabs on the board, all Slashers have Armor 5+.';
@@ -10,7 +9,39 @@ const threat = (name, level, enemies, rules, copies = 1) => ({ copies, id: `cp2_
 const encounter = (id, name, flavor, rules) => ({ id: 'cp2_' + id, name, tags: ['Encounter', 'Challenge'], flavor, rules });
 const p = (plain) => ({ plain });
 
+const cp1 = (name, level, ...rest) => { const t = threat(name, level, ...rest); return { ...t, id: t.id.replace('cp2_', 'cp1_') }; };
+const hellNest = 'Hell Nest - Any time the Rats Nest would spawn 3 or more Scourge Rats, it spawns 1 new Hell Vermin instead.';
+const bodies = 'Possessing Bodies - At the end of every turn, roll 2 dice for each Spectral Horde in play. For each roll of 5+, add 1 new Hungry Dead to an empty space adjacent to it.';
+
 export const CHALLENGES = {
+  hell_bound: {
+    // Scanned 29 December 2026: 5 Threats for each level and 4 Darkness cards.
+    pack: 'Challenge Pack 1', name: 'Challenge', ownThreats: 3, ownDarkness: 5,
+    boss: 'Heretic Preacher', traitForAll: true,
+    threats: [
+      cp1('Hell Swarm', 'low', [['D3', 'Hell Vermin'], ['Peril Die', 'HellBats']], '', 2),
+      cp1('Hell Swarm', 'medium', [['3', 'Hell Vermin'], ['6', 'HellBats']], '', 2),
+      cp1('Hell Swarm', 'high', [['3', 'Hell Vermin'], ['6', 'HellBats']], 'From Hell - These Enemies have +3 Health each.', 2),
+      cp1('Broken Pact', 'low', [['D3+1', 'Hellfire Succubi'], ['Peril Die', 'HellBats']], ''),
+      cp1('Broken Pact', 'medium', [['Peril Die', 'Hellfire Succubi'], ['6', 'HellBats']], ''),
+      cp1('Broken Pact', 'high', [['6', 'Hellfire Succubi'], ['6', 'HellBats']], 'Dark Bargain - At the start of each turn, every Hero takes D3 Corruption Hits and may Recover a Grit on the D6 roll of 5+.'),
+      cp1('Tide of Vermin', 'low', [['1', 'Hell Vermin'], ['Peril Die', 'Scourge Rats'], ['1', 'Rats Nest']], hellNest),
+      cp1('Tide of Vermin', 'medium', [['D3', 'Hell Vermin'], ['6', 'Scourge Rats'], ['1', 'Rats Nest']], hellNest),
+      cp1('Tide of Vermin', 'high', [['3', 'Hell Vermin'], ['2 Peril Die', 'Scourge Rats'], ['1', 'Rats Nest']], hellNest),
+      // Comes up once the app has a Spectral Horde sheet. Until then the draw skips it.
+      cp1('Legions of the Damned', 'low', [['1', 'Spectral Horde'], ['Peril Die', 'Hungry Dead']], bodies),
+      cp1('Legions of the Damned', 'medium', [['D3', 'Spectral Horde'], ['2 Peril Die', 'Hungry Dead']], bodies),
+      cp1('Legions of the Damned', 'high', [['3', 'Spectral Horde'], ['Peril Die+6', 'Hungry Dead']], bodies),
+    ],
+    epic: [{ ...cp1('Heretic Preacher and 1 Threat Card', 'epic', [['1', 'Heretic Preacher']], ''), extras: [{ heroes: 'all', name: 'Threat Card', quantity: '1' }] }],
+    darkness: [
+      { id: 'cp1_soul_crush', name: 'Soul Crush', copies: 2, tags: ['Darkness', 'Challenge'], effect: 'Each Hero takes a number of Hits equal to the current position of the Darkness marker on the Depth Track, that do Damage equal to your Hero Level.' },
+      { id: 'cp1_in_the_grip_of_darkness', name: 'In the Grip of Darkness', tags: ['Darkness', 'Challenge'], remainsInPlay: true, effect: "When drawn, each Hero must Exhaust D3 Items they have with a 'Once per...' ability. While in play, Exhausted Items may not be Readied." },
+      { id: 'cp1_piercing_the_veil', name: 'Piercing the Veil', tags: ['Darkness', 'Challenge'], remainsInPlay: true, effect: "Heroes may not make Armor rolls. Each time a Hero is KO'd, all Heroes are -2 Sanity until the end of the Adventure (to a minimum of 1)." },
+    ],
+    encounters: [],
+    traits: [{ name: 'Bound by Darkness', text: 'Tainted Blood - For each Wound a Hero does to this Enemy (after Defense, Armor, etc.), that Hero takes 1 basic Hit back. Those Hits are +1 Damage if this Enemy has any Elite abilities, and an extra +2 Damage if it is Brutal.', stats: { initiative: 2, combat: 1, shots: 1, keywords: ['Unholy'], xp: 5 } }],
+  },
   rampage_at_black_rock: {
     pack: 'Challenge Pack 2', name: 'Challenge', ownThreats: 3, ownDarkness: 5,
     boss: 'The Devil of Black Rock',

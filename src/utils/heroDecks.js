@@ -128,9 +128,9 @@ export function spiritResult(card, dice) {
 }
 /** Dark Stone Enhancement: discard 1 Dark Stone for 2 more dice, up to the Power Level times. */
 export const enhance = (hero, card, already) => (already < (card.power || 0) && Number(hero.darkStone) >= 1 ? { darkStone: Number(hero.darkStone) - 1 } : null);
-/** "First Time Cast per Adventure" XP. Null when it was paid already. */
-export function castXp(hero, card, times, adventure) {
-  const key = 'deckxp:' + card.uid, mission = adventure?.active ? 'mission ' + (adventure.mission?.id || '') : null;
+/** "First Time Cast per Adventure" (or each Fight) XP. Null when it was paid already. */
+export function castXp(hero, card, times, adventure, stamp = null) {
+  const key = 'deckxp:' + card.uid, mission = card.first === 'fight' ? /^fight .+?(?= turn |$)/.exec(stamp || '')?.[0] || null : adventure?.active ? 'mission ' + (adventure.mission?.id || '') : null;
   if (!card.xp || (card.first && mission && hero.usedOnce?.[key] === mission)) return null;
   return { xp: (Number(hero.xp) || 0) + card.xp * (card.per ? Math.max(0, times) : 1), ...(card.first && mission ? { usedOnce: { ...hero.usedOnce, [key]: mission } } : {}) };
 }

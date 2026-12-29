@@ -20,11 +20,11 @@ export const MARKER_TYPES = {
   poison: { name: 'Poison', applyAtActivation: true, description: 'At the start of the Activation, roll a D6 for each marker. On 1-2, take 1 Wound (no Defense or Armor). On 6, discard that marker.' },
   potentPoison: { name: 'Potent Poison', applyAtActivation: true, description: 'At the start of the Activation, roll a D6 for each marker. On 1-3, take that many Wounds (no Defense or Armor). On 6, discard that marker.' },
   fire: { name: 'Burning', applyAtActivation: true, description: 'At the start of the Activation, remove 1 marker and take 2 Wounds (no Defense).' },
-  web: { name: 'Webbed', applyAtActivation: true, description: 'For each marker: -1 Move (minimum 0) and +1 Damage from every Enemy Hit. At the start of the Activation, make a Strength 5+ test. Each 5+ removes 1.' },
+  web: { name: 'Webbed', applyAtActivation: true, description: 'For each marker: -1 Move (minimum 0) and +1 Damage from every Enemy Hit. At the start of the Activation, make a Strength 5+ test. Each 5+ removes 1. An adjacent Hero may give up an Attack to make the same test for you.' },
   snare: { name: 'Ensnared', applyAtActivation: true, description: 'You cannot Move and are -1 Defense. At the start of the Activation, a Strength 5+ test removes it. Limit 1.' },
   stunned: { name: 'Stunned', applyAtActivation: true, description: '-1 Defense for each marker. At the start of the Activation, roll a D6. On 4+, remove 1.' },
   noise: { name: 'Noise', applyAtActivation: true, description: 'Matters only for some Enemies, such as Bone Eaters. Remove D6 at the start of the Activation.' },
-  voidVenom: { name: 'Void Venom', description: '-1 on To Hit rolls. A 6+ is still a Critical Hit. Discard all of them at the end of your next Activation.' },
+  voidVenom: { name: 'Void Venom', description: '-1 on To Hit rolls. A 6+ is still a Critical Hit. Discard all of them at the end of your next Activation, or if KO’d.' },
   corroded: { name: 'Corroded', description: 'You are -1 Defense. The app only counts these.' },
 };
 

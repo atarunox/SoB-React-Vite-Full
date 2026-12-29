@@ -38,6 +38,7 @@ export function traitChange(stats, card) {
   const melee = s.damage || s.meleeDamage;
   if (melee && weapon('melee', 'damage', melee, 'Damage')) { if (isNum(next.damage)) next.damage = Number(next.damage) + melee; done.push(`${signed(melee)} Melee Damage`); }
   if (s.damage && weapon('ranged', 'damage', s.damage, 'Ranged Damage')) done.push(`${signed(s.damage)} Ranged Damage`);
+  if (s.shots && weapon('ranged', 'shots', s.shots, 'Shots')) done.push(`${signed(s.shots)} Shots`);
   const to = s.set || {}, brutal = !!stats.brutal;
   if (to.health !== undefined) { next.health = side(to.health, brutal); done.push(`Health ${next.health}`); }
   if (to.defense !== undefined) { next.defense = to.defense; done.push(`Defense ${to.defense}`); }

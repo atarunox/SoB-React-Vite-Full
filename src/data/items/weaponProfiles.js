@@ -9,6 +9,12 @@
 const D8_GUN = { hitDie: 8, damageDie: 8, critOn: 6 };
 
 export const WEAPONS = {
+  targa_trun_disintegrator: { kind: 'shotgun', range: 8, shots: 1, cost: { grit: 1 }, note: 'Requires Strength 4.' },
+  targa_trun_gladius: { melee: true, damage: 2, note: 'Requires Strength 3.' },
+  targa_plasma_arc: { kind: 'pistol', range: 8, shots: 1, noCrit: true, note: 'Each Hit counts as 2 Hits on the target and 1 Hit on each adjacent Enemy.' },
+  targa_cryo_pistol: { kind: 'pistol', range: 4, shots: 2, note: 'Any model wounded is Initiative 1 for its next Activation.' },
+  targa_gate_rifle: { kind: 'rifle', range: 10, shots: 2, critOn: 5 },
+  targa_plasma_sword: { melee: true, damageDie: 8 },
   ally_blacksmith_tools: { melee: true, damageDie: 'Peril' },
   ally_ashigaru_spear: { melee: true },
   ally_pick_axe: { melee: true, damage: 1 },

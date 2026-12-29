@@ -28,10 +28,10 @@ test('both Mines map sets are in the deck', () => {
   assert.ok(deck.find((c) => c.id === 'void_dance_chamber').note.includes('Cross Path Passage'));
 });
 
-test('the Targa Threat deck has its 17 cards and every one builds a Fight', () => {
+test('the Targa Threat deck has its 18 cards and every one builds a Fight', () => {
   const { world, cards } = threatPool('Targa Plateau', 'low');
   assert.equal(world, 'Targa Plateau');
-  assert.equal(cards.reduce((n, c) => n + c.copies, 0), 17);
+  assert.equal(cards.reduce((n, c) => n + c.copies, 0), 18);
   for (const c of cards) for (const n of [2, 4, 6]) assert.ok(buildThreatGroups(c, world, ENEMY_CARDS, posse(n)).length, c.name + ' ' + n);
   const card = cards.find((c) => c.name === 'Damaged Guardian');
   for (const [n, wounds] of [[2, 25], [4, 15], [6, 5]]) {
@@ -57,4 +57,16 @@ test('the new Gear cards are in the deck with pictures and working rules', () =>
   assert.equal(after.darkStone, 0);
   assert.equal(after.gear.Shoulders.upgrades[0].mods.Move, 1);
   assert.equal(hasKeyword(after, 'Traveler'), true);
+});
+
+test('the Blasted Wastes Threat deck has its 27 cards', () => {
+  const { cards } = threatPool('Blasted Wastes', 'low');
+  assert.equal(cards.reduce((n, c) => n + (c.copies || 1), 0), 27);
+  assert.deepEqual(cards.filter((c) => c.copies === 2).map((c) => c.name).sort(), ['Bone Scorpions', 'Sand Crabs', 'Setaris Ravagers', 'Trun Gladiators', 'Void Runners', 'Wasteland Battle', 'Wasteland Hunters', 'Wasteland Scavengers', 'Wasteland Terralisk']);
+});
+
+test('the Derelict Ship Threat deck has its 19 cards', () => {
+  const { cards } = threatPool('Derelict Ship', 'low');
+  assert.equal(cards.reduce((n, c) => n + (c.copies || 1), 0), 19);
+  assert.deepEqual(cards.filter((c) => c.copies === 2).map((c) => c.name).sort(), ['B.E.A.C.O.N. Drones', 'Dark Stranglers', 'Necronauts', 'Setaris Ravagers', 'Shadow Lurkers']);
 });

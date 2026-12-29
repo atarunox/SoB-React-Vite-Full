@@ -20,7 +20,7 @@ const leader = (name) => buildThreatGroups({ name, world: 'Mines', level: 'epic'
 
 test('Trederra decks match the printed card lists', () => {
   const t = otherWorldArtifacts.filter((c) => c.world === 'Trederra' && !c.noDraw);
-  assert.deepEqual([ENCOUNTER_DECKS.Trederra.length, count(ENCOUNTER_DECKS.Trederra), t.length, count(t)], [13, 15, 12, 15]);
+  assert.deepEqual([ENCOUNTER_DECKS.Trederra.length, count(ENCOUNTER_DECKS.Trederra), t.length, count(t)], [14, 16, 12, 15]);
   assert.ok(ENCOUNTER_DECKS.Trederra.every((c) => c.flavor));
 });
 
