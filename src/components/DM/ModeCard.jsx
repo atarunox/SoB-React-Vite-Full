@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import HeroicEfforts from '../HeroicEfforts';
+import { heroicCard } from '../../data/heroicEfforts';
 import OneShotShop from '../OneShotShop';
 import CardActions from './CardActions';
 import { exploreDice } from './exploreDice';
@@ -68,6 +70,13 @@ function Plain({ mode }) { return <Fold title={mode.name}><Rules mode={mode} /><
 
 const OneShot = ({ mode, posse }) => <Fold title="One Shot · Bonus Upgrades"><OneShotShop posse={posse} /><Fold title="Rules"><Rules mode={mode} /></Fold></Fold>;
 
+function Heroic({ mode, posse, state, dm, world, manual }) {
+  const last = dm && state?.last, card = last && heroicCard(last.card);
+  return <Fold title="Heroic Efforts"><HeroicEfforts posse={posse} />
+    {card?.rules.length > 0 && <CardActions key={last.at} world={world} manual={manual} card={{ name: `${card.name} · ${last.hero}`, effect: '', rules: card.rules }} />}
+    <Fold title="Rules"><Rules mode={mode} /></Fold></Fold>;
+}
+
 function Badlands({ mode, world, manual, missionId }) {
   return <Fold title={mode.name}><Rules mode={mode} />
     <CardActions key={missionId + 'badlands'} world={world} manual={manual} card={{ name: 'Badlands Loot', effect: '', rules: [{ plain: 'Each Hero who drew Loot may roll a D6.' }, { action: 'Rolled 1 or 2', text: 'Gain 1 Dark Stone.' },
@@ -106,7 +115,7 @@ export default function ModeCards({ mission, posse, save, world, manual }) {
     const rest = { mode, world, manual, missionId: mission.id, save: (next) => save(mode.id, next) };
     return mode.id === 'bigScore' ? <BigScore key={mode.id} {...rest} score={mission.modes.bigScore} posse={posse} />
       : mode.id === 'warrants' ? <Warrant key={mode.id} {...rest} state={mission.modes.warrants} />
-        : mode.id === 'justice' ? <Justice key={mode.id} {...rest} /> : mode.id === 'badlands' ? <Badlands key={mode.id} {...rest} /> : mode.id === 'oneShot' ? <OneShot key={mode.id} mode={mode} posse={posse} /> : <Plain key={mode.id} {...rest} />;
+        : mode.id === 'justice' ? <Justice key={mode.id} {...rest} /> : mode.id === 'badlands' ? <Badlands key={mode.id} {...rest} /> : mode.id === 'oneShot' ? <OneShot key={mode.id} mode={mode} posse={posse} /> : mode.id === 'heroic' ? <Heroic key={mode.id} {...rest} posse={posse} state={mission.modes.heroic} dm /> : <Plain key={mode.id} {...rest} />;
   })}</section>;
 }
 
@@ -119,7 +128,7 @@ export function ModeSummary({ mission, posse }) {
       {posse.map((h) => { const mine = role(score.picks[idOf(h)]); return <p key={idOf(h)}><b>{h.name} · {score.tokens[idOf(h)] || 0} Score{mine && ' · ' + mine.name}</b>{mine && <><br />{mine.text}</>}</p>; })}
       {score.complications.filter((id) => !complication(id).again && id !== 'recognized').map((id) => <p key={id}><b>{complication(id).name}.</b> {complication(id).text}</p>)}
     </Fold>}
-    {modesOf(mission).filter((m) => !['bigScore', 'warrants'].includes(m.id)).map((m) => (m.id === 'oneShot' ? <OneShot key={m.id} mode={m} posse={posse} /> : <Plain key={m.id} mode={m} />))}
+    {modesOf(mission).filter((m) => !['bigScore', 'warrants'].includes(m.id)).map((m) => (m.id === 'oneShot' ? <OneShot key={m.id} mode={m} posse={posse} /> : m.id === 'heroic' ? <Heroic key={m.id} mode={m} posse={posse} /> : <Plain key={m.id} mode={m} />))}
     {card && <Fold title={'Warrant · ' + card.name}>
       {warrants.card === 'search_and_seizure' && <p aria-live="polite"><b>Sanity markers on this Warrant · {warrants.markers ?? 0}</b></p>}
       <p>{card.text}</p>

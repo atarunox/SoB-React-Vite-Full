@@ -108,6 +108,8 @@ function settle(hero, random, success) {
   const ended = Object.values(normalizeConditionsObject(hero.conditions)).flat().filter((c) => c && !c.removed && untilEnd(c));
   const patch = { ...stripOneShot(hero) };
   Object.assign(patch, endAllies({ ...hero, ...patch }, success === true));
+  // Heroic Efforts: a Hero that failed the last Mission may draw a card at the start of the next.
+  if (success === 'failed') patch.failedLast = true; else if (success === true && hero.failedLast) patch.failedLast = false;
   if (hero.markers?.bleeding) patch.markers = { ...hero.markers, bleeding: 0 };
   if (ended.length) Object.assign(patch, withPools(hero, { conditions: keep(hero.conditions, untilEnd) }));
   // "For the next 2 Adventures": one fewer left.

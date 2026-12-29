@@ -1,6 +1,8 @@
 import { ENEMY_TRAITS, PACK_TRAITS, OTHER_TRAITS } from './enemies/enemyTraits.js';
 import { DEADMANS_SHOTS, SERPENT_MAGIK, SHADOW_MAGIK } from './enemies/spellDecks.js';
 import { traitReward } from './enemies/traitStats.js';
+import { HEROIC_EFFORTS } from './heroicEfforts.js';
+import { ALLY_CARDS, ALLY_SPECIALTIES } from './allies.js';
 import { ONE_SHOT_CARDS, ONE_SHOT_LOOT, ONE_SHOT_SCAVENGE, priceText } from './oneShot.js';
 import { BIG_SCORE_ENCOUNTERS, JUSTICE_ENCOUNTERS } from './adventureModes.js';
 // Extra decks for the Reference Library, read off the physical cards in May 2026.
@@ -1547,6 +1549,8 @@ const live = [
   ...Object.entries(PACK_TRAITS).map(([name, d]) => ['Enemy Packs: ' + d.label, d.cards.map((c) => [c.name, [c.text, traitReward(c)], name])]),
   ['Enemy Traits: Special', OTHER_TRAITS.map((c) => [c.name, [c.text, traitReward(c)], 'Any Enemy'])],
   ['Big Score: Encounters', BIG_SCORE_ENCOUNTERS.map((c) => [c.name, [packText(c)], 'The Next Big Score'])],
+  ['Heroic Efforts', HEROIC_EFFORTS.map((c) => [c.name, [c.when, c.text, c.copies > 1 ? `${c.copies} copies` : ''], 'Heroic Defenders'])],
+  ['Ally Specialties', ALLY_SPECIALTIES.map((c) => [c.name, [...c.rules.map(([n, t]) => `${n}: ${t}`), `${c.cost < 0 ? '-' : '+'}$${Math.abs(c.cost)}`, c.needs ? `Requires a ${c.needs} Hero` : ''], ALLY_CARDS[c.card].name])],
   ['One Shot: Loot', ONE_SHOT_LOOT.map((c) => [c.name, [c.effect, '25 XP'], 'One Shot Card Set'])],
   ['One Shot: Scavenge', ONE_SHOT_SCAVENGE.filter((c) => c.id !== 'one_shot_scavenge_nothing_here_2').map((c) => [c.name, [c.flavor, c.effect], 'One Shot Card Set'])],
   ['One Shot: Bonus Upgrades', ONE_SHOT_CARDS.map((c) => [c.name, [c.effects.join(' '), priceText(c.price)], 'One Shot Card Set'])],

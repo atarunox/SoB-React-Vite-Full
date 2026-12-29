@@ -7,6 +7,7 @@ import { usePosse } from '../context/PosseContext';
 import { useCombatState } from '../hooks/useCombatState';
 import { survivors } from '../utils/battle.mjs';
 import { rollND } from '../utils/diceHelpers';
+import { heroicOf, handOf, play } from '../utils/heroicEfforts';
 import { annox, annoxOwner } from '../utils/oneShot';
 import { beginRecovery, canEarnHelp, cancelRecovery, healPatch, helpUp, isKO, koCharts, koStage, ownToken, revivesLeft, setRevives, splitRange, useToken } from '../utils/knockedOut';
 import { isDead, owedRolls } from '../utils/heroConditions';
@@ -56,6 +57,8 @@ function Sheet({ hero, posse, dm, manual, close }) {
         {tokens > 0 && <button className="btn" disabled={busy} onClick={() => mission(([h], s) => useToken(h, s, posse.length), [id])}>Use a Posse token · {tokens} left</button>}</section>}
       {amulet && <section className="ko-way"><h3>Amulet of Annox</h3><p>At the start of a Turn. {name} heals 2D6 (any mix) without rolling for Injury or Madness.</p>
         <button className="btn" disabled={busy} onClick={() => mission((list) => annox(list, amulet.id), [...new Set([id, idOf(amulet.hero)])])}>Discard {idOf(amulet.hero) === id ? 'your' : `${amulet.hero.name}'s`} Amulet</button></section>}
+      {handOf(heroicOf(state), id).includes('wont_stay_down') && <section className="ko-way"><h3>Won&apos;t Stay Down</h3><p>Heroic Effort, at the start of a Turn. {posse.length === 1 ? 'Used as a Revive Token.' : `${name} heals 2D6 (any mix) without rolling for Injury or Madness.`}</p>
+        <button className="btn" disabled={busy} onClick={() => mission(([h], s) => play(h, s, 'wont_stay_down', { alone: posse.length === 1 }), [id])}>Play the card</button></section>}
       {fighting && standing.length > 0 && <section className="ko-way"><h3>Helped up by a Hero</h3>
         <p>The helper is next to {name} and gives up their Attack. There can be no Enemies on {name}&apos;s Map Tile. {name} rolls for {list(charts)}, heals 2D6, and does not Activate this turn.</p>
         <label>Helper<select value={helper} onChange={(e) => { setHelper(e.target.value); setBonus(false); }}><option value="">Choose a Hero</option>{standing.map((h) => <option key={idOf(h)} value={idOf(h)}>{h.name}</option>)}</select></label>

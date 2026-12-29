@@ -24,7 +24,7 @@ export function startModes(ids, heroes, random = Math.random, missionCard = null
   for (const { id } of on) modes[id] = id === 'bigScore'
     // One more Role than there are Heroes, so the last Hero still has a choice.
     ? { roles: shuffled(BIG_SCORE_ROLES, random).slice(0, heroes.length + 1).map((r) => r.id), picks: {}, tokens: {}, complications: [] }
-    : id === 'warrants' ? { card: null, markers: 0 } : { on: true };
+    : id === 'warrants' ? { card: null, markers: 0 } : id === 'heroic' ? { on: true, hands: {}, discard: [] } : { on: true };
   return modes;
 }
 

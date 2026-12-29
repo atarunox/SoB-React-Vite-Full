@@ -277,7 +277,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     </header>
     <MissionCard key={m.id} {...{state, world, manual, outcome, saveOutcome, saveManualOutcome}} />
     <ModeCards {...{mission:m, posse, world, manual, save:saveMode}} />
-    <HenchmanChart {...{world, manual}} />
+    <HenchmanChart {...{world, manual, posse}} />
     <AdventureLog mission={m} />
     {/* A new tile opens its card, so the right one can be pulled. It closes once the tile is resolved. */}
     {last && <details className="explore-tile explore-box" key={'tile-'+at} open={!!p && !card || undefined}>

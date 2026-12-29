@@ -11,6 +11,12 @@ const D8_GUN = { hitDie: 8, damageDie: 8, critOn: 6 };
 export const WEAPONS = {
   ally_blacksmith_tools: { melee: true, damageDie: 'Peril' },
   ally_ashigaru_spear: { melee: true },
+  ally_pick_axe: { melee: true, damage: 1 },
+  ally_pistol: { kind: 'pistol', range: 6, shots: 2 },
+  ally_ranch_rifle: { kind: 'rifle', range: 10, shots: 1, damage: 2 },
+  ally_tiny_pistol: { kind: 'pistol', range: 3, shots: 1, free: 'fight' },
+  ally_deputys_shotgun: { kind: 'shotgun', range: 4, shots: 2, hitDie: 8, damageDie: 8 },
+  ally_braves_hatchet: { melee: true, damage: 1 },
   scafford_pistol: { kind: 'pistol', range: 8, shots: 1 },
   derelict_ship_warp_pistol: { kind: 'pistol', range: 7, shots: 2, critOn: 5, cost: { corruptionHits: 1 } },
   jargono_hunting_net: { melee: true, note: 'Requires Agility 4. Once per turn, an adjacent Enemy is -1 Combat and -1 Defense until the end of the turn.' },

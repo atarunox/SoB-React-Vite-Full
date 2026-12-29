@@ -89,6 +89,8 @@ function collectEffects(hero, gear) {
   const sheet = SHEET_EFFECTS[classKey];
   if (sheet) add(sheet.effects, sheet.name, null, `sheet ${sheet.name}`);
   if (getConditionRules(hero).noItems) list.push({ on: 'melee', damage: 2, source: 'Werewolf Hero', item: null, id: 'werewolf:0' });
+  // Allies bring their own bonuses from Upgrades, Mutations and Specialties.
+  for (const [i, t] of (hero.allyTraits || []).entries()) add(t.effects, t.name, null, `ally trait ${i}`);
   for (const card of classCardsOf(hero)) add(CLASS_CARD_EFFECTS[card.name], card.name, null, `card ${card.name}`);
   return list;
 }
@@ -190,7 +192,7 @@ export function getAttackOptions(hero, target = null, help = []) {
       }
       if (rules.noCrit.all || rules.noCrit[type]) { part.canCrit = false; part.why.push({ label: 'Injury or Mutation', change: 'no Critical Hits' }); }
       // Allies do not get Critical Hits, unless an Upgrade says so.
-      if (hero.isAlly && !(hero.allyCrits && type === 'melee')) { part.canCrit = false; part.why.push({ label: 'Ally', change: 'no Critical Hits' }); }
+      if (hero.isAlly && !(type === 'melee' ? hero.allyCrits : hero.allyRangedCrits) && !w?.item.allyCrit) { part.canCrit = false; part.why.push({ label: 'Ally', change: 'no Critical Hits' }); }
       if (type === 'ranged' && kind !== 'bow' && kind !== 'crossbow' && kind !== 'scroll' && kind !== 'shuriken') {
         const artifact = w.item.isArtifact || w.item.artifact || words(w.item.tags).has('artifact');
         if (rules.noGuns) option.blocked = 'Your injuries or Mutations stop you using guns.';
