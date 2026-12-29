@@ -13,6 +13,7 @@ export async function splitBattle(a,b,click) {
   await b.getByLabel('Mission objective').selectOption('fights');
   await click(b,'Start Adventure');
   await a.waitForFunction(()=>game.adventure.state.active);
+  await click(b,'Explore');
   const press=(el,name)=>el.getByRole('button',{name,exact:true}).click();
   await press(a.getByRole('navigation',{name:'Player navigation'}),'Map');
   const pane=b.locator('main[aria-hidden=false]');
@@ -47,7 +48,6 @@ export async function splitBattle(a,b,click) {
   await move(map(b),2);
   await hero(row(map(a),2),'Test Ranger').waitFor();
 
-  await click(b,'Adventure');
   await fixed(0.56,()=>pane.getByRole('button',{name:/^Spawn enemies/}).click());
   await click(b,'Combat');
   const board=b.locator('.battle-board:visible');

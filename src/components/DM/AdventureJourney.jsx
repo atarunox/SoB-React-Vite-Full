@@ -22,8 +22,7 @@ import { drawCard, journeyChange, objectives, progress, rollCheck, skillTest, ta
 import { endAdventure } from '../../utils/adventureEffects';
 import { explorePatch, placeKey } from '../../utils/positions';
 import { darknessWon, moveDarkness, nextDepth } from '../../utils/depthTrack';
-import { needsPassage, newTileFit, passageBefore, tileImage } from '../../utils/tileLayout';
-import TileMap from './TileMap';
+import { needsPassage, newTileFit, passageBefore } from '../../utils/tileLayout';
 import { drawnTiles, hasNewWay, homeWorld, knownFit, knownRow, knownWays, leaveMine, newWay, openGates, visitResult } from '../../utils/overland';
 import { mineOf } from '../../data/hexcrawl/overlandMap';
 import { WORLD_CARDS } from '../../data/worldCards';
@@ -65,7 +64,9 @@ export function MissionSetup({ draft, setDraft, previous, normalHold, heroes }) 
 }
 
 /** Map and Adventure share the same draw, pending tile and encounter transactions. */
-export default function AdventureJourney({ adventure, posse, world, openDrawer, manual, diceControl, mapView = false }) {
+export default function AdventureJourney({ adventure, posse, world, openDrawer, manual, diceControl, view = 'adventure' }) {
+  const mapView = view === 'map';
+  const encounterView = view === 'encounters';
   const { battle:{field, commit, error} } = useCombatState();
   const { state } = adventure;
   const { setWorld } = useWorld() || {};
@@ -91,7 +92,6 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
   // An advanced encounter can also be played on an earlier tile, from the map.
   const at = p?.tile || m.tiles.length;
   const last = m.tiles[at - 1];
-  const lastImage = tileImage(last);
   const advanced = advancedEncounter(last?.advanced, encounters);
   const fighting = !!field.groups.length;
   const unclaimed = field.loot.filter(c => !c.claimedBy).length;
@@ -103,7 +103,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     table?.effect === 'Attack! Draw a Threat card';
   const awards = planAwards(rolls,roster,receipt.paid);
   const [busy,setBusy] = useState(false);
-  // Started from the map: bring the card into view.
+  // An advanced card can be drawn from far down the board. Show its shortcut.
   const cardRef = useRef(null), seen = useRef(p?.drawId);
   useEffect(() => {
     if (p?.fromMap && p.drawId !== seen.current) cardRef.current?.scrollIntoView({block:'start'});
@@ -268,47 +268,60 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     save({arrival:m.id,result},{active:false,...noTown,...(m.mine && {overland:leaveMine(state,visitResult(outcome.end,failed,m.goal !== 'free' && ready))})},posse.map(h => ({id:idOf(h),lodging:null,chosenLocation:null,isDone:false,...endAdventure(h, Math.random, failed ? 'failed' : ready).patch})));
   }
 
+  const mapLink = <button className="btn route-link" onClick={()=>openDrawer('map')}>
+    View Map · {m.tiles.length} {m.tiles.length===1?'tile':'tiles'} →
+  </button>;
   return <fieldset disabled={busy} className="explore-journey">
-    {!mapView && <><header>
-      <h2>{m.title || objectives[m.goal]}</h2>
-      {diceControl}
-      {m.goal !== 'free' && <>
-        <p className="objective-count">{m.title && objectives[m.goal]+' · '}{progress(m)} / {m.target}
-          {ready && !p && !fighting && !failed && ' · Objective met'}</p>
-        <progress aria-label="Objective progress" max={m.target} value={progress(m)} />
-      </>}
-    </header>
-    <MissionCard key={m.id} {...{state, world, manual, outcome, saveOutcome, saveManualOutcome}} />
-    {last && <details className="explore-tile explore-box" key={'tile-'+at}>
-      <summary>
-        {lastImage && <img src={lastImage} alt="" />}
-        <span><small>Tile {at} · {last.world}</small><b>{last.name}</b>
-          <small>{last.outcome || (card ? 'Encounter in progress' : 'Choose a result')}</small>
-        </span>
-      </summary>
-      {lastImage && <img className="w-full max-h-80 object-contain" src={lastImage} alt={last.name} />}
-    </details>}
-
-    {inPlay.map(e => <details key={e.tile+e.name}>
-      <summary className="cursor-pointer">In play · {e.name} (tile {e.tile})</summary>
-      <EncounterCard card={JSON.parse(e.activeCard)} />
-      <CardActions card={JSON.parse(e.activeCard)} choice={e.choice ?? null} manual={manual} inPlay world={region} tile={e.tile} />
-      <button className={button} onClick={() => save({encounters:m.encounters.map(c =>
-        c === e ? {...c,activeCard:null} : c)})}>Discard effect</button>
-    </details>)}</>}
-    {!fighting && unclaimed>0 && <button className="loot-reminder" onClick={()=>openDrawer('loot')}>
-      Unclaimed loot · {unclaimed} <span>View rewards →</span>
-    </button>}
-    {!fighting && !p && !last && !failed && hasNewWay(state) &&
-      <p>Choose <b>Draw Map Tile</b> to start the map. Everyone will see the first tile.</p>}
-    {(!mapView || (!card && p)) && last?.note && <p>{last.passage ? 'No other Door was open, so a Cross Passage goes down first, then this tile.' : last.note}</p>}
     {error && <p role="alert">{error}</p>}
     {busy && <p role="status">Saving…</p>}
+    {view === 'adventure' && <>
+      <header>
+        <h2>{m.title || objectives[m.goal]}</h2>
+        {diceControl}
+        {m.goal !== 'free' && <>
+          <p className="objective-count">{m.title && objectives[m.goal]+' · '}{progress(m)} / {m.target}
+            {ready && !p && !fighting && !failed && ' · Objective met'}</p>
+          <progress aria-label="Objective progress" max={m.target} value={progress(m)} />
+        </>}
+      </header>
+      <MissionCard key={m.id} {...{state, world, manual, outcome, saveOutcome, saveManualOutcome}} />
+      {mapLink}
+      {!p && !fighting && <>
+        <div className="flex flex-wrap gap-2">
+          <button className={button} onClick={foundClue}>Add clue</button>
+          {m.clues > 0 && <button className={button} onClick={() => save({clues:m.clues-1})}>Remove clue</button>}
+        </div>
+        <p className="text-xs">{m.clues} clues · {m.fights} fights · {maps[region] ? region : 'Mines'} deck</p>
+        {reminders.length>0 && <details className="explore-box">
+          <summary>Before Town · {reminders.length} to review</summary>
+          {reminders.map((line,i)=><p key={i}>{line}</p>)}
+        </details>}
+        <button className={ready && !failed ? primary : button} onClick={arrive}>
+          {failed || !ready ? 'Withdraw to town' : 'Return to town'}
+        </button>
+      </>}
+      <ModeCards {...{mission:m, posse, world, manual, save:saveMode}} />
+      <HenchmanChart {...{world, manual, posse}} />
+      <AdventureLog mission={m} />
+    </>}
+    {mapView && <>
+      {!fighting && unclaimed>0 && <button className="loot-reminder" onClick={()=>openDrawer('loot')}>
+        Unclaimed loot · {unclaimed} <span>View rewards →</span>
+      </button>}
+      {!fighting && !p && !last && !failed && hasNewWay(state) &&
+        <p>Choose <b>Draw Map Tile</b> to start the map. Everyone will see the first tile.</p>}
+      {last?.note && <p>{last.passage ? 'No other Door was open, so a Cross Passage goes down first, then this tile.' : last.note}</p>}
+      {failed && <button className={button} onClick={()=>openDrawer('adventure')}>Darkness won · View Adventure →</button>}
+    </>}
+    {encounterView && !card && !fighting && <>
+      <p>{p ? 'Choose the tile outcome on the Map.' : 'Draw encounters from the Map.'}</p>
+      {mapLink}
+    </>}
     {fighting ? <button className={primary} onClick={() => openDrawer(victory(field.groups) ? 'results' : 'battle')}>
       {victory(field.groups) ? 'Review fight' : 'Resume fight'}
-    </button> : mapView && card && !p.fromMap ?
-      <button className={primary} onClick={()=>openDrawer('adventure')}>Resume encounter</button> :
-      p ? <>
+    </button> : mapView && card ?
+      <button ref={cardRef} className={primary} onClick={()=>openDrawer('encounters')}>Resume encounter</button> :
+      p && (card ? encounterView : mapView) ? <>
         {!card && <div>
 
           {last.advanced && <details key={last.key + m.tiles.length}><summary>Reveal advanced encounter</summary>
@@ -331,7 +344,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
         </div>}
         {card && <>
           {p.also?.length > 0 && <p>After this one: {p.also.length} more encounter{p.also.length === 1 ? '' : 's'} ({p.also.map(x => x.entry.world).join(', ')}).</p>}
-          <p ref={cardRef} className="map-playing"><b>Playing on tile {at} · {last.name}</b></p>
+          <p className="map-playing"><b>Playing on tile {at} · {last.name}</b></p>
           <EncounterCard key={'card-'+m.tiles.length} card={card} hideOutcomes />
 
           <ConditionReminders heroes={posse} when="explore" />
@@ -368,7 +381,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
             {card ? 'Resolve & spawn' : 'Spawn enemies'} · {source}
           </button>
         </div>
-      </> : <>
+      </> : mapView && !p && <>
         <div className="flex flex-wrap gap-2">
           {ways.length > 0 && <section className="explore-box w-full space-y-2" aria-label="Ways you know">
             <p><b>Ways you know in {mineOf(m.mine)?.name}</b></p>
@@ -377,32 +390,18 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
           </section>}
           {gates.map(g => <button key={g.on} className={button+' w-full'} disabled={failed} onClick={() => throughGate(g)}>Go through the Gate to {g.world} · tile {g.on} →</button>)}
           {hasNewWay(state) && <button className={(ways.length ? button : primary)+' w-full'} disabled={failed} onClick={() => explore()}>Draw Map Tile</button>}
-          {!mapView && <button className={button} onClick={foundClue}>Add clue</button>}
-          {!mapView && m.clues > 0 && <button className={button} onClick={() => save({clues:m.clues-1})}>Remove clue</button>}
         </div>
-        {!mapView && <>
-          {m.mine && last && <label className="flex flex-wrap items-center gap-2">Gate on tile {m.tiles.length}
-            <select className="select select-bordered min-h-[44px] flex-1" value={m.tiles.at(-1).gate || ''} onChange={e=>noteGate(e.target.value)}>
-              <option value="">None</option>{WORLD_CARDS.map(w=><option key={w.name}>{w.name}</option>)}
-            </select></label>}
-          <p className="text-xs">{m.clues} clues · {m.fights} fights · {maps[region] ? region : 'Mines'} deck</p>
-          {reminders.length>0 && <details className="explore-box">
-            <summary>Before Town · {reminders.length} to review</summary>
-            {reminders.map((line,i)=><p key={i}>{line}</p>)}
-          </details>}
-          <button className={ready && !failed ? primary : button} onClick={arrive}>
-            {failed || !ready ? 'Withdraw to town' : 'Return to town'}
-          </button>
-        </>}
+        {m.mine && last && <label className="flex flex-wrap items-center gap-2">Gate on tile {m.tiles.length}
+          <select className="select select-bordered min-h-[44px] flex-1" value={m.tiles.at(-1).gate || ''} onChange={e=>noteGate(e.target.value)}>
+            <option value="">None</option>{WORLD_CARDS.map(w=><option key={w.name}>{w.name}</option>)}
+          </select></label>}
       </>}
-    {!mapView && <>
-      {last && <details className="explore-box" open><summary>Map · who is where</summary><TileMap posse={posse} manual={manual} short /></details>}
-      <ModeCards {...{mission:m, posse, world, manual, save:saveMode}} />
-      <HenchmanChart {...{world, manual, posse}} />
-      <AdventureLog mission={m} />
-    </>}
-    {!mapView && <button className="btn route-link" onClick={()=>openDrawer('map')}>
-      Route · {m.tiles.length} {m.tiles.length===1?'tile':'tiles'} · {m.encounters.length} {m.encounters.length===1?'encounter':'encounters'} →
-    </button>}
+    {encounterView && inPlay.map(e => <details key={e.tile+e.name}>
+      <summary className="cursor-pointer">In play · {e.name} (tile {e.tile})</summary>
+      <EncounterCard card={JSON.parse(e.activeCard)} />
+      <CardActions card={JSON.parse(e.activeCard)} choice={e.choice ?? null} manual={manual} inPlay world={region} tile={e.tile} />
+      <button className={button} onClick={() => save({encounters:m.encounters.map(c =>
+        c === e ? {...c,activeCard:null} : c)})}>Discard effect</button>
+    </details>)}
   </fieldset>;
 }

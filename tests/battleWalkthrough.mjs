@@ -21,7 +21,7 @@ export async function battle(page, observer, click) {
   await page.waitForFunction(() => game.posse.posse.length === 2 && game.world.world === 'Mines');
   await page.evaluate(id => game.active.setActiveHeroId(id), ranger);
   await button('DM');
-  await button('Adventure');
+  await button('Explore');
   // The checks below need three Tentacles, so put that fight on top of the Low deck.
   await page.evaluate(async () => {
     const {printedThreats} = await import('/src/data/enemies/printedThreats.js');

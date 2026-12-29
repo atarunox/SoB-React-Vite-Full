@@ -64,6 +64,8 @@ export async function checkTileMoves(a,b) {
   const warrant = p => p.getByText('Warrant · Search and Seizure', {exact:true});
   await warrant(a).click();
   await a.getByText('Sanity markers on this Warrant · 0').waitFor();
+  assert.equal(await warrant(b).isVisible(),false);
+  await b.getByRole('button',{name:'Adventure',exact:true}).click();
   await warrant(b).click();
   await b.getByRole('button',{name:'Add a marker',exact:true}).click();
   await a.getByText('Sanity markers on this Warrant · 1').waitFor();

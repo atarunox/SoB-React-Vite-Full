@@ -104,7 +104,8 @@ export default function HeroScreen({startDM=false}) {
   }
   function navigate(name) {
     if (dm) {
-      if (phase!==name) setDrawer(phases[name][0]);
+      if (name==='Explore') setDrawer(state.active && state.mission ? 'map' : 'adventure');
+      else if (phase!==name) setDrawer(phases[name][0]);
     } else if (name==='Play') {
       selectTab(state.active ? 'Adventure' : 'Town');
     } else selectTab(name==='Hero' ? 'Stats' : name);
@@ -170,7 +171,8 @@ export default function HeroScreen({startDM=false}) {
       if (dm && drawer!=='initiative') return [actor.name+' · View turn',()=>setDrawer('initiative')];
     }
     if (dm && !groups.length && state.active && drawer!=='adventure' && !(state.mission && ['map','encounters'].includes(drawer)))
-      return ['Resume adventure',()=>setDrawer('adventure')];
+      return state.mission?.pending?.card ? ['Resume encounter',()=>setDrawer('encounters')] :
+        ['Resume adventure',()=>navigate('Explore')];
     if (dm && !state.active && state.mission?.arrival && drawer!=='townPhase')
       return ['Open Town Phase',()=>setDrawer('townPhase')];
     return null;

@@ -5,7 +5,8 @@ export async function journey(a,b,click,raceCommits) {
   await click(b,'Start Adventure');
   await a.waitForFunction(() => game.adventure.state.active);
   await click(a,'DM');
-  await click(a,'Adventure');
+  await click(a,'Explore');
+  await click(b,'Map');
   // Force a dead end on the first draw so the route also includes a Cross Passage.
   await b.evaluate(async () => {
     const { MAP_DECKS } = await import('/src/data/maps/index.js');
@@ -21,7 +22,8 @@ export async function journey(a,b,click,raceCommits) {
   await click(a,'Draw encounter');
   await a.evaluate(() => { Math.random = window.random; });
   await b.getByText('Dark Stranger',{exact:true}).first().waitFor();
-  await click(b,'Map');
+  assert.equal(await b.getByRole('button',{name:'Reveal card details'}).count(),0);
+  await click(a,'Encounters');
   await b.getByRole('heading',{name:'Mission route'}).waitFor();
   const route = b.locator('.dm-explore:visible .tile-map');
   // A dead-end draw also places a Cross Passage. Check every face and board piece.
@@ -38,6 +40,8 @@ export async function journey(a,b,click,raceCommits) {
     })));
   }
   await click(b,'Resume encounter');
+  await b.getByRole('heading',{name:'Mission encounters'}).waitFor();
+  assert.equal(await b.locator('.tile-map:visible').count(),0);
   await b.getByLabel('Threat difficulty').selectOption('high');
   await a.waitForFunction(()=>game.adventure.state.mission.pending.difficulty==='high');
   assert.equal(await a.getByLabel('Threat difficulty').inputValue(),'high');
@@ -57,7 +61,7 @@ export async function journey(a,b,click,raceCommits) {
     const dismiss = page.getByRole('button',{name:'Dismiss',exact:true});
     if (await dismiss.count()) await dismiss.first().click();
   }
-  await b.getByLabel('Explore dice mode').selectOption('manual');
+  await b.getByLabel('Encounter dice mode').selectOption('manual');
   await b.evaluate(() => { window.prompt = () => null; });
   await click(b,'Test Test Ranger · Cunning');
   assert.equal(await b.evaluate(()=>game.adventure.state.mission.pending.rolls.length),0);
@@ -71,7 +75,7 @@ export async function journey(a,b,click,raceCommits) {
   await b.reload();
   await b.getByText(/25 XP pending/).waitFor();
   assert.equal(await b.getByLabel('Threat difficulty').inputValue(),'high');
-  assert.equal(await b.getByLabel('Explore dice mode').inputValue(),'manual');
+  assert.equal(await b.getByLabel('Encounter dice mode').inputValue(),'manual');
   await click(b,'Reveal card details');
   await b.getByText('Already applied',{exact:true}).waitFor();
   const again = await pickWound(b);
@@ -79,13 +83,15 @@ export async function journey(a,b,click,raceCommits) {
   assert.deepEqual(await b.evaluate(()=>game.posse.posse.map(h=>[h.id,h.currentHealth])),hp.map(([id,n])=>[id,n-1]));
   assert.equal(await b.getByRole('button',{name:/^Roll Cunning/}).count(),0);
   assert.equal(await b.getByRole('button',{name:'25 XP',exact:true}).count(),0);
-  await b.getByLabel('Explore dice mode').selectOption('auto');
-  await click(b,'Encounters');
+  await b.getByLabel('Encounter dice mode').selectOption('auto');
+  await click(b,'Map');
   await click(b,'Resume encounter');
   console.log('Shared route, manual roll cancellation, pending XP and Threat difficulty survived encounter resume.');
   await a.getByText(/25 XP pending/).waitFor();
   // The dialog handler declines manual termination with pending XP.
+  await click(a,'Adventure');
   await click(a,'End Adventure');
+  await click(a,'Encounters');
   assert.equal(await a.evaluate(() => game.adventure.state.active),true);
   await Promise.all([a,b].map(page => page.getByRole('button',{name:'Resolve encounter',exact:true,disabled:false}).waitFor()));
   async function roster(rosterStatus) {
@@ -148,6 +154,7 @@ export async function journey(a,b,click,raceCommits) {
   await a.waitForFunction(()=>!game.adventure.state.mission.pending);
   assert.equal(await a.evaluate(()=>game.posse.posse.find(h=>h.name==='Test Ranger').xp),190);
   console.log('Concurrent wounds, declined repeat and restored XP verified on both clients.');
+  await click(b,'Adventure');
   await click(b,'Return to town');
   await click(b,'Town');
   await b.getByRole('heading',{name:'Town Phase',exact:true}).first().waitFor();

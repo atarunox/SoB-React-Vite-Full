@@ -12,7 +12,7 @@ export async function drawWithLoot(player,dm,click) {
   await dm.getByText(/2 unclaimed · 0 distributed/).waitFor();
   const loot=p=>p.evaluate(()=>game.combat.battle.field.loot);
   const original=await loot(dm);
-  await click(dm,'Adventure');
+  await click(dm,'Explore');
   await dm.getByLabel('Printed Mission (optional)').selectOption({label:'Missing Patrol'});
   await click(dm,'Start Adventure');
   await player.waitForFunction(()=>game.adventure.state.active);
@@ -20,6 +20,8 @@ export async function drawWithLoot(player,dm,click) {
   await player.getByText(/No tiles yet/).waitFor();
   const draw=p=>p.getByRole('button',{name:'Draw Map Tile',exact:true});
   assert.equal(await draw(player).count(),0);
+  assert.equal(await draw(dm).count(),0);
+  await dm.getByRole('button',{name:/View Map · 0 tiles/}).click();
   await draw(dm).waitFor();
   const expectLoot=async()=>{
     for(const p of [dm,player]) assert.deepEqual(await loot(p),original);
@@ -61,13 +63,18 @@ export async function drawWithLoot(player,dm,click) {
     await expectLoot();
   }
   await expectLoot();
-  await click(dm,'Map');
+  await click(dm,'Encounters');
+  assert.equal(await draw(dm).count(),0);
+  await dm.getByRole('button',{name:/View Map · 0 tiles/}).click();
   await drawMine('long_passage');
   for(const p of [dm,player]) await seeMap(p,['Long Passage']);
   await click(dm,'Clear passage');
   await click(dm,'Adventure');
+  assert.equal(await dm.locator('.tile-map:visible').count(),0);
+  assert.equal(await draw(dm).count(),0);
+  await click(dm,'Tools');
+  await click(dm,'Explore');
   await drawMine('underground_lake');
-  await click(dm,'Map');
   for(const p of [dm,player]) {
     await p.reload();
     await seeMap(p,['Long Passage','Underground Lake']);
@@ -76,5 +83,5 @@ export async function drawWithLoot(player,dm,click) {
   await dm.getByRole('button',{name:/Unclaimed loot · 2/}).click();
   await dm.getByText(/2 unclaimed · 0 distributed/).waitFor();
   assert.deepEqual(await loot(dm),original);
-  console.log('Missing Patrol · Map and Adventure draws, both boards and enlarged cards, reload and 2 unclaimed loot cards verified');
+  console.log('Missing Patrol · Adventure shortcut, Explore default, Map draws, both boards and enlarged cards, reload and 2 unclaimed loot cards verified');
 }

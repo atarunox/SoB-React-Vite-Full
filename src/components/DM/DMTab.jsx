@@ -56,15 +56,18 @@ function ExploreDeck({ map = false, ...props }) {
   if (!mission) return <div className="dm-explore">{deck}</div>;
   const history = map ? mission.tiles : mission.encounters;
   return <div className="dm-explore">
-    <h2>{map ? 'Mission route' : 'Mission encounters'}</h2>
-    {pending && <p>{pending.entry?.name || mission.tiles.at(-1)?.name} · Awaiting resolution</p>}
-    {map ? <AdventureJourney key={'play-'+mission.id} mapView adventure={adventure} posse={props.posse}
-      world={world} openDrawer={props.openDrawer} manual={props.diceMode === 'manual'} /> :
-    <button className="btn btn-primary" onClick={()=>props.openDrawer('adventure')}>
-      {pending?.card ? 'Resume encounter' : pending ? 'Resolve tile' : 'Continue adventure'}
-    </button>}
+    <header>
+      <h2>{map ? 'Mission route' : 'Mission encounters'}</h2>
+      <select aria-label={map ? 'Map dice mode' : 'Encounter dice mode'} value={props.diceMode} onChange={e=>props.changeDice(e.target.value)}>
+        <option value="auto">Auto</option><option value="manual">Manual</option>
+      </select>
+    </header>
+    {map && pending && <p><b>{pending.entry?.name || mission.tiles.at(-1)?.name}</b> · Awaiting resolution</p>}
+    <AdventureJourney key={mission.id} view={map?'map':'encounters'} adventure={adventure} posse={props.posse}
+      world={world} openDrawer={props.openDrawer} manual={props.diceMode === 'manual'} />
     {map && history.length > 0 && <TileMap posse={props.posse} manual={props.diceMode === 'manual'} />}
     {!map && !history.length && <p>No encounters resolved yet.</p>}
+    {history.length > 0 && <details className="explore-box"><summary>{map ? 'Route' : 'Encounter'} history · {history.length}</summary>
     {history.map((item,i)=>{
       const tile = map ? item : mission.tiles[item.tile-1];
       const image = tileImage(tile);
@@ -81,7 +84,7 @@ function ExploreDeck({ map = false, ...props }) {
         {!map && item.rolls?.map(r=><p key={r.id}>{r.name} · [{r.dice.join(', ')}] · {r.successes?'Passed':'Failed'} · +{r.xp} XP</p>)}
         {!map && item.die && <p>Encounter roll · {item.die}</p>}
       </details>;
-    }).reverse()}
+    }).reverse()}</details>}
   </div>;
 }
 
@@ -465,7 +468,7 @@ export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot
                 board={tab.id==='battle'} diceMode={diceMode} changeDice={changeDice}
                 undoSlot={currentDrawer===tab.id ? undoSlot : null}
                 // Posse / heroes
-                posse={['battle', 'initiative', 'loot', 'items', 'results', 'adventure', 'map'].includes(tab.id) ? activePosse : posse}
+                posse={['battle', 'initiative', 'loot', 'items', 'results', 'adventure', 'map', 'encounters'].includes(tab.id) ? activePosse : posse}
                 openDrawer={setCurrentDrawer}
                 updateHero={updateHero}
                 // World

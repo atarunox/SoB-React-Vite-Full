@@ -15,7 +15,7 @@
 .dm-explore :is(summary,label) {font-weight:600}
 .explore-setup label {display:block}
 .explore-setup label:has(input) {display:flex}
-.explore-journey header {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px}
+.dm-explore > header,.explore-journey header {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px}
 .explore-journey header select {grid-column:2;grid-row:1/span 2}
 .explore-journey header progress {grid-column:1/-1}
 .explore-journey .route-link {background:#f2dfb9;color:var(--ink);border-color:var(--rule)}

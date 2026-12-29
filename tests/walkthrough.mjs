@@ -209,6 +209,7 @@ try {
     window.originalRandom=Math.random;
     Math.random=()=>(index+0.5)/pool.length;
   });
+  await click(b,'Map');
   try { await click(b, 'Draw Map Tile'); }
   finally { await b.evaluate(()=>{Math.random=window.originalRandom;}); }
   await a.waitForFunction(() => game.adventure.state.depth === 1);
@@ -331,6 +332,7 @@ try {
     const n = (list) => list.reduce((sum, c) => sum + (c.copies || 1), 0);
     Math.random = () => (n(deck.slice(0, index)) + 0.5) / n(deck);
   });
+  await click(local,'Map');
   try { await click(local,'Draw Map Tile'); }
   finally { await local.evaluate(()=>{Math.random=window.savedRandom;}); }
   await local.waitForFunction(()=>game.adventure.state.mission.tiles.at(-1)?.name==='Statue Chamber');
@@ -339,14 +341,17 @@ try {
   assert.equal(await advanced.isVisible(),false);
   await local.getByText('Reveal advanced encounter',{exact:true}).click();
   await advanced.click();
+  await click(local,'Resume encounter');
   await click(local,'Reveal card details');
   await local.getByText('Take D3 Burning markers.',{exact:true}).first().waitFor();
   await click(local,'Resolve encounter');
   await local.evaluate(() => game.world.setWorld('Jargono'));
+  await click(local,'Map');
   await click(local,'Draw Map Tile');
   await local.waitForFunction(()=>game.adventure.state.mission.tiles.at(-1)?.key?.startsWith('jargono_'));
   await click(local,'Clear passage');
   console.log('Cynder map, optional advanced Encounter and switch to Jargono verified.');
+  await click(local,'Adventure');
   await click(local,'Add clue');
   await local.getByText(/Objective met/).waitFor();
   await local.reload();
