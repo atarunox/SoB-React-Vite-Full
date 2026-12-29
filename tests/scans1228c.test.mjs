@@ -58,3 +58,9 @@ test('the new Gear cards are in the deck with pictures and working rules', () =>
   assert.equal(after.gear.Shoulders.upgrades[0].mods.Move, 1);
   assert.equal(hasKeyword(after, 'Traveler'), true);
 });
+
+test('the Blasted Wastes Threat deck has its 27 cards', () => {
+  const { cards } = threatPool('Blasted Wastes', 'low');
+  assert.equal(cards.reduce((n, c) => n + (c.copies || 1), 0), 27);
+  assert.deepEqual(cards.filter((c) => c.copies === 2).map((c) => c.name).sort(), ['Bone Scorpions', 'Sand Crabs', 'Setaris Ravagers', 'Trun Gladiators', 'Void Runners', 'Wasteland Battle', 'Wasteland Hunters', 'Wasteland Scavengers', 'Wasteland Terralisk']);
+});

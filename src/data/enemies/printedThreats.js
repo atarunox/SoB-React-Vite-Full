@@ -325,6 +325,15 @@ const COPIES = {
     "Wasteland Warmaster and...": 2
   },
   "Blasted Wastes/null": {
+    // Counted by Bryan in his deck.
+    "Bone Scorpions": 2,
+    "Sand Crabs": 2,
+    "Setaris Ravagers": 2,
+    "Trun Gladiators": 2,
+    "Void Runners": 2,
+    "Wasteland Hunters": 2,
+    "Wasteland Scavengers": 2,
+    "Wasteland Terralisk": 2,
     "Wasteland Battle": 2
   },
   "Caverns of Cynder/null": {
