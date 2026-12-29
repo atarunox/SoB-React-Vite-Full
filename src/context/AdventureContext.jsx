@@ -1,3 +1,4 @@
+import {trackTransaction,snapshotStatus} from '../utils/saveStatus';
 import { moveDarkness } from '../utils/depthTrack';
 import { enterMine, overlandOf } from '../utils/overland';
 import { holdBack } from '../utils/holdBack';
@@ -89,7 +90,7 @@ export function AdventureProvider({ children }) {
     if (isLocal) return;
     const ref = doc(db, FIRESTORE_DOC, FIRESTORE_ID);
     const unsub = onSnapshot(ref, {includeMetadataChanges:true}, (snap) => {
-      setConnection(snap.metadata?.fromCache ? 'Waiting for server' : snap.metadata?.hasPendingWrites ? 'Saving' : 'Live');
+      setConnection(snapshotStatus(snap.metadata));
       if (snap.metadata?.fromCache && !hasRemote.current) return;
       if (!snap.metadata?.fromCache) hasRemote.current = true;
       if (snap.exists()) {
@@ -145,7 +146,7 @@ export function AdventureProvider({ children }) {
     if (!hasRemote.current) return false;
     const ref = doc(db, FIRESTORE_DOC, FIRESTORE_ID);
     try {
-      return await runTransaction(db, async tx => {
+      return await trackTransaction(runTransaction,db, async tx => {
         const now = {...DEFAULT_STATE, ...(await tx.get(ref)).data()};
         if (!sameSavedValue(now,view)) return false;
         // A backup of the track must not undo what happened on the Overland Map.
@@ -171,7 +172,7 @@ export function AdventureProvider({ children }) {
       else {
         if (!hasRemote.current) throw Error('Loading');
         const ref = doc(db, FIRESTORE_DOC, FIRESTORE_ID);
-        await runTransaction(db, async tx => {
+        await trackTransaction(runTransaction,db, async tx => {
           const patch = patchFor({...DEFAULT_STATE,...(await tx.get(ref)).data()});
           tx.update(ref, patch);
         });
@@ -199,7 +200,7 @@ export function AdventureProvider({ children }) {
       else {
         if (!hasRemote.current) throw Error('Loading');
         const ref = doc(db, FIRESTORE_DOC, FIRESTORE_ID);
-        await runTransaction(db, async tx => {
+        await trackTransaction(runTransaction,db, async tx => {
           const saved = (await tx.get(ref)).data();
           const overland = apply(saved);
           if (saved) tx.update(ref, {overland});
@@ -252,7 +253,7 @@ export function AdventureProvider({ children }) {
       } else {
         if (!hasRemote.current) throw Error('Still connecting');
         const ref = doc(db,FIRESTORE_DOC,FIRESTORE_ID);
-        await runTransaction(db,async tx=>{
+        await trackTransaction(runTransaction,db,async tx=>{
           const now = {...DEFAULT_STATE,...(await tx.get(ref)).data()};
           if (!unchanged(now)) throw Error('Turn changed');
           if (payment) {
@@ -311,7 +312,7 @@ export function AdventureProvider({ children }) {
       }
       const ref = doc(db, FIRESTORE_DOC, FIRESTORE_ID);
       const refs = party.map(h => doc(db,'heroes',h.id || h.localId));
-      const updates = await runTransaction(db, async tx => {
+      const updates = await trackTransaction(runTransaction,db, async tx => {
         const previous = (await tx.get(ref)).data() || {};
         if (previous.active || previous.mission?.id !== initial.mission?.id) throw Error('Adventure changed');
         const map = overland(previous);

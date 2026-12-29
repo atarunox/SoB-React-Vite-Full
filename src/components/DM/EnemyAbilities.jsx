@@ -10,7 +10,7 @@ function cue(title,text) {
   if (/^(?:unspeakable )?(?:terror|fear)\b/i.test(title) ||
       /hero starting (?:their|its) activation/i.test(text)) return 'Hero start';
   if (/^(?:endurance|tough|cover|armor)\b/i.test(title)) return 'Defense';
-  if (/^regeneration\b/i.test(title)) return 'Activation';
+  if (/^regeneration\b/i.test(title) || /(?:start|beginning) of (?:its|this enemy[’']s|their) (?:turn|activation)/i.test(text)) return 'Activation';
   if (/\b(?:combat hits?|melee hits?|ranged hits?|ranged attack|attack against|instead of attacking|melee to hit|ranged to hit)\b/i.test(text)) return 'Attack';
   return '';
 }
@@ -22,7 +22,7 @@ function entries(group) {
     if (!text || list.some(row=>row.text===text)) return;
     const [title,...rest]=text.split(/\s+[–—-]\s+/);
     const tag=cue(title.replace(/^\*/,''),text.replace(/^\*/,''));
-    const urgent=['On hit','To hit','On wound','Attack'].includes(tag);
+    const urgent=['On hit','To hit','On wound','Attack','Activation'].includes(tag);
     list.push({title,description:rest.join(' – '),text,tag,urgent,elite,roll:raw.roll});
   }
   const printed=group.modifiedStats?.abilities ?? group.baseStats?.abilities ?? [];

@@ -1,10 +1,13 @@
 // src/screens/HeroScreen.jsx
 import OnceTracker from '../components/OnceTracker';
+import SyncIndicator from '../components/SyncIndicator';
+import PendingActions from '../components/PendingActions';
 import EncounterPrompt from '../components/EncounterPrompt';
 import KnockedOut from '../components/KnockedOut';
 import HeroDeck from '../components/HeroDeck';
 import HeroFaction from '../components/HeroFaction';
 import HeroAllies from '../components/HeroAllies';
+import { exploreStep } from '../utils/tableGuidance';
 import { shortSpace } from '../utils/depthTrack';
 import React, { useState, useRef, useLayoutEffect } from 'react';
 import { usePosse } from '../context/PosseContext';
@@ -48,17 +51,14 @@ export default function HeroScreen({startDM=false}) {
   const {posse,setActiveHeroId,connection:rosterStatus,saveError} = usePosse();
   const {hero:activeHero,updateHero} = useHero();
   const {state,connection:trackStatus} = useAdventure();
-  const {battle:{field,connection:battleStatus,mode:battleMode}} = useCombatState();
-  const statuses = [trackStatus,rosterStatus,battleStatus];
-  const sync = saveError || battleMode==='blocked' ? 'Check sync' :
-    battleMode==='local' ? 'Local' :
-    ['Check sync','Waiting for server','Connecting','Saving'].find(s=>statuses.includes(s)) || 'Live';
+  const {battle:{field,error:battleError,connection:battleStatus,mode:battleMode}} = useCombatState();
   const {world} = useWorld();
   const {scale,fullWidth} = useUIScale();
   // CSS zoom scales hit areas too. Keep a physical 44px minimum when shrinking.
   const paneStyle = {zoom:scale,'--tap':Math.ceil(44/Math.min(1,scale))+'px'};
   const [diceMode,setDiceMode] = useState(()=>read('sob_rollMode','auto'));
   // Unresolved tabletop hits are transient, independent of synced hero data.
+  const voteButton = useRef(null);
   const [heldHits,setHeldHits] = useState([]);
   const [undoSlot,setUndoSlot] = useState(null);
   const [detailSlot,setDetailSlot] = useState(null);
@@ -161,21 +161,26 @@ export default function HeroScreen({startDM=false}) {
   function suggest() {
     if (!dm && playNotice) return [state.active?'Adventure started · Open the map':'Open town',()=>navigate('Play')];
     if (dm && won && drawer!=='results' && drawer!=='loot') return ['Victory · Review rewards',()=>setDrawer('results')];
-    if (dm && won && drawer==='results' && field.loot.some(c=>!c.claimedBy))
+    if (dm && won && drawer==='results' && field.rewards && field.loot.some(c=>!c.claimedBy))
       return ['Distribute loot',()=>setDrawer('loot')];
+    if (dm && won && drawer==='loot' && !field.rewards)
+      return ['Review fight rewards',()=>setDrawer('results')];
     if (actor) {
+      if (dm && field.attacks?.[actor.id] && drawer!=='battle')
+        return [actor.name+' · Assign hits',()=>setDrawer('battle')];
       if (actor.type==='hero' && dm && mode==='Both' && actor.id===resolvedHeroId)
         return [actor.name+' · View hero',()=>{selectTab('Stats');switchSide(false);}];
       if (dm && drawer==='battle') return null;
       if (actor.type==='enemy' && (dm || mode==='Both') && (!dm || drawer!=='enemies'))
-        return [actor.name+' · View enemies',()=>{setDrawer('enemies');switchSide(true);}];
-      if (dm && drawer!=='initiative') return [actor.name+' · View turn',()=>setDrawer('initiative')];
+        return [actor.name+' · View combat',()=>{setDrawer('battle');switchSide(true);}];
+      if (dm && drawer!=='initiative') return [actor.name+' · View turn',()=>setDrawer('battle')];
     }
-    if (dm && !groups.length && state.active && drawer!=='adventure' && !(state.mission && ['map','encounters'].includes(drawer)))
-      return state.mission?.pending?.card ? ['Resume encounter',()=>setDrawer('encounters')] :
-        ['Resume adventure',()=>navigate('Explore')];
-    if (dm && !state.active && state.mission?.arrival && drawer!=='townPhase')
-      return ['Open Town Phase',()=>setDrawer('townPhase')];
+    if (dm && groups.length && !won && !actor && drawer!=='battle')
+      return ['Review turn order',()=>setDrawer('battle')];
+    if (dm && !groups.length) {
+      const step = exploreStep(state,drawer);
+      if (step) return [step[0],()=>setDrawer(step[1])];
+    }
     return null;
   }
   const next = suggest();
@@ -203,13 +208,19 @@ export default function HeroScreen({startDM=false}) {
   return <div className={'tracker'+(fullWidth?' full':'')}>
     <TopBar {...{mode,setMode,dm,switchSide,setUndoSlot}} />
     <div className="status-line" aria-label="Shared status">
-      <span className="sync-status" data-sync={sync} aria-live="polite">{sync}</span>
+      <SyncIndicator roster={rosterStatus} track={trackStatus} battle={battleStatus} mode={battleMode}
+        saveError={saveError} battleError={battleMode==='blocked'||battleError?.startsWith('Battlefield save failed')?battleError:''}/>
       {!state.active && <span>{world}</span>}
       {state.active ? <><span>Depth {shortSpace(state.depth, state.trackLength)}</span><span>Darkness {shortSpace(state.darkness, state.trackLength)}</span>
         <span>{state.mission?.goal==='clues' ? 'Clues '+state.mission.clues+'/'+state.mission.target : 'Turn '+state.turn}</span></>
         : <span>{state.mission?.arrival ? 'In town' : 'Between adventures'}</span>}
+      <PendingActions {...{dm,active,state,field,heldHits}} hero={activeHero} go={target=>{
+        if (target==='vote') voteButton.current?.click();
+        else if (dm) setDrawer(target);
+        else selectTab(target);
+      }}/>
     </div>
-    <EncounterPrompt posse={active} mine={resolvedHeroId} hidden={dm} />
+    <EncounterPrompt buttonRef={voteButton} posse={active} mine={resolvedHeroId} hidden={dm} />
     <KnockedOut posse={active} mine={resolvedHeroId} dm={dm || mode==='Both'} manual={diceMode==='manual'} />
     <div className="tracker-body">
       <main className="tracker-pane" ref={playerPane} aria-hidden={dm} inert={dm?'':undefined}>

@@ -177,11 +177,20 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
     setInRange({});
     setActivationLog(null);
   }
+  const enemyStart = current?.type==='enemy' ? [
+    ...(heals && regeneration(current.group) ? ['Regeneration · surviving wounded figures'] : []),
+    ...survivors(current.group).flatMap(f=>getAllMarkers(f).map(m=>'#'+(f.index+1)+' · '+m.count+'× '+m.definition.name))
+  ] : [];
+  const startCue = horror.length ? 'Horror · Willpower' :
+    effects.some(e=>e.type==='fear' && e.reach==='ask') ? 'Check Fear / Terror range' :
+    current?.type==='enemy' && heals && regeneration(current.group) ? 'Regeneration' : 'Check start effects';
   const effectPanel=<>
+          {enemyStart.map((text,i)=><p key={i}>{text}</p>)}
+          {!!horror.length && !alreadyResolved && <p className="font-semibold">Resolve includes Willpower saves and applicable Spirit Armor.</p>}
           {/* Activation effects */}
           {effects.length > 0 && (
             <div className="space-y-1">
-              <p className="text-xs font-bold text-gray-600 uppercase">Start of Activation:</p>
+              {!board && <p className="text-xs font-bold text-gray-600 uppercase">Start of Activation</p>}
               {effects.map((eff, i) => (
                 <div key={i} className={`text-sm px-2 py-1 rounded ${
                   eff.type === 'fear' ? 'bg-purple-100 text-purple-800 border border-purple-200' :
@@ -211,7 +220,7 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
           {showTiles && <HeroSheet title="Who is where" close={()=>setShowTiles(false)}><TileMap posse={posse} manual={diceMode==='manual'} /></HeroSheet>}
   </>;
   if (board) return <BattleBoard {...{current,turnOrder,undoSlot,round,done,prevTurn,finish,busy,alreadyResolved,
-    effectPanel,hasEffects,diceMode,changeDice,openDrawer}} posse={posse.filter(h=>!isDead(h))} key={field.fightId}
+    effectPanel,hasEffects,startCue,diceMode,changeDice,openDrawer}} posse={posse.filter(h=>!isDead(h))} key={field.fightId}
     needsCheck={effects.some(e=>e.type==='tile' || (e.type==='fear' && e.reach==='ask'))} tiles={tileCount(state)>0} nextRound={()=>changeTurn({round:round+1,done:[]})}/>;
   if (turnOrder.length === 0) {
     return (

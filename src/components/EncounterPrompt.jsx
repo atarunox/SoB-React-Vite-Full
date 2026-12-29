@@ -13,7 +13,7 @@ const votes = (n) => `${n} vote${n === 1 ? '' : 's'}`;
 const WHO = { each: 'Every Hero takes this test.', random: 'A random Hero takes this test. The DM picks who.', some: 'Decide together who takes part, then tell the DM.', dm: 'The DM says who takes this test.' };
 
 /** On the Heroes' phones: the story and the test, never the results. */
-export default function EncounterPrompt({ posse, mine, hidden }) {
+export default function EncounterPrompt({ posse, mine, hidden, buttonRef }) {
   const { state, editMap } = useAdventure();
   const { battle: { field } } = useCombatState();
   const [open, setOpen] = useState(null), asked = useRef(null);
@@ -45,7 +45,7 @@ export default function EncounterPrompt({ posse, mine, hidden }) {
   const option = (pick, label, note) => <button key={pick} type="button" className="btn encounter-option" aria-pressed={own === pick} disabled={busy || !can} onClick={() => vote(pick)}>
     <span><b>{own === pick && '✓ '}{label}</b>{note && <small>{note}</small>}</span>{count[pick] > 0 && <em>{votes(count[pick])}</em>}</button>;
   return <>
-    <button type="button" className="ko-banner encounter-banner" onClick={() => { asked.current = key; setOpen(key); }}>
+    <button ref={buttonRef} type="button" className="ko-banner encounter-banner" onClick={() => { asked.current = key; setOpen(key); }}>
       <strong>Encounter: {prompt.name}</strong><span>{can ? (own == null ? 'Vote' : 'Voted') : 'Read'} →</span></button>
     {open === key && <HeroSheet title={prompt.name} close={() => setOpen(null)}>
       {prompt.flavor && <p className="encounter-story">{prompt.flavor}</p>}

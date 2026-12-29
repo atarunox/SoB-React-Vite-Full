@@ -1,3 +1,4 @@
+import {trackTransaction,snapshotStatus} from '../utils/saveStatus';
 import { useEffect, useRef, useState } from 'react';
 import { doc, onSnapshot, runTransaction } from 'firebase/firestore';
 import { db, localMode } from '../firebase/firebaseConfig';
@@ -41,11 +42,11 @@ export function useBattlefield() {
   useEffect(() => {
     if (localMode) return;
     return onSnapshot(doc(db,'gameState','battlefield'), {includeMetadataChanges:true}, snap => {
-      setConnection(snap.metadata?.fromCache ? 'Waiting for server' : snap.metadata?.hasPendingWrites ? 'Saving' : 'Live');
+      setConnection(snapshotStatus(snap.metadata));
       try {
         accept(decode(snap));
         setMode('shared');
-      } catch { setError('Could not read the shared battlefield.'); }
+      } catch { setConnection('Check sync'); setError('Could not read the shared battlefield.'); }
     }, () => {
       setMode('blocked');
       setError('Battlefield sync unavailable. Check Firestore access to gameState/battlefield.');
@@ -85,7 +86,7 @@ export function useBattlefield() {
       }
       if (mode !== 'shared') throw Error('Waiting for battlefield access. Check Firebase permissions.');
       const ref = doc(db,'gameState','battlefield');
-      const next = await runTransaction(db, async tx => {
+      const next = await trackTransaction(runTransaction,db, async tx => {
         const before = decode(await tx.get(ref));
         const refs = patches.map(p => doc(db,'heroes',p.id));
         const snapshots = await Promise.all(refs.map(r => tx.get(r)));

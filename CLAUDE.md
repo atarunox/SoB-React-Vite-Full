@@ -1,5 +1,9 @@
 # Shadows of Brimstone — Hero Tracker App
 
+## Usability pass after 576cf46
+
+Codex is editing HeroScreen, navigation.css, BattleBoard, DMTurnTracker, EnemyAbilities, shared sync indicators and walkthroughs. Please flag overlap before editing these. Encounter content and rules remain separate. No release merge.
+
 ## Explore sections after 2fb6179
 
 Codex is handling AdventureJourney, DMTab, HeroScreen navigation and Explore walkthroughs on ui/redesign. Please flag overlaps before editing. No release merge.

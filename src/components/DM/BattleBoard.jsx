@@ -21,7 +21,7 @@ const idOf=h=>h?.id || h?.localId;
 const statsFor=g=>g.modifiedStats || g.baseStats;
 const resources=['Health','Sanity','Grit','Corruption'];
 export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevTurn,finish,busy,alreadyResolved,
-  effectPanel,hasEffects,needsCheck,tiles,posse,diceMode,changeDice,openDrawer,nextRound}) {
+  effectPanel,hasEffects,startCue,needsCheck,tiles,posse,diceMode,changeDice,openDrawer,nextRound}) {
   const {battle:{field,commit}}=useCombatState();
   const {state}=useAdventure();
   const light=lanternHolder(state,posse);
@@ -30,6 +30,8 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
   const [sheet,show]=useState('');
   const [undo,setUndo]=useState(null);
   const [checked,check]=useState('');
+  const listRef=useRef(null);
+  const startRef=useRef(null);
   const turnRef=useRef(null);
   const turnKey=round+'-'+current?.id;
   const [moveStack,setMoveStack]=useState(null);
@@ -38,6 +40,7 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
   const acted=field.turn.strikes?.[turnKey] || [];
   const outstanding=!field.rewards || !field.bonusDrawn || field.loot?.some(c=>!c.claimedBy);
   useLayoutEffect(()=>{
+    if (listRef.current) listRef.current.scrollTop=0;
     const item=turnRef.current;
     if (item) item.parentElement.scrollLeft=item.offsetLeft-(item.parentElement.clientWidth-item.offsetWidth)/2;
     show('');
@@ -131,9 +134,9 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
         <small>{name==='Corruption'?'Corr.':name}</small><b>{stripValue(name)}</b>
       </button>)}
     </div>}
-    <div className="battle-list">
-      {start && !won && <aside className="battle-start">
-        <strong>Start of turn</strong>{effectPanel}
+    <div className="battle-list" ref={listRef}>
+      {start && !won && <aside className="battle-start" tabIndex={-1} ref={startRef}>
+        <strong>{current.name} · Start of turn</strong>{effectPanel}
         <button className="btn" disabled={busy} onClick={()=>hasEffects?finish(true):check(turnKey)}>
           {hasEffects?'Resolve start effects':tiles?'Done':'Confirm out of range'}
         </button>
@@ -173,7 +176,13 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
       })}
     </div>
     <div className="battle-controls">
-      {isEnemy && hero ? <div className="battle-target"><b>{hero.name}{location(idOf(hero))}</b><span>Defense {values.Defense} · Will {values.Willpower}</span></div> : selected && <div className="battle-target"><b>{selected.name} #{target.index+1}{tiles && ' · T'+figurePlace(state,selected,target.index).join('/')}</b><span>Defense {statsFor(selected).defense ?? '?'}</span></div>}
+      {start && !won ? <button className="btn battle-reminder" onClick={()=>{
+        startRef.current?.focus({preventScroll:true});
+        startRef.current?.scrollIntoView({block:'nearest'});
+      }}>↑ {startCue}
+        <span>{isEnemy && hero ? hero.name+' · Def '+values.Defense :
+          selected ? selected.name+' #'+(target.index+1)+' · Def '+(statsFor(selected).defense ?? '?') : ''}</span>
+      </button> : isEnemy && hero ? <div className="battle-target"><b>{hero.name}{location(idOf(hero))}</b><span>Defense {values.Defense} · Will {values.Willpower}</span></div> : selected && <div className="battle-target"><b>{selected.name} #{target.index+1}{tiles && ' · T'+figurePlace(state,selected,target.index).join('/')}</b><span>Defense {statsFor(selected).defense ?? '?'}</span></div>}
       <div className="battle-actions">
         {won ? <button className="btn btn-primary" onClick={()=>openDrawer('results')}>Fight results</button> :
           current && remaining>0 ? <>

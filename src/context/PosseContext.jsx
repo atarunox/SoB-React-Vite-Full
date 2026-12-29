@@ -1,3 +1,4 @@
+import {trackTransaction,snapshotStatus} from '../utils/saveStatus';
 import { ROSTER, readRoster, saveWithHistory } from '../utils/saveHistory.mjs';
 // src/context/PosseContext.jsx
 import React, {
@@ -155,7 +156,7 @@ export function PosseProvider({ children }) {
       colRef,
       { includeMetadataChanges: true },
       (snap) => {
-        setConnection(snap.metadata.fromCache ? 'Waiting for server' : snap.metadata.hasPendingWrites ? 'Saving' : 'Live');
+        setConnection(snapshotStatus(snap.metadata));
         if (!snap.metadata.fromCache) setReady(true);
         const list = snap.docs
           .filter((d) => !String(d.id).startsWith('hero_'))
@@ -175,6 +176,7 @@ export function PosseProvider({ children }) {
         }
       },
       (err) => {
+        setConnection('Check sync');
         setSaveError('Cloud roster unavailable. Check Firebase permissions.');
         console.error('[Posse] Firestore subscription error:', err);
       }
@@ -253,7 +255,7 @@ export function PosseProvider({ children }) {
       try {
         const ref = doc(db, 'heroes', id);
         if (createOnly) {
-          const created = await runTransaction(db, async tx => {
+          const created = await trackTransaction(runTransaction,db, async tx => {
             if ((await tx.get(ref)).exists()) return false;
             tx.set(ref, strip(merged));
             return true;
@@ -263,6 +265,7 @@ export function PosseProvider({ children }) {
         setActiveHeroId(id);
         return true;
       } catch (err) {
+        setSaveError('Hero could not be saved to the shared roster.');
         console.error('[Posse] addHero Firestore setDoc failed:', err);
         return false;
       }
@@ -297,7 +300,7 @@ export function PosseProvider({ children }) {
           }
           try {
             const ref = doc(db, 'heroes', idNorm);
-            return await runTransaction(db, async tx => {
+            return await trackTransaction(runTransaction,db, async tx => {
               const snap = await tx.get(ref);
               if (!snap.exists()) return false;
               const latest = snap.data();
@@ -445,6 +448,7 @@ export function PosseProvider({ children }) {
       try {
         await deleteDoc(doc(db, 'heroes', id));
       } catch (err) {
+        setSaveError('Hero removal could not be confirmed. Check the shared roster.');
         console.error('[Posse] Firestore delete failed for heroes/%s:', id, err);
       }
       // Defensive: clean up any legacy "hero_<id>" docs if they exist
@@ -508,7 +512,7 @@ export function PosseProvider({ children }) {
       }
       const refs = ids.map(id=>doc(db,'heroes',normalizeDocId(id)));
       const track = town && doc(db,'gameState','adventure');
-      return await runTransaction(db,async tx=>{
+      return await trackTransaction(runTransaction,db,async tx=>{
         const heroes = await Promise.all(refs.map(async r=>(await tx.get(r)).data()));
         const snap = track && await tx.get(track);
         const result = plan(heroes,snap?.data() || {});
