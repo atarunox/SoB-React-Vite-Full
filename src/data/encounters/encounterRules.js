@@ -161,6 +161,10 @@ export const ENCOUNTER_RULES = {
       { plain: 'When the Hero Posse marker moves into a new stage on the Depth Track, roll a D6. Discard on 4+.' }],
   },
   Darkness: {
+    'Whispering Voices': ['Each Hero takes D6 Horror Hits.', 'Random Hero: Spirit 4+. If failed, roll once on the Madness Table.'],
+    'Descent into Madness': [{ plain: 'Lasts while in play. Voices in the Dark hits even a Hero in the Lantern’s light.' }, { action: 'The Hero Posse marker moved forward: a Random Hero', text: 'Take D6 Horror Hits.' }],
+    'Encroaching Shadows': [{ plain: 'Heroes are -1 to the Hold Back the Darkness roll, and all Heroes are +2 Move, while this is in play.' }],
+    'Suffocating Mist': ['Each Hero takes 3 Hits.', { plain: 'Place this card on a Random Hero’s Map Tile.' }, { action: 'A Hero ended their move on that Map Tile', text: 'Take 2 Hits.' }],
     '“Do you hear that?”': ['Add a Growing Dread card to the stack.', 'Every Hero takes 1 Horror Hit for each Growing Dread card in the stack and discard pile. These Horror Hits do 2 Sanity Damage.'],
     'Shifty Eyes': [{ plain: 'Select 1 Random Ally (Basic or Advanced) and roll a D6. On 1 or 2 he betrays you and runs off: add a Growing Dread card.' }, { action: 'No Allies, or he ran off', text: 'Draw a Growing Dread card.' }, { plain: 'With no Allies, add D3 Growing Dread cards instead of 1.' }],
     'Cold Death': ['Every Hero takes 1 Wound, ignoring Defense, for each Wound they currently have.', 'Every Hero takes 1 Sanity Damage, ignoring Willpower, for each Sanity Damage they currently have.'],

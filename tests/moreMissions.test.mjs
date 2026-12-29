@@ -48,9 +48,9 @@ test("Missions with their own Threat roll use it", () => {
     for (let i = 0; i < 20; i++) assert.ok(draw(card, 'epic', 5).groups.some((g) => boss.test(g.name)), card);
 });
 
-test('the Lost Army leaders match their rules page', () => {
+test('the Lost Army leaders match their printed cards', () => {
   const base = () => ({ health: 6, baseHealth: 6, combat: 2, defense: 3, initiative: 4, abilities: [] });
-  for (const n of ['Lost Army Generalisimo', 'Lost Army Banner Bearer']) { const e = applyLeader(base(), n); assert.deepEqual([e.health, e.combat], [12, 4], n); }
+  for (const [n, combat] of [['Lost Army Generalisimo', 4], ['Lost Army Banner Bearer', 2]]) { const e = applyLeader(base(), n); assert.deepEqual([e.health, e.combat], [12, combat], n); }
 });
 
 test('Void Magus, Alpha Void Hound and Dark Acolytes have sheets', () => {

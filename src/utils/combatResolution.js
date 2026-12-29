@@ -6,6 +6,7 @@
 
 import {enemyDefense} from './enemyDefense.js';
 import {enemyMechanics} from './enemyMechanics.js';
+import {equippedItems} from './items.js';
 import {getConditionRules} from './conditionRules.js';
 import {enemyHits, hitMarkers, isDice, rollSpec} from './enemyAttack.js';
 import { d6, d3, rollND } from './diceHelpers.js';
@@ -50,6 +51,13 @@ function getEndurance(abilities) {
     if (m) return Number(m[1]);
   }
   return null;
+}
+
+/** The most Wounds a Hero can take from one Hit: a Zombie Hero, or a worn Item such as the Vac-Suit. */
+export function heroEndurance(hero) {
+  const rules = getConditionRules(hero || {});
+  const worn = rules.noItems ? null : getEndurance(equippedItems(hero?.gear).flatMap(({ item }) => item.effects || []).filter((e) => /^endurance/i.test(e)));
+  return Math.min(rules.endurance ?? Infinity, worn ?? Infinity);
 }
 
 /** Extract "Reduce all damage by X" from abilities. Returns 0 if not present. */
@@ -176,13 +184,14 @@ export async function resolveDefensePerHitThenArmorPerWound({
   const oneDie = /^D(\d+)$/.exec(woundsPerHit);
   const plain = through.filter(h => !h.damageDie);
   const pooled = oneDie && plain.length ? [await ui.roll(plain.length, Number(oneDie[1]), woundsPerHit + ' damage')].flat() : null;
-  const shown = [];
+  const shown = [], most = heroEndurance(hero);
   for (const h of through) {
     let damage = pooled && !h.damageDie ? pooled[plain.indexOf(h)]
       : (await rollSpec(ui, h.damageDie ?? woundsPerHit, 'Damage')).total;
     damage += h.bonus || 0;
     for (const die of h.dice || []) damage += (await rollSpec(ui, die, 'Extra damage')).total;
     h.wounds = damage * (h.multiplier ?? 1);
+    if (h.wounds > most) { log.push(`Endurance (${most}): ${h.wounds} Wounds become ${most}.`); h.wounds = most; }
     shown.push(h.wounds);
   }
   if (shown.length && (isDice(woundsPerHit) || through.some(h => h.multiplier > 1 || h.bonus || h.dice?.length || h.damageDie)))

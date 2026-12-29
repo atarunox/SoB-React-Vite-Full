@@ -52,8 +52,8 @@ test('healing lists tokens, gear, class card, Upgrades and pays for each', () =>
 });
 test('Personal Items come from the right deck and are worn', () => {
   assert.equal(personalDeck('Drifter').count, 2);
-  assert.equal(personalDeck('Trederran Veteran').cards.length, 0);
-  assert.equal(drawPersonal('TrederranVeteran'), null);
+  assert.equal(personalDeck('Trederran Veteran').cards.length, 6);
+  assert.ok(drawPersonal('TrederranVeteran').tags.includes('Trederra'));
   assert.ok(personalDeck('Jargono Native').cards.some((c) => c.name === 'Relic Stone'));
   assert.ok(!personalDeck('Gunslinger').cards.some((c) => c.tags.includes('Jargono')));
   const cards = personalDeck('Drifter').cards.filter((c) => ['Shackles', 'Locket', 'Travel Hat'].includes(c.name));

@@ -516,7 +516,7 @@ const find = (decks, name) => Object.entries(decks).find(([k]) => key(k) === key
 const PACK_FOR = { serpentmenwarrior: 'Serpentmen', infamousbandit: 'Bandits', infamousundeadoutlaw: 'Undead Outlaws', werewolfferalkin: 'Werewolves' };
 
 // The New Rules card for their Traits prints 4+ for these three. Every other Trait deck is drawn on 1-3.
-const HIGH = ['voidspider', 'harbinger', 'goliath'];
+const HIGH = ['voidspider', 'harbinger', 'goliath', 'strangler', 'nightterror', 'tentacle'];
 /** Decks for an Enemy: { trait, pack, always, high }. high: its Trait deck is drawn on 4+. trait: roll 1-3. pack: roll 4-6. always: "Infamous" groups draw a pack card without rolling. */
 export function traitDeckFor(name) {
   if (isWarband(name)) return { trait: { cards: WARBANDS }, pack: null, always: false };

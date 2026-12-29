@@ -2,6 +2,7 @@
 import { activeConditions } from './conditionList.js';
 import { progressionEffects } from './progression.js';
 import { getConditionRules } from './conditionRules.js';
+import { factionOf } from '../data/factions.js';
 import { equippedItems } from './items.js';
 import { collectModsFromItem } from './upgradeSlots.js';
 
@@ -217,6 +218,14 @@ function scaledMods(item, hero) {
 
 export function collectGearMods(gearObj = {}, hero = null) {
   const bucket = {};
+  const faction = hero && factionOf(hero);
+  if (faction) {
+    for (const [k, v] of Object.entries(faction.mods || {})) addMod(bucket, k, v);
+    const mutations = (Array.isArray(hero.mutations) ? hero.mutations : []).filter((m) => m && !m.removed && m.name !== 'Mutation — Roll Needed').length || activeConditions(hero).filter((c) => c.type === 'Mutation' && c.fromChart).length;
+    if (faction.healthPerMutation && mutations) addMod(bucket, 'Health', faction.healthPerMutation * mutations);
+  }
+  // A Werewolf Hero may not use Items.
+  if (hero && getConditionRules(hero).noItems) return bucket;
   // A two-handed item sits in both hands but only counts once.
   for (const { item } of equippedItems(gearObj)) {
     if (isPlaceholder(item)) continue;
@@ -442,7 +451,10 @@ export function calculateCurrentStats(hero = {}) {
   const conditions = collectConditionMods(hero);
 
   const stats = applyDeltas(base, { gear, skills, conditions });
-  const { gritCap } = getConditionRules(hero);
+  const { gritCap, halve, setStats } = getConditionRules(hero);
+  const change = (stat, to) => { conditions[stat] = toNumber(conditions[stat]) + to - toNumber(stats[stat]); stats[stat] = to; };
+  for (const stat of halve) change(stat, Math.ceil(toNumber(stats[stat]) / 2));
+  Object.assign(stats, setStats);
   if (gritCap != null) stats.Grit = Math.min(Number(stats.Grit) || 0, gritCap);
   // Basic Skills stop at 6, whatever is worn.
   for (const s of ['Agility', 'Cunning', 'Spirit', 'Strength', 'Lore', 'Luck']) if (Number(stats[s]) > 6) stats[s] = 6;

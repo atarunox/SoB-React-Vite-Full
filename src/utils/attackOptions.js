@@ -85,6 +85,7 @@ function collectEffects(hero, gear) {
     if (hero.levelTrack?.[result] || hero.levelBonuses?.[result]) add(e.effects, e.name, null, `level ${e.name}`);
   const sheet = SHEET_EFFECTS[classKey];
   if (sheet) add(sheet.effects, sheet.name, null, `sheet ${sheet.name}`);
+  if (getConditionRules(hero).noItems) list.push({ on: 'melee', damage: 2, source: 'Werewolf Hero', item: null, id: 'werewolf:0' });
   for (const card of classCardsOf(hero)) add(CLASS_CARD_EFFECTS[card.name], card.name, null, `card ${card.name}`);
   return list;
 }
@@ -120,7 +121,7 @@ export function getAttackOptions(hero, target = null, help = []) {
   // Each equipped item once. A two-handed item fills both hands with one card,
   // but two of the same one-handed gun really are two guns.
   const gear = [];
-  for (const { slot, item } of equippedItems(hero.gear)) {
+  for (const { slot, item } of getConditionRules(hero).noItems ? [] : equippedItems(hero.gear)) {
     if (!real(item)) continue;
     const twin = gear.find((g) => g.item.id === item.id);
     if (twin && (item.twoHanded || !HANDS.includes(slot) || !HANDS.includes(twin.slot))) continue;

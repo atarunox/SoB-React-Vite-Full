@@ -1,6 +1,8 @@
 // What changes on a hero when an Adventure starts and ends.
 import { endAllies } from './allies.js';
 import { normalizeConditionsObject } from './mergeConditions.js';
+import { factionOf } from '../data/factions.js';
+import { changeBack, curseOf } from './transformCurses.js';
 import { calculateCurrentStats } from './calculateStats.js';
 import { activeConditions, applyConditionMax } from './heroConditions.js';
 
@@ -60,6 +62,9 @@ export function startAdventure(hero, { gritToMax = false } = {}, id = String(Dat
   if (debuffs.noGrit) { grit = 0; log.push('Starts with no Grit'); }
   patch.currentGrit = Math.max(0, Math.min(max, grit));
 
+  if (factionOf(hero)?.revive) { patch.fortuneReviveToken = true; log.push(`${hero.selectedFaction.name}: a Revive token only you can use`); }
+  if (curseOf(hero)?.name === 'Zombie Hero') remind.push('Rotting Body: roll a D6 (no Grit). On 1 or 2, lose 1 Sanity permanently. On 3, lose 1 Health permanently.');
+
   const maxHealth = Number(next.maxHealth ?? next.health ?? 10);
   let health = Number(next.currentHealth ?? maxHealth);
   if (hero.fortuneTellerPath === 'fortune') { health = Math.min(health, Math.ceil(maxHealth / 2)); log.push('Path of Fortune: starts at half Health'); }
@@ -87,14 +92,26 @@ export function startAdventure(hero, { gritToMax = false } = {}, id = String(Dat
 
 /** Results and Town effects that end with the Adventure. */
 const DEPUTY = 'deputized_cunning_plus1';
-/** success: true when the Mission was completed. */
+/** success: true when the Mission was completed, 'failed' when it was lost, false when it was only stopped. */
 export function endAdventure(hero, random = Math.random, success = false) {
+  const calm = changeBack(hero), gain = factionOf(hero)?.endHealth?.[success === true ? 'success' : success];
+  if (calm || gain) {
+    const next = { ...hero, ...calm }, max = Math.max(1, Number(next.maxHealth || 10) + (gain || 0));
+    const before = { ...calm, ...(gain ? { maxHealth: max, currentHealth: gain > 0 ? Number(next.currentHealth ?? max) + gain : Math.min(max, Number(next.currentHealth ?? max)) } : {}) };
+    const { patch, log } = settle({ ...hero, ...before }, random, success);
+    return { patch: { ...before, ...patch, poolsDone: true }, log: [...log, ...(calm ? ['No longer a Werewolf Hero'] : []), ...(gain ? [`Reason to Fight: ${gain > 0 ? '+' : ''}${gain} Health`] : [])] };
+  }
+  return settle(hero, random, success);
+}
+function settle(hero, random, success) {
   const ended = Object.values(normalizeConditionsObject(hero.conditions)).flat().filter((c) => c && !c.removed && untilEnd(c));
-  const patch = { ...endAllies(hero, success) };
+  const patch = { ...endAllies(hero, success === true) };
+  if (hero.markers?.bleeding) patch.markers = { ...hero.markers, bleeding: 0 };
   if (ended.length) Object.assign(patch, withPools(hero, { conditions: keep(hero.conditions, untilEnd) }));
   // "For the next 2 Adventures": one fewer left.
   const left = normalizeConditionsObject(patch.conditions ?? hero.conditions);
   if (left.temporary.some((c) => c?.adventuresLeft > 1)) patch.conditions = { ...left, temporary: left.temporary.map((c) => (c?.adventuresLeft > 1 ? { ...c, adventuresLeft: c.adventuresLeft - 1 } : c)) };
+  if (hero.fortuneReviveToken && factionOf(hero)?.revive) patch.fortuneReviveToken = false;
   if (hero.fortuneTellerPath) Object.assign(patch, { fortuneTellerPath: null, fortuneReviveToken: false });
   const log = ended.map((c) => c.name);
   // Deputized: roll a D6 at the end of each Adventure. On 1 to 3 the badge is gone.

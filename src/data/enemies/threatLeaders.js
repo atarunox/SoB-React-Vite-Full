@@ -8,7 +8,7 @@ export const THREAT_LEADERS = {
     abilities: [tough, 'Savage Creature – Moves through other models and changes targets each turn. Also, after moving, Attacks all adjacent Heroes.'] },
   'Lost Army Generalisimo': { sheet: 'The Lost Army', double: 'both', killXp: [15, 5],
     abilities: [tough, 'Leadership – While the Generalisimo is on the board, all Lost Army models are +1 Damage on all of their Attacks.'] },
-  'Lost Army Banner Bearer': { sheet: 'The Lost Army', double: 'both', killXp: [15, 5],
+  'Lost Army Banner Bearer': { sheet: 'The Lost Army', double: 'health', killXp: [15, 5],
     abilities: [tough, 'Banner of the Legion – All Lost Army models are +1 Combat, and are Armor 4+ while in Formation (or 3+ instead, if already Armor 4+).'] },
   'Black Fang War Shaman': { sheet: 'Black Fang Tribe', double: 'both', xp: '10+5',
     abilities: [tough, 'War Shaman – Adds an extra Dark Stone to the Pool at the start of the Fight. At the start of his Activation each turn, casts a Random War Chant.'] },

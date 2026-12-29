@@ -12,6 +12,8 @@ export const WEAPONS = {
   ally_blacksmith_tools: { melee: true, damageDie: 'Peril' },
   ally_ashigaru_spear: { melee: true },
   scafford_pistol: { kind: 'pistol', range: 8, shots: 1 },
+  derelict_ship_warp_pistol: { kind: 'pistol', range: 7, shots: 2, critOn: 5, cost: { corruptionHits: 1 } },
+  jargono_hunting_net: { melee: true, note: 'Requires Agility 4. Once per turn, an adjacent Enemy is -1 Combat and -1 Defense until the end of the turn.' },
   cult_rifle: { kind: 'rifle', range: 8, shots: 2, damage: 1 },
   bw_dune_rifle: { kind: 'rifle', range: 9, shots: 4, note: 'Critical Hits only ignore 1 point of Defense.' },
   forest_enchanted_pistol: { kind: 'pistol', range: 5, shots: 1, manual: 'Roll 2D6 To Hit yourself. On doubles, add that number to the Damage and take 1 Corruption Hit.' },

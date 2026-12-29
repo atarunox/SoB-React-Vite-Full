@@ -1,4 +1,5 @@
 // src/utils/sanitizeHero.js
+import { factionOf } from '../data/factions.js';
 import { cardIdOf } from './items.js';
 import { getConditionRules } from './conditionRules.js';
 import { collectGearMods } from './calculateStats.js';
@@ -150,7 +151,7 @@ export function sanitizeHero(inputHero) {
   const savedCap = Number.isFinite(baseCap) ? Math.max(1,baseCap) : 5;
   let maxCorruption = savedCap;
   // The same worn bonuses the Stats page shows, so an overflow is not counted early.
-  maxCorruption += Number(collectGearMods(gear)['Max Corruption']) || 0;
+  maxCorruption += (Number(collectGearMods(gear)['Max Corruption']) || 0) + (factionOf(hero)?.mods?.['Max Corruption'] || 0);
 
   maxCorruption = Math.max(1,maxCorruption + getConditionRules(hero).corruptionCapacityDelta);
   let currentCorruption = hero.currentCorruption ?? 0;

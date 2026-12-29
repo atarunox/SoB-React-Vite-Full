@@ -7,6 +7,7 @@
 // Markers are stored on hero.markers = { bleeding: 0, snare: 0, poison: 0, noise: 0, ... }
 
 // Rules follow the official Flying Frog token reference (Oct 24, 2025).
+import { hasKeyword } from './keywords.js';
 import { skillOf } from './heroConditions.js';
 
 /* ==================== Marker Definitions ==================== */
@@ -63,7 +64,8 @@ export function getAllMarkers(hero) {
  * @returns {function} Updater: (hero) => patchedHero
  */
 export function addMarkerUpdater(type, count = 1) {
-  return (h) => ({
+  // Undead cannot Bleed, such as a Vampire or Zombie Hero.
+  return (h) => (type === 'bleeding' && hasKeyword(h, 'Undead') ? h : {
     ...h,
     markers: {
       ...(h.markers || {}),

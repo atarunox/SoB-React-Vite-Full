@@ -12,7 +12,7 @@ const WHEN = {
 };
 export default function ConditionReminders({ heroes, when }) {
   const rows = (heroes || []).filter(Boolean).flatMap((h) => activeConditions(h)
-    .filter((c) => (c.fromChart && WHEN[when].includes(c.name)) || (when === 'turn' && c.adventure && c.effectText))
+    .filter((c) => (c.fromChart && WHEN[when].includes(c.name)) || (when === 'turn' && (c.adventure || c.turned) && c.effectText))
     .map((c) => ({ key: (h.id || h.localId) + c.type + c.name, hero: h.name, c })));
   if (!rows.length) return null;
   return <section className="rounded border border-amber-700 bg-amber-50 p-2 text-sm text-stone-900" aria-label="Condition reminders">

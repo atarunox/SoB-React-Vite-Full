@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { usePosse } from '../context/PosseContext';
 import { useAdventure } from '../context/AdventureContext';
+import TransformCurse from './TransformCurse';
 import ChartNews from './ChartNews';
 import DMChartPanel from './DM/DMChartPanel';
 import { chartEntry, isDead, revivePatch, owedRolls, takeOff, MUTATION_OWED } from '../utils/heroConditions';
@@ -169,6 +170,7 @@ function Conditions({hero}) {
       <strong>{owed.length ? owed.length+' chart '+(owed.length===1?'roll':'rolls')+' owed · '+owed.map(o=>o.type).join(', ') : 'Injury, Madness and Mutation'}</strong>
       <p>The DM rolls these in secret. The result appears here when it is sent.</p>
     </div>}
+    {!hero.isAlly && <TransformCurse hero={hero}/>}
     {message && <p role="status">{message}</p>}
     {groups.length>1 && <nav aria-label="Filter conditions">
       <button aria-pressed={current==='all'} onClick={()=>setFilter('all')}>All</button>

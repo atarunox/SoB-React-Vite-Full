@@ -440,6 +440,58 @@ const cards = [
     tags: ["Darkness", "Insanity"],
     effect: "This card attaches to a Random Hero until the end of the Adventure (or if KO’d). While adjacent to another Hero, you are -1 Defense and -1 Willpower.",
     remainsInPlay: true
+  },
+  // Scanned 28 December 2026.
+  {
+    name: "Whispering Voices",
+    tags: ["Darkness", "Insanity"],
+    effect: "Each Hero takes D6 Horror Hits. Also, one Random Hero must pass a Spirit 4+ test or immediately roll once on the Madness Table.",
+    remainsInPlay: false
+  },
+  {
+    name: "It's a Trap!",
+    tags: ["Darkness", "Attack"],
+    flavor: "Enemies spring from the shadows!",
+    effect: "Ambush Attack! Draw a Threat card.",
+    remainsInPlay: false
+  },
+  {
+    name: "Demonic Force",
+    tags: ["Darkness", "Boost", "Demon"],
+    effect: "All Demon Enemies are now +1 Combat.",
+    remainsInPlay: true,
+    statModifiers: { keywordFilter: "Demon", effects: { combat: 1 } }
+  },
+  {
+    name: "Descent into Madness",
+    tags: ["Darkness", "Insanity"],
+    effect: "Whenever the Hero Posse marker moves forward a space on the Depth Track, a Random Hero takes Voices in the Dark (D6 Horror Hits), even within the Lantern's light.",
+    remainsInPlay: true
+  },
+  {
+    name: "Encroaching Shadows",
+    tags: ["Darkness"],
+    flavor: "We've gotta move fast!",
+    effect: "Heroes are now -1 to the Hold Back the Darkness roll. All Heroes are now +2 Move.",
+    remainsInPlay: true
+  },
+  {
+    name: "Terror from Beyond",
+    tags: ["Darkness", "Attack"],
+    effect: "Ambush Attack! 1 Night Terror (or D3 Night Terrors if there are 5-6 Heroes).",
+    remainsInPlay: false
+  },
+  {
+    name: "Suffocating Mist",
+    tags: ["Darkness", "Poison"],
+    effect: "Each Hero takes 3 Hits. Also place this card on a Random Hero's Map Tile. Any Hero ending their move on this Map Tile takes 2 Hits.",
+    remainsInPlay: true
+  },
+  {
+    name: "Infinite Darkness",
+    tags: ["Darkness", "Insanity"],
+    effect: "Whenever a Darkness card would be drawn, draw 2 instead. Any time this card would be canceled, on the D6 roll of 3+, it is not.",
+    remainsInPlay: true
   }
 ];
 

@@ -3,6 +3,7 @@ import { usePosse } from '../../context/PosseContext';
 import { useAdventure } from '../../context/AdventureContext';
 import { chartSet, setHouseRule, useHouseRules } from '../../utils/houseRules';
 import { applyConditionMax, chartResult, inflictPatch, owedRolls, rollChart } from '../../utils/heroConditions';
+import { insteadOfMutation, mutationPatch, FORMS, curseOf } from '../../utils/transformCurses';
 import { getConditionRules } from '../../utils/conditionRules';
 import '../ConditionsTab.css';
 
@@ -26,6 +27,7 @@ export default function DMChartPanel({ hero:fixedHero, embedded=false, player=fa
   const [confirm,setConfirm] = useState(null);
   const [saving,setSaving] = useState(false);
   const [error,setError] = useState('');
+  const [curseDone,setCurseDone] = useState('');
   const applied = useRef(false);
   const owed = (fixedHero ? [hero] : posse || []).filter(Boolean)
     .flatMap(h=>owedRolls(h).map(o=>({...o,id:idOf(h),name:nameOf(h)})));
@@ -34,7 +36,25 @@ export default function DMChartPanel({ hero:fixedHero, embedded=false, player=fa
   const results = resolved?.results || rolls.map((roll,i)=>valid(roll) && !(i===1 && duplicate)
     ? chartResult(hero || {},type,Number(roll),printed) : null);
 
+  const instead = type==='Mutation' ? insteadOfMutation(hero) : null;
+  const form = instead==='turn' && FORMS[curseOf(hero).transform].name;
+  async function cursed() {
+    const lost = instead==='sanity' ? 1+Math.floor(Math.random()*3) : 0;
+    const notice = {id:globalThis.crypto?.randomUUID?.() ?? String(Date.now()),type:'Mutation',name:form || 'Curse of the Werewolf',
+      effect:form ? FORMS[curseOf(hero).transform].effectText : 'You lose '+lost+' Sanity permanently instead of a Mutation.'};
+    setSaving(true);
+    setError('');
+    const saved = await updateHero(id,h=>{
+      const patch = mutationPatch(h,lost);
+      return patch && {...patch,...(player?{}:{chartNews:[...(h.chartNews || []),notice]})};
+    },{atomic:true,requirePatch:true});
+    setSaving(false);
+    setError(saved ? '' : 'Result not saved. Check the hero and connection before retrying.');
+    if (saved) setCurseDone(notice.name+' · '+nameOf(hero));
+  }
+
   function reset() {
+    setCurseDone('');
     setRolls(['']);
     setError('');
     setResolved(null);
@@ -109,6 +129,12 @@ export default function DMChartPanel({ hero:fixedHero, embedded=false, player=fa
       {[['2d6','Printed · 2D6'],['d66','Hexcrawl · D66']].map(([k,label])=><button key={k} type="button" aria-pressed={printed===(k==='2d6')} disabled={!!resolved}
         className={printed===(k==='2d6')?'condition-primary':''} onClick={()=>{setHouseRule('conditionCharts',k);adventure?.updateAdventure?.({conditionCharts:k});reset();}}>{printed===(k==='2d6')?'✓ ':''}{label}</button>)}
     </div>}
+    {curseDone && <b role="status">{curseDone}</b>}
+    {instead ? <section className="condition-result" aria-label="Transformation Curse">
+      <h3>{form ? 'No Mutation roll' : 'Curse of the Werewolf'}</h3>
+      <p>{form ? nameOf(hero)+' has '+curseOf(hero).name+', so they become a '+form+' instead.' : 'Instead of a Mutation, '+nameOf(hero)+' loses D3 Sanity permanently.'}</p>
+      <button className="condition-primary" onClick={cursed}>{form ? 'Become a '+form : 'Roll D3 and lose Sanity'}</button>
+    </section> : <>
     <small>{printed ? 'Enter the total. If told to roll a single D6, enter that number.' : 'Enter the tens die first, then the ones die.'}</small>
     {lowRoll && <strong>Active condition · {printed ? 'Roll a single D6' : 'Roll two D3s'} for this chart.</strong>}
     {rolls.map((value,i)=><div key={i}>
@@ -149,6 +175,7 @@ export default function DMChartPanel({ hero:fixedHero, embedded=false, player=fa
           </button>}
       </article>;
     })}
+    </>}
     </fieldset>
   </div>;
 }

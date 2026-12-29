@@ -113,7 +113,7 @@ const SHIP = {
 };
 const WASTES = {
   'Acidic Parasite': none, "The Kraken's Nectar": none, 'Cargo Manifest': none, 'Life Water': none, 'Wasteland Wrap': none, "Shi'hari Finder": none,
-  'Shock Rod': { upgradeSlots: 1 }, 'Jagged Blade': { upgradeSlots: 2 }, 'Callibara Cooling Vest': { upgradeSlots: 2 }, 'Desert Pike': { twoHanded: true },
+  'Scorpion Claw Blade': { upgradeSlots: 2 }, 'Shock Rod': { upgradeSlots: 1 }, 'Jagged Blade': { upgradeSlots: 2 }, 'Callibara Cooling Vest': { upgradeSlots: 2 }, 'Desert Pike': { twoHanded: true },
 };
 const NEW_WASTES = [
   { id: 'bw_arm_wraps', name: 'Arm Wraps', slot: 'Misc', tags: ['Clothing', 'Arms'], weight: 1, value: 325, effects: ['+1 Health.', 'At the start of your Activation each turn, you may discard a Stunned, Bleeding, or Burning marker from yourself.'] },

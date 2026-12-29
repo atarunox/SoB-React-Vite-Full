@@ -63,6 +63,10 @@ export function getConditionRules(hero = {}) {
     enemiesHitOnOne: false,
     townCannotVisitChurch: false, townMustVisitChurchFirst: false,
     townCantShareLocationSameDay: false, townLoseFirstDay: false,
+    noItems: false,                // Werewolf Hero
+    halve: new Set(),              // stats cut to half, rounding up
+    setStats: {},                  // stats that become a printed number
+    endurance: null,               // most Wounds from a single Hit
     gritCap: undefined,            // optional cap on Max Grit (min across active conditions)
   };
 
@@ -110,6 +114,9 @@ export function getConditionRules(hero = {}) {
       if (typeof v === 'boolean' && k in rules) out[k] = v || !!rules[k];
       if (/^(skillTests|skillDice|itemPrice|locationEvent|firstRoundInitiative)Delta$/.test(k)) out[k] += Number(rules[k]) || 0;
     }
+    addAll(out.halve, rules.halve);
+    Object.assign(out.setStats, rules.setStats);
+    if (rules.endurance) out.endurance = Math.min(out.endurance ?? Infinity, rules.endurance);
     if (rules.lowRolls) out.lowRolls.add(rules.lowRolls);
 
     // If a condition says "extraHandPerTurn", treat it as +1 available hand

@@ -26,16 +26,16 @@
 :is(.condition-sheet,.conditions-page,.condition-panel) button.condition-danger {
   color:#90291f;border-color:#ae7663
 }
-.condition-charts,.condition-card,.condition-result,.condition-warning {
+:is(.condition-charts,.condition-curse),.condition-card,.condition-result,.condition-warning {
   border:1px solid var(--rule);border-radius:10px;background:#fff8e8;padding:11px
 }
-.condition-charts {padding:0}
-.condition-charts .condition-open {
+:is(.condition-charts,.condition-curse) {padding:0}
+:is(.condition-charts,.condition-curse) :is(.condition-open,.curse-open) {
   width:100%;display:grid;grid-template-columns:1fr auto;text-align:left;align-items:center;
   background:var(--wine);color:white;padding:10px 12px;border:0;font-size:1rem
 }
-.condition-open small {grid-column:1/-1;color:inherit}
-.condition-charts .condition-panel {padding:10px}
+:is(.condition-open,.curse-open) small {grid-column:1/-1;color:inherit}
+:is(.condition-charts,.condition-curse) .condition-panel {padding:10px}
 .condition-card strong,.condition-tag {color:#81281e}
 .condition-card .condition-row>small {flex:1 1 7rem}
 .condition-card .condition-row:first-child>small {flex:0 1 auto}
@@ -48,7 +48,7 @@
 }
 :is(.condition-panel,.condition-card) select {margin-top:4px;width:100%}
 :is(.condition-panel,.condition-card) label {font-weight:700}
-:is(.condition-panel,.condition-card,.condition-open) small {
+:is(.condition-panel,.condition-card,:is(.condition-open,.curse-open)) small {
   display:block;font-size:.9rem;font-weight:500;line-height:1.4
 }
 :is(.condition-card,.condition-panel) small {color:#58412d}
@@ -67,3 +67,8 @@
   min-height:44px;border:0;border-radius:8px;background:var(--wine);color:white;font:700 1rem var(--display);
 }
 .condition-secret {padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:#fff8e8}
+.condition-curse:not(:has(.curse-open)) {padding:10px}
+.condition-curse:has([aria-expanded="true"]) {padding-bottom:10px}
+.condition-curse > button:not(.curse-open) {margin:0 10px}
+.condition-curse:not(:has(.curse-open)) > button {margin:0}
+.condition-curse small {font-size:14px}

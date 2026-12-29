@@ -39,6 +39,9 @@ export const DEC28_WORLDS = [
   cynder('cynder_fire_axe', 'Fire Axe', 'Hand Weapon', ['Hand Weapon'], 650, ['+1 Combat', 'If target is Wounded by one or more of your Combat Hits, they also gain a Burning Marker.']),
   cynder('cynder_chains_of_conquest', 'Chains of Conquest', 'None', ['Magik'], 750, ['Once per turn you may use 1 Grit to bind a Darkness card as it is played (place that card here instead of in play). Then roll a D6. On the roll of 1, the Chains break (discard)!', 'If the Chains break, or are lost in any way, all of the Darkness cards here are immediately played.', 'At the end of the Adventure, discard any Darkness cards here and gain 15 XP for each.'], { darkStone: 1 }),
   cynder('cynder_chronicle_of_the_fall', 'Chronicle of the Fall', 'None', [], 600, ['+1 Lore', 'Once per Adventure, cancel a Darkness card automatically, or cancel a Growing Dread card on the D6 roll of 4, 5, or 6.']),
+  cynder('cynder_fire_parasite', 'Fire Parasite', 'None', ['Magik', 'Creature'], null, ['+2 Agility', 'Your Combat Hits are +1 Damage.', 'Any time you roll a 6 for Move, take 1 Corruption Point, ignoring Willpower.', 'May not be sold, traded, or discarded.'], { weight: 0, flavor: 'Passing through a gout of flame you feel a searing heat in your shoulder! A Fire Parasite has attached itself to you... feeding on your soul!' }),
+  world('Derelict Ship')('derelict_ship_warp_pistol', 'Warp Pistol', 'Gun', ['Ship', 'Gun', 'Pistol', 'Tech'], 450, ['Take 1 Corruption Hit to fire.', 'Range 7, Shots 2.', 'Critical Hit on 5+.'], { darkStone: 1, twoHanded: false }),
+  world('Jargono')('jargono_hunting_net', 'Hunting Net', 'Hand Weapon', ['Hand Weapon'], 475, ['Once per turn, make an adjacent Enemy -1 Combat and -1 Defense until the end of the turn. If that Enemy is Extra Large size or larger, discard Hunting Net on the D6 roll of 1 or 2.', 'Requires Agility 4 or higher to use.'], { twoHanded: false }),
   world('Derelict Ship')('derelict_ship_work_light', 'Work Light', 'None', ['Light'], 475, ['You take 2 fewer Horror Hits from hearing Voices in the Dark.', 'Once per Adventure, you may prevent the Darkness from moving on the Depth Track on the D6 roll of 3+.']),
   wastes('bw_scavenger_rust_shield', 'Scavenger Rust Shield', 'Main Hand', ['Rust', 'Shield'], 750, ['Armor 5+', 'You may ignore any bonus an Enemy would normally get for rolling a 6+ To Hit against you.'], { upgradeSlots: 2, twoHanded: false }),
   wastes('bw_dune_rifle', 'Dune Rifle', 'Gun', ['Gun', 'Rifle'], 650, ['Range 9, Shots 4.', 'Critical Hits only ignore 1 point of Defense.'], { upgradeSlots: 3, twoHanded: true }),
@@ -62,6 +65,12 @@ export const VOID_SECRETS = [
 const own = (id, name, tags, effects, rest = {}) => ({ id: 'personal_' + id, name, slot: 'Misc', tags: ['Personal', ...tags], effects, personal: true, ...rest });
 export const DEC28_PERSONAL = [
   own('medal_of_the_iron_spade', 'Medal of the Iron Spade', ['Trederra'], ['+1 Max Grit', 'Once per Adventure, at the end of your Activation, use 2 Grit to immediately take another Activation.']),
+  own('glory_dice', 'Glory Dice', ['Trederra', 'Charm'], ['Once per Adventure/Town Stay, force all dice just rolled to be immediately Re-rolled (even if not normally allowed or if already Re-rolled).']),
+  own('letter_from_home', 'Letter From Home', ['Trederra'], ['+2 Sanity.', 'Once per Adventure, Heal 2D6 Health/Sanity (any mix).'], { mods: { Sanity: 2 } }),
+  own('old_photograph', 'Old Photograph', ['Trederra', 'Photo'], ['+1 Sanity.', 'Whenever you Catch Your Breath, you may also Recover a Grit.'], { mods: { Sanity: 1 } }),
+  own('trikka_necklace', 'Trikka Necklace', ['Trederra', 'Charm'], ['+1 Spirit.', 'Once per Turn, you may Re-roll a single Willpower roll.'], { slot: 'Necklace', mods: { Spirit: 1 } }),
+  own('pressed_flower', 'Pressed Flower', ['Trederra', 'Plant'], ['Once per Adventure, cancel a Growing Dread or Darkness card.']),
+  own('weathered_hat', 'Weathered Hat', ['Clothing', 'Hat'], ['Once per Turn, may Re-roll a single Defense roll.'], { slot: 'Hat' }),
   own('concealed_flask', 'Concealed Flask', ['Flask', 'Alcohol'], ['+1 Spirit.', 'Once per Adventure, Fully Heal your Sanity.'], { mods: { Spirit: 1 } }),
   own('bear_claw', 'Bear Claw', ['Tribal', 'Magik'], ['Once per Turn, may Re-roll a single Willpower roll.']),
   own('silver_dice', 'Silver Dice', ['Dice', 'Charm'], ['Once per Adventure, discard and Re-draw any single card just drawn.']),

@@ -322,25 +322,25 @@ export const HERO_CLASS_CARDS = {
       {
         id: 'the_union',
         name: 'The Union',
-        description: 'On using Side Bag Token, roll D6. On 5+, do not discard it.',
+        description: 'Any time you use a Side Bag Token, roll a D6. On the roll of 5 or 6, do not discard it.',
         effects: { sideBag5PlusNoDiscard: true }
       },
       {
         id: 'kharkarus_konfederacy',
         name: 'Kharkarus Konfederacy',
-        description: 'Start each Adventure with a Revive token usable only by you. Gain Level costs +100 XP per Level.',
+        description: 'Start every Adventure with a free Revive token that only you can use. Going up a Level costs extra XP equal to the new Level x100.',
         effects: { selfReviveToken: true, levelXPExtraMultiplier: 100 }
       },
       {
         id: 'shintaro_core',
         name: 'Shintaro Core',
-        description: 'Armor 5+. -1 Initiative. -1 to all Escape tests.',
+        description: 'Armor 5+. -1 Initiative. -1 on all Escape tests.',
         effects: { Armor: '5+', Initiative: -1, escapePenalty: 1 }
       },
       {
         id: 'liberation_army',
         name: 'Liberation Army',
-        description: 'Once per Fight, take D3+1 Wounds to gain +D6 Damage to one Hit (ignores Defense and Armor). At end of each Successful Adventure, gain 1 Health. On a Failed Adventure, lose 2 Health permanently.',
+        description: 'Once per Fight, take D3+1 Wounds, ignoring Defense and Armor, to add +D6 Damage to one of your Hits. Gain Keyword Fanatic. At the end of every Successful Adventure, gain 1 Health. At the end of any Failed Adventure, lose 2 Health permanently.',
         effects: { healthGainSuccessLossFailure: true }
       }
     ]

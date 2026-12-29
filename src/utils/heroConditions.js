@@ -144,6 +144,8 @@ export function ailments(hero, kinds) {
   const buckets = normalizeConditionsObject(hero?.conditions);
   const out = [];
   for (const kind of kinds) {
+    // Bitten and Zombie Bite can go as an Injury or Madness until the Hero turns.
+    if (kind !== 'mutation' && TYPES[kind] && !kinds.includes('curse')) for (const c of [].concat(buckets.curse || [])) if (c?.transform && !c.removed && !c.turned && c.transform !== 'Werewolf' && !out.some((x) => x.id === c.id)) out.push({ ...c, kind: 'curse' });
     if (TYPES[kind]) { for (const c of activeConditions(hero)) if (c.type === TYPES[kind] && c.name !== MUTATION_OWED) out.push({ ...c, kind }); continue; }
     const lists = [...Object.entries(buckets).filter(([k]) => k !== 'permanent' && k !== 'temporary').map(([k, l]) => (Array.isArray(l) ? l : [])
       .filter((c) => (k === kind || String(c?.type).toLowerCase() === kind))), ...FIELDS[kind].map((f) => (Array.isArray(hero?.[f]) ? hero[f] : []))];
@@ -154,7 +156,7 @@ export function ailments(hero, kinds) {
 
 /** Change the picked entry wherever an older or newer save keeps it. `change` returns the new entry, or null to remove it. */
 function editCondition(hero, kind, pick, change) {
-  const key = String(kind).toLowerCase();
+  const key = pick?.transform ? 'curse' : String(kind).toLowerCase();
   if (!FIELDS[key]) return null;
   const nameOf = (c) => (typeof c === 'string' ? c : chartEntry(TYPES[key], c.name, c.roll, c.chart)?.name ?? c.name);
   const same = (c) => c && !c.removed && !c.surgeryLocked && (pick?.id != null ? c.id === pick.id : !!pick?.name && nameOf(c) === pick.name);

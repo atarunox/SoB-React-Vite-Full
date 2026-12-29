@@ -4,6 +4,8 @@
 // result, 2 to 12, never by the level. A result counts once its bonus is { v: 2, effects }. Older saves had neither, and
 // players may have added those numbers by hand, so they are never added silently.
 
+import { factionOf } from '../data/factions.js';
+
 const STATS = { agility: 'Agility', cunning: 'Cunning', spirit: 'Spirit', strength: 'Strength', lore: 'Lore', luck: 'Luck',
   initiative: 'Initiative', combat: 'Combat', move: 'Move', health: 'Health', 'max health': 'Health', maxhealth: 'Health',
   sanity: 'Sanity', 'max sanity': 'Sanity', maxsanity: 'Sanity', grit: 'Grit', 'max grit': 'Grit', maxgrit: 'Grit',
@@ -69,7 +71,14 @@ export function skillEffects(skill) {
 const LEVEL_XP = [500, 1000, 2000, 3000, 4500, 6000, 8000];
 
 /** Total XP for the Hero's next level, or null at the top level. */
-export const nextLevelXp = (hero = {}) => LEVEL_XP[Math.max(1, Number(hero?.level) || 1) - 1] ?? null;
+export const nextLevelXp = (hero = {}) => {
+  const level = Math.max(1, Number(hero?.level) || 1), need = LEVEL_XP[level - 1];
+  if (need == null) return null;
+  // Kharkarus Konfederacy: each Level costs its number x100 more. These are totals, so the extra adds up.
+  let extra = 0;
+  for (let n = 2; n <= level + 1; n++) extra += n * (factionOf(hero)?.levelXp || 0);
+  return need + extra;
+};
 export const canLevelUp = (hero = {}) => nextLevelXp(hero) != null && (Number(hero?.xp) || 0) >= nextLevelXp(hero);
 
 export const LEVEL_RESULTS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];

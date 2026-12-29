@@ -120,8 +120,9 @@ test('Trait text is read like any other Enemy ability', () => {
 });
 
 test('Trait decks: the misprinted Strangler card, extra cards and rolls', () => {
-  assert.equal(rollTrait('Stranglers', 1).card.name, 'Feasting on Flesh');
-  assert.equal(rollTrait('Stranglers', 5).card, null);
+  assert.ok(ENEMY_TRAITS.Stranglers.cards.some((c) => c.name === 'Feasting on Flesh'));
+  assert.ok(rollTrait('Stranglers', 4).card);
+  assert.equal(rollTrait('Stranglers', 3).card, null);
   assert.ok(ENEMY_TRAITS.HellBats.cards.some((c) => c.name === 'Charged Wings'));
   assert.ok(!ENEMY_TRAITS.Slashers.cards.some((c) => c.name === 'Feasting on Flesh'));
   assert.ok(traitChoices('Bandits').some((c) => c.card.name.startsWith('Corrupted')));

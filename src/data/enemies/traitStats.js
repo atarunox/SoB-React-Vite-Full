@@ -19,7 +19,7 @@ export const TRAIT_STATS = {
     'Hulking Alien Form': { double: 3, xp: 5, keywords: ['Alien'] }, 'Plunging Tentacle Arms': { double: 2, xp: 5 },
   },
   Slashers: { 'Soulless Black Eyes': { health: 2 }, 'Serrated Claws': { health: 2, xp: 5 }, 'Void Parasites': { keywords: ['Void'] } },
-  Stranglers: { 'Feasting on Flesh': { double: 2, doubleCombat: true, xp: 10 } },
+  Stranglers: { 'Feasting on Flesh': { double: 2, doubleCombat: true, xp: 10 }, 'Void Flurry': { double: 2, xp: 5 }, Lunging: { initiative: 2 }, 'Into the Jaws': { initiative: 1 }, 'Ceiling Scurry': { initiative: 2 } },
   'Order of the Crimson Hand': {
     'Acolytes of the Black': { xp: 10 }, 'Relic Raiders': { xpNote: '+5 for each Artifact they have now' }, Infiltration: { xp: 5, ambush: true },
     'New Recruits': { double: 2, set: { rangedToHit: '5+', meleeDamage: 2 } },
@@ -67,6 +67,13 @@ export function completeTraits(traits, packs, others) {
     const [card] = traits.Slashers.cards.splice(flesh, 1);
     traits.Stranglers = { cards: [{ ...card, text: card.text.replace(/Slashers/g, 'Stranglers') }] };
   }
+  // Scanned 28 December 2026, with the same misprint.
+  (traits.Stranglers ||= { cards: [] }).cards.push(
+    { name: 'Void Flurry', text: 'Stranglers now have double their base Health.\n\nWhen making a Melee Attack, a Strangler uses its full Combat against every adjacent Hero.' },
+    { name: 'Lunging', text: 'Stranglers are now +2 Initiative and may move through other models.\n\nThey only move the shortest distance to reach their target. If one moves at least 2 spaces, it is +1 Damage on its Combat Hits this turn.' },
+    { name: 'Into the Jaws', text: 'Stranglers are now +1 Initiative.\n\nAny time a Hero adjacent to one or more Stranglers rolls a 1 on a To Hit roll, that Hero gains a Bleeding marker.' },
+    { name: 'Ceiling Scurry', text: 'Stranglers are now +2 Initiative and may move through other models.\n\nThey also gain Endurance equal to the number of spaces they are away from the Attacker.' },
+  );
   traits.HellBats.cards.push({ name: 'Charged Wings', text: 'HellBat Melee To Hit rolls of 6+ now also send out an electric shock, making every Hero adjacent to that HellBat also gain a Stunned marker.\n\nIf a Hero affected already has a Stunned marker, instead they take 1 Wound, ignoring Defense and Armor.' });
   packs.Serpentmen.cards.push({ name: 'Ghost Snake Tribe', text: 'Fear (1)\nEndurance (3) - Cannot take more than 3 Wounds from any single Hit.\nRegeneration (1) - Heals 1 Wound at the start of each turn.' });
   packs.Serpentmen.cards.find((c) => c.name === 'Yellow Tail Tribe').copies = 3;

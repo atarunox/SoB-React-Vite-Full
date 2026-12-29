@@ -1,6 +1,7 @@
 // src/utils/keywords.js
 import { getClassKeywords } from '../data/classKeywords.js';
 import { equippedItems } from './items.js';
+import { factionOf } from '../data/factions.js';
 
 export function getKeywords(hero) {
   const list = Array.isArray(hero?.keywords) ? hero.keywords : [];
@@ -21,8 +22,11 @@ export function wornKeywords(hero) {
   return [...new Set(found)];
 }
 
+/** From a Trederran Faction card, or from being a Vampire, Zombie or Werewolf Hero. */
+const cardKeywords = (hero) => [...(factionOf(hero)?.keywords || []), ...(Array.isArray(hero?.conditions?.curse) ? hero.conditions.curse : []).flatMap((c) => (c && !c.removed && c.keywords) || [])];
+
 /** The Hero's own keywords plus those from worn items. Save only getKeywords(). */
-export const activeKeywords = (hero) => [...new Set([...getKeywords(hero), ...wornKeywords(hero)])];
+export const activeKeywords = (hero) => [...new Set([...getKeywords(hero), ...wornKeywords(hero), ...cardKeywords(hero)])];
 
 export function hasKeyword(hero, kw) {
   if (!kw) return false;

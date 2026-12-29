@@ -1,3 +1,5 @@
+import { mineEncounters } from './encounters/mineEncounters.js';
+import { withPrinted } from './encounters/encounterPrinted.js';
 // Optional modes from the Adventure packs "The Next Big Score" and "Long Arm of
 // the Law", read off Bryan's scans of 27 December 2026. Every mode is off unless
 // the players pick it when they set up a Mission, and its cards are only ever
@@ -47,6 +49,11 @@ export const BIG_SCORE_ENCOUNTERS = [
     flavor: 'Something tugs at your leg. A long wire runs across the passage, and everyone is walking into it.',
     rules: ['Each Hero: Cunning 6+. If passed, gain 25 XP.', p('Each Hero who failed: place D3 Dynamite tokens in your space. Each Bounces twice, then explodes for D6 Damage, ignoring Defense, to everyone there and adjacent.')] },
 ];
+
+// The Mines Encounters with the red Badlands icon. In normal games they are part of the Mines deck.
+const BADLANDS = ['Suffocating Heat', 'Trade Route Shelter', 'Creaking Timbers', 'Final Resting Place', 'Flash Flood'];
+export const BADLANDS_ENCOUNTERS = withPrinted('Mines', mineEncounters).filter((c) => BADLANDS.includes(c.name));
+export const isBadlands = (card) => BADLANDS.includes(card?.name);
 
 export const JUSTICE_ENCOUNTERS = [
   { id: 'jus_taunting_message', name: 'Taunting Message', tags: ['Encounter', 'Justice'],
@@ -100,8 +107,8 @@ export const MODES = [
     rules: [['Warrant', 'At the start of the Adventure the Law Heroes may draw one Warrant card. It lasts for the Adventure.']] },
   theme('hellfire', 'Hellfire Succubi Adventure', 'Hellfire Succubi', 'Hellfire', { '1-2': 'D3+1', '3-4': 'Peril Die', '5-6': '6' }, { leader: 'Hellfire Witch' }),
   theme('lostArmy', 'Lost Army Adventure', 'The Lost Army', 'Lost Army', { '1-2': 'Peril Die+1', '3-4': '2 Peril Die', '5-6': '12' }),
-  { id: 'badlands', name: 'The Badlands', pack: 'Promo', needs: [], enemyTrait: { name: 'The Badlands', text: 'Dark Stone Hunger - +1 Damage on Attacks for every full set of 3 Dark Stone the target carries (max +3).\nTargets - Picks targets in order of most Dark Stone carried, not at Random.', stats: { health: 2 } },
-    rules: [['Where', 'For any Mission that starts at the Mine Entrance.'], ['Enemies', 'All Enemies gain +2 Health and +1 Damage for every full set of 3 Dark Stone their target carries (max +3). They pick targets in order of most Dark Stone carried.'],
+  { id: 'badlands', name: 'The Badlands', pack: 'Promo', needs: [], deckName: 'Badlands', chance: 3, deck: BADLANDS_ENCOUNTERS, enemyTrait: { name: 'The Badlands', text: 'Dark Stone Hunger - +1 Damage on Attacks for every full set of 3 Dark Stone the target carries (max +3).\nTargets - Picks targets in order of most Dark Stone carried, not at Random.', stats: { health: 2 } },
+    rules: [['Where', 'For any Mission that starts at the Mine Entrance. The changes still apply in an OtherWorld. Only one Adventure card may be used per Mission.'], ['Badlands Encounters', 'Whenever you draw one or more Encounters, roll a D6. On 1-3 also draw one Badlands Encounter. These 5 cards are kept out of the Mines deck while this is on.'], ['Enemies', 'All Enemies gain +2 Health and +1 Damage for every full set of 3 Dark Stone their target carries (max +3). They pick targets in order of most Dark Stone carried.'],
       ['Loot', 'Whenever a Hero draws one or more Loot cards, they may also roll a D6: 1-2 +1 Dark Stone, 3 +2 Dark Stone, 4-5 a Gear card, 6 an Artifact.']] },
 ];
 export const modeById = (id) => MODES.find((m) => m.id === id) || null;

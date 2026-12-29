@@ -1,5 +1,7 @@
 import './Explore.css';
 import { exploreDice } from './exploreDice';
+import { InnerDarkness } from '../TransformCurse';
+import { curseOf } from '../../utils/transformCurses';
 import { startAdventure, endPatches } from '../../utils/adventureEffects';
 import { useHouseRules } from '../../utils/houseRules';
 import { journeyChange } from '../../utils/mission.mjs';
@@ -336,6 +338,9 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
         <p>{currentBearer?.heroName || 'DM'} · {usesPerilDie ? '2 Peril dice' : '2D6'} · Target {holdTarget(state)}+</p>
         <RollResult lastRoll={state.lastRoll} />
         {state.lastRoll?.double && <DepthEventCard world={lastMission?.events || world} number={state.lastRoll.double} stamp={state.lastRoll.timestamp} />}
+        {state.lastRoll?.double && posse.map(h => <InnerDarkness key={(h.id || h.localId)+state.lastRoll.timestamp} hero={h} manual={manual} />)}
+        {state.lastRoll && !state.lastRoll.success && posse.filter(h => curseOf(h)?.name === 'Vampire Hero').map(h => <p key={h.id || h.localId}>
+          <strong>{h.name} · Life Drain.</strong> Other non-Vampire Heroes on the same Map Tile take 1 Sanity Damage, ignoring Willpower. {h.name} Heals that much Sanity.</p>)}
         {lanternAbility && <p>{lanternAbility.desc}</p>}
         {lanternAbility?.reroll && state.lastRoll && !lanternUsedThisTurn &&
           <button className="btn w-full" onClick={handleRerollHBtD} disabled={missionFailed}>

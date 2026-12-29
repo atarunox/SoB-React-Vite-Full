@@ -9,6 +9,7 @@ import { ARTIFACT_DECKS } from "../../data/artifactDecks"; // unchanged manual b
 import { useDeckRegistry } from "../../context/DeckRegistryContext";
 import { useCombatState } from '../../hooks/useCombatState';
 import { scoreBattle, victory } from '../../utils/battle.mjs';
+import { factionOf } from '../../data/factions';
 import { useScannedCards } from "../../hooks/useScannedCards";
 
 /* =========================================================
@@ -225,7 +226,7 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
   function changeOwner(hero, card, sign) {
     const patch = { id: hero.id || hero.localId };
     // XP printed on the Loot card. It moves with the card.
-    if (card.lootXp) patch.xp = Math.max(0, n(hero.xp) + sign * n(card.lootXp));
+    if (card.lootXp && !factionOf(hero)?.noLootXp) patch.xp = Math.max(0, n(hero.xp) + sign * n(card.lootXp));
     if (card.resolvedResources) {
       for (const [field, amount] of Object.entries(deltaFromResolved(card.resolvedResources))) {
         patch[field] = n(hero[field]) + sign * amount;

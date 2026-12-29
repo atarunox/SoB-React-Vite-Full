@@ -240,7 +240,7 @@ export const gearCards = [
     "slot": "Container",
     "effects": [
       "Free Attack (Once per Adventure): Choose a Small Size Enemy adjacent to you and remove it from play to stuff it in the empty Critter Trap.",
-      "While in Town, you may sell the trapped Enemy for $50. This empties the Critter Trap."
+      "While in Town, you may sell the trapped Enemy for Peril Die x $50. This empties the Critter Trap."
     ],
     "value": 50,
     "twoHanded": false,

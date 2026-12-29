@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { factionOf } from '../data/factions';
 import { healingSources, healPatch, rollAmount } from '../utils/healing';
 import { onceAbilities, scopeStamp, isUsed } from '../utils/onceLimits';
 
@@ -8,6 +9,7 @@ function Source({source, hero, once, apply, roll}) {
   const [saving,setSaving] = useState(false);
   const [amounts,setAmounts] = useState(null);
   const [error,setError] = useState('');
+  const [kept,setKept] = useState('');
   const {heal,grit} = source;
   const short = grit > (Number(hero.currentGrit) || 0);
   const room = {Health:Math.max(0,hero.maxHealth-hero.currentHealth),Sanity:Math.max(0,hero.maxSanity-hero.currentSanity)};
@@ -31,6 +33,14 @@ function Source({source, hero, once, apply, roll}) {
     if (saving || once?.used) return;
     const patch = healPatch(hero,source,{health:amounts.Health,sanity:amounts.Sanity});
     if (!patch) return setError('This changed. Close Healing and open it again.');
+    // The Union, Well-Supplied: on 5 or 6 the Token is not discarded.
+    const keepsOn = source.token!=null && factionOf(hero)?.keepsToken;
+    if (keepsOn) {
+      let die;
+      try { die = await roll('D6'); } catch { return setError('Roll cancelled.'); }
+      if (die>=keepsOn) delete patch.sidebags;
+      setKept('Well-Supplied: rolled '+die+'. '+(die>=keepsOn?'You keep the Token.':'The Token is used up.'));
+    }
     if (once?.stamp) patch.usedOnce = {...hero.usedOnce,[once.key]:once.stamp};
     setSaving(true);
     setError('');
@@ -60,6 +70,7 @@ function Source({source, hero, once, apply, roll}) {
           {source.token!=null?'Heal & use token':'Heal'}</button>
       </div>
     </>}
+    {kept && <small role="status">{kept}</small>}
     {error && <small role="alert">{error}</small>}
   </article>;
 }

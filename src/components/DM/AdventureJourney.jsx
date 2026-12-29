@@ -12,6 +12,7 @@ import { useScannedCards } from '../../hooks/useScannedCards';
 import { useEnemyCards } from '../../hooks/useEnemyCards';
 import { mineCards } from '../../data/maps/mineCards';
 import { MAP_DECKS as maps } from '../../data/maps';
+import { isBadlands } from '../../data/adventureModes';
 import { ENCOUNTER_DECKS, advancedEncounter } from '../../data/encounters';
 import { threatPool } from '../../utils/threatDraw';
 import { startThreat } from '../../utils/threatGroups';
@@ -195,7 +196,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
   function drawEncounters({own = true, extra = false} = {}) {
     const extras = withModeDice(manual, roll => extraDecks(m, Math.random, roll));
     if (!extras) return;
-    const cards = [...(own ? [place(encounters,region)] : []), ...(extra ? [place(challenge.encounters,challenge.name)] : []),
+    const cards = [...(own ? [place(m.modes?.badlands ? encounters.filter(c => !isBadlands(c)) : encounters,region)] : []), ...(extra ? [place(challenge.encounters,challenge.name)] : []),
       ...extras.map(x => place(x.deck,x.name))];
     save({pending:{...p,...cards[0],also:cards.slice(1),drawId:newId(),rolls:[]}});
   }
@@ -261,7 +262,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
   function arrive() {
     const result = failed ? 'Darkness prevailed' : ready ? 'Completed' : 'Withdrew';
     if (!window.confirm(result + '. Start a fresh town stay on day 1? This clears previous visits, lodging and town events. Wounds and conditions stay.')) return;
-    save({arrival:m.id,result},{active:false,...noTown,...(m.mine && {overland:leaveMine(state,visitResult(outcome.end,failed,m.goal !== 'free' && ready))})},posse.map(h => ({id:idOf(h),lodging:null,chosenLocation:null,isDone:false,...endAdventure(h, Math.random, ready && !failed).patch})));
+    save({arrival:m.id,result},{active:false,...noTown,...(m.mine && {overland:leaveMine(state,visitResult(outcome.end,failed,m.goal !== 'free' && ready))})},posse.map(h => ({id:idOf(h),lodging:null,chosenLocation:null,isDone:false,...endAdventure(h, Math.random, failed ? 'failed' : ready).patch})));
   }
 
   return <fieldset disabled={busy} className="explore-journey">

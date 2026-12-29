@@ -55,8 +55,8 @@ test('a free dagger uses Peril, rolls Willpower and refreshes only in a new figh
 test('assign a single bonus to a specific gun hit and skip its payment on misses',async()=>{
   const hero=fighter('pistol',{selectedClassCard:{name:'Liberation Army'}});
   const args={select:[0],enemy:{defense:4,armor:'2+'},chooseHit:()=>1};
-  const result=await run(hero,'ranged:Main Hand',[[6,4,5],[3,2],[6,4],[6,3],[6,2]],args);
-  assert.equal(result.totalWounds,5);
+  const result=await run(hero,'ranged:Main Hand',[[6,4,5],[3,2],[6,4],[6,3],[6,2],[6,1]],args);
+  assert.equal(result.totalWounds,1);
   assert.equal(result.patch.currentHealth,5);
   const miss=await run(hero,'ranged:Main Hand',[[6,1,2]],args);
   assert.deepEqual(miss.patch,{});

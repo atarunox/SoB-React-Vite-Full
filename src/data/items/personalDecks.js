@@ -13,7 +13,7 @@ const trederra = (p) => (p.tags || []).includes('Trederra');
 export function personalDeck(heroClass) {
   const key = keyOf(heroClass);
   const count = key === 'drifter' ? 2 : 1;
-  if (key === 'trederranveteran') return { name: 'Trederran', own: true, count, cards: [] };
+  if (key === 'trederranveteran') return { name: 'Trederran', own: true, count, cards: personalItems.filter(trederra) };
   if (key === 'jargononative') return { name: 'Jargono', own: true, count, cards: personalItems.filter(jargono) };
   return { name: 'Personal Item', own: false, count, cards: personalItems.filter((p) => !jargono(p) && !trederra(p)) };
 }
