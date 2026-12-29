@@ -1,4 +1,4 @@
-import { DEC28_GEAR, DEC28_MINE, DEC28_WORLDS } from './dec28Cards.js';
+import { DEC28_GEAR, DEC28_MINE, DEC28_WORLDS, TARGA_ARTIFACTS } from './dec28Cards.js';
 import { DEC27_ARTIFACTS, DEC27_GEAR, PACK_NAME, PACK_OF } from './dec27Cards.js';
 // Corrections read off Bryan's scans of the Gear and Artifact cards. Each entry
 // replaces those fields of the card with that name. Ids never change, so saved
@@ -26,6 +26,10 @@ function correct(it, fix) {
 const none = { weight: 0 };
 
 export const GEAR_FIXES = {
+  // Printed in a red bar on the card.
+  'Outlaw Pistol': { restrictions: ['Outlaw Only'] },
+  'Rattlesnake Fangs': { restrictions: ['Law or Outlaw Only'] },
+  'Rusty Badge': { restrictions: ['Law or Outlaw Only'] },
   // The replacement rules are on the Hero leaflets.
   'Collection Jar': { restrictions: ["If lost, buy another for $800 at the Doc's Office"] },
   Lasso: { effects: ['Once per Fight, at any time, choose an Enemy within Range 5 and Line of Sight to Rope.', 'While Roped, that Enemy may not move and is -1 Combat and -1 Defense.', "At the start of each of that Enemy's Activations, make a Strength 5+ test to keep it Roped (6+ if Large, or 6+ with 2 successes if Extra Large or bigger). If failed, it is released.", 'Enemies that can move through other models break free automatically.'], restrictions: ['Limit 1', 'Cowboy Only', 'May not be sold, given away or chosen as an Item to discard. If lost, replaced free at the start of any Town Stay'] },
@@ -132,7 +136,7 @@ export function fixOtherWorldArtifacts(list) {
     if (fix || (it.world === 'Derelict Ship' && it.rules)) correct(it, fix || {});
     if (PLACEHOLDERS.includes(it.name)) it.noDraw = true;
   }
-  list.push(...[...NEW_WASTES, ...DEC28_WORLDS].filter((n) => !list.some((it) => it.id === n.id)));
+  list.push(...[...NEW_WASTES, ...DEC28_WORLDS, ...TARGA_ARTIFACTS].filter((n) => !list.some((it) => it.id === n.id)));
   return list;
 }
 

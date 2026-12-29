@@ -1,3 +1,5 @@
+import { DrawPile } from '../utils/drawPile';
+import { copiesOf } from '../data/items/itemCopies';
 import { worldTag, additionalCards } from '../utils/printedDecks.js';
 // src/context/DeckRegistryContext.js
 import React, { createContext, useContext, useMemo, useRef, useEffect, useCallback } from "react";
@@ -18,18 +20,6 @@ const OW_TAGS = new Set([
   "Blasted Wastes",
   "The Canyons",
 ]);
-
-// Helper — random element from a Set
-function pickRandomFromSet(s) {
-  if (!s || s.size === 0) return null;
-  const idx = Math.floor(Math.random() * s.size);
-  let i = 0;
-  for (const v of s) {
-    if (i === idx) return v;
-    i++;
-  }
-  return null;
-}
 
 const DeckRegistryCtx = createContext(null);
 
@@ -123,19 +113,22 @@ export function DeckRegistryProvider({ children }) {
   }, [scannedGear, scannedArtifacts]);
 
   const packDrawn = useRef(new Set());
+  const gearPile = () => new DrawPile(sets.gearIds, id => copiesOf(maps.gearMap.get(id)));
+  const minePile = () => new DrawPile(sets.mineIds, id => copiesOf(maps.mineMap.get(id), 'MINE'));
+  const owPile = (ids = []) => new DrawPile(ids, id => copiesOf(maps.owMap.get(id), 'OW'));
   // Mutable working copies of availability
-  const gearAvailRef = useRef(new Set(sets.gearIds));
-  const mineAvailRef = useRef(new Set(sets.mineIds));
+  const gearAvailRef = useRef(gearPile());
+  const mineAvailRef = useRef(minePile());
   const owAvailRef = useRef(
-    new Map([...sets.owByTag.entries()].map(([k, v]) => [k, new Set(v)]))
+    new Map([...sets.owByTag.entries()].map(([k, v]) => [k, owPile(v)]))
   );
 
   // When scanned cards arrive, refresh availability so new cards are drawable.
   useEffect(() => {
-    gearAvailRef.current = new Set(sets.gearIds);
-    mineAvailRef.current = new Set(sets.mineIds);
+    gearAvailRef.current = gearPile();
+    mineAvailRef.current = minePile();
     owAvailRef.current = new Map(
-      [...sets.owByTag.entries()].map(([k, v]) => [k, new Set(v)])
+      [...sets.owByTag.entries()].map(([k, v]) => [k, owPile(v)])
     );
   }, [sets]);
 
@@ -144,20 +137,18 @@ export function DeckRegistryProvider({ children }) {
   const packsRef = useRef([]);
   const setPacks = useCallback((ids) => { packsRef.current = ids; }, []);
   const drawGear = () => {
-    const eligible = new Set([...gearAvailRef.current].filter(id => isHexEnabled() || maps.gearMap.get(id)?.source !== 'Hexcrawl'));
-    for (const [id, it] of maps.gearMap) if (packsRef.current.includes(it.packId) && !packDrawn.current.has(id)) eligible.add(id);
-    const pickId = pickRandomFromSet(eligible);
+    const eligible = gearAvailRef.current.ids(id => isHexEnabled() || maps.gearMap.get(id)?.source !== 'Hexcrawl');
+    for (const [id, it] of maps.gearMap) if (packsRef.current.includes(it.packId) && !packDrawn.current.has(id)) eligible.push(id);
+    const pickId = eligible[Math.floor(Math.random() * eligible.length)];
     if (!pickId) return null;
-    gearAvailRef.current.delete(pickId);
+    gearAvailRef.current.take(pickId);
     if (maps.gearMap.get(pickId)?.packId) packDrawn.current.add(pickId);
     return maps.gearMap.get(pickId) || null;
-    // Optional: support copies by keeping a counter instead of a Set
   };
 
   const drawMineArtifact = () => {
-    const pickId = pickRandomFromSet(mineAvailRef.current);
+    const pickId = mineAvailRef.current.draw();
     if (!pickId) return null;
-    mineAvailRef.current.delete(pickId);
     return maps.mineMap.get(pickId) || null;
   };
 
@@ -171,10 +162,9 @@ export function DeckRegistryProvider({ children }) {
     }
     if (!pool || pool.size === 0) return null;
 
-    const pickId = pickRandomFromSet(pool);
+    const pickId = pool.draw();
     if (!pickId) return null;
 
-    pool.delete(pickId);
     return maps.owMap.get(pickId) || null;
   };
 
@@ -188,10 +178,10 @@ export function DeckRegistryProvider({ children }) {
         packDrawn.current.add(id);
         return true;
       }
-      return gearAvailRef.current.delete(id);
+      return gearAvailRef.current.take(id);
     }
-    if (meta.deck === "MINE") return mineAvailRef.current.delete(id);
-    return !!owAvailRef.current.get(meta.tag || "__ANY__")?.delete(id);
+    if (meta.deck === "MINE") return mineAvailRef.current.take(id);
+    return !!owAvailRef.current.get(meta.tag || "__ANY__")?.take(id);
   };
 
   // Release: add back to its original pool
@@ -201,19 +191,19 @@ export function DeckRegistryProvider({ children }) {
 
     if (meta.deck === "GEAR") {
       if (maps.gearMap.get(id)?.packId) packDrawn.current.delete(id);
-      else gearAvailRef.current.add(id);
+      else gearAvailRef.current.put(id);
       return true;
     }
 
     if (meta.deck === "MINE") {
-      mineAvailRef.current.add(id);
+      mineAvailRef.current.put(id);
       return true;
     }
 
     if (meta.deck === "OW") {
       const key = meta.tag || "__ANY__";
-      if (!owAvailRef.current.has(key)) owAvailRef.current.set(key, new Set());
-      owAvailRef.current.get(key).add(id);
+      if (!owAvailRef.current.has(key)) owAvailRef.current.set(key, owPile());
+      owAvailRef.current.get(key).put(id);
       return true;
     }
 

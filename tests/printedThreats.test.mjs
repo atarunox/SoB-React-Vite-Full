@@ -67,8 +67,8 @@ test('targeted health and attacks use the correct sheet side without mutating th
   assert.equal(attackProfile(jeb.baseStats,'ranged').shots,4);
 });
 
-test('all 285 scans resolve atomically or skip, for each band and side', () => {
-  assert.equal(printedThreats.length,285);
+test('all 298 scans resolve atomically or skip, for each band and side', () => {
+  assert.equal(printedThreats.length,298);
   const before = JSON.stringify(officialEnemies);
   for (const card of printedThreats) for (const size of [1,3,5]) for (const brutal of [true,false]) {
     for (const group of spawn(card,size,brutal)) {
@@ -104,7 +104,7 @@ test('an incomplete draw rerolls the whole card and unavailable extras never lea
 });
 
 test('every Low and Medium Mine card can be drawn', () => {
-  for (const [level,total] of [['low',39],['medium',59]]) {
+  for (const [level,total] of [["low",46],["medium",65]]) {
     const cards = threatPool('Mines',level).cards;
     assert.equal(cards.length,total);
     assert.deepEqual(cards.filter(c => c.enemies.length && !spawn(c).length).map(c=>c.name),[]);

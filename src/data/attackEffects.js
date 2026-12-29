@@ -30,6 +30,9 @@ const halfHealth = (c) => (c.hero.currentHealth ?? 10) * 2 <= (c.hero.maxHealth 
 const spendGrit = (damage, extra) => ({ ask: `Use 1 Grit: +${damage} Damage to one Hit`, damage, perHit: true, cost: { grit: 1 }, limit: 'turn', ...extra });
 
 export const ITEM_EFFECTS = {
+  targa_trun_disintegrator: [{ self: true, damageDice: 'D6' }, { self: true, damageDice: 'D6' }],
+  targa_trun_gladius: [{ on: 'melee', critDamage: 1 }],
+  targa_authority_of_otar: [{ ask: 'In an Other World: +1 Damage', damage: 1 }],
   trusty_axe: [{ on: 'melee', damage: 1, note: 'Once per turn, you may Re-roll a Melee To Hit roll.' }],
   straight_razor: [{ on: 'melee', ask: 'Take 1 Corruption Hit: ignore Defense for one Hit', ignoresDefense: true, perHit: true, cost: { corruptionHits: 1 }, limit: 'turn' }],
   knuckle_dusters: [{ on: 'melee', ask: 'Use 1 Grit: +2 Combat', dice: 2, cost: { grit: 1 }, limit: 'turn' }],
