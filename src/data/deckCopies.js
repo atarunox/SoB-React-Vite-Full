@@ -1,4 +1,5 @@
 // How many of a card the printed deck holds, counted on Bryan's scan pages. Cards not named here are single.
+// Power of the Void: 2 were scanned, and Bryan counts 4 in his deck.
 // A sheet scanned again because a card was cut off does not count twice.
 const COPIES = {
   Mines: { "Bandits' Lair": 2, 'Buried Loot': 2, 'Flooded Passage': 2, 'Pestilence Flies': 2, 'Sign of the Dark Omen': 2, 'Shootout Massacre': 2 },
@@ -8,7 +9,7 @@ const COPIES = {
   'Targa Plateau': { 'Ice Storm': 2, 'Long Abandoned': 2 },
   'Blasted Wastes': { 'Blistering Suns': 3, 'Ion Storm': 2, 'Sand Storm': 2, 'Heat Lightning': 2, 'Hive Town Patrol': 2 },
   'The Canyons': { 'Heavy Rain': 2, 'Circling Above': 2, 'Smoke Signals': 2, 'Watchers on the Ridge': 2 },
-  Darkness: { 'Savage Attack': 2, 'Swarm of Rats': 2, 'The Wild West': 2, 'Cold Death': 2, 'Power of the Void': 2, 'Occult Offering': 2, 'Legions of the Damned': 2,
+  Darkness: { 'Savage Attack': 2, 'Swarm of Rats': 2, 'The Wild West': 2, 'Cold Death': 2, 'Power of the Void': 4, 'Occult Offering': 2, 'Legions of the Damned': 2,
     'Hunted Through the Void': 2, 'Chill of the Grave': 2, 'Eruption of the Dead': 2, "Shadow's Reach": 2, "I've Got My Eye on You!": 2 },
   'Growing Dread': { 'Terrible Dread': 3, Dread: 2, 'Power of Darkness': 2, 'Shadows Out of Time': 2 },
 };

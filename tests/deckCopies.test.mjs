@@ -25,3 +25,6 @@ test('a doubled Encounter comes up twice before the deck starts over', () => {
     assert.equal(drawCard(decks[world], history, world).entry.cycle, 1);
   }
 });
+test('the Darkness deck has 4 Power of the Void', () => {
+  assert.equal(fullDeck(DARKNESS_CARDS).filter((c) => c.name === 'Power of the Void').length, 4);
+});
