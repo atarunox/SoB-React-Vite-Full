@@ -634,25 +634,13 @@ export default function GearTab({ hero: heroProp }) {
     const options = optionsForSlot(slot);
     const forbidden = condRules.forbidSlots.has(slot);
     const both = item && isTwoHandMirrored(slot,item);
-    return <article key={slot} className="gear-slot" aria-label={both?"Both hands":slot}>
-      <div className="gear-line">
-        <b>{both ? "Both hands" : slot}</b>
-        {both && <small>Two-handed</small>}
-        {forbidden && <small className="gear-alert">Blocked by condition</small>}
-      </div>
-      {item && <div className="card-row"><CardPicture item={item}><GearDetails item={item} slot={slot}/></CardPicture><div><details>
-        <summary>{item.name.replace(/\s*\(Spirit \d\+\+?\)$/, '')}</summary>
-        <GearDetails item={item} slot={slot} noUpgrades/>
-      </details>
-      {hands.includes(slot) && <WeaponLine item={item}/>}</div></div>}
-      {item && <SlotButton item={item} open={openUpgrades}/>}
-      {item && isUpgrade(item) && <button className="gear-primary" onClick={()=>openUpgrades(item.id)}>Attach to an Item</button>}
-      <div className={both?"gear-controls gear-both":"gear-controls"}>
+    const controls = <div className={both?"gear-controls gear-both":"gear-controls"}>
         {(both ? hands : [slot]).map(target=>{
           const choices = target===slot ? options : optionsForSlot(target);
+          if (item && !choices.length) return null;
           return <select key={target} aria-label={'Equip '+target} value="" disabled={condRules.forbidSlots.has(target) || !choices.length}
-          onChange={e=>{if(e.target.value) equipGear(target,e.target.value);}}>
-          <option value="" disabled>{both ? 'Swap · '+target : choices.length ? (item?'Swap item':'Choose item') : item?'No swaps':'Empty'}</option>
+          onChange={e=>{if(e.target.value) {equipGear(target,e.target.value);close();}}}>
+          <option value="" disabled>{both ? 'Swap · '+target : choices.length ? (item?'Swap item':'Choose item') : 'Empty'}</option>
           {choices.map(it=><option key={it.id} value={it.id}>
             {it.name}{it.twoHanded?' · Two-handed':''}{slot==='Blessed Aura' && it.description?' · '+it.description:''}
           </option>)}
@@ -665,8 +653,32 @@ export default function GearTab({ hero: heroProp }) {
             change({extraGearSlots:next});
           }
         }}>Remove slot</button>}
-        {item && <button onClick={()=>equipGear(slot,'')}>Unequip</button>}
+        {item && <button onClick={()=>{equipGear(slot,'');close();}}>Unequip</button>}
+      </div>;
+    return <article key={slot} className="gear-slot" aria-label={both?"Both hands":slot}>
+      <div className="gear-line">
+        <b>{both ? "Both hands" : slot}</b>
+        {both && <small>Two-handed</small>}
+        {forbidden && <small className="gear-alert">Blocked by condition</small>}
       </div>
+      {item ? <div className="card-row">
+        <CardPicture item={item}><GearDetails item={item} slot={slot}/></CardPicture>
+        <div>
+          <button type="button" className="gear-manage" aria-haspopup="dialog"
+            onClick={()=>setSheet({kind:'manage',slot,itemId:item.id})}>
+            <b>{item.name.replace(/\s*\(Spirit \d\+\+?\)$/, '')} <span aria-hidden="true">›</span></b>
+            {hands.includes(slot) && <WeaponLine item={item}/>}
+          </button>
+          <SlotButton item={item} open={openUpgrades}/>
+        </div>
+      </div> : controls}
+      {item && sheet?.kind==='manage' && sheet.slot===slot && sheet.itemId===item.id &&
+        <GearSheet title={item.name+' · '+(both?'Both hands':slot)} close={close} leave="Done">
+          <GearDetails item={item} slot={slot} noUpgrades/>
+          <SlotButton item={item} open={openUpgrades}/>
+          {isUpgrade(item) && <button className="gear-primary" onClick={()=>openUpgrades(item.id)}>Attach to an Item</button>}
+          {controls}
+        </GearSheet>}
     </article>;
   }
 

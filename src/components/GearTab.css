@@ -60,3 +60,9 @@
 .gear-sheet button:disabled {opacity:.55}
 .gear-page .gear-slots .gear-upgrade {flex:1 0 100%;font-weight:400;font-size:.95rem}
 .gear-page .gear-slots .gear-upgrade b {font-size:inherit;letter-spacing:0}
+
+.gear-slot .card-row {align-items:center}
+.gear-slot .card-thumb {width:58px;min-width:58px}
+.gear-slot .gear-manage {width:100%;background:transparent;text-align:left;color:var(--wine);padding:3px 0;border:0}
+.gear-slot .gear-slots {margin-top:2px;padding:4px 6px}
+.gear-sheet .gear-controls select {width:100%}

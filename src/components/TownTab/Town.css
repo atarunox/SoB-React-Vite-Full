@@ -104,3 +104,9 @@
   .shop-list {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
   .shop-result {margin:auto;border-radius:12px}
 }
+
+.town-steps {display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;margin:6px 0 10px;color:#60432b;font-size:.92rem}
+.town-steps li {padding:4px}
+.town-steps [aria-current] {background:#efd9ad;color:#602014;font-weight:700;border-radius:6px}
+
+.town-wallet:empty {display:none}

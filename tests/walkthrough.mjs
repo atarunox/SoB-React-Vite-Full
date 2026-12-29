@@ -145,6 +145,13 @@ try {
     return h?.name === 'Test Ranger' && h.id && h.heroClass && {id:h.id, heroClass:h.heroClass};
   })).jsonValue();
   console.log('Created hero', created.heroClass);
+  await a.getByText('Test Ranger saved',{exact:true}).waitFor();
+  await a.locator('.hero-picker').click();
+  const picker = a.getByRole('dialog',{name:'Choose a hero'});
+  await picker.getByRole('button',{name:'Create new hero'}).click();
+  await a.getByRole('dialog',{name:'Create new hero'}).getByLabel('Hero Name').fill('Canceled draft');
+  await a.getByRole('dialog',{name:'Create new hero'}).getByRole('button',{name:'Cancel'}).click();
+  assert.deepEqual(await a.evaluate(()=>game.posse.posse.map(h=>h.name)),['Test Ranger']);
   const b = await client(1100);
   await b.waitForFunction(() => window.game.active.hero?.name === 'Test Ranger');
   assert.match(await b.evaluate(()=>game.posse.posse[0].gear['Main Hand'].id), /^pistol/);

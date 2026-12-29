@@ -3037,7 +3037,7 @@ const foWorldArtifactOffer =
         </div>
       )}
       <div className="town-wallet">
-        <strong>{hero.lodging || 'No lodging yet'}</strong>
+        {hero.lodging && <strong>{hero.lodging}</strong>}
         {ejected && <strong role="alert">Ejected from town</strong>}
         {hero.gold != null && <span>Gold <b>${hero.gold}</b></span>}
         {hero.darkStone != null && <span>Dark Stone <b>{hero.darkStone}</b></span>}
@@ -3049,7 +3049,12 @@ const foWorldArtifactOffer =
           <span>Unwanted <b>{hero.unwantedAttention ?? hero.unwanted}</b></span>}
       </div>
 
-      {/* ====== TOWN STATUS TRACKER ====== */}
+      {!ejected && <ol className="town-steps" aria-label="Town day">
+        {['Lodging','Location','Done'].map((label,i)=>{
+          const step=hero.isDone ? 2 : hero.lodging ? 1 : 0;
+          return <li key={label} aria-current={step===i?'step':undefined}>{i<step?'✓':i+1} {label}</li>;
+        })}
+      </ol>}
       <TownStatusTracker state={state} />
       <TownEvents adventure={adventure} type={townType.type}/>
       {townType.type && (

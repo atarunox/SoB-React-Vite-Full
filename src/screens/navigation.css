@@ -186,3 +186,16 @@
 .card-check ul { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 15px; }
 .card-check-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .card-check .btn { min-height: 44px; }
+
+.hero-picker {min-height:44px;max-width:100%;text-align:left;overflow-wrap:anywhere;color:var(--ink);font:inherit}
+.hero-picker span {color:var(--wine)}
+.hero-heading .hero-picker small {display:block}
+.hero-choices {display:grid;gap:8px;overflow-wrap:anywhere}
+.hero-choices button {text-align:left}
+.hero-choices button[aria-pressed=true] {background:#f6e3ba;border-color:var(--wine)}
+.hero-saved {display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#e8f1d8;color:#254321;padding:0 6px;border-radius:8px;overflow-wrap:anywhere}
+.hero-saved button {min-height:44px;min-width:44px;max-width:100%;white-space:normal}
+.hero-saved button:last-child {margin-left:auto;font-size:1.4rem}
+
+.action-sheet .hero-create > h2 {display:none}
+.action-sheet .hero-create {border:0;padding:0}

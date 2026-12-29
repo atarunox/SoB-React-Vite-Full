@@ -65,8 +65,7 @@
 .tile-note small { display: block; font-size: 14px; font-weight: 400; }
 .tile-board.basic svg { height: 190px; min-height: 0; }
 .hero-map { display: grid; gap: 8px; margin-top: 14px; padding: 10px; border: 1px solid #a8a29e; border-radius: 8px; background: #fffaf0; color: #1c1917; }
-.hero-map h2 { font-size: 16px; font-weight: 700; }
-.hero-map .btn { min-height: 44px; }
+.hero-map .btn { min-height:44px; height:auto; white-space:normal; overflow-wrap:anywhere; }
 .horror-tag { margin-left: 8px; padding: 1px 6px; border-radius: 6px; background: #f3e8ff; color: #581c87; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .board-scav circle { fill: #166534; stroke: #fff; }
 .board-scav text { fill: #fff; }

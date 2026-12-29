@@ -8,7 +8,7 @@ import {sanitizeHero} from '../../utils/sanitizeHero';
 import HeroSheet from '../HeroSheet';
 import IncomingHits from '../IncomingHits';
 import EnemyStrike from './EnemyStrike';
-import EnemyAbilities from './EnemyAbilities';
+import EnemyAbilities, { AbilitySummary } from './EnemyAbilities';
 import EnemySpells from './EnemySpells';
 import './BattleBoard.css';
 import TileMap from './TileMap';
@@ -150,8 +150,7 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
           {!!fallen.length && <details><summary>Defeated ({fallen.length})</summary>
             {fallen.map(f=><button key={f.index} disabled={!!field.rewards} onClick={()=>changeHP(g,f.index,-1)}>Revive #{f.index+1}</button>)}
           </details>}
-          {actor!==g && <details><summary>Abilities{g.eliteAbilityList?.length?' · '+g.eliteAbilityList.length+' elite':''}</summary>
-            <EnemyAbilities group={g}/></details>}
+          {actor!==g && survivors(g).length>0 && <AbilitySummary group={g}/>}
         </article>;
       })}
     </div>

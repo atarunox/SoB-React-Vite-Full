@@ -168,7 +168,7 @@ function Conditions({hero}) {
       <div hidden={!open}><DMChartPanel hero={hero} embedded player/></div>
     </div> : <div className={owed.length?'condition-warning':'condition-secret'}>
       <strong>{owed.length ? owed.length+' chart '+(owed.length===1?'roll':'rolls')+' owed · '+owed.map(o=>o.type).join(', ') : 'Injury, Madness and Mutation'}</strong>
-      <p>The DM rolls these in secret. The result appears here when it is sent.</p>
+      <p>The DM sends results here.</p>
     </div>}
     {!hero.isAlly && <TransformCurse hero={hero}/>}
     {message && <p role="status">{message}</p>}
@@ -178,7 +178,7 @@ function Conditions({hero}) {
         {labels[k]} · {rows.filter(r=>r.group===k).length}
       </button>)}
     </nav>}
-    {!count && <p>No active conditions.</p>}
+
     {groups.filter(k=>current==='all' || current===k).map(k=><section key={k}>
       <h3>{k==='notes'?'Permanent modifiers & notes':labels[k]}</h3>
       {rows.filter(r=>r.group===k).map(row=><Card key={row.key} row={row}

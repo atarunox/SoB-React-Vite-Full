@@ -72,3 +72,5 @@
 .condition-curse > button:not(.curse-open) {margin:0 10px}
 .condition-curse:not(:has(.curse-open)) > button {margin:0}
 .condition-curse small {font-size:14px}
+
+.condition-curse .curse-open[aria-expanded="false"] {background:#fff8e8;color:var(--ink)}

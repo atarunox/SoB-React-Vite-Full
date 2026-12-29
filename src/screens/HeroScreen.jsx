@@ -18,6 +18,8 @@ const DMTab = React.lazy(() => import('../components/DM/DMTab'));
 const MiscTab = React.lazy(() => import('../components/MiscTab'));
 import PosseTab from '../components/PosseTab';
 import RecoveryPanel from '../components/RecoveryPanel';
+import HeroSheet from '../components/HeroSheet';
+import CreateHero from '../components/CreateHero';
 import HeroSelector from '../components/HeroSelector';
 const AdventureTrackView = React.lazy(()=>import('../components/AdventureTrackView'));
 import CardCheck from '../components/CardCheck';
@@ -42,7 +44,7 @@ function remember(key, value) {
 }
 
 export default function HeroScreen({startDM=false}) {
-  const {posse,connection:rosterStatus,saveError} = usePosse();
+  const {posse,setActiveHeroId,connection:rosterStatus,saveError} = usePosse();
   const {hero:activeHero,updateHero} = useHero();
   const {state,connection:trackStatus} = useAdventure();
   const {battle:{field,connection:battleStatus,mode:battleMode}} = useCombatState();
@@ -76,8 +78,11 @@ export default function HeroScreen({startDM=false}) {
   const playPage = ['Town','Adventure'].includes(selectedTab);
   const current = dm ? phase : heroPage ? 'Hero' : playPage ? 'Play' : selectedTab;
   const playNotice = playPage && (selectedTab==='Adventure') !== state.active;
+  const [picker,setPicker] = useState('');
+  const [saved,setSaved] = useState(null);
   const [morePage,setMorePage] = useState('');
   function selectTab(tab) {
+    setSaved(null);
     setLevelChart(false);
     if (tab!=='More') setMorePage('');
     if (tab==='Stats') setDiceMode(read('sob_rollMode','auto'));
@@ -85,6 +90,7 @@ export default function HeroScreen({startDM=false}) {
     remember(tabKey,tab);
   }
   function switchSide(next) {
+    setSaved(null);
     if (next) setVisited(true);
     else setPlayerVisited(true);
     setDM(next);
@@ -163,7 +169,7 @@ export default function HeroScreen({startDM=false}) {
         return [actor.name+' · View enemies',()=>{setDrawer('enemies');switchSide(true);}];
       if (dm && drawer!=='initiative') return [actor.name+' · View turn',()=>setDrawer('initiative')];
     }
-    if (dm && !groups.length && state.active && drawer!=='adventure')
+    if (dm && !groups.length && state.active && drawer!=='adventure' && !(state.mission && ['map','encounters'].includes(drawer)))
       return ['Resume adventure',()=>setDrawer('adventure')];
     if (dm && !state.active && state.mission?.arrival && drawer!=='townPhase')
       return ['Open Town Phase',()=>setDrawer('townPhase')];
@@ -175,9 +181,18 @@ export default function HeroScreen({startDM=false}) {
 
   // A first hero arriving from another device must not unmount an open draft.
   const [creating, setCreating] = useState(false);
+  function created(hero) {
+    setPicker('');
+    setSaved({id:hero.id,name:hero.name});
+  }
+  const heroName = <button className="hero-picker" aria-haspopup="dialog" onClick={()=>setPicker('list')}>
+    {activeHero?.name || 'Unnamed hero'} <span aria-hidden="true">▾</span>
+    {selectedTab==='Stats' && <small>{(activeHero?.heroClass || 'Hero')
+      .replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^USMarshal$/,'US Marshal')}</small>}
+  </button>;
   if ((!activeHero || creating) && !dm) return <div className="max-w-lg mx-auto bg-amber-50 p-6 text-center">
     <p className="font-bold mb-4">{posse.length ? 'Choose a hero' : 'Start your posse'}</p>
-    <HeroSelector placeholder="Choose a hero…" creating={creating} onCreatingChange={setCreating} />
+    <HeroSelector onCreated={created} placeholder="Choose a hero…" creating={creating} onCreatingChange={setCreating} />
     <RecoveryPanel />
     <button className="btn mt-4" onClick={()=>setMode('DM')}>Open DM mode</button>
   </div>;
@@ -186,8 +201,8 @@ export default function HeroScreen({startDM=false}) {
     <TopBar {...{mode,setMode,dm,switchSide,setUndoSlot}} />
     <div className="status-line" aria-label="Shared status">
       <span className="sync-status" data-sync={sync} aria-live="polite">{sync}</span>
-      <span>{world}</span>
-      {state.active ? <><span>Posse {shortSpace(state.depth, state.trackLength)}</span><span>Darkness {shortSpace(state.darkness, state.trackLength)}</span>
+      {!state.active && <span>{world}</span>}
+      {state.active ? <><span>Depth {shortSpace(state.depth, state.trackLength)}</span><span>Darkness {shortSpace(state.darkness, state.trackLength)}</span>
         <span>{state.mission?.goal==='clues' ? 'Clues '+state.mission.clues+'/'+state.mission.target : 'Turn '+state.turn}</span></>
         : <span>{state.mission?.arrival ? 'In town' : 'Between adventures'}</span>}
     </div>
@@ -196,8 +211,7 @@ export default function HeroScreen({startDM=false}) {
       <main className="tracker-pane" ref={playerPane} aria-hidden={dm} inert={dm?'':undefined}>
         {activeHero && playerVisited && <div style={paneStyle} className={scale<1?'scaled-down':undefined}>
           {selectedTab==='Stats' ? <div className="hero-heading">
-            <h1>{activeHero.name || 'Unnamed hero'} <small>· {(activeHero.heroClass || 'Hero')
-              .replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^USMarshal$/,'US Marshal')}</small>
+            <h1>{heroName}
               {state.active && holdsLantern && <LanternMark/>}</h1>
             <span className="hero-detail" ref={setDetailSlot}/>
             <select aria-label="Hero dice mode" value={diceMode} onChange={event=>{
@@ -207,7 +221,27 @@ export default function HeroScreen({startDM=false}) {
               <option value="auto">Dice: Auto</option>
               <option value="manual">Dice: Manual</option>
             </select>
-          </div> : <h1 className="hero-name">{activeHero.name || 'Unnamed hero'}</h1>}
+          </div> : <h1 className="hero-name">{heroName}</h1>}
+          {picker && <HeroSheet key={picker} title={picker==='list'?'Choose a hero':'Create new hero'} close={()=>setPicker('')}>
+            {picker==='create' ? <CreateHero onCreate={created} onCancel={()=>setPicker('')}/> :
+              <div className="hero-choices">
+                {active.map(h=>{
+                  const id=h.id || h.localId;
+                  return <button key={id} aria-pressed={id===resolvedHeroId} onClick={()=>{
+                    setActiveHeroId(id);
+                    setPicker('');
+                    setSaved(null);
+                  }}>{id===resolvedHeroId && '✓ '}{h.name || 'Unnamed hero'} · {h.heroClass || 'Hero'}</button>;
+                })}
+                <button className="btn btn-primary" onClick={()=>setPicker('create')}>Create new hero</button>
+                <button onClick={()=>{setPicker('');selectTab('Posse');}}>Manage posse</button>
+              </div>}
+          </HeroSheet>}
+          {saved && saved.id===resolvedHeroId && <div className="hero-saved" role="status">
+            <strong>{saved.name} saved</strong>
+            {selectedTab!=='Stats' && <button className="btn" onClick={()=>selectTab('Stats')}>View {saved.name}</button>}
+            <button aria-label="Dismiss confirmation" onClick={()=>setSaved(null)}>×</button>
+          </div>}
           {heroPage && <nav className="subnav" aria-label="Hero sections">{heroTabs.map(t=>
             <button key={t} aria-current={selectedTab===t?'page':undefined} onClick={()=>selectTab(t)}>{t}</button>)}</nav>}
           <React.Suspense fallback={<p role="status">Loading…</p>}>
@@ -248,10 +282,10 @@ export default function HeroScreen({startDM=false}) {
           <ConditionsTab hero={activeHero} />
         )}
 
-        {selectedTab === 'Posse' && <PosseTab />}
+        {selectedTab === 'Posse' && <PosseTab createHero={()=>setPicker('create')} />}
 
         {selectedTab === 'More' && (
-          <MiscTab page={morePage} setPage={setMorePage} />
+          <MiscTab onCreated={created} page={morePage} setPage={setMorePage} />
         )}
 
 

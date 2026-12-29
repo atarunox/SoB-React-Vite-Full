@@ -134,7 +134,7 @@ const sections = {
   library:['Reference library','Search cards, enemies and rules']
 };
 
-export default function MiscTab({page,setPage}) {
+export default function MiscTab({page,setPage,onCreated}) {
   const {posse,activeHeroId,setActiveHeroId,getLatestHero,addHero,updateHero,removeHero} = usePosse();
   const [creating,setCreating] = useState(false);
   const [selection,select] = useState(activeHeroId);
@@ -253,7 +253,7 @@ export default function MiscTab({page,setPage}) {
       {page==='effects' && <ActiveEffects/>}
       {page==='library' && <ReferenceLibrary/>}
       {page==='heroes' && (creating ?
-        <CreateHero onCreate={()=>{setCreating(false);refresh();}} onCancel={()=>setCreating(false)}/> :
+        <CreateHero onCreate={hero=>{setCreating(false);refresh();onCreated?.(hero);}} onCancel={()=>setCreating(false)}/> :
         <>
           <button className="more-main" onClick={()=>setCreating(true)}>Create a New Hero</button>
           <section className="more-card">

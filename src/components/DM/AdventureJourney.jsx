@@ -279,11 +279,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
       </>}
     </header>
     <MissionCard key={m.id} {...{state, world, manual, outcome, saveOutcome, saveManualOutcome}} />
-    <ModeCards {...{mission:m, posse, world, manual, save:saveMode}} />
-    <HenchmanChart {...{world, manual, posse}} />
-    <AdventureLog mission={m} />
-    {/* A new tile opens its card, so the right one can be pulled. It closes once the tile is resolved. */}
-    {last && <details className="explore-tile explore-box" key={'tile-'+at} open={!!p && !card || undefined}>
+    {last && <details className="explore-tile explore-box" key={'tile-'+at}>
       <summary>
         {lastImage && <img src={lastImage} alt="" />}
         <span><small>Tile {at} · {last.world}</small><b>{last.name}</b>
@@ -291,9 +287,9 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
         </span>
       </summary>
       {lastImage && <img className="w-full max-h-80 object-contain" src={lastImage} alt={last.name} />}
-      {last.note && <p>{last.passage ? 'No other Door was open, so a Cross Passage goes down first, then this tile.' : last.note}</p>}
     </details>}
-    {last && <details className="explore-box" open><summary>Map · who is where</summary><TileMap posse={posse} manual={manual} short /></details>}
+    {last?.note && <p>{last.passage ? 'No other Door was open, so a Cross Passage goes down first, then this tile.' : last.note}</p>}
+
     {inPlay.map(e => <details key={e.tile+e.name}>
       <summary className="cursor-pointer">In play · {e.name} (tile {e.tile})</summary>
       <EncounterCard card={JSON.parse(e.activeCard)} />
@@ -391,6 +387,12 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
           {failed || !ready ? 'Withdraw to town' : 'Return to town'}
         </button>
       </>}
+    {!onlyCard && <>
+      {last && <details className="explore-box" open><summary>Map · who is where</summary><TileMap posse={posse} manual={manual} short /></details>}
+      <ModeCards {...{mission:m, posse, world, manual, save:saveMode}} />
+      <HenchmanChart {...{world, manual, posse}} />
+      <AdventureLog mission={m} />
+    </>}
     {!onlyCard && <button className="btn route-link" onClick={()=>openDrawer('map')}>
       Route · {m.tiles.length} {m.tiles.length===1?'tile':'tiles'} · {m.encounters.length} {m.encounters.length===1?'encounter':'encounters'} →
     </button>}

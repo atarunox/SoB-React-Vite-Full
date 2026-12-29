@@ -96,11 +96,12 @@ function SkillTree({hero, tree:rows, save}) {
       <div className="upgrade-line">
         <h3>Skill Tree</h3><b>Learned · {chosen.length}</b>
       </div>
-      <p>Each column is a path, from the top down. Tap a skill to read or learn it.</p>
+      <p>Follow each path down. Tap a skill for details.</p>
       {tree.some(path=>path.some(s=>!s)) && <p className="upgrade-review">This skill tree is incomplete. Check the printed Hero sheet for missing upgrades.</p>}
       <div className="skill-grid" role="group" aria-label="Skill tree" style={{'--paths':tree.length}}>
+        {tree.map((_,i)=><b key={i} className="path-label">Path {i+1}</b>)}
         {tree.map((path,column)=>path.map((skill,row)=>{
-          const place = {gridColumn:column+1,gridRow:row+1};
+          const place = {gridColumn:column+1,gridRow:row+2};
           if (!skill) return <span key={column+'-'+row} className="skill-gap" style={place} aria-hidden="true"/>;
           const learned = known(hero,skill);
           const bonus = skill.bonus || rewardText(skillEffects(skill));

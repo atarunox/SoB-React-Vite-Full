@@ -32,6 +32,19 @@ function entries(group) {
   return list;
 }
 
+// Keep the cue next to the figures even while another group is acting.
+export function AbilitySummary({group}) {
+  const rows=entries(group);
+  if (!rows.length) return null;
+  const cues=rows.filter(r=>r.elite || r.urgent || r.tag==='Defense' || r.tag==='Activation');
+  return <details>
+    <summary>Abilities{cues.length>0 && <span className="ability-cues"> · {cues.map(r=>
+      (r.elite ? 'Elite '+(r.roll ?? '')+' · ' : '') + r.title.split(':')[0] + (r.tag && r.urgent ? ' ('+r.tag.toLowerCase()+')' : '')
+    ).join(' · ')}</span>}</summary>
+    <EnemyAbilities group={group}/>
+  </details>;
+}
+
 export default function EnemyAbilities({group,compact=false}) {
   const rows=entries(group);
   if (!rows.length) return null;

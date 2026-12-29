@@ -30,7 +30,7 @@ function ModeList({ on, own, heroes, toggle }) {
       <details><summary className="flex min-h-[44px] cursor-pointer items-center underline">What it does</summary><div className="space-y-2"><Rules mode={m} /></div></details>
     </div>; });
 }
-const modeTitle = (on) => <span>Optional modes<small className="block font-normal">{on.length ? 'On: ' + on.map((id) => MODES.find((m) => m.id === id)?.name).join(', ') : 'All off. Heroic Efforts, One Shot, The Next Big Score and more'}</small></span>;
+const modeTitle = (on) => <span>Optional modes<small className="block font-normal">{on.length ? 'On: ' + on.map((id) => MODES.find((m) => m.id === id)?.name).join(', ') : 'All off'}</small></span>;
 
 /** Setup: which optional modes to play with. All are off until ticked. */
 export function ModePicker({ draft, setDraft, heroes = [] }) {

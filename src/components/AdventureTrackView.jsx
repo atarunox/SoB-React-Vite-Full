@@ -96,7 +96,7 @@ export default function AdventureTrackView() {
 
   return (
     <div className="rounded-lg border border-amber-700 bg-amber-50 p-3 space-y-3">
-      <h2 className="text-lg">{world} · Turn {state.turn}</h2>
+      <h2 className="text-lg">{world}{state.mission?.goal==='clues' && ' · Turn '+state.turn}</h2>
       {m?.title && <p className="font-bold">{m.title}</p>}
       <p>{objectives[m?.goal] || objectives.free}
         {m && m.goal!=='free' && <strong> · {progress(m)} / {m.target}</strong>}

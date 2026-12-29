@@ -42,5 +42,13 @@
 @media(max-width:420px) {
   .dm-explore details>.grid.grid-cols-2:has(button) {grid-template-columns:1fr}
   .dm-explore .flex.gap-1>button {flex:1}
+}
+@container page-width (max-width:22rem) {
   .subnav.explore-nav {grid-template-columns:1fr 1fr}
+}
+@media(max-height:640px) {
+  .explore-journey .flex.gap-2>button {padding:3px 4px;line-height:1.15}
+  .explore-tile summary img {width:48px;height:48px}
+  .explore-journey {gap:5px}
+  .explore-tile summary {padding-block:3px}
 }

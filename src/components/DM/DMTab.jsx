@@ -415,6 +415,17 @@ export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot
   const sections = phases[phase].map(id=>visibleTabs.find(t=>t.id===id)).filter(Boolean);
   const shortcuts = phase === 'Explore' ? sections.slice(0,3) : sections;
   const extra = sections.slice(shortcuts.length);
+  const exploring = currentDrawer==='adventure' && adventureState.active && adventureState.mission;
+  const tools = <details className="dm-tools">
+    <summary>{posseCount} {posseCount===1?'hero':'heroes'} · Lvl {highestHeroLevel}</summary>
+    {drifterInPosse && <p>Drifter present</p>}
+    <WorldDrawer value={world} onChange={setWorld} compact />
+
+    <h2>Active Modifiers</h2>
+    {!modifierList.length && <p>None</p>}
+    {modifierList.map((m,i)=>
+      <p key={i}>{m.name} {m.summary}</p>)}
+  </details>;
   return (
     <div>
       <nav className={phase==='Explore'?'subnav explore-nav':phase==='Tools'?'subnav tools-nav':phase==='Rewards'?'subnav rewards-nav':'subnav'} aria-label="DM sections">
@@ -427,16 +438,7 @@ export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot
           {extra.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}
         </select>}
       </nav>
-      <div hidden={currentDrawer==='battle'}><details className="dm-tools">
-        <summary>Posse {posseCount} · Lvl {highestHeroLevel} · Battlefield {combat.battle.mode}</summary>
-        {drifterInPosse && <p>Drifter present</p>}
-        <WorldDrawer value={world} onChange={setWorld} compact />
-
-        <h2>Active Modifiers</h2>
-        {!modifierList.length && <p>None</p>}
-        {modifierList.map((m,i)=>
-          <p key={i}>{m.name} {m.summary}</p>)}
-      </details>
+      <div hidden={currentDrawer==='battle'}>{!exploring && tools}
       <DMHandPanel globalModifiers={modifierList} /></div>
 
       {/* Panels (keep mounted) */}
@@ -495,6 +497,7 @@ export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot
           );
         })}
       </div>
+      {exploring && tools}
     </div>
   );
 }

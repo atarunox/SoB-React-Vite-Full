@@ -122,7 +122,7 @@ function loadArrayFromStorage(key) {
   }
 }
 
-export default function PosseTab() {
+export default function PosseTab({createHero}) {
   const { posse, activeHeroId, setActiveHeroId, updateHero, removeHero } = usePosse();
 
   const handleRemoveHero = (id, heroName) => {
@@ -268,6 +268,7 @@ export default function PosseTab() {
       </nav>
       {activeTab !== 'Overview' && <p className="posse-local">Saved on this device only</p>}
       {activeTab === "Overview" && <div className="posse-roster">
+        {createHero && <button style={{gridColumn:'1/-1'}} onClick={createHero}>Create new hero</button>}
         {!sorted.length && <p>Create your first hero to start a posse.</p>}
         {sorted.map((hero) => {
           const id = getId(hero);
@@ -362,7 +363,6 @@ export default function PosseTab() {
               </dl>
               {hero.chosenLocation && <p>{shopDataById[hero.chosenLocation]?.name || normalizeKey(String(hero.chosenLocation).replace(/([a-z])([A-Z])/g,'$1 $2'))}{hero.isDone?' · Done for the day':''}</p>}
               <div className="posse-actions">
-                {status==='active' && !isActive && <button className="primary" onClick={()=>setActiveHeroId?.(id)}>Set Active</button>}
                 {status==='active' && <button onClick={()=>setHeroStatus(id,'benched')}>Bench</button>}
                 {status!=='active' && <button className="primary" onClick={()=>setHeroStatus(id,'active')}>{status==='retired'?'Restore':'Return'} to Posse</button>}
                 {status!=='retired' && <button onClick={()=>setHeroStatus(id,'retired')}>Retire</button>}
@@ -372,6 +372,7 @@ export default function PosseTab() {
                 <button className="danger" onClick={()=>handleRemoveHero(id,name)}>Delete permanently</button>
               </details>
             </details>
+            {status==='active' && !isActive && <button className="mt-2 w-full" onClick={()=>setActiveHeroId?.(id)}>Select {name}</button>}
           </article>;
         })}
       </div>}

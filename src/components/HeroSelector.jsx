@@ -13,6 +13,7 @@ export default function HeroSelector({
   autoSelectFirst = true,
   creating,
   onCreatingChange,
+  onCreated,
 }) {
   const { posse, activeHeroId: ctxActiveId, setActiveHeroId: ctxSetActive } = usePosse();
 
@@ -94,6 +95,7 @@ export default function HeroSelector({
               const id = String(hero.id || hero.localId).replace(/^hero_/, "");
               onChangeActiveHero?.(id);
               legacySetActive?.(id);
+              onCreated?.(hero);
               setShowCreate(false);
             }}
             onCancel={() => setShowCreate(false)}

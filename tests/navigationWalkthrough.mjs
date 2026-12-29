@@ -261,7 +261,12 @@ async function checkGear(page, pane, player, size) {
   };
   await gear.getByLabel('Equip Main Hand').selectOption('trial-rifle');
   await gear.getByText('Both hands',{exact:true}).waitFor();
-  assert.equal(await gear.locator('summary').filter({hasText:'Trial Rifle'}).count(),1);
+  const rifle = gear.getByRole('button',{name:/^Trial Rifle/});
+  assert.equal(await rifle.count(),1);
+  await rifle.click();
+  const manage=gear.getByRole('dialog',{name:'Trial Rifle · Both hands'});
+  await manage.getByRole('button',{name:'Unequip'}).waitFor();
+  await manage.getByRole('button',{name:'Done'}).click();
   await gear.getByText(/Other slots ·/).click();
   await gear.getByText('Extra 2',{exact:true}).waitFor();
   await measure();
