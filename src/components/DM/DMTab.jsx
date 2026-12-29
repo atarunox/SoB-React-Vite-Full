@@ -58,13 +58,13 @@ function ExploreDeck({ map = false, ...props }) {
   return <div className="dm-explore">
     <h2>{map ? 'Mission route' : 'Mission encounters'}</h2>
     {pending && <p>{pending.entry?.name || mission.tiles.at(-1)?.name} · Awaiting resolution</p>}
+    {map ? <AdventureJourney key={'play-'+mission.id} mapView adventure={adventure} posse={props.posse}
+      world={world} openDrawer={props.openDrawer} manual={props.diceMode === 'manual'} /> :
     <button className="btn btn-primary" onClick={()=>props.openDrawer('adventure')}>
       {pending?.card ? 'Resume encounter' : pending ? 'Resolve tile' : 'Continue adventure'}
-    </button>
-    {map && history.length > 0 && <TileMap posse={props.posse} manual={props.diceMode === 'manual'}>
-      <AdventureJourney key={'play-'+mission.id} onlyCard adventure={adventure} posse={props.posse} world={world} openDrawer={props.openDrawer} manual={props.diceMode === 'manual'} />
-    </TileMap>}
-    {!history.length && <p>{map ? 'Explore a tile in Adventure to begin your route.' : 'No encounters resolved yet.'}</p>}
+    </button>}
+    {map && history.length > 0 && <TileMap posse={props.posse} manual={props.diceMode === 'manual'} />}
+    {!map && !history.length && <p>No encounters resolved yet.</p>}
     {history.map((item,i)=>{
       const tile = map ? item : mission.tiles[item.tile-1];
       const image = tileImage(tile);

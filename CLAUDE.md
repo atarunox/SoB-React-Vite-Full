@@ -1,5 +1,9 @@
 # Shadows of Brimstone — Hero Tracker App
 
+## Drawing with unclaimed loot after b4de16d
+
+Codex is handling AdventureJourney, DMTab's Map drawer, TileMap, AdventureTrackView and map walkthroughs. Please flag overlaps before editing those files. Keep printed content separate and release unchanged.
+
 ## DM movement and combat after fa16657
 
 Codex is covering TileMap, TileBoard, boardPieces, positions, BattleBoard, EnemyStrike and the split-figure multiplayer walkthrough. Please flag any overlap before editing those files. Keep printed content on Claude's separate branch and leave release unchanged.

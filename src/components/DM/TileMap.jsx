@@ -148,6 +148,10 @@ export default function TileMap({ combat=false, initialPick=null, posse, only = 
       canPick={(p) => !only || p.key === only} onPick={(key) => pick(picked === key && !only ? null : key)}
       onTile={(n) => (!active.on.includes(n) || active.on.length > 1) && go(n)}
       onExit={(from, exit) => edit(latest => fitPatch(latest, moving.n, from, exit))} />
+    {cards.length > 0 && !short && !combat && <section aria-label="Drawn map cards" className="min-w-0">
+      <strong>Drawn map cards</strong>
+      <DrawnMapTilesRow key={state.mission.id} tiles={cards} compact />
+    </section>}
     {(pieces.some((p) => p.horror) || Object.keys(marks).length > 0 || holder || anyScav) && <p className="board-key">{[holder && 'Gold ring: Lantern', pieces.some((p) => p.horror) && 'F Fear · T Terror · U Unspeakable Terror', Object.keys(marks).length > 0 && '★ encounter, tap to read', anyScav && 'Green: Scavenged'].filter(Boolean).join(' · ')}</p>}
     {reading && marks[reading] && <React.Suspense fallback={<p role="status">Loading…</p>}>{marksOf(reading).map((m) => <TileReminder key={m.name} mark={m} tile={reading} world={state.mission.tiles[reading - 1].world}
       onStatus={only ? null : (adv) => edit(latest => markPatch(latest, reading, adv))} manual={manual} apply={!!track && !only}
@@ -237,7 +241,6 @@ export default function TileMap({ combat=false, initialPick=null, posse, only = 
         {spendMatches(x.hero) && <button type="button" className="btn" disabled={busy} onClick={() => voices(x, true)}>Use Matches</button>}</div>}
     </div>)}
     {!only && !holder && <p>Nobody has a Light Source equipped, so Voices in the Dark is up to the DM.</p>}
-    {cards.length > 0 && !short && !combat && <DrawnMapTilesRow key={state.mission.id} tiles={cards} compact />}
     {heard && <div className="tile-dark" role="status">{heard.map((l, i) => <p key={i}>{l}</p>)}</div>}
   </div>;
 }

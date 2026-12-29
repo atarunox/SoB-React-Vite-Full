@@ -126,7 +126,7 @@ export default function AdventureTrackView() {
       {activeHero && <section aria-label="Map" className="space-y-2">
         <h3 className="font-bold">Map</h3>
         {tileCount(state) > 0 ? <TileMap posse={posse} only={activeHeroId} />
-          : <p>No Map Tiles yet. The map appears here as soon as the DM explores the first one.</p>}
+          : <p>No tiles yet. The DM can tap Explore → Map → Draw Map Tile. The map and cards will appear here.</p>}
       </section>}
 
       <ModeSummary mission={m} posse={posse} />

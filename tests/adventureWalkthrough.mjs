@@ -15,7 +15,7 @@ export async function journey(a,b,click,raceCommits) {
     window.random = Math.random;
     Math.random = () => (at + 0.5) / pool.length;
   });
-  try { await click(b,'Explore →'); }
+  try { await click(b,'Draw Map Tile'); }
   finally { await b.evaluate(() => { Math.random = window.random; }); }
   await a.evaluate(() => { window.random = Math.random; Math.random = () => 0; });
   await click(a,'Draw encounter');

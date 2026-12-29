@@ -69,7 +69,7 @@ export default function DrawnMapTilesRow({ tiles, encounters, compact = false })
             <span style={{width:compact ? 76 : 110, height:compact ? 82 : 110}} className="rounded-lg shadow border bg-white overflow-hidden flex items-center justify-center">
               <img src={t.image} alt={t.name} className="object-contain w-full h-full" />
             </span>
-            <span className="mt-1 text-xs text-center font-semibold truncate" style={{width:compact ? 76 : 100}}>
+            <span className="mt-1 text-sm text-center font-semibold whitespace-normal" style={{width:compact ? '7rem' : 110, overflowWrap:'anywhere'}}>
               {t.name}
             </span>
           </button>

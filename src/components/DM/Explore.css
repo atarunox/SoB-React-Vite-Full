@@ -52,3 +52,6 @@
   .explore-journey {gap:5px}
   .explore-tile summary {padding-block:3px}
 }
+
+.dm-explore .loot-reminder {display:flex;align-items:center;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;padding:4px 10px;background:#fff3d8;border:1px solid #b48c59;border-radius:7px;color:#593818;font-size:.91rem}
+.loot-reminder span {font-weight:700;color:var(--wine)}

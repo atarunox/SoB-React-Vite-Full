@@ -209,7 +209,7 @@ try {
     window.originalRandom=Math.random;
     Math.random=()=>(index+0.5)/pool.length;
   });
-  try { await click(b, 'Explore →'); }
+  try { await click(b, 'Draw Map Tile'); }
   finally { await b.evaluate(()=>{Math.random=window.originalRandom;}); }
   await a.waitForFunction(() => game.adventure.state.depth === 1);
   assert.equal(await a.evaluate(() => game.adventure.state.mission.tiles[0].world), 'Mines');
@@ -331,7 +331,7 @@ try {
     const n = (list) => list.reduce((sum, c) => sum + (c.copies || 1), 0);
     Math.random = () => (n(deck.slice(0, index)) + 0.5) / n(deck);
   });
-  try { await click(local,'Explore →'); }
+  try { await click(local,'Draw Map Tile'); }
   finally { await local.evaluate(()=>{Math.random=window.savedRandom;}); }
   await local.waitForFunction(()=>game.adventure.state.mission.tiles.at(-1)?.name==='Statue Chamber');
   await local.waitForFunction(()=>document.querySelector('.explore-tile img')?.naturalWidth>0);
@@ -343,7 +343,7 @@ try {
   await local.getByText('Take D3 Burning markers.',{exact:true}).first().waitFor();
   await click(local,'Resolve encounter');
   await local.evaluate(() => game.world.setWorld('Jargono'));
-  await click(local,'Explore →');
+  await click(local,'Draw Map Tile');
   await local.waitForFunction(()=>game.adventure.state.mission.tiles.at(-1)?.key?.startsWith('jargono_'));
   await click(local,'Clear passage');
   console.log('Cynder map, optional advanced Encounter and switch to Jargono verified.');
@@ -399,6 +399,12 @@ try {
   const player=await client(390);
   await player.evaluate(h=>game.posse.addHero(h),splitHero);
   await (await import('./splitBattleWalkthrough.mjs')).splitBattle(player,await client(390),click);
+  await Promise.all(pages.splice(0).map(p=>p.close()));
+  for (const key of Object.keys(docs)) delete docs[key];
+  docs['shared/world']={name:'Mines'};
+  const mapPlayer=await client(390);
+  await mapPlayer.evaluate(h=>game.posse.addHero(h),splitHero);
+  await (await import('./mapLootWalkthrough.mjs')).drawWithLoot(mapPlayer,await client(390),click);
   await Promise.all(pages.splice(0).map(p=>p.close()));
   for (const key of Object.keys(docs)) delete docs[key];
   const safety = await import('./syncSafetyWalkthrough.mjs');
