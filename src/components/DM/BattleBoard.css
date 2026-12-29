@@ -93,3 +93,18 @@
   .battle-board .battle-actions {flex:1.1}
   .battle-board .battle-actions button {padding:1px;font-size:.89rem}
 }
+
+.battle-location {display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0;font-size:.92em;color:#694324;overflow-wrap:anywhere}
+.battle-location button {min-width:60px}
+.battle-fallen summary {color:#812412;background:#f8dfb4;border-radius:6px;margin-top:6px;padding:0 6px}
+
+.strike-assignment {margin:10px 0;border-top:1px solid var(--rule);padding-top:6px}
+.strike-figures {display:flex;flex-wrap:wrap;gap:5px;margin:5px 0}
+.action-sheet .strike-figures button[aria-pressed=true] {background:var(--wine);color:#fff}
+.strike-figures small {display:block;color:inherit}
+.strike-warning {display:block;background:#ffdfbf;color:#782315;padding:6px;border-radius:6px}
+
+.battle-hero-pick {min-width:0;position:relative;align-self:center}
+.battle-hero-pick:has(small) select {min-height:50px;padding-bottom:17px}
+.battle-hero-pick small {position:absolute;bottom:5px;left:5px;pointer-events:none}
+.battle-location small {display:block;font-size:.92em;color:#24554c}

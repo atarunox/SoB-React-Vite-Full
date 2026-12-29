@@ -61,6 +61,14 @@ export function movePatch(state, id, tile, { edge = false, group = null, figure 
   if (group && figure == null) for (const key of Object.keys(state)) if (key.startsWith(placeKey(id) + ':') && state[key]) patch[key] = null;
   return patch;
 }
+// A map token represents just the figures on that tile. Only an explicit
+// regroup may clear the independent positions of the rest of the pack.
+export function moveFigures(state, group, indices, tile, edge = false) {
+  const alive = survivors(group);
+  if (!indices.length || indices.some(i => !alive.some(f => f.index === i))) throw Error('Figure changed');
+  return Object.assign({}, ...indices.map(figure => movePatch(state, group.id, tile, {group,figure,edge})));
+}
+
 // Recompute both the affected keys and the destination. A group move can
 // clear individual figures, and a changed doorway can invalidate an edge.
 export function checkedMove(view, latest, makePatch, groupId) {
@@ -198,4 +206,13 @@ export function tileRules(state, hero) {
     for (const text of texts) if (HERE.test(text) && /this map tile/i.test(text)) out.push({ name: e.name, tile: e.tile, text: text.replace(/^- /, '') });
   }
   return out;
+}
+
+// Tile distance is guidance only. Exact range and line of sight are tabletop decisions.
+export function strikeOptions(state, group, hero, used = []) {
+  const here = placeOf(state, idOf(hero));
+  return survivors(group).map(({index}) => {
+    const on = figurePlace(state, group, index);
+    return {index, on, distance:tilesApart(state, here, on), used:used.includes(index)};
+  }).sort((a,b)=>Number(a.used)-Number(b.used) || a.distance-b.distance || a.index-b.index);
 }

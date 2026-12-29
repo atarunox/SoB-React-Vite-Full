@@ -1,5 +1,9 @@
 # Shadows of Brimstone — Hero Tracker App
 
+## DM movement and combat after fa16657
+
+Codex is covering TileMap, TileBoard, boardPieces, positions, BattleBoard, EnemyStrike and the split-figure multiplayer walkthrough. Please flag any overlap before editing those files. Keep printed content on Claude's separate branch and leave release unchanged.
+
 ## Overland integration after 16b3cc9
 
 Codex merged the Overland branch and guarded Mine entry, stale day changes and Darkness strikes. Coordinate on AdventureContext, DMAdventureTracker, DMHexcrawlPanel, overland.js and the sync walkthrough before editing. The shared day is separate from the device-local Darkness pursuit tracker.

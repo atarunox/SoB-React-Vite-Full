@@ -144,6 +144,7 @@ try {
     const h = window.game?.active?.hero;
     return h?.name === 'Test Ranger' && h.id && h.heroClass && {id:h.id, heroClass:h.heroClass};
   })).jsonValue();
+  const splitHero=await a.evaluate(()=>game.active.hero);
   console.log('Created hero', created.heroClass);
   await a.getByText('Test Ranger saved',{exact:true}).waitFor();
   await a.locator('.hero-picker').click();
@@ -198,7 +199,18 @@ try {
   // Tentacles, and Targa now has its own deck.
   await b.evaluate(() => game.world.setWorld('Mines'));
   for (const p of [a,b]) await p.waitForFunction(() => game.world.world === 'Mines');
-  await click(b, 'Explore →');
+  // This sync case needs a single depth step. A dead end adds a Cross
+  // Passage first, which adventureWalkthrough tests separately.
+  await b.evaluate(async()=>{
+    const {MAP_DECKS}=await import('/src/data/maps/index.js');
+    const pool=MAP_DECKS.Mines.flatMap(c=>Array(c.copies || 1).fill(c));
+    const index=pool.findIndex(c=>c.id==='long_passage');
+    if (index<0) throw Error('Missing Long Passage');
+    window.originalRandom=Math.random;
+    Math.random=()=>(index+0.5)/pool.length;
+  });
+  try { await click(b, 'Explore →'); }
+  finally { await b.evaluate(()=>{Math.random=window.originalRandom;}); }
   await a.waitForFunction(() => game.adventure.state.depth === 1);
   assert.equal(await a.evaluate(() => game.adventure.state.mission.tiles[0].world), 'Mines');
   await Promise.all([
@@ -381,6 +393,12 @@ try {
   await (await import('./boardWalkthrough.mjs')).boardRound(local,click);
   assert.equal(writes.length, totalWrites, 'Local mode must not contact the shared campaign');
   console.log('Local save, reload, removal and recovery passed');
+  await Promise.all(pages.splice(0).map(p=>p.close()));
+  for (const key of Object.keys(docs)) delete docs[key];
+  docs['shared/world']={name:'Targa Plateau'};
+  const player=await client(390);
+  await player.evaluate(h=>game.posse.addHero(h),splitHero);
+  await (await import('./splitBattleWalkthrough.mjs')).splitBattle(player,await client(390),click);
   await Promise.all(pages.splice(0).map(p=>p.close()));
   for (const key of Object.keys(docs)) delete docs[key];
   const safety = await import('./syncSafetyWalkthrough.mjs');

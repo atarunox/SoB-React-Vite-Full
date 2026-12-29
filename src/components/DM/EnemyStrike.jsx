@@ -1,3 +1,4 @@
+import {placeOf,strikeOptions,tileCount} from '../../utils/positions';
 import {enemyMechanics} from '../../utils/enemyMechanics';
 import {isDice} from '../../utils/enemyAttack';
 import React,{useState} from 'react';
@@ -9,23 +10,35 @@ import {attackProfile,survivors} from '../../utils/battle.mjs';
 import {calculateCurrentStats} from '../../utils/calculateStats';
 import EnemyAbilities from './EnemyAbilities';
 
-export default function EnemyStrike({group,posse,hero,diceMode,commit,close}) {
+export default function EnemyStrike({group,posse,hero,diceMode,commit,close,state,turnKey,acted}) {
   const stats=group.modifiedStats || group.baseStats;
   const [mode,setMode]=useState(stats.melee?'melee':'ranged');
   const [busy,setBusy]=useState(false);
   const [log,setLog]=useState(null);
   const [error,setError]=useState('');
-  const [targets,setTargets]=useState({[hero.id || hero.localId]:1});
+  const idOf=h=>h.id || h.localId;
+  const tiles=tileCount(state)>0;
+  const [targets,setTargets]=useState(()=>({[idOf(hero)]:strikeOptions(state,group,hero,acted).slice(0,1).map(f=>f.index)}));
+  const attackers=posse.flatMap(h=>targets[idOf(h)] || []);
+  const repeated=attackers.some((i,n)=>acted.includes(i) || attackers.indexOf(i)!==n);
+  const available=survivors(group);
+  const missing=attackers.some(i=>!available.some(f=>f.index===i));
+  function resize(h,count) {
+    const id=idOf(h);
+    const others=posse.filter(p=>idOf(p)!==id).flatMap(p=>targets[idOf(p)] || []);
+    const options=strikeOptions(state,group,h,[...acted,...others]);
+    setTargets({...targets,[id]:options.slice(0,count).map(f=>f.index)});
+  }
   const profile=attackProfile(stats,mode);
   const abilities=[...(stats.abilities || []),...(group.eliteAbilityList || []).map(a=>a.text || a)];
   const mechanics=enemyMechanics({...stats,name:group.name,abilities});
   const night=mechanics.onHit.find(e=>/nightmarish/i.test(e.text) && (e.attack==='any'||e.attack===mode))?.horrorHits;
   const damage=profile.damage ?? stats.damage;
   const roll=diceMode==='manual'?manualRoll:rollND;
-  const chosen=posse.filter(h=>targets[h.id || h.localId]>0);
+  const chosen=posse.filter(h=>targets[idOf(h)]?.length);
   async function resolve(event) {
     event.preventDefault();
-    if (busy || !chosen.length) return;
+    if (busy || missing || !chosen.length) return;
     const fields=new FormData(event.currentTarget);
     const lines=[],patches=[];
     setBusy(true);
@@ -37,7 +50,7 @@ export default function EnemyStrike({group,posse,hero,diceMode,commit,close}) {
         const result=await resolveFullEnemyAttack({
           ui:{roll:(n,s,label)=>roll(n,s,h.name+' · '+label),reroll:roll,
             promptChoice:message=>window.confirm(h.name+' · '+message)?0:1},
-          hero:{...h,currentGrit:values.CurrentGrit},heroId:id,count:Number(targets[id]),
+          hero:{...h,currentGrit:values.CurrentGrit},heroId:id,count:targets[id].length,
           getStat:(_,key)=>values[key],updateHero:(_,change)=>Object.assign(patch,change),
           attack:{type:mode,name:group.name,brutal:stats.brutal,mechanics,combat:Number(fields.get('pool')),die:Number(fields.get('die')),
             toHit:fields.get('toHit'),damage:isDice(damage)?damage:Number(fields.get('damage')),abilities,
@@ -46,27 +59,45 @@ export default function EnemyStrike({group,posse,hero,diceMode,commit,close}) {
         if (result.physicalWounds) patch.currentHealth=Math.max(0,(h.currentHealth ?? values.Health)-result.physicalWounds);
         if (result.sanityWounds) patch.currentSanity=Math.max(0,(h.currentSanity ?? values.Sanity)-result.sanityWounds);
         if (Object.keys(patch).length>1) patches.push(patch);
-        lines.push(h.name,...result.log);
+        lines.push(h.name+' · '+targets[id].map(i=>'#'+(i+1)).join(', '),...result.log);
       }
-      if (await commit(f=>f,patches)) setLog(lines);
+      // Save the activation marks in the same revision as the resulting damage.
+      if (await commit(f=>({...f,turn:{...f.turn,strikes:{
+        ...f.turn.strikes,[turnKey]:[...new Set([...acted,...attackers])]
+      }}}),patches)) setLog(lines);
       else setError('Battlefield changed. No damage saved.');
     } catch (e) {
       setError(e.name==='AbortError'?'Cancelled. No targets changed.':e.message);
     } finally {setBusy(false);}
   }
   return <HeroSheet title={group.name} close={close} busy={busy} footer={log?null:
-    <button className="btn btn-primary" disabled={busy || !chosen.length} form="strike">Roll against {chosen.length} {chosen.length===1?'hero':'heroes'}</button>}>
+    <button className="btn btn-primary" disabled={busy || missing || !chosen.length} form="strike">Roll against {chosen.length} {chosen.length===1?'hero':'heroes'}</button>}>
     {log ? <div role="status">{log.map((line,i)=><p key={i}>{line}</p>)}</div> :
     <form id="strike" onSubmit={resolve}>
       <EnemyAbilities group={group} compact/>
-      <p>Set the number of attackers for each hero. Each target rolls separately. Follow the ability’s range and target limits.</p>
+      <p>Each hero rolls separately. Tap figures to change attackers. Check range and line of sight on the board.</p>
+      {acted.length>0 && <p>✓ Already attacked this activation</p>}
+      {missing && <p role="alert">An attacker was defeated. Choose attackers again.</p>}
+      {repeated && <p className="strike-warning" role="alert">{attackers.length>available.length?'More attacks than living figures. ':''}A figure is attacking again. Check its ability before rolling.</p>}
       {posse.map(h=>{
         const id=h.id || h.localId;
-        return <label className="strike-count" key={id}>{h.name}
-          <select value={targets[id] || 0} onChange={e=>setTargets({...targets,[id]:Number(e.target.value)})}>
-            {Array.from({length:survivors(group).length+1},(_,i)=><option key={i} value={i}>{i || 'Skip'}</option>)}
-          </select>
-        </label>;
+        const picked=targets[id] || [];
+        const options=strikeOptions(state,group,h,acted);
+        return <div key={id} className="strike-assignment">
+          <label className="strike-count">{h.name}{tiles && ' · T'+placeOf(state,id).join('/')}
+            <select aria-label={h.name} value={picked.length} onChange={e=>resize(h,Number(e.target.value))}>
+              {Array.from({length:available.length+1},(_,i)=><option key={i} value={i}>{i || 'Skip'}</option>)}
+            </select>
+          </label>
+          {picked.length>0 && <div className="strike-figures">{options.map(({index,on,distance,used})=>
+            <button type="button" key={index} aria-pressed={picked.includes(index)}
+              onClick={()=>setTargets({...targets,[id]:picked.includes(index)?picked.filter(i=>i!==index):[...picked,index]})}>
+              #{index+1}{tiles && ' · T'+on.join('/')}{used && ' ✓'}
+              {tiles && <small>{['Same tile','Next tile','Farther'][distance]}</small>}
+            </button>)}</div>}
+          {mode==='melee' && options.some(f=>picked.includes(f.index) && f.distance>0) &&
+            <small className="strike-warning">Different tiles · check adjacency or special reach.</small>}
+        </div>;
       })}
       <label>Attack profile<select value={mode} onChange={e=>setMode(e.target.value)}>
         <option value="melee">Melee</option><option value="ranged">Ranged</option>

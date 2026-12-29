@@ -14,8 +14,8 @@ import './BattleBoard.css';
 import TileMap from './TileMap';
 import LanternMark from '../LanternMark';
 import {useAdventure} from '../../context/AdventureContext';
-import {lanternHolder} from '../../utils/positions';
-import {horrorSign} from '../../utils/boardPieces';
+import {lanternHolder,placeOf,figurePlace} from '../../utils/positions';
+import {horrorSign,enemyStacks} from '../../utils/boardPieces';
 
 const idOf=h=>h?.id || h?.localId;
 const statsFor=g=>g.modifiedStats || g.baseStats;
@@ -32,6 +32,11 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
   const [checked,check]=useState('');
   const turnRef=useRef(null);
   const turnKey=round+'-'+current?.id;
+  const [moveStack,setMoveStack]=useState(null);
+  function openMap(stack) {setMoveStack(stack);show('tiles');}
+  const location=id=>tiles?' · T'+placeOf(state,id).join('/'):'';
+  const acted=field.turn.strikes?.[turnKey] || [];
+  const outstanding=!field.rewards || !field.bonusDrawn || field.loot?.some(c=>!c.claimedBy);
   useLayoutEffect(()=>{
     const item=turnRef.current;
     if (item) item.parentElement.scrollLeft=item.offsetLeft-(item.parentElement.clientWidth-item.offsetWidth)/2;
@@ -105,7 +110,7 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
   const enemyStats=actor && statsFor(actor);
   const dice=<select aria-label="Battle dice mode" value={diceMode} onChange={e=>changeDice(e.target.value)}>
     <option value="auto">Auto</option><option value="manual">Manual</option></select>;
-  const tileButton=tiles && <button className="battle-tiles" onClick={()=>show('tiles')}>Tiles</button>;
+  const tileButton=tiles && <button className="battle-tiles" onClick={()=>openMap(null)}>Tiles</button>;
   return <section className="battle-board" aria-label="Battle">
     {undoSlot && createPortal(<button title={undoReady?'Undo last adjustment':'Undo turn advance only'}
       onClick={undoLast} disabled={busy || (!undoReady && !done.length && round===1)}>↶ Undo</button>,undoSlot)}
@@ -113,12 +118,15 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
       <span>{remaining} left</span>{tileButton}{dice}</div>
     {!!turnOrder.length && <div className="battle-turns" aria-label="Turn order">
       {turnOrder.map(t=><span key={t.id} ref={current===t?turnRef:null} aria-current={t===current?'step':undefined}
-        className={done.includes(t.id)?'acted':''}>{t.initiative} · {t.name}{t.type==='hero' && light && t.id===idOf(light) && <LanternMark/>}</span>)}
+        className={done.includes(t.id)?'acted':''}>{t.initiative} · {t.name}{t.type==='hero' && location(t.id)}{t.type==='hero' && light && t.id===idOf(light) && <LanternMark/>}</span>)}
     </div>}
     {hero && <div className="battle-strip">
+      <div className="battle-hero-pick">
       <select aria-label="Hero strip" value={idOf(hero)} onChange={e=>choose({...choice,hero:e.target.value})}>
         {posse.map(p=><option key={idOf(p)} value={idOf(p)}>{p.name}</option>)}
       </select>
+      {tiles && <small>Tile {placeOf(state,idOf(hero)).join('/')}</small>}
+      </div>
       {resources.map(name=><button key={name} aria-label={name+' '+stripValue(name)} onClick={()=>show(name)}>
         <small>{name==='Corruption'?'Corr.':name}</small><b>{stripValue(name)}</b>
       </button>)}
@@ -139,15 +147,25 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
       </article>}
       {!groups.length && <button className="btn" onClick={()=>openDrawer('enemies')}>Add enemies</button>}
       {[...groups].sort((a,b)=>Number(b===actor)-Number(a===actor)).map(g=>{
-        const fallen=figures(g).filter(f=>!f.alive);
+        const all=figures(g);
+        const fallen=all.filter(f=>!f.alive);
+        const stacks=tiles ? enemyStacks(state,g) : [{key:g.id,indices:survivors(g).map(f=>f.index)}];
         return <article key={g.id}>
           <div className="battle-heading"><strong>{g.name} ×{survivors(g).length}{horrorSign(g) && <span className="horror-tag">{horrorSign(g).name}</span>}</strong><span>Def {statsFor(g).defense ?? '?'}</span></div>
-          <div className="battle-figures">{survivors(g).map(f=><button key={f.index}
+          {stacks.map(stack=><div key={stack.key}>
+          {tiles && <div className="battle-location">
+            <div><strong>Tile {stack.on.join('/')} · {stack.on.map(n=>state.mission.tiles[n-1].name).join(' / ')}</strong>
+              <small>{posse.filter(p=>placeOf(state,idOf(p)).some(n=>stack.on.includes(n))).map(p=>p.name).join(', ') || 'No heroes here'}</small>
+            </div>
+            <button onClick={()=>openMap({key:stack.key,indices:stack.indices})} aria-label={'Move '+stack.name+' from tile '+stack.on.join('/')}>Move</button>
+          </div>}
+          <div className="battle-figures">{stack.indices.map(i=>all[i]).map(f=><button key={f.index}
             aria-pressed={g===selected && target?.index===f.index}
             onClick={()=>choose({...choice,group:g.id,figure:f.index})}>
-            <small>#{f.index+1}</small><b>{f.hp ?? '?'}/{f.max ?? '?'}</b>
+            <small>#{f.index+1}{g.id===actor?.id && acted.includes(f.index) && <span aria-label="Attacked"> ✓</span>}</small><b>{f.hp ?? '?'}/{f.max ?? '?'}</b>
           </button>)}</div>
-          {!!fallen.length && <details><summary>Defeated ({fallen.length})</summary>
+          </div>)}
+          {!!fallen.length && <details className={outstanding?'battle-fallen':''}><summary>Defeated ({fallen.length})</summary>
             {fallen.map(f=><button key={f.index} disabled={!!field.rewards} onClick={()=>changeHP(g,f.index,-1)}>Revive #{f.index+1}</button>)}
           </details>}
           {actor!==g && survivors(g).length>0 && <AbilitySummary group={g}/>}
@@ -155,7 +173,7 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
       })}
     </div>
     <div className="battle-controls">
-      {isEnemy && hero ? <div className="battle-target"><b>{hero.name}</b><span>Defense {values.Defense} · Will {values.Willpower}</span></div> : selected && <div className="battle-target"><b>{selected.name} #{target.index+1}</b><span>Defense {statsFor(selected).defense ?? '?'}</span></div>}
+      {isEnemy && hero ? <div className="battle-target"><b>{hero.name}{location(idOf(hero))}</b><span>Defense {values.Defense} · Will {values.Willpower}</span></div> : selected && <div className="battle-target"><b>{selected.name} #{target.index+1}{tiles && ' · T'+figurePlace(state,selected,target.index).join('/')}</b><span>Defense {statsFor(selected).defense ?? '?'}</span></div>}
       <div className="battle-actions">
         {won ? <button className="btn btn-primary" onClick={()=>openDrawer('results')}>Fight results</button> :
           current && remaining>0 ? <>
@@ -178,7 +196,7 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
       <div className="battle-adjust"><button onClick={()=>adjust(sheet,-1)}>−</button>
         <strong>{stripValue(sheet)}</strong><button onClick={()=>adjust(sheet,1)}>+</button></div>
     </HeroSheet>}
-    {sheet==='tiles' && <HeroSheet title="Who is where" close={()=>show('')}><TileMap posse={posse} manual={diceMode==='manual'}/></HeroSheet>}
-    {sheet==='strike' && actor && <EnemyStrike {...{hero,posse,diceMode,commit}} group={actor} close={()=>show('')}/>}
+    {sheet==='tiles' && <HeroSheet title="Who is where" close={()=>show('')}><TileMap combat initialPick={moveStack} posse={posse} manual={diceMode==='manual'}/></HeroSheet>}
+    {sheet==='strike' && actor && <EnemyStrike {...{hero,posse,diceMode,commit,state,turnKey,acted}} group={actor} close={()=>show('')}/>}
   </section>;
 }

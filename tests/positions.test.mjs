@@ -1,6 +1,7 @@
+import { enemyStacks } from '../src/utils/boardPieces.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkedMove, explorePatch, figurePlace, gatherPatch, heroesFor, horrorReach, linksOf, movePatch, placeOf, tileRules, tilesApart, spendMatches, voicesFor, voicesHits } from '../src/utils/positions.js';
+import { checkedMove, strikeOptions, moveFigures, explorePatch, figurePlace, gatherPatch, heroesFor, horrorReach, linksOf, movePatch, placeOf, tileRules, tilesApart, spendMatches, voicesFor, voicesHits } from '../src/utils/positions.js';
 import { officialEnemies } from '../src/data/enemyCards/officialEnemies.js';
 import { hexcrawlEnemies } from '../src/data/enemyCards/hexcrawlEnemies.js';
 import { normalizeEnemyData } from '../src/utils/enemyUtils.js';
@@ -123,4 +124,27 @@ test('moves guard only the affected heroes, figures and group positions',()=>{
   assert.throws(()=>checkedMove(view,board(3,{'at:g:0':[1]}),s=>movePatch(s,'g',2,{group}),'g'));
   assert.throws(()=>checkedMove(view,board(3,{'at:g':[1]}),s=>movePatch(s,'g',2,{group,figure:1}),'g'));
   assert.throws(()=>checkedMove(view,board(3,{'link:3':[1]}),s=>movePatch(s,'ann',2,{edge:true})));
+});
+
+test('split stacks keep figure IDs and the last lone enemy never gathers its pack', () => {
+  const g=pack(), s=board(3);
+  Object.assign(s, moveFigures(s,g,[0,1],1));
+  assert.deepEqual(enemyStacks(s,g).map(p=>p.indices),[[0,1],[2]]);
+  Object.assign(s, moveFigures(s,g,[1],2));
+  const last=enemyStacks(s,g).find(p=>p.on.includes(3));
+  assert.equal(last.name,'Pack #3');
+  Object.assign(s, moveFigures(s,g,last.indices,2,true));
+  assert.deepEqual([0,1,2].map(i=>figurePlace(s,g,i)),[[1],[2],[2,3]]);
+  const latest={...s,...moveFigures(s,g,[0],2)};
+  assert.throws(()=>checkedMove(s,latest,x=>moveFigures(x,g,[0,1],3),'g'));
+  assert.deepEqual(checkedMove(s,latest,x=>moveFigures(x,g,[1],3),'g'),{'at:g:1':[3]});
+  Object.assign(s,movePatch(s,'g',3,{group:g}));
+  assert.deepEqual(enemyStacks(s,g).map(p=>p.indices),[[0,1,2]]);
+});
+
+test('suggest unspent attackers by distance without excluding overrides', () => {
+  const s=board(4,{'at:ann':[1],'at:g:0':[4],'at:g:1':[1],'at:g:2':[2]});
+  assert.deepEqual(strikeOptions(s,pack(),ann).map(f=>f.index),[1,2,0]);
+  assert.deepEqual(strikeOptions(s,pack(),ann,[1]).map(f=>[f.index,f.distance,f.used]),
+    [[2,1,false],[0,2,false],[1,0,true]]);
 });

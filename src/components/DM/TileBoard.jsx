@@ -14,7 +14,7 @@ const short = (p) => (p.kind === 'hero' ? p.name.slice(0, 3) : p.name.replace(/ 
  * basic: a small picture without zoom buttons.
  * onDoor(n, door): tap a doorway to close or open it, while `doors` is on.
  */
-export default function TileBoard({ tiles, pieces, active, picked, canPick, onPick, onTile, fitting = null, onExit, doors = false, onDoor, focus, marks = null, onMark, scavs = null, basic = false }) {
+export default function TileBoard({ actingId, tiles, pieces, active, picked, canPick, onPick, onTile, fitting = null, onExit, doors = false, onDoor, focus, marks = null, onMark, scavs = null, basic = false }) {
   const ref = useRef(null), drag = useRef(null);
   const [size, setSize] = useState([340, 300]);
   const [zoom, setZoom] = useState(null); // null shows as much as stays readable.
@@ -81,6 +81,7 @@ export default function TileBoard({ tiles, pieces, active, picked, canPick, onPi
         <circle className="reach" cx={x + px(9)} cy={y - px(5)} r={px(22)} /><circle cx={x} cy={y} r={px(11)} strokeWidth={px(2)} /><text x={x} y={y} fontSize={px(14)}>{s === 'done' ? '✓' : '★'}</text></g>; })}
       {figures.map(({ piece: p, x, y }) => <g key={p.key} className={'board-figure ' + p.kind + (p.light ? ' light' : '') + (picked === p.key ? ' picked' : '')}
         {...(canPick(p) ? { ...press(steady(() => onPick(p.key))), 'aria-label': `${p.name}, tile ${p.on.join(' and ')}${p.horror ? ', ' + p.horror.name : ''}${p.light ? ', has the Lantern' : ''}`, 'aria-pressed': picked === p.key } : {})}>
+        {actingId===p.id && <circle className="acting-ring" cx={x} cy={y} r={r+px(3)} strokeWidth={px(3)} />}
         <circle cx={x} cy={y} r={r} strokeWidth={px(p.light || picked === p.key ? 4 : 2)} />
         <text x={x} y={y} fontSize={px(14)}>{short(p)}</text>
         {p.horror && <g className="board-horror"><circle cx={x + r * 0.8} cy={y - r * 0.8} r={px(8)} strokeWidth={px(1.5)} /><text x={x + r * 0.8} y={y - r * 0.8} fontSize={px(11)}>{p.horror.letter}</text></g>}

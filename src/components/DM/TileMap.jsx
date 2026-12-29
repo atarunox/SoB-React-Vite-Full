@@ -1,12 +1,13 @@
 import './TileMap.css';
+import {buildTurnOrder} from '../../utils/turnOrder';
 import React, { useState } from 'react';
 import { useAdventure } from '../../context/AdventureContext';
 import { useCombatState } from '../../hooks/useCombatState';
 import { usePosse } from '../../context/PosseContext';
-import { figures, survivors } from '../../utils/battle.mjs';
+import { survivors } from '../../utils/battle.mjs';
 import { isDead } from '../../utils/heroConditions';
 import { rollND } from '../../utils/diceHelpers';
-import { checkedMove, figurePlace, gatherPatch, joined, lanternHolder, linkKey, linksOf, movePatch, neighbours, placeKey, placeOf, tileCount, spendMatches, voicesFor } from '../../utils/positions';
+import { checkedMove, moveFigures, gatherPatch, joined, lanternHolder, linkKey, linksOf, movePatch, neighbours, placeOf, tileCount, spendMatches, voicesFor } from '../../utils/positions';
 import { hearVoices } from '../../utils/voices';
 import { manualRoll } from '../IncomingHits';
 import { canTurn, deadEnd, doorPatch, fitPatch, layoutTiles, markPatch, nudgePatch, overlaps, passageBefore, scavengePatch, tileImage, turnPatch } from '../../utils/tileLayout';
@@ -28,15 +29,24 @@ const idOf = (h) => h.id || h.localId;
  * `track` ({ state, updateAdventure, addPassage }) is a map kept outside the Adventure.
  * `children` go right under the map.
  */
-export default function TileMap({ posse, only = null, manual = false, track = null, short = false, children = null }) {
+export default function TileMap({ combat=false, initialPick=null, posse, only = null, manual = false, track = null, short = false, children = null }) {
   const shared = useAdventure();
   const { state, updateAdventure } = track || shared;
   const edit = recipe => track ? updateAdventure(recipe(state)) : shared.editMap(state, recipe);
   const { battle } = useCombatState();
   const { updateHero, getLatestHero } = usePosse();
-  const [dmPick, pick] = useState(null);
+  const [dmPick, setPick] = useState(initialPick?.key ?? null);
+  // If another device moves a figure into the selected stack, never silently
+  // include that newcomer in a pending move.
+  const [pickedMembers,setPickedMembers] = useState(null);
+  const [selection, setSelection] = useState(null);
+  function pick(key) {
+    setPick(key);
+    setPickedMembers(pieces.find(p=>p.key===key)?.indices ?? null);
+    setSelection(null);
+  }
   // Switching the active hero on Play must also change whose token moves.
-  const picked = only ?? dmPick;
+  const requested = only ?? dmPick;
   const [all, showAll] = useState(false);
   const [heard, setHeard] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -53,18 +63,29 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
   const holder = lanternHolder(state, heroes);
 
   const pieces = boardPieces(state, heroes, groups);
+  const turn=battle.field.turn;
+  const actor=groups.length>0 && buildTurnOrder(heroes,groups,turn.excluded || {},turn.round)
+    .find(t=>!turn.done.includes(t.id));
+  const actingId=actor?.group?.id || actor?.id;
   // Players only see what is in play. The DM also sees what the Map card promises.
   const marksOf = (n) => tileMarks(state, n).filter((m) => !only || m.status === 'play');
   const marks = Object.fromEntries(Array.from({ length: count }, (_, i) => [i + 1, marksOf(i + 1)]).filter(([, m]) => m.length)
     .map(([n, m]) => [n, m.some((x) => x.status === 'play') ? 'play' : m[0].status]));
   const scavs = Object.fromEntries(Array.from({ length: count }, (_, i) => [i + 1, scavenged(state, i + 1, party.length, eagleEye(party))]));
   const anyScav = Object.values(scavs).some((s) => s.done);
-  const group = groups.find((g) => picked === g.id || String(picked).startsWith(placeKey(g.id) + ':'));
-  // A single figure can be picked before it has a place of its own.
-  const one = group && picked !== group.id ? Number(String(picked).split(':').at(-1)) : null;
-  const active = pieces.find((p) => p.key === picked) || (group && one != null && figures(group)[one]?.alive
-    ? { id: group.id, group, figure: one, name: `${group.name} #${one + 1}`, on: figurePlace(state, group, one) }
-    : group && { id: group.id, group, name: group.name, on: placeOf(state, group.id) });
+  const candidate = pieces.find(p => p.key === requested);
+  const original = pickedMembers ?? (initialPick && requested===initialPick.key ? initialPick.indices : null);
+  const changed = candidate && original && candidate.indices?.join(',')!==original.join(',');
+  const token = changed ? null : candidate;
+  const picked=token?.key;
+  const group = token?.group;
+  const regroup = group && selection === 'all';
+  const indices = group && (regroup ? survivors(group).map(f=>f.index) :
+    Array.isArray(selection) ? selection.filter(i=>token.indices.includes(i)) : token.indices);
+  const active = !group ? token : !indices.length ? null : {
+    ...token, on:regroup ? [] : token.on,
+    name:selection ? group.name+' '+(regroup ? '· regroup all' : indices.map(i=>'#'+(i+1)).join(', ')) : token.name
+  };
 
   const numbers = Array.from({ length: count }, (_, i) => count - i);
   const busyTiles = new Set([count, ...pieces.flatMap((p) => p.on)]);
@@ -76,8 +97,9 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
   const crossing = moving ? overlaps(tiles, moving.n) : [];
 
   function go(tile, edge) {
-    edit(latest => checkedMove(state, latest, s => movePatch(s, active.id, tile,
-      { edge, group: active.group, figure: active.figure ?? null }), active.group?.id));
+    edit(latest => checkedMove(state, latest, s => group && !regroup
+      ? moveFigures(s, group, indices, tile, edge)
+      : movePatch(s, active.id, tile, {edge, group}), group?.id));
     if (!only) pick(null);
   }
   const save = (changes, patch) => battle.commit((f) => f, [], false, journeyChange({ state, updateAdventure }, changes, patch));
@@ -120,7 +142,7 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
   })).filter(card => card.image).reverse();
 
   return <div className={'tile-map' + (short ? ' short' : '')}>
-    <TileBoard tiles={tiles} pieces={pieces} active={active} picked={picked} focus={active?.on.at(-1) ?? count} fitting={doors ? null : moving?.n ?? null} doors={!!moving && doors}
+    <TileBoard actingId={actingId} tiles={tiles} pieces={pieces} active={active} picked={picked} focus={active?.on.at(-1) ?? count} fitting={doors ? null : moving?.n ?? null} doors={!!moving && doors}
       marks={marks} scavs={scavs} onMark={(n) => read(reading === n ? null : n)}
       onDoor={(n, door) => edit(latest => doorPatch(latest, n, door))}
       canPick={(p) => !only || p.key === only} onPick={(key) => pick(picked === key && !only ? null : key)}
@@ -130,6 +152,13 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
     {reading && marks[reading] && <React.Suspense fallback={<p role="status">Loading…</p>}>{marksOf(reading).map((m) => <TileReminder key={m.name} mark={m} tile={reading} world={state.mission.tiles[reading - 1].world}
       onStatus={only ? null : (adv) => edit(latest => markPatch(latest, reading, adv))} manual={manual} apply={!!track && !only}
       wait={wait(reading)} onPlay={only || track ? null : (card) => play(reading, card)} onEnd={only || track ? null : () => endEffect(reading, m)} close={() => read(null)} />)}</React.Suspense>}
+    {short && !list && !moving && !active && <div className="tile-occupancy">
+      {shown.map(n=><div key={n}><b>{n} · {tiles[n-1].name}</b>
+        {pieces.filter(p=>p.on.includes(n)).map(p=><button key={p.key} className={'tile-piece '+p.kind}
+          onClick={()=>pick(p.key)} disabled={!!only && p.key!==only}>{p.name}</button>)}
+        {!pieces.some(p=>p.on.includes(n)) && <small>Empty</small>}
+      </div>)}
+    </div>}
     {children}
     {!only && !moving && !battle.field.groups.length && !waiting?.card && deadEnd(state) && !(state.mission.encounters || []).some((e) => e.tile === count) && <div className="tile-fit"><p>{tiles[count - 1].name} has no way out. If no other Door is open, its card puts a Cross Passage before it.</p>
       <button type="button" className="btn" onClick={addPassage}>Add the Cross Passage</button></div>}
@@ -150,14 +179,24 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
         {tiles.map((t) => <option key={t.n} value={t.n}>{t.n} · {t.name}</option>)}</select></label>}
       </>}
     </section> : <>
-    {!only && !active && <div className="tile-row">
+    {!combat && !only && !active && <div className="tile-row">
       {canTurn(tiles[count - 1]) && <button type="button" className="btn" onClick={() => edit(latest => turnPatch(latest, count))}>↻ Turn tile {count}</button>}
       <button type="button" className="btn" onClick={() => fitTile(count)}>Edit tiles &amp; doors</button>
     </div>}
-    <p role="status">{active ? <><b>{active.name}</b> is on tile {active.on.join(' and ')}. Tap where to go.</> : 'Tap a Hero or Enemy, then a tile.'}</p>
-    {group && survivors(group).length > 1 && <div className="tile-row" role="group" aria-label="Move the group or one figure">
-      <button type="button" className="btn" aria-pressed={one == null} onClick={() => pick(group.id)}>Whole group</button>
-      {survivors(group).map((f) => <button key={f.index} type="button" className="btn" aria-pressed={one === f.index} onClick={() => pick(placeKey(group.id, f.index))}>#{f.index + 1}</button>)}
+    {changed && <p role="alert">The stack changed. Select the figures again.</p>}
+    <p role="status">{regroup ? 'Choose a destination for all surviving '+group.name+'.' : active ? <><b>{active.name}</b> is on tile {active.on.join(' and ')}. Tap where to go.</> : 'Tap a Hero or Enemy, then a tile.'}</p>
+    {actor && !active && <p className="board-key">Green ring · {actor.name} acting</p>}
+    {group && token.indices.length>1 && !regroup && <small>Tap numbers to move only those figures. Selected · {indices.length}</small>}
+    {group && <div className="tile-row" role="group" aria-label="Move figures">
+      {token.indices.length>1 && <>
+        <button className="btn" aria-pressed={!selection} onClick={()=>setSelection(null)}>All here ({token.indices.length})</button>
+        {token.indices.map(i=><button key={i} className="btn" aria-pressed={Array.isArray(selection) && indices.includes(i)}
+          onClick={()=>setSelection(prev=>!Array.isArray(prev) ? [i] : prev.includes(i)
+            ? prev.length===1 ? null : prev.filter(n=>n!==i) : [...prev,i])}>#{i+1}</button>)}
+      </>}
+      {token.indices.length<survivors(group).length && <button className="btn" aria-pressed={!!regroup}
+        onClick={()=>setSelection(regroup?null:'all')}>Regroup all ({survivors(group).length})</button>}
+      <button className="btn" onClick={()=>pick(null)}>Cancel move</button>
     </div>}
     {(list || active) && <ol>{shown.map((n) => {
       const tile = state.mission.tiles[n - 1];
@@ -167,10 +206,10 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
       return <li key={n} className={here ? 'here' : ''} aria-label={`Tile ${n}, ${tile.name}`}>
         <div className="tile-head"><b>{n}</b><span>{tile.name}{next.length > 0 && <small>Next to {next.join(', ')}</small>}</span></div>
         <div className="tile-row">{pieces.filter((p) => p.on.includes(n)).map((p) => <button key={p.key} type="button" className={'tile-piece ' + p.kind}
-          aria-pressed={picked === p.key} disabled={!!only && p.key !== only} onClick={() => pick(picked === p.key && !only ? null : p.key)}>
+          aria-current={actingId===p.id?'step':undefined} aria-pressed={picked === p.key} disabled={!!only && p.key !== only} onClick={() => pick(picked === p.key && !only ? null : p.key)}>
           {p.name}{p.light && ' · Lantern'}{p.horror && ` · ${p.horror.name}`}{p.on.length > 1 && ` · edge of ${p.on.join('/')}`}</button>)}</div>
-        {!active && marksOf(n).map((m) => <button key={m.name} type="button" className="btn tile-note" onClick={() => read(n)}>★ {m.name}<small>{{ ready: 'Advanced encounter, not played yet', play: 'In play · what it does', done: 'Done' }[m.status]}</small></button>)}
-        {(!only || here) && <div className="tile-row">
+        {!combat && !active && marksOf(n).map((m) => <button key={m.name} type="button" className="btn tile-note" onClick={() => read(n)}>★ {m.name}<small>{{ ready: 'Advanced encounter, not played yet', play: 'In play · what it does', done: 'Done' }[m.status]}</small></button>)}
+        {!combat && (!only || here) && <div className="tile-row">
           {scavs[n].done < scavs[n].max && <button type="button" className="btn" aria-label={`Mark tile ${n} Scavenged`} onClick={() => edit(latest => scavengePatch(latest, n, party.length, 1, eagleEye(party)))}>Mark Scavenged{scavs[n].max > 1 && ` (${scavs[n].done} of ${scavs[n].max})`}</button>}
           {scavs[n].done > 0 && <button type="button" className="btn tile-scav" aria-label={`Undo Scavenged on tile ${n}`} onClick={() => edit(latest => scavengePatch(latest, n, party.length, -1, eagleEye(party)))}>{scavs[n].done >= scavs[n].max && '✓ Scavenged · '}Undo</button>}
           {!only && !active && <React.Suspense fallback={null}><ScavengeDraw /></React.Suspense>}
@@ -180,7 +219,7 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
           {(!here || active.on.length > 1) && <button type="button" className="btn btn-primary" onClick={() => go(n)}>{here ? `Only on ${n}` : `Move to ${n}`}</button>}
           {edge && <button type="button" className="btn" onClick={() => go(n, true)}>On the edge with {active.on.find((m) => joined(state, m, n))}</button>}
         </div>}
-        {!only && !active && <div className="tile-row">
+        {!combat && !only && !active && <div className="tile-row">
           {heroes.some((h) => { const p = placeOf(state, idOf(h)); return p.length > 1 || p[0] !== n; }) && <button type="button" className="btn" onClick={() => edit(latest => checkedMove(state, latest, s => gatherPatch(s, heroes.map(idOf), n)))}>All Heroes here</button>}
           {n > 1 && <details><summary>Joined to</summary><div className="tile-row" role="group" aria-label={`Tiles joined to tile ${n}`}>
             {Array.from({ length: n - 1 }, (_, i) => i + 1).map((m) => { const on = linksOf(state, n).includes(m); return <button key={m} type="button" className="btn" aria-pressed={on}
@@ -198,7 +237,7 @@ export default function TileMap({ posse, only = null, manual = false, track = nu
         {spendMatches(x.hero) && <button type="button" className="btn" disabled={busy} onClick={() => voices(x, true)}>Use Matches</button>}</div>}
     </div>)}
     {!only && !holder && <p>Nobody has a Light Source equipped, so Voices in the Dark is up to the DM.</p>}
-    {cards.length > 0 && !short && <DrawnMapTilesRow key={state.mission.id} tiles={cards} compact />}
+    {cards.length > 0 && !short && !combat && <DrawnMapTilesRow key={state.mission.id} tiles={cards} compact />}
     {heard && <div className="tile-dark" role="status">{heard.map((l, i) => <p key={i}>{l}</p>)}</div>}
   </div>;
 }
