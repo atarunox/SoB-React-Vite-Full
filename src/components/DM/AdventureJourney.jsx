@@ -339,12 +339,12 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
           <div className="flex gap-2 flex-wrap">
             <button className={button} onClick={() => resolve(false)}>Clear passage</button>
             <button className={primary} onClick={() => drawEncounters()}>Draw encounter{!decks[region] && ' (Mines)'}</button>
-            {challenge && <>
+            {challenge?.encounters.length > 0 && <>
               <button className={button} onClick={() => drawEncounters({extra:true})}>Draw encounter + Challenge</button>
               <button className={button} onClick={() => drawEncounters({own:false,extra:true})}>Challenge encounter only</button>
             </>}
           </div>
-          {challenge && <p>Trail of Gore: a Token with no Clue Icon has 1 extra Challenge encounter.</p>}
+          {challenge?.encounters.length > 0 && <p>Trail of Gore: a Token with no Clue Icon has 1 extra Challenge encounter.</p>}
           {modesOf(m).filter(x => x.deck).map(x => <p key={x.id}>{x.chance ? `Also rolls a D6: on 1-${x.chance} it adds` : 'Also draws'} 1 {x.deckName} encounter.</p>)}
         </div>}
         {card && <>

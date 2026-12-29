@@ -61,7 +61,19 @@ const targa = [
   times(2,damaged),
   card('Harvesters',patrol),
 ];
+// Spider pack: one Egg Sack card for each World. Worlds marked `partial` have no Threat deck
+// scanned, so their cards join the standard decks instead of replacing them.
+const nest = (name, spiders, sacks) => { const c = card(name + ' and Egg Sacks', spiders, '', name); c.enemies = [...lines(name, spiders), ...lines('Egg Sacks', sacks)]; return c; };
+const big = ['Peril+3','Peril+6','Peril+9'], sacks = ['2','D3+1','D3+3'];
+targa.push(nest('Ancient Spiders',['2 Peril','3 Peril','4 Peril'],['1','D3','D3+2']));
+const partial = {
+  Trederra: [nest('Trench Spiders',big,sacks)],
+  'Forest of the Dead': [nest('Nightshade Spiders',big,sacks), card('Nightshade Spiders',['Peril','6','2 Peril'])],
+  Pharrox: [nest('Crab Spiders',['2 Peril','3 Peril','4 Peril'],sacks), card('Crab Spiders',['Peril','6','2 Peril'])],
+  // Belly of the Beast: Bile Spiders and Egg Sacks waits for the Bile Spider sheet. Its text is in the card library.
+};
 export const otherWorldThreats = [
+  ...Object.entries(partial).flatMap(([world,cards]) => cards.map(c=>({...c,world,level:null,partial:true}))),
   ...targa.map(c=>({...c,world:'Targa Plateau',level:null})),
   ...cynder.map(c=>({...c,world:'Caverns of Cynder',level:null})),
   ...jargono.map(c=>({...c,world:'Swamps of Jargono',level:null})),

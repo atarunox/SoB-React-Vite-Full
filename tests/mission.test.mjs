@@ -45,7 +45,7 @@ test('every Mine Encounter has a name, an id of its own and something to do', ()
     assert.ok(c.test || c.effects?.length || c.choices?.length || c.rollTable || c.followUp, c.name);
     for (const x of c.choices || []) assert.ok(x.label && (x.effects?.length || x.test || x.effect), c.name);
   }
-  assert.equal(mineEncounters.length,92);
+  assert.equal(mineEncounters.length,93);
 });
 
 test('map cards come up as often as the printed deck holds them', async () => {

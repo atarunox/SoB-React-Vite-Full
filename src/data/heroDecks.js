@@ -27,6 +27,11 @@ export const HERO_DECKS = {
     card('Intervention', 2, 'Cancel Darkness or spend an extra Faith to cancel Growing Dread instead.', { any: true, ...cast(10, 50, true) }),
     card('Cure', 1, 'Range 6. One Hero may remove Poison and heal 2 Sanity. Heal 3, 4 or 5 Sanity at levels 3, 5 or 9 respectively.', cast(9, 20)),
     card('Revitalize', 2, 'Range 8. Heal Wounds split among Heroes in range including yourself. Count each number reached starting at 6, so 10 heals 5.', cast(6, 10, true)),
+    // The 8 promo Sermons, scanned 29 December 2026.
+    card('Holy Vision', 1, 'Use when you draw a card. Draw 2 instead and choose which one to use, then put the other back on top of its deck. Doubles on the Casting roll give you as many Corruption Hits as the number rolled, instead of 1.', { ...cast(10, 10, true), doubled: true }),
+    card('Consecrate', 2, 'Use only during a Fight. Every Hero on your Map Tile Heals D3 Wounds/Sanity (any mix), or 3 if they are Holy. Holy Heroes there are also +1 Damage against Demon Enemies until the end of the turn.', cast(9)),
+    card('Fortitude', 1, 'Use when any Hero, including you, has just taken Wounds or Sanity Damage. Roll a D6 for each: every 6+ cancels one, even if it would have KO’d them. 5+ at level 3. Limit 1 Shield per Hero.', { ...cast(6, 5), per: 'damage prevented' }),
+    card('Guide', 1, 'A missed To Hit roll just made by a Hero on your Map Tile, including you, becomes a Hit. If you cast with a 10 or more, you may pay 1 extra Faith to turn a Hit just rolled into a Critical Hit instead.', { any: true, ...cast(8, 5) }),
   ] }),
   judgement: withArt({ name: 'Judgements', one: 'Judgement Sermon', cards: [
     card('Cleansing Fire', 2, 'Range 8. Only if you did not move. Place up to level +1 Hellfire markers in one continuous adjacent chain, one per space. Each deals 1 Hit for 2D6 Damage to anything there.', cast(10, 30, true)),
@@ -34,6 +39,10 @@ export const HERO_DECKS = {
     card('Smite', 2, 'Range 12. One model takes D6 Wounds without Defense. D8 at level 3, D8+1 at level 5, D8+2 at level 9.', cast(9, 10, true)),
     card('Shockwave', 2, 'Only if you did not move. Each Enemy within 2 spaces takes 1 Hit. Level 2 gives 2 Hits. At level 4 affect the entire tile. At levels 6 and 8 add 1 and 2 Damage respectively.', cast(9, 25, true)),
     card('Weaken', 1, 'Range 6. One Enemy gets -2 Defense until turn end, only -1 if immune to Critical Hits. Choose 2 at level 3, -3 Defense at level 6, choose 3 at level 9.', cast(7, 20)),
+    card('Exorcism', 1, 'Free Attack, Range 5. One Demon, Possessed or Myth Enemy takes Wounds without Defense. Count each number reached starting at 5, so 9 does 5 Wounds.', cast(5, undefined, true)),
+    card('Voice of Command', 2, 'Use at the start of the Activation of an Enemy on your Map Tile. Matching the number needed makes it lose that Activation. Beating it lets you move it and Attack with it as you like, after the rest of its Enemy Group.', { ...cast(5, 25, true), first: true, sizes: [['Small', 5], ['Medium', 7], ['Large', 10], ['XL and up', 12]] }),
+    card('Wrath', 1, 'One Hero on the same or adjacent Map Tile, including you, is +2 Combat on their next Activation, but needs 1 higher To Hit. +3 Combat at level 3, and normal To Hit at level 7. Limit 1 Frenzy per Hero.', { ...cast(7, 10, true), first: 'fight' }),
+    card('Ruin', 2, 'Use when an Enemy on your Map Tile has just been wounded. It takes 1 Hit that does Wounds equal to its Defense, ignoring Defense. Ignores Armor at level 2 and Endurance at level 4. Double its Defense at level 6.', { ...cast(9, undefined, true) }),
   ] }),
   battle: withArt({ name: 'Battle Spells', one: 'Battle Spell', cards: [
     spell("Warrior's Speed", 5, 1, 'Select a Hero on the same or adjacent Map Tile (including yourself). Until the end of the turn, that Hero gains +1 Initiative, +3 Move, and adds +1 to all Escape tests that they make.'),

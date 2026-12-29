@@ -9,7 +9,7 @@
 import { RULES_BY_NAME, TARGET_BY_NAME } from '../data/encounters/encounterRules.js';
 
 const STAT = '(Agility|Cunning|Spirit|Strength|Lore|Luck|Initiative)';
-const NUM = '(?:\\d*D\\d+(?:\\+\\d+)?|Peril Di(?:e|ce)|\\d+|an?|one)';
+const NUM = '(?:\\d*D\\d+(?:[+-]\\d+)?|Peril Di(?:e|ce)|\\d+|an?|one)';
 const amountOf = (t) => (/^(an?|one)$/i.test(t) ? '1' : /peril/i.test(t) ? 'Peril' : t.toUpperCase());
 
 const clean = (s) => String(s).replace(/[’‘]/g, "'").replace(/[–]/g, '-').replace(/…/g, '...').replace(/×/g, 'x')
@@ -143,8 +143,8 @@ export function readEffects(clause) {
   // "2D6 - their Strength Wounds"
   let minus = null;
   if ((m = rest.match(new RegExp(`(D\\d+|\\d+D\\d+) (?:-|minus) (?:their |your )?${STAT}`, 'i')))) { minus = m[2]; rest = rest.replace(m[0], m[1]); }
-  if ((m = rest.match(/\b(?:takes?|gains?) (?:a number of )?(?:(Horror|Corruption) )?Hits equal to (?:(?:your|their) (current Sanity|Hero Level)|the current position of the (Darkness) on the Depth Track)/i))) {
-    found.push({ kind: m[1] ? m[1].toLowerCase() : 'hits', of: m[3] ? 'darkness' : /level/i.test(m[2]) ? 'level' : 'sanity', at: m.index }); cut(m[0]);
+  if ((m = rest.match(/\b(?:takes?|gains?) (?:a number of )?(?:(Horror|Corruption) )?Hits equal to (?:(?:your|their) (current Sanity|Hero Level)|the current position of the (Darkness)(?: marker)? on the Depth Track)(, that do Damage equal to (?:your|their) Hero Level)?/i))) {
+    found.push({ kind: m[1] ? m[1].toLowerCase() : 'hits', of: m[3] ? 'darkness' : /level/i.test(m[2]) ? 'level' : 'sanity', ...(m[4] ? { eachOf: 'level' } : {}), at: m.index }); cut(m[0]);
   }
   for (const e of found) if (e.of && e.kind === 'horror') { const d = rest.match(/,? that do (\d) Sanity Damage each/i); if (d) { e.each = d[1]; cut(d[0]); } }
   // Damage of each Hit, taken out before its own numbers are read as effects.

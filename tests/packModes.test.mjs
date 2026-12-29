@@ -29,8 +29,10 @@ const group = (name, stats) => ({ id: 'g', name, count: 1, baseStats: { ...stats
 const bandit = { initiative: 5, move: 5, combat: 1, damage: 2, defense: 4, health: 6, xp: 10, melee: { toHit: '4+', damage: 2 }, ranged: { toHit: '5+', damage: 3, shots: 1 }, abilities: ['Cover – hides'], keywords: ['Outlaw'] };
 
 test('pack cards never reach the normal decks', () => {
-  const normal = new Set([...Object.values(ENCOUNTER_DECKS).flat(), ...DARKNESS_CARDS, ...printedThreats].map((c) => c.name));
-  for (const c of Object.values(CHALLENGES).flatMap((x) => [...x.threats, ...x.darkness, ...x.encounters])) assert.ok(!normal.has(c.name), c.name);
+  // Compared deck by deck: a Threat and a Darkness card may share a name.
+  const names = (cards) => new Set(cards.map((c) => c.name));
+  const normal = { threats: names(printedThreats), darkness: names(DARKNESS_CARDS), encounters: names(Object.values(ENCOUNTER_DECKS).flat()) };
+  for (const x of Object.values(CHALLENGES)) for (const k of Object.keys(normal)) for (const c of x[k]) assert.ok(!normal[k].has(c.name), c.name);
   const ids = new Set(Object.values(ENCOUNTER_DECKS).flat().map((c) => c.id));
   for (const c of [...BIG_SCORE_ENCOUNTERS, ...JUSTICE_ENCOUNTERS]) assert.ok(!ids.has(c.id), c.name);
   assert.ok(!filterHexGear(gearCards).some((c) => c.pack), 'pack Gear is not in the shop or Gear draws');

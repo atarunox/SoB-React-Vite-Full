@@ -1167,17 +1167,17 @@ export const REFERENCE_DECKS = [
     "source": "Void Spiders (Mines)"
    },
    {
-    "item": "Void Spiders (Low)",
-    "description": "2 Peril Dice Void Spiders",
+    "item": "3 Peril Dice Void Spiders (Low)",
+    "description": "3 Peril Dice Void Spiders",
     "source": "Void Spiders"
    },
    {
-    "item": "Void Spiders (+6) (Low)",
+    "item": "3 Peril Dice+6 Void Spiders (Medium)",
     "description": "3 Peril Dice+6 Void Spiders",
     "source": "Void Spiders"
    },
    {
-    "item": "Void Spiders (+12) (High)",
+    "item": "2 Peril Dice+12 Void Spiders (High)",
     "description": "2 Peril Dice+12 Void Spiders",
     "source": "Void Spiders"
    },
@@ -1187,7 +1187,7 @@ export const REFERENCE_DECKS = [
     "source": "Void Spiders"
    },
    {
-    "item": "Void Spiders and D3+1 Egg Sacks (Low)",
+    "item": "Void Spiders and D3+1 Egg Sacks (Medium)",
     "description": "3 Peril Dice Void Spiders and D3+1 Egg Sacks",
     "source": "Void Spiders"
    },
@@ -1202,8 +1202,8 @@ export const REFERENCE_DECKS = [
     "source": "Ancient Spiders (Targa Plateau)"
    },
    {
-    "item": "Ancient Spiders and Egg Sacks (Low)",
-    "description": "Scaled by Hero count (see card)",
+    "item": "Ancient Spiders and Egg Sacks",
+    "description": "1-2 Heroes: 2 Peril Dice Ancient Spiders and 1 Egg Sack\n3-4 Heroes: 3 Peril Dice and D3 Egg Sacks\n5-6 Heroes: 4 Peril Dice and D3+2 Egg Sacks",
     "source": "Ancient Spiders"
    },
    {
@@ -1212,8 +1212,8 @@ export const REFERENCE_DECKS = [
     "source": "Bile Spiders (Belly of the Beast)"
    },
    {
-    "item": "Bile Spiders and Egg Sacks (Low)",
-    "description": "Scaled by Hero count (see card)",
+    "item": "Bile Spiders and Egg Sacks",
+    "description": "1-2 Heroes: Peril Die+3 Bile Spiders and 2 Egg Sacks\n3-4 Heroes: Peril Die+6 and D3+1 Egg Sacks\n5-6 Heroes: Peril Die+9 and D3+3 Egg Sacks",
     "source": "Bile Spiders"
    },
    {
@@ -1222,13 +1222,13 @@ export const REFERENCE_DECKS = [
     "source": "Crab Spiders (Sunken City of Pharrox)"
    },
    {
-    "item": "Crab Spiders (Low)",
-    "description": "Scaled by Hero count (see card)\nA Crab Spider is a Void Spider with the following:\nDeep Sea Exoskeleton - Armor 4+.\nXP: +5",
+    "item": "Crab Spiders",
+    "description": "1-2 Heroes: Peril Die\n3-4 Heroes: 6\n5-6 Heroes: 2 Peril Dice\nA Crab Spider is a Void Spider with the following:\nDeep Sea Exoskeleton - Armor 4+.\nXP: +5",
     "source": "Crab Spiders"
    },
    {
-    "item": "Crab Spiders and Egg Sacks (Low)",
-    "description": "Scaled by Hero count (see card)",
+    "item": "Crab Spiders and Egg Sacks",
+    "description": "1-2 Heroes: 2 Peril Dice Crab Spiders and 2 Egg Sacks\n3-4 Heroes: 3 Peril Dice and D3+1 Egg Sacks\n5-6 Heroes: 4 Peril Dice and D3+3 Egg Sacks",
     "source": "Crab Spiders"
    },
    {
@@ -1237,13 +1237,13 @@ export const REFERENCE_DECKS = [
     "source": "Nightshade Spiders (OtherWorld: Forest of the Dead)"
    },
    {
-    "item": "Nightshade Spiders (Low)",
-    "description": "Scaled by Hero count (see card)\nA Nightshade Spider is a Void Spider with the following:\nNightshade Toxin - Whenever a Hero rolls a 1 To Hit while adjacent to one or more Nightshade Spiders, they take D3 Wounds ignoring Defense and Armor.\nXP: +5",
+    "item": "Nightshade Spiders",
+    "description": "1-2 Heroes: Peril Die\n3-4 Heroes: 6\n5-6 Heroes: 2 Peril Dice\nA Nightshade Spider is a Void Spider with the following:\nNightshade Toxin - Whenever a Hero rolls a 1 To Hit while adjacent to one or more Nightshade Spiders, they take D3 Wounds ignoring Defense and Armor.\nXP: +5",
     "source": "Nightshade Spiders"
    },
    {
-    "item": "Nightshade Spiders and Egg Sacks (Low)",
-    "description": "Scaled by Hero count (see card)",
+    "item": "Nightshade Spiders and Egg Sacks",
+    "description": "1-2 Heroes: Peril Die+3 Nightshade Spiders and 2 Egg Sacks\n3-4 Heroes: Peril Die+6 and D3+1 Egg Sacks\n5-6 Heroes: Peril Die+9 and D3+3 Egg Sacks",
     "source": "Nightshade Spiders"
    },
    {
@@ -1252,8 +1252,8 @@ export const REFERENCE_DECKS = [
     "source": "Trench Spiders (Trederra)"
    },
    {
-    "item": "Trench Spiders and Egg Sacks (Low)",
-    "description": "Scaled by Hero count (see card)",
+    "item": "Trench Spiders and Egg Sacks",
+    "description": "1-2 Heroes: Peril Die+3 Trench Spiders and 2 Egg Sacks\n3-4 Heroes: Peril Die+6 and D3+1 Egg Sacks\n5-6 Heroes: Peril Die+9 and D3+3 Egg Sacks",
     "source": "Trench Spiders"
    },
    {

@@ -266,7 +266,14 @@ export const printedThreats = [
   {"name":"1 Dark Stone Hydra","world":"Mines","level":"medium","enemies":[{"heroes":"all","name":"Dark Stone Hydra","quantity":"1","sheet":"Dark Stone Hydra"}],"copies":2},
   {"name":"3 Custodians of Targa and 1 Targa Pylon","world":"Mines","level":"medium","enemies":[{"heroes":"all","name":"Custodians of Targa","quantity":"3","sheet":"Custodians of Targa"},{"heroes":"all","name":"Targa Pylon","quantity":"1","sheet":"Targa Pylons"}],"copies":1},
   {"name":"Peril Die+3 Void Swarms and D3 Void Hives","world":"Mines","level":"medium","enemies":[{"heroes":"all","name":"Void Swarms","quantity":"Peril+3","sheet":"Void Swarms"},{"heroes":"all","name":"Void Hives","quantity":"D3","sheet":"Void Hive"}],"copies":2},
-  // Low and Medium counted from the full decks, scanned 29 December 2026: 66 and 94 cards.
+  // Spider pack, scanned 29 December 2026.
+  {"name":"2 Peril Dice Void Spiders and 2 Egg Sacks","world":"Mines","level":"low","enemies":[{"heroes":"all","name":"Void Spiders","quantity":"2 Peril","sheet":"Void Spiders"},{"heroes":"all","name":"Egg Sacks","quantity":"2","sheet":"Egg Sacks"}],"copies":1},
+  {"name":"3 Peril Dice Void Spiders","world":"Mines","level":"low","enemies":[{"heroes":"all","name":"Void Spiders","quantity":"3 Peril","sheet":"Void Spiders"}],"copies":1},
+  {"name":"3 Peril Dice Void Spiders and D3+1 Egg Sacks","world":"Mines","level":"medium","enemies":[{"heroes":"all","name":"Void Spiders","quantity":"3 Peril","sheet":"Void Spiders"},{"heroes":"all","name":"Egg Sacks","quantity":"D3+1","sheet":"Egg Sacks"}],"copies":1},
+  {"name":"3 Peril Dice+6 Void Spiders","world":"Mines","level":"medium","enemies":[{"heroes":"all","name":"Void Spiders","quantity":"3 Peril+6","sheet":"Void Spiders"}],"copies":1},
+  {"name":"4 Peril Dice Void Spiders and D3+3 Egg Sacks","world":"Mines","level":"high","enemies":[{"heroes":"all","name":"Void Spiders","quantity":"4 Peril","sheet":"Void Spiders"},{"heroes":"all","name":"Egg Sacks","quantity":"D3+3","sheet":"Egg Sacks"}],"copies":1},
+  {"name":"2 Peril Dice+12 Void Spiders","world":"Mines","level":"high","enemies":[{"heroes":"all","name":"Void Spiders","quantity":"2 Peril+12","sheet":"Void Spiders"}],"copies":1},
+  // Low and Medium counted from the full decks, scanned 29 December 2026: 66 and 94 cards without the Spider pack.
   {"name":"Peril Die Tentacles","world":"Mines","level":"low","enemies":[{"heroes":"all","name":"Tentacles","quantity":"Peril","sheet":"Tentacles"}],"copies":2},
   {"name":"1 Night Terror","world":"Mines","level":"low","enemies":[{"heroes":"all","name":"Night Terror","quantity":"1","sheet":"Night Terrors"}],"copies":1},
   {"name":"'Silver Back' Pa Scafford and 1 Dark Stone Brute","world":"Mines","level":"low","enemies":[{"heroes":"all","name":"'Silver Back' Pa Scafford","quantity":"1","sheet":"'Silver Back' Pa Scafford"},{"heroes":"all","name":"Dark Stone Brute","quantity":"1","sheet":"Dark Stone Brutes"}],"copies":1},

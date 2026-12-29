@@ -6,13 +6,22 @@ import { gearCards } from '../src/data/items/gearCards.js';
 import { copiesOf } from '../src/data/items/itemCopies.js';
 import { DrawPile } from '../src/utils/drawPile.js';
 import { collectGearMods } from '../src/utils/calculateStats.js';
+import { officialEnemies } from '../src/data/enemyCards/officialEnemies.js';
+import { HERO_DECKS } from '../src/data/heroDecks.js';
+import { ENCOUNTER_DECKS } from '../src/data/encounters/index.js';
+import { challengeOf, challengeThreats } from '../src/utils/challenge.js';
+import { startThreat, buildThreatGroups } from '../src/utils/threatGroups.js';
+import { threatPool } from '../src/utils/threatDraw.js';
+import { planCard } from '../src/utils/cardPlan.js';
+import { rollSpec } from '../src/utils/enemyAttack.js';
+import { castXp } from '../src/utils/heroDecks.js';
 import { WEAPONS } from '../src/data/items/weaponProfiles.js';
 
 const deck = (level) => printedThreats.filter((c) => c.world === 'Mines' && c.level === level);
 const total = (cards) => cards.reduce((n, c) => n + (c.copies || 1), 0);
 
-test('the Low and Medium Mine Threat decks hold what is in the box', () => {
-  assert.deepEqual([total(deck('low')), total(deck('medium'))], [66, 94]);
+test('the Low and Medium Mine Threat decks hold what is in the box, and the Spider pack', () => {
+  assert.deepEqual([total(deck('low')), total(deck('medium'))], [68, 96]);
   const dead = deck('medium').find((c) => /Hungry Dead \+ 2/.test(c.name) && /Tentacles/.test(c.name));
   assert.equal(dead.enemies.find((e) => e.name === 'Hungry Dead').quantity, 'Peril');
   assert.deepEqual(deck('medium').filter((c) => /Black Fang/.test(c.name)).map((c) => !!c.rules), [true, false]);
@@ -48,4 +57,49 @@ test('every counted card is a real Gear card', async () => {
   for (const n of doubles) assert.ok(all.has(n), n);
   assert.equal(copiesOf(gearCards.find((g) => g.name === 'Dynamite')), 4);
   assert.equal(copiesOf({ name: 'Nothing like it' }), 1);
+});
+
+const S = { Mines: officialEnemies }, posse = [{ id: 'a', level: 1 }, { id: 'b', level: 1 }, { id: 'c', level: 1 }], HELL = { card: 'hell_bound' };
+
+test('Hell Bound: its own decks, and every Enemy but the Heretic Preacher is Bound by Darkness', () => {
+  const c = challengeOf(HELL);
+  for (const level of ['low', 'medium', 'high']) assert.equal(total(challengeThreats(c, level, () => 0).cards), 5);
+  assert.equal(total(c.darkness), 4);
+  const sheet = (n) => officialEnemies.find((e) => e.name === n);
+  for (const t of c.threats) for (const e of t.enemies) assert.ok(e.name === 'Spectral Horde' || sheet(e.name), e.name);
+  for (let i = 0; i < 40; i++) for (const g of startThreat('Mines', 'medium', S, posse, HELL).groups) {
+    assert.deepEqual(g.traits.map((t) => t.name), ['Bound by Darkness'], g.name);
+    assert.ok(g.modifiedStats.keywords.includes('Unholy'));
+  }
+  const boss = startThreat('Mines', 'epic', S, posse, HELL).groups;
+  assert.equal(boss[0].name, 'Heretic Preacher');
+  assert.ok(boss.length > 1 && boss[0].traits.length === 0 && boss.slice(1).every((g) => g.traits.length === 1));
+  const [vermin] = buildThreatGroups(c.threats.find((t) => t.name === 'Hell Swarm' && t.level === 'high'), 'Mines', S, posse);
+  assert.equal(vermin.baseStats.health, Number(sheet('Hell Vermin').stats.normal.health) + 3);
+});
+
+test('Soul Crush reads the Depth Track and Hero Level', () => {
+  const [step] = planCard({ name: 'Soul Crush', tags: ['Darkness'], effects: [challengeOf(HELL).darkness[0].effect] }).steps;
+  assert.deepEqual([step.who, step.do.kind, step.do.of, step.do.eachOf], ['each', 'hits', 'darkness', 'level']);
+});
+
+test('Spider pack: Webbed Egg Sacks and Worlds without a Threat deck', async () => {
+  for (const [w, foe] of [['Mines', 'Void'], ['Targa Plateau', 'Ancient'], ['Trederra', 'Trench']]) {
+    const { steps } = planCard(ENCOUNTER_DECKS[w].find((c) => c.name === 'Webbed Egg Sacks'));
+    assert.deepEqual(steps.slice(1).map((s) => [s.do.kind, s.do.amount]), [['xp', '25'], ['marker', 'D3-1'], ['attack', undefined]], w);
+    assert.ok(steps[3].do.enemies.includes(foe) && steps[3].when.posse === 'halfFail');
+  }
+  assert.deepEqual([(await rollSpec({ roll: () => [1] }, 'D3-1')).total, (await rollSpec({ roll: () => [3] }, 'D3-1')).total, (await rollSpec({ roll: () => [3] }, 'D3+1')).total], [0, 2, 4]);
+  const pool = threatPool('Trederra', 'low');
+  assert.equal(pool.cards.length, deck('low').length + 1);
+  const spiders = pool.cards.find((c) => c.name === 'Trench Spiders and Egg Sacks');
+  assert.deepEqual(buildThreatGroups(spiders, 'Trederra', S, posse).map((g) => g.name), ['Trench Spiders', 'Egg Sacks']);
+});
+
+test('the promo Sermons: first cast each Fight, and a number for each size', () => {
+  const find = (d, n) => ({ ...HERO_DECKS[d].cards.find((c) => c.name === n), uid: n });
+  const wrath = find('judgement', 'Wrath');
+  const h = { xp: 0, ...castXp({ xp: 0 }, wrath, 1, null, 'fight 7 turn 1') };
+  assert.deepEqual([h.xp, castXp(h, wrath, 1, null, 'fight 7 turn 2'), castXp(h, wrath, 1, null, 'fight 8 turn 1').xp], [10, null, 20]);
+  assert.deepEqual(find('judgement', 'Voice of Command').sizes.map((s) => s[1]), [5, 7, 10, 12]);
 });

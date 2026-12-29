@@ -9,7 +9,7 @@ const mk = (heroClass, o = {}) => ({ id: heroClass, heroClass, stats: {}, ...o }
 const names = (h) => deckOf(h).map((c) => c.name);
 
 test('scanned decks are whole and every card has its picture', () => {
-  assert.deepEqual(['tricks', 'blessing', 'judgement', 'battle', 'protection', 'shapeshifting', 'wanderer'].map((d) => HERO_DECKS[d].cards.length), [8, 6, 5, 6, 6, 6, 12]);
+  assert.deepEqual(['tricks', 'blessing', 'judgement', 'battle', 'protection', 'shapeshifting', 'wanderer'].map((d) => HERO_DECKS[d].cards.length), [8, 10, 9, 6, 6, 6, 12]);
   for (const d of Object.values(HERO_DECKS)) for (const c of d.cards) assert.ok(existsSync('public' + c.image), c.image);
   assert.equal(printedReference.find((g) => g.category === 'Gambler · Gambling Tricks').entries.length, 8);
   for (const c of Object.values(DECK_CLASSES)) for (const s of c.start) assert.ok(s.from.every((d) => HERO_DECKS[d]));

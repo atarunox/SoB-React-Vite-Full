@@ -3,7 +3,7 @@
 import { rollPeril } from './diceHelpers.js';
 import { MARKER_TYPES } from './statusMarkers.js';
 
-const SPEC = /^(\d*)\s*(Peril|D(\d+))(?:\s*Di(?:e|ce))?(?:\s*\+\s*(\d+))?$/i;
+const SPEC = /^(\d*)\s*(Peril|D(\d+))(?:\s*Di(?:e|ce))?(?:\s*([+-]\s*\d+))?$/i;
 /** 'D8', '2D6', 'Peril', '2 Peril', 'Peril+3'. A plain number is not dice. */
 export const isDice = (v) => typeof v === 'string' && SPEC.test(v.trim());
 
@@ -15,7 +15,7 @@ export async function rollSpec(ui, spec, label) {
   for (let i = 0; i < (Number(count) || 1); i++) {
     rolls.push(/peril/i.test(die) ? await (ui.peril ?? rollPeril)(label) : [await ui.roll(1, Number(sides), label)].flat()[0]);
   }
-  return { total: rolls.reduce((a, b) => a + b, 0) + (Number(plus) || 0), rolls };
+  return { total: Math.max(0, rolls.reduce((a, b) => a + b, 0) + (Number(plus?.replace(/\s/g, '')) || 0)), rolls };
 }
 
 const forType = (type) => (e) => e.attack === 'any' || e.attack === type;

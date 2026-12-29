@@ -89,6 +89,15 @@ const list = {
     steps: [['The Lair', LAST + 'the Burrower as an Epic Threat.']], onClue: 'Roll the Peril Die, +1 for each Clue so far. 7 or more is the Lair.',
     win: ['Each Hero gains D6 x $200.'], lose: [p(NO_TOWN)] }],
 
+  'Challenge Pack 1: Bound by Darkness': [{ name: 'Hell Bound', setup: STD + ' One Hero may start with the Dämonmacht Artifact, to use for this Adventure.', goal: 'Find 3 Clues to track down the Heretic Preacher at his shrine, and defeat him.',
+    rules: [['Challenge Decks', 'Build the Low, Medium and High Threat decks from the Challenge Threat cards plus 3 of your own in each. The Darkness deck is the Challenge Darkness cards plus 5 of your own.'],
+      ['Darkness All Around', 'Whenever a Clue Icon is found, draw a Darkness card.'],
+      ['Enemies Bound by Darkness', 'All Enemies except the Heretic Preacher use the Bound by Darkness Trait card. The app adds it.']],
+    steps: [['The Third Clue', 'Draw the Darkness card for this Clue as normal. ' + LAST + 'the Heretic Preacher Epic Threat.']],
+    clueCard: ['Draw a Darkness card.'],
+    win: ['Each Hero gains D6 x $100.', 'Each Hero may remove D3 Corruption Points.', 'Each Hero gains +1 Sanity.', p('One Hero may keep the Dämonmacht (roll off if several want it). It may never be sold, traded, or discarded by choice.')],
+    lose: [p('For good, every Hero: whenever the Hold Back the Darkness roll is failed, take 1 Sanity Damage, ignoring Willpower.')] }],
+
   'Challenge Pack 2: Beast Unleashed': [{ name: 'Rampage at Black Rock', setup: ANY + ' Start in the Mines, the Canyons or another Earth World.', goal: 'Track down The Devil of Black Rock and defeat it.',
     rules: [['Challenge Decks', 'Build the Low, Medium and High Threat decks from the Challenge Threat cards plus 3 of your own in each. The Darkness deck is the Challenge Darkness cards plus 5 of your own. Make a separate Challenge Encounter deck.'], NO_GATES,
       ['Trail of Gore', 'Every Exploration Token without a Clue Icon has 1 extra Encounter from the Challenge Encounter deck.'], ['Hunting Packs', 'On every Clue Icon move the Darkness 1 space forward, and add an Attack if the Token has none.'],

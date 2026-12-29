@@ -61,10 +61,10 @@ export function threatPool(world, level) {
   const epic = local.filter(c => c.level === 'epic');
   const scaled = local.filter(c => c.level === null);
   if (level === 'epic' && epic.length) return {world:region, cards:epic};
-  if (scaled.length) return {world:region, cards:scaled};
+  if (scaled.some(c => !c.partial)) return {world:region, cards:scaled};
   if (region === 'Hexcrawl') return {world:region, cards:THREAT_DECKS.Hexcrawl[level] || []};
   const cards = printedThreats.filter(c => c.world === 'Mines' && c.level === level);
-  return {world:'Mines', cards};
+  return {world:'Mines', cards:level === 'epic' ? cards : [...cards, ...scaled]};
 }
 
 export function drawThreat(world, level, sheets, heroes, brutal, random = Math.random, initial) {
