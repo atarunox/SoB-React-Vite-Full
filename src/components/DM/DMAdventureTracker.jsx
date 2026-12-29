@@ -4,7 +4,7 @@ import { maxGritOf } from '../../utils/heroConditions';
 import { TrustyLantern } from '../OneShotShop';
 import { InnerDarkness } from '../TransformCurse';
 import { curseOf } from '../../utils/transformCurses';
-import { startAdventure, endPatches } from '../../utils/adventureEffects';
+import { startAdventure, endAdventure as settleHero, endPatches } from '../../utils/adventureEffects';
 import { useHouseRules } from '../../utils/houseRules';
 import { journeyChange } from '../../utils/mission.mjs';
 import { lanternOf } from '../../utils/positions';
@@ -104,6 +104,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
   const { state, updateAdventure, advanceDepth, retreatDepth, resetAdventure, endAdventure } = adventure;
   const { posse: roster, updateHero, saveAwards } = usePosse();
   const [showConfig, setShowConfig] = useState(false);
+  const [ending, setEnding] = useState(false);
   const [configDraft, setConfigDraft] = useState({});
   // A Mission's own Hold Back the Darkness target ends with that Mission.
   const lastMission = missionById(state.mission?.card);
@@ -301,9 +302,25 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
     );
   }
 
-  function endWithoutTown() {
+  async function endWithoutTown() {
     if (!state.mission) {
-      for (const patch of endPatches(roster)) updateHero({ ...patch, poolsDone: true });
+      if (ending) return;
+      setEnding(true);
+      try {
+        const saved = await Promise.all(roster.map(hero => {
+          // Legacy tracks have no journey transaction. Recompute from the latest
+          // wounds and curse, keeping the Deputized roll stable across retries.
+          const roll = Math.random();
+          return updateHero(hero.id || hero.localId, latest => {
+            const { patch } = settleHero(latest, () => roll);
+            return Object.keys(patch).length ? patch : null;
+          }, { atomic: true });
+        }));
+        if (saved.includes(false)) {
+          window.alert('Some Heroes could not sync. Review the Posse before ending the Adventure.');
+          return;
+        }
+      } finally { setEnding(false); }
       return endAdventure();
     }
     const warning = state.mission.pending ? ' Discard the pending tile and any unawarded encounter XP?' : '';
@@ -496,7 +513,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
           </p>
         </div>
       )}
-      <button className="btn" onClick={endWithoutTown}>End Adventure</button>
+      <button className="btn" disabled={ending} onClick={endWithoutTown}>End Adventure</button>
     </div>
   );
 }
