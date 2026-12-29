@@ -97,11 +97,11 @@ const NOUNS = [
   ['hits', '(?:Ranged Attack )?Hits?'],
   ['mix', '(?:Wounds?|Health) ?/ ?Sanity(?: Damage)?|(?:Wounds?|Health) (?:or|and) Sanity(?: Damage)?'],
   ['wounds', '(?:Wounds?|Health)(?! ?/)'], ['sanity', 'Sanity(?: Damage)?'], ['grit', 'Grit'], ['darkStone', '(?:liquid )?Dark Stone(?: Shards?)?'],
-  ['marker', '(Bleeding|Potent Poison|Poison|Burning|Stunned|Webbed|Corroded) Markers?'],
+  ['marker', '(Bleeding|Potent Poison|Poison|Burning|Stunned|Webbed|Corroded|Death Mark) (?:Markers?|Tokens?)'],
   ['draw', '((?:(?:Derelict Ship|Targa|Mine|Blasted Wastes) )?(?:Loot|Scavenge|Artifact|Gear|Darkness))s?(?: cards?)?'],
   ['tokens', '((?:Tech|Tonic) Tokens?)'], ['unwanted', 'Unwanted Attention(?: markers?)?'],
 ];
-const MARKER = { bleeding: 'bleeding', poison: 'poison', 'potent poison': 'potentPoison', burning: 'fire', stunned: 'stunned', webbed: 'web', corroded: 'corroded' };
+const MARKER = { bleeding: 'bleeding', poison: 'poison', 'potent poison': 'potentPoison', burning: 'fire', stunned: 'stunned', webbed: 'web', corroded: 'corroded', 'death mark': 'deathMark' };
 const VERB = /\b(takes?|taking|suffers?|gains?|gaining|gets?|collects?|heals?|healing|recovers?|removes?|loses?|losing|discards?|draws?|adds?|causes?|inflicts?|doing|does|do|deals?|for|spends?|costs?|pays?|cancels?)\b/i;
 const UP = /^(gain|get|collect|recover|heal)/i, DOWN = /^(lose|losing|discard|remove)/i;
 

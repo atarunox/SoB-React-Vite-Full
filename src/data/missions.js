@@ -9,6 +9,7 @@
 //   onFail / onDouble / onClue: reminders for the moment they matter.
 // "Space 9" and so on are the numbers printed on the Depth Track, which go down toward Darkness Starts.
 import { moreMissions } from './moreMissions.js';
+import { fortressMissions, FORTRESS_RULES } from './fortressMissions.js';
 
 const STD = 'Standard set up. All Heroes start on the Mine Entrance.';
 const ANY = 'Standard set up. All Heroes start on the Entrance Map Tile.';
@@ -301,6 +302,7 @@ const list = {
     { name: 'Hunting Ground', roll: '7-8', setup: STD + ' Put 3 Story Character Tokens by the Depth Track. Set the Werewolf Den aside and take its card out of the Map Deck.', goal: 'Find the Werewolf Den and defeat the Pack Master.', rules: [theme('Werewolf')],
       steps: [['Hunting the Hunted', 'On every Clue Icon remove a Story Character Token and move the Darkness forward 2 spaces. If none are left, one Random Hero rolls once on the Injury chart instead.'], ['Finding the Werewolf Den', DOOR(9, 'the Werewolf Den (its OtherWorld side in an OtherWorld)')], ['The Den', 'No Exploration Token. At the end of the first turn with a Hero inside, resolve all Growing Dread cards, then fight an Epic Threat with a Pack Master. All Feral Kin have a Trait card and a free Elite ability. Roll a D6: equal to or less than the Heroes plus Story Characters left, it is an Ambush.']],
       clueCard: [act('A Story Character was still there', 'Move the Darkness 2 spaces forward.'), act('None were left: one Random Hero', 'Roll once on the Injury chart.')], win: ['Each Hero draws 2 Loot cards.'], lose: ['Each Hero loses 1 Health permanently.'] }],
+  ...fortressMissions,
   ...moreMissions({ STD, NO_GATES, DREAD, DREAD_OBJ, HARD, FIXED, FAST, LAST, DOOR, NO_TOWN, p, act }),
 };
 
@@ -339,6 +341,7 @@ export const MISSION_RULES = [
   { name: 'Bitten', effect: 'The next time you would roll on the Mutation Chart, remove Corruption as normal but become a Vampire Hero instead. Until then it may be removed as an Injury or Madness. A second Transformation Curse is 3 Corruption Hits instead. A Vampire Hero has half base Sanity (rounding up), double base Health, +1 Combat, +1 Agility, +1 Strength and Keyword Undead. Melee kills Heal D3 Wounds. When Hold Back the Darkness fails, other non-Vampire Heroes on the Map Tile take 1 Sanity Damage, ignoring Willpower, and the Vampire Heals that much. No Holy Items and no Church.' },
   { name: 'Curse of the Werewolf', effect: 'On doubles to Hold Back the Darkness, the Hero rolls 2D6. Less than the current target: they Transform. In a Fight they may do it for 2 Grit at the start of a turn. A Mutation roll costs D3 Sanity for good instead. A second Transformation Curse is 3 Corruption Hits instead. Transformed: Animal and Beast, Defense 5+, no Items or Side Bag Tokens, double base Health, +3 Initiative, +2 Combat, +2 Damage with Combat Hits. At the end of each turn every adjacent Hero takes 1 Hit for D6+2 Damage. It may end when you Catch Your Breath, and always ends with the Adventure.' },
   { name: 'Silver Bullet Shots (Gunslinger)', effect: 'Any Way of the Gun Upgrade unlocks these. Start each Adventure with up to 2 in the Six-Shooter. Discard one so a Ranged Hit ignores Endurance and does double Damage to a Beast, or triple to a Werewolf. Reload can refill them.' },
+  ...FORTRESS_RULES,
 ];
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');

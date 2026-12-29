@@ -1,4 +1,5 @@
 // What changes on a hero when an Adventure starts and ends.
+import { passingMarkers } from './statusMarkers.js';
 import { stripOneShot } from './oneShotStrip.js';
 import { endAllies } from './allies.js';
 import { normalizeConditionsObject } from './mergeConditions.js';
@@ -110,7 +111,7 @@ function settle(hero, random, success) {
   Object.assign(patch, endAllies({ ...hero, ...patch }, success === true));
   // Heroic Efforts: a Hero that failed the last Mission may draw a card at the start of the next.
   if (success === 'failed') patch.failedLast = true; else if (success === true && hero.failedLast) patch.failedLast = false;
-  if (hero.markers?.bleeding) patch.markers = { ...hero.markers, bleeding: 0 };
+  Object.assign(patch, passingMarkers(hero));
   if (ended.length) Object.assign(patch, withPools(hero, { conditions: keep(hero.conditions, untilEnd) }));
   // "For the next 2 Adventures": one fewer left.
   const left = normalizeConditionsObject(patch.conditions ?? hero.conditions);

@@ -57,7 +57,7 @@ test('every new chart has every number and something to do', () => {
   assert.ok(travelHazardChart.every((c) => /^[1-6][1-6]$/.test(c.roll) && c.flavor));
   for (const [world, chart] of Object.entries(DEPTH_EVENTS)) assert.deepEqual(chart.map((e) => e.roll), [1, 2, 3, 4, 5, 6], world);
   assert.equal(depthChart('City of the Ancients')[3].name, 'Falling Rubble');
-  assert.equal(depthChart('Jargono'), null);
+  assert.equal(depthChart('Trederra'), null);
   for (let n = 0; n <= 13; n++) assert.ok(hazardFor(CAMP_HAZARDS, n) && hazardFor(TOWN_EVENTS, n));
   assert.deepEqual([1, 2, 6, 11, 12].map((n) => hazardFor(CAMP_HAZARDS, n).name), ['Hired Cutthroat', 'Demon Attack!', 'Uneventful Night', 'Uneventful Night', 'Learn Some Tricks']);
   assert.deepEqual([1, 3, 8, 11, 12].map((n) => hazardFor(TOWN_EVENTS, n).name), ['Void Twister', 'Town Overrun', 'Spreading Fear', '“The End is Nigh!”', 'Rotten From Within']);

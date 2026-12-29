@@ -281,7 +281,7 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
       return;
     }
     if (e.kind === 'marker') {
-      if (total) change(id, { markers: { ...(hero.markers || {}), [e.marker]: num(hero.markers?.[e.marker]) + total } });
+      if (total) change(id, { markers: { ...(hero.markers || {}), [e.marker]: Math.min(MARKER_TYPES[e.marker].most ?? Infinity, num(hero.markers?.[e.marker]) + total) } });
       lines.push(`${name(id)}: ${plural(total, MARKER_TYPES[e.marker].name + ' marker')}${text}.`);
       return;
     }

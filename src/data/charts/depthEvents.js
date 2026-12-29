@@ -52,6 +52,14 @@ export const DEPTH_EVENTS = {
     { name: 'Hope for the Future', flavor: "Seeing how far technology has advanced gives you hope for humanity's future.", effect: 'Each Hero may immediately Heal 2D6 Wounds/Sanity (any mix) or cancel a Darkness or Growing Dread card on the D6 roll of 4+. ' + RECOVER,
       rules: [{ action: 'Heal', text: 'Heal 2D6 Health/Sanity (any mix).' }, { plain: 'Or: a Hero rolls a D6 instead. On 4+, cancel a Darkness or Growing Dread card.' }, { plain: RECOVER }] },
   ]),
+  Jargono: number([...same,
+    { name: 'Volley of Arrows', flavor: 'A volley of serpentman arrows rains down from the treetops above!', effect: 'Each Hero in Jargono takes 3 Hits. Any Hero that takes 1 or more Wounds also gains a Poison marker.',
+      rules: ['Each Hero takes 3 Hits.', { action: 'Took 1 or more Wounds from this', text: 'Gain 1 Poison marker.' }] },
+    { name: 'Tribal Drums', flavor: 'In the distance you hear the war drums of a savage tribe, louder with every step you take.', effect: 'Each Hero in Jargono must discard 1 Grit or take D6 Sanity Damage with no Willpower saves.',
+      rules: [{ action: 'Discard Grit', text: 'Lose 1 Grit.' }, { action: 'Or keep it', text: 'Take D6 Sanity Damage, ignoring Willpower.' }] },
+    { name: 'Fountain of Life', flavor: 'A wellspring bubbles up here, rejuvenating all that touches its waters!', effect: 'Each Hero may immediately Heal 2D6 Wounds/Sanity (any mix) and remove any Poison markers on them. ' + RECOVER,
+      rules: ['Each Hero may heal 2D6 Health/Sanity (any mix).', { plain: 'Each Hero may also remove any Poison markers.' }, { plain: RECOVER }] },
+  ]),
   // The Ancient Gate Mission uses this one in every World.
   'Void Storm': VOID_STORM,
   Town: number([
@@ -65,4 +73,4 @@ export const DEPTH_EVENTS = {
   ]),
 };
 /** The chart for a World, or null while it has not been scanned. */
-export const depthChart = (world) => DEPTH_EVENTS[!world || world === 'City of the Ancients' ? 'Mines' : world] || null;
+export const depthChart = (world) => DEPTH_EVENTS[/^(?:Swamps of )?Jargono$/.test(world) ? 'Jargono' : !world || world === 'City of the Ancients' ? 'Mines' : world] || null;
