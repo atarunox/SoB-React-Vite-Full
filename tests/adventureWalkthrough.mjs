@@ -190,7 +190,7 @@ export async function journey(a,b,click,raceCommits) {
   await a.waitForFunction(() => window.game?.adventure.state.mission?.arrival && game.active.hero?.xp === 190);
   assert.equal(await a.evaluate(() => JSON.parse(localStorage.getItem('sob_town_state_v3')).day),2);
   await a.getByRole('group',{name:'Switch view'}).getByRole('button',{name:'Hero'}).click();
-  await click(a,'Play');
+  await click(a,'Town');
   await a.getByRole('button',{name:'Stay at Hotel'}).first().waitFor();
   const reopened=await a.evaluate(()=>JSON.parse(localStorage.getItem('sob_town_state_v3')));
   assert.equal(reopened.day,2);

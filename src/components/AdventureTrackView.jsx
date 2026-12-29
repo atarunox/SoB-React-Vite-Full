@@ -49,7 +49,7 @@ export function PlayerMap({ state }) {
   const { activeHeroId } = useHero(), { posse } = usePosse();
   if (!state.overland?.party || state.overland.off) return null;
   return <details className="rounded-lg border border-amber-700 bg-amber-50 p-3 text-stone-900" onToggle={(e) => setOpen(e.currentTarget.open)}>
-    <summary className="flex min-h-[44px] cursor-pointer items-center font-bold">Overland Map, notes and Other Worlds</summary>
+    <summary className="flex min-h-[44px] cursor-pointer items-center font-bold">Overland Map (Hexcrawl), notes and Other Worlds</summary>
     {open && <React.Suspense fallback={<p role="status">Loading…</p>}><Overland readOnly hero={posse.find((h) => (h.id || h.localId) === activeHeroId)} /></React.Suspense>}
   </details>;
 }
@@ -101,9 +101,37 @@ export default function AdventureTrackView() {
       <p>{objectives[m?.goal] || objectives.free}
         {m && m.goal!=='free' && <strong> · {progress(m)} / {m.target}</strong>}
       </p>
+      {/* Last roll */}
+      {rollRecent && lastRoll && (
+        <div className={`text-sm rounded px-2 py-1 ${lastRoll.success ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+          {lastRoll.rolledBy} rolled <strong>{lastRoll.roll}</strong> vs {lastRoll.threshold}+
+          — {lastRoll.double ? `Double ${lastRoll.double}s: Depth Event${depthChart(events)?.[lastRoll.double - 1] ? ' · ' + depthChart(events)[lastRoll.double - 1].name : ''}. Darkness does not move.` : lastRoll.success ? 'Held!' : 'Darkness advances!'}
+        </div>
+      )}
+
+      {/* Lantern bearer roll button */}
+      {(isLanternBearer || (hasLantern && !state.lanternBearerId)) && !missionFailed && (
+        <button
+          className="btn btn-sm btn-warning w-full font-semibold min-h-[44px]"
+          onClick={async () => {
+            const dice = await holdBackDice(usesPerilDie);
+            await rollHBtD(dice, { rolledBy: activeHero?.name || 'Hero', peril: usesPerilDie });
+          }}
+        >
+          Roll Hold Back the Darkness
+          {usesPerilDie && ' (Peril Die)'}
+        </button>
+      )}
+      {/* The map comes first: it is what players open this page for. */}
+      {activeHero && <section aria-label="Map" className="space-y-2">
+        <h3 className="font-bold">Map</h3>
+        {tileCount(state) > 0 ? <TileMap posse={posse} only={activeHeroId} />
+          : <p>No Map Tiles yet. The map appears here as soon as the DM explores the first one.</p>}
+      </section>}
+
+      <ModeSummary mission={m} posse={posse} />
       {missionById(m?.card) && <details><summary className="flex min-h-[44px] cursor-pointer items-center font-bold">Mission rules</summary>
         <MissionText mission={missionById(m.card)} /></details>}
-      <ModeSummary mission={m} posse={posse} />
       <AdventureLog mission={m} />
       <PlayerMap state={state} />
       <p>Hold Back the Darkness <strong>{holdTarget(state)}+</strong></p>
@@ -138,32 +166,6 @@ export default function AdventureTrackView() {
         {lanternBearerName && <span>Lantern: <strong>{lanternBearerName}</strong></span>}
       </div>
 
-      {activeHero && tileCount(state) > 0 && <section aria-label="Your Map Tile">
-        <h3 className="font-bold">Your Map Tile</h3>
-        <TileMap posse={posse} only={activeHeroId} />
-      </section>}
-
-      {/* Last roll */}
-      {rollRecent && lastRoll && (
-        <div className={`text-sm rounded px-2 py-1 ${lastRoll.success ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-          {lastRoll.rolledBy} rolled <strong>{lastRoll.roll}</strong> vs {lastRoll.threshold}+
-          — {lastRoll.double ? `Double ${lastRoll.double}s: Depth Event${depthChart(events)?.[lastRoll.double - 1] ? ' · ' + depthChart(events)[lastRoll.double - 1].name : ''}. Darkness does not move.` : lastRoll.success ? 'Held!' : 'Darkness advances!'}
-        </div>
-      )}
-
-      {/* Lantern bearer roll button */}
-      {(isLanternBearer || (hasLantern && !state.lanternBearerId)) && !missionFailed && (
-        <button
-          className="btn btn-sm btn-warning w-full font-semibold min-h-[44px]"
-          onClick={async () => {
-            const dice = await holdBackDice(usesPerilDie);
-            await rollHBtD(dice, { rolledBy: activeHero?.name || 'Hero', peril: usesPerilDie });
-          }}
-        >
-          Roll Hold Back the Darkness
-          {usesPerilDie && ' (Peril Die)'}
-        </button>
-      )}
     </div>
   );
 }

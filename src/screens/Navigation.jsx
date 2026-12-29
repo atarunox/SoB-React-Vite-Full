@@ -14,7 +14,7 @@ export const playerTabs = ['Hero','Gear','Play','Posse','More'];
 const paths = {
   Hero:'M2 14q10 5 20 0l-1 3q-9 5-18 0z M5 14l2-9 5 2 5-2 2 9 M6 11h12',
   Gear:'M5 21V9a7 7 0 0 1 14 0v12z M8 21v-8h8v8 M10 9h4 M2 13v5m20-5v5',
-  Play:'M3 3h18v18H3z M7 7h.6M16 7h.6M12 12h.6M7 17h.6M16 17h.6',
+  Map:'M2 6l6-3 8 3 6-3v15l-6 3-8-3-6 3z M8 3v15M16 6v15',
   Posse:'M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M1 21v-2a7 6 0 0 1 14 0v2z M16 4a4 4 0 0 1 0 7m1 3q6 0 6 7h-5',
   More:'M4 12h1m6 0h1m6 0h1',
   Explore:'M12 2a10 10 0 1 0 .01 0 M16 8l-3 5-5 3 3-5z M12 1v3m0 16v3',
@@ -24,13 +24,14 @@ const paths = {
   Tools:'M21 7a6 6 0 0 1-8 6l-8 8-3-3 8-8a6 6 0 0 1 7-8l-4 5 3 3z',
 };
 
-export function BottomBar({dm, current, navigate}) {
+// `playAs` is what the middle player button opens: 'Map' during an Adventure, 'Town' in between.
+export function BottomBar({dm, current, navigate, playAs='Town'}) {
   return <footer className="tracker-footer">
     <nav className="phase-nav" aria-label={dm ? 'DM navigation' : 'Player navigation'}>
       {(dm ? Object.keys(phases) : playerTabs).map(name =>
         <button key={name} aria-current={current===name ? 'page' : undefined} onClick={()=>navigate(name)}>
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d={paths[name]} strokeWidth={name==='More'?4:2}/></svg>
-          {name}
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d={paths[name==='Play' ? playAs : name]} strokeWidth={name==='More'?4:2}/></svg>
+          {name==='Play' ? playAs : name}
         </button>)}
     </nav>
   </footer>;

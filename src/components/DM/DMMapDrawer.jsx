@@ -163,6 +163,8 @@ export default function DMMapDrawer({ world = 'Mines', posse = [], diceMode }) {
           </button>
         </div>
 
+        <p>Heroes cannot see this map. To share one with every phone, tap Adventure above and start an Adventure.</p>
+
         <DrawnMapTilesRow
           tiles={drawnWithEncounters}
           encounters={encounters}

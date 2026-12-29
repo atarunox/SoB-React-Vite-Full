@@ -6,7 +6,7 @@ import CardActions from './CardActions';
 import { exploreDice } from './exploreDice';
 import { BIG_SCORE_ROLES, COMPLICATIONS, MODES, WARRANTS } from '../../data/adventureModes';
 import { missionById } from '../../data/missions';
-import { changeTokens, drawWarrant, modeAllowed, modesOf, pickRole } from '../../utils/adventureModes';
+import { changeTokens, drawWarrant, modeAllowed, modesOf, pickRole, startModes } from '../../utils/adventureModes';
 
 const idOf = (h) => h.id || h.localId;
 const Fold = ({ title, children, ...rest }) => <details className="rounded border border-amber-700 bg-amber-50 text-sm text-stone-900" {...rest}>
@@ -17,22 +17,30 @@ const complication = (id) => COMPLICATIONS.find((c) => c.id === id);
 const role = (id) => BIG_SCORE_ROLES.find((r) => r.id === id);
 const warrant = (id) => WARRANTS.find((w) => w.id === id);
 
+/** A tick box for every optional mode, with its rules. */
+function ModeList({ on, own, heroes, toggle }) {
+  // Modes for any Posse come first, the ones this Posse cannot use last.
+  const rank = (m) => (['heroic', 'oneShot'].includes(m.id) ? 0 : modeAllowed(m, heroes) || on.includes(m.id) ? 1 : 2);
+  return [...MODES].sort((a, b) => rank(a) - rank(b)).map((m) => { const allowed = modeAllowed(m, heroes);
+    return <div key={m.id} className="!mt-0 border-t border-amber-700/40">
+      <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" className="h-6 w-6 shrink-0" checked={on.includes(m.id)} disabled={(!allowed && !on.includes(m.id)) || m.id === own} onChange={() => toggle(m)} />
+        <span>{m.name}</span></label>
+      {m.id === own && <p>This Mission always uses it.</p>}
+      {!allowed && <p>Needs {m.needs.map((k) => (/^[AEIOU]/.test(k) ? 'an ' : 'a ') + k).join(' or ')} Hero in the Posse.</p>}
+      <details><summary className="flex min-h-[44px] cursor-pointer items-center underline">What it does</summary><div className="space-y-2"><Rules mode={m} /></div></details>
+    </div>; });
+}
+const modeTitle = (on) => <span>Optional modes<small className="block font-normal">{on.length ? 'On: ' + on.map((id) => MODES.find((m) => m.id === id)?.name).join(', ') : 'All off. Heroic Efforts, One Shot, The Next Big Score and more'}</small></span>;
+
 /** Setup: which optional modes to play with. All are off until ticked. */
 export function ModePicker({ draft, setDraft, heroes = [] }) {
   const own = missionById(draft.card)?.mode;
   const selected = draft.modes || [];
-  const on = [...new Set([...selected, ...(own ? [own] : [])])];
-  const toggle = (id) => setDraft({ ...draft, modes: selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id] });
-  return <Fold title={`Optional modes · ${on.length ? on.length + ' on' : 'off'}`}>
-    <p>These can be added to any Mission. Their cards are only used while they are on.</p>
-    {MODES.map((m) => { const allowed = modeAllowed(m, heroes);
-      return <div key={m.id} className="border-t border-amber-700/40 pt-2">
-        <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" className="h-6 w-6 shrink-0" checked={on.includes(m.id) && allowed} disabled={!allowed || m.id === own} onChange={() => toggle(m.id)} />
-          <span>{m.name}</span></label>
-        {m.id === own && <p>This Mission always uses it.</p>}
-        {!allowed && <p>Needs {m.needs.map((k) => (/^[AEIOU]/.test(k) ? 'an ' : 'a ') + k).join(' or ')} Hero in the Posse.</p>}
-        <details><summary className="min-h-[44px] cursor-pointer py-2">Rules</summary><div className="space-y-2"><Rules mode={m} /></div></details>
-      </div>; })}
+  const on = MODES.filter((m) => m.id === own || selected.includes(m.id)).filter((m) => modeAllowed(m, heroes)).map((m) => m.id);
+  const toggle = ({ id }) => setDraft({ ...draft, modes: selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id] });
+  return <Fold title={modeTitle(on)}>
+    <p>These can be added to any Mission. Their cards are only used while they are on. You can also change them during the Adventure.</p>
+    <ModeList {...{ on, own, heroes, toggle }} />
   </Fold>;
 }
 
@@ -107,16 +115,20 @@ function Warrant({ mode, state: s, save, world, manual, missionId }) {
   </Fold>;
 }
 
-/** The modes in play, for the DM. `save(id, state)` stores one mode. */
+/** The modes in play, for the DM. `save(id, state)` stores one mode, null turns it off. */
 export default function ModeCards({ mission, posse, save, world, manual }) {
-  const on = modesOf(mission);
-  if (!on.length) return null;
+  const on = modesOf(mission), own = missionById(mission.card)?.mode;
+  const toggle = ({ id, name }) => {
+    if (!mission.modes?.[id]) return save(id, startModes([id], posse)?.[id] ?? null);
+    if (window.confirm(`Turn off ${name}? Its cards and counters in this Adventure are cleared.${id === 'oneShot' ? ' Heroes keep what they bought until the Adventure ends.' : ''}`)) save(id, null);
+  };
   return <section className="space-y-2" aria-label="Optional modes">{on.map((mode) => {
     const rest = { mode, world, manual, missionId: mission.id, save: (next) => save(mode.id, next) };
     return mode.id === 'bigScore' ? <BigScore key={mode.id} {...rest} score={mission.modes.bigScore} posse={posse} />
       : mode.id === 'warrants' ? <Warrant key={mode.id} {...rest} state={mission.modes.warrants} />
         : mode.id === 'justice' ? <Justice key={mode.id} {...rest} /> : mode.id === 'badlands' ? <Badlands key={mode.id} {...rest} /> : mode.id === 'oneShot' ? <OneShot key={mode.id} mode={mode} posse={posse} /> : mode.id === 'heroic' ? <Heroic key={mode.id} {...rest} posse={posse} state={mission.modes.heroic} dm /> : <Plain key={mode.id} {...rest} />;
-  })}</section>;
+  })}
+    <Fold title={modeTitle(on.map((m) => m.id))}><ModeList {...{ own, toggle }} on={on.map((m) => m.id)} heroes={posse} /></Fold></section>;
 }
 
 /** The same, to read on a Hero's own phone. */

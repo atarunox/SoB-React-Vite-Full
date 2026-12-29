@@ -172,7 +172,7 @@ try {
     await game.posse.updateHero(hero.id, {gear: {...hero.gear, Feet: boots}});
     setHouseRule('hexEnabled', false);
   });
-  await click(a, 'Play');
+  await click(a, 'Town');
   await a.waitForFunction(() => !document.body.innerText.includes('Loading…') && !document.body.innerText.includes('Incoming hits,'));
   await click(a, 'Stay at Hotel');
   await b.waitForFunction(() => game.active.hero.lodging === 'Hotel');

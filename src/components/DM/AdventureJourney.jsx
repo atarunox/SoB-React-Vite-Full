@@ -200,7 +200,10 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
       ...extras.map(x => place(x.deck,x.name))];
     save({pending:{...p,...cards[0],also:cards.slice(1),drawId:newId(),rolls:[]}});
   }
-  const saveMode = (id, next) => save({modes:{...m.modes,[id]:next}});
+  const saveMode = (id, next) => {
+    const {[id]:_off,...rest} = m.modes || {};
+    return save({modes:next ? {...rest,[id]:next} : rest});
+  };
   /** A Clue: with The Next Big Score on, it also brings a Complication. */
   function foundClue() {
     const score = m.modes?.bigScore;

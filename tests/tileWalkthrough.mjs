@@ -9,7 +9,7 @@ export async function checkTileMoves(a,b) {
     mission:{id:'tile-test',goal:'free',rev:3,encounters:[],tiles:[{name:'Cross Passage',world:'Mines',key:'cross_passage'},{name:'Long Passage',world:'Mines',key:'long_passage'},{name:'Short Passage',world:'Mines',key:'short_passage'}]},
     'link:3':[2],
   },true));
-  const map=p=>p.getByRole('region',{name:'Your Map Tile'});
+  const map=p=>p.getByRole('region',{name:'Map',exact:true});
   const check=async (p,scout,marshal)=>{
     for(const [name,num,owner] of [['Scout',scout,a],['Marshal',marshal,b]]){
       const piece=map(p).locator('li[aria-label^="Tile '+num+',"] .tile-piece').filter({hasText:new RegExp('^'+name+'( ·|$)')});
@@ -19,7 +19,7 @@ export async function checkTileMoves(a,b) {
   };
   await Promise.all(players.map(async p=>{
     await p.waitForFunction(()=>game.adventure.state.mission?.id==='tile-test');
-    await p.getByRole('navigation',{name:'Player navigation'}).getByRole('button',{name:'Play'}).click();
+    await p.getByRole('navigation',{name:'Player navigation'}).getByRole('button',{name:'Map',exact:true}).click();
     await check(p,3,3);
     assert.equal(await map(p).locator('svg image').count(),3);
   }));

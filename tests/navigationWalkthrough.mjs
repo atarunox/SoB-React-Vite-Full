@@ -498,7 +498,7 @@ export async function navigation(page, click) {
         await checkTown();
         await click(page,'Town Phase');
         await swap('Hero');
-        await click(page,'Play');
+        await click(page,'Town');
         const find = visiblePane.getByLabel('Find a location');
         await find.fill('church');
         const shops = visiblePane.locator('.town-locations button');

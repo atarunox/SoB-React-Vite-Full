@@ -151,7 +151,7 @@ export default function HeroScreen({startDM=false}) {
   const actor = groups.length && !won ? buildTurnOrder(active,groups,turn.excluded || {},turn.round)
     .find(entry=>!turn.done.includes(entry.id)) : null;
   function suggest() {
-    if (!dm && playNotice) return [state.active?'View adventure':'View town',()=>navigate('Play')];
+    if (!dm && playNotice) return [state.active?'Adventure started · Open the map':'Open town',()=>navigate('Play')];
     if (dm && won && drawer!=='results' && drawer!=='loot') return ['Victory · Review rewards',()=>setDrawer('results')];
     if (dm && won && drawer==='results' && field.loot.some(c=>!c.claimedBy))
       return ['Distribute loot',()=>setDrawer('loot')];
@@ -211,7 +211,7 @@ export default function HeroScreen({startDM=false}) {
           {heroPage && <nav className="subnav" aria-label="Hero sections">{heroTabs.map(t=>
             <button key={t} aria-current={selectedTab===t?'page':undefined} onClick={()=>selectTab(t)}>{t}</button>)}</nav>}
           <React.Suspense fallback={<p role="status">Loading…</p>}>
-          {selectedTab==='Adventure' && (state.active ? <AdventureTrackView /> : <p>Adventure ended. Tap Play to open town.</p>)}
+          {selectedTab==='Adventure' && (state.active ? <AdventureTrackView /> : <p>The Adventure is over. Tap Town below.</p>)}
           {selectedTab==='Town' && !state.active && state.overland?.party && <AdventureTrackView />}
         {selectedTab === 'Stats' && activeHero && <CardCheck key={'card-'+resolvedHeroId} hero={activeHero} />}
         {selectedTab === 'Stats' && (
@@ -222,10 +222,10 @@ export default function HeroScreen({startDM=false}) {
             setHeldHits={setHeldHits}
           />
         )}
+        {selectedTab === 'Stats' && <HeroMap heroId={resolvedHeroId} open={()=>selectTab('Adventure')} />}
         {selectedTab === 'Stats' && activeHero && <HeroFaction key={'faction-'+resolvedHeroId} hero={activeHero} />}
         {selectedTab === 'Stats' && <HeroDeck key={'deck-'+resolvedHeroId} hero={activeHero} diceMode={diceMode} />}
         {selectedTab === 'Stats' && <HeroAllies key={'allies-'+resolvedHeroId} hero={activeHero} diceMode={diceMode} />}
-        {selectedTab === 'Stats' && <HeroMap heroId={resolvedHeroId} open={()=>selectTab('Adventure')} />}
         {selectedTab === 'Stats' && <OnceTracker hero={activeHero} />}
 
         {selectedTab === 'Gear' && (
@@ -267,6 +267,6 @@ export default function HeroScreen({startDM=false}) {
       </main>}
     </div>
     {next && <button className="next-step" onClick={next[1]}>{next[0]} →</button>}
-    <BottomBar {...{dm,current,navigate}}/>
+    <BottomBar playAs={state.active ? 'Map' : 'Town'} {...{dm,current,navigate}}/>
   </div>;
 }
