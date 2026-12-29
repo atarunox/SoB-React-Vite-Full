@@ -187,8 +187,13 @@ try {
   await click(b, 'Roll Hold Back the Darkness');
   await a.waitForFunction(() => game.adventure.state.turn === 2);
   const darkness = await a.evaluate(() => game.adventure.state.darkness);
+  // The tile fixes its Threat deck when drawn. The battle fixture uses Mines
+  // Tentacles, and Targa now has its own deck.
+  await b.evaluate(() => game.world.setWorld('Mines'));
+  for (const p of [a,b]) await p.waitForFunction(() => game.world.world === 'Mines');
   await click(b, 'Explore →');
   await a.waitForFunction(() => game.adventure.state.depth === 1);
+  assert.equal(await a.evaluate(() => game.adventure.state.mission.tiles[0].world), 'Mines');
   await Promise.all([
     a.evaluate(() => game.adventure.advanceDepth()),
     b.evaluate(() => game.adventure.advanceDarkness()),
