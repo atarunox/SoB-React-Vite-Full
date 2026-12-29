@@ -103,3 +103,16 @@ test('the promo Sermons: first cast each Fight, and a number for each size', () 
   assert.deepEqual([h.xp, castXp(h, wrath, 1, null, 'fight 7 turn 2'), castXp(h, wrath, 1, null, 'fight 8 turn 1').xp], [10, null, 20]);
   assert.deepEqual(find('judgement', 'Voice of Command').sizes.map((s) => s[1]), [5, 7, 10, 12]);
 });
+
+test('Gear that is on no scan is out of play, but a Hero who owns one keeps it', async () => {
+  const { filterHexGear } = await import('../src/utils/hexContent.js');
+  const gone = gearCards.filter((g) => g.unscanned);
+  assert.equal(gone.length, 60);
+  const shop = new Set(filterHexGear(gearCards).map((g) => g.id));
+  assert.ok(gone.every((g) => !shop.has(g.id)));
+  assert.ok(gearCards.some((g) => g.id === 'skull_ring'), 'still found by id');
+  for (const n of ['Dynamite', 'Pistol', 'Old Map', 'Matches']) assert.ok([...shop].some((id) => gearCards.find((g) => g.id === id).name === n), n);
+  const pile = new DrawPile(['a']);
+  pile.put('skull_ring');
+  assert.deepEqual(pile.ids(), ['a']);
+});

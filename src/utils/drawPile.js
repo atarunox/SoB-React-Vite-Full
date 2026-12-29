@@ -8,7 +8,8 @@ export class DrawPile {
     if (n) this.left.set(id, n - 1);
     return n > 0;
   }
-  put(id) { this.left.set(id, Math.min(this.copies(id), (this.left.get(id) || 0) + 1)); }
+  /** A card this deck never held does not join it. */
+  put(id) { if (this.left.has(id)) this.left.set(id, Math.min(this.copies(id), (this.left.get(id) || 0) + 1)); }
   draw(random = Math.random) {
     const ids = this.ids(), id = ids[Math.floor(random() * ids.length)];
     if (id == null) return null;

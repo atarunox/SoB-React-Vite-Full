@@ -140,7 +140,24 @@ export function fixOtherWorldArtifacts(list) {
   return list;
 }
 
+// In the app since its first version, but in none of Bryan's Gear scans. He believes those hold his whole
+// Gear deck (29 December 2026), so these are not drawn, sold or given out. Heroes who own one keep it.
+// If one turns up in his box, take it off this list.
+const UNSCANNED = new Set(`
+  ally_stray_dog rusty_hatchet spiked_knuckles coal_shovel mask_of_suffering hero_badge
+  iron_shield black_powder_satchel amulet_of_cleansing holy_symbol frontier_poncho campfire_kit
+  battle_mask lucky_charm tome_of_darkness sacred_tome dark_stone_shard old_bible
+  ghost_tome sharpening_stone ghost_gloves tarnished_spurs dark_stone_dust holy_water_vial
+  bloodthirsty_blade mysterious_map spectral_essence mask_of_horrors blessed_cross bone_talisman
+  blacksmiths_apron plated_gloves ghost_shroud hat_of_vengeance relic_crossbow shadow_cloak
+  ancient_blade dark_stone_boots battle_hat lantern_of_shadows iron_fist_gauntlet belt_of_the_dead
+  skull_ring rusted_chainmail face_mask bandida_boots cowpuncher_belt spirit_dagger
+  ghost_pendant ritual_mask sacred_cloak stone_buckle witch_hunters_blade smoke_bomb
+  dark_stone_spikes lucky_dice trederran_trench_coat trederran_trench_pistol trederran_mask spirit_beads
+`.trim().split(/\s+/));
+
 export function fixGear(list) {
+  for (const it of list) if (UNSCANNED.has(it.id)) Object.assign(it, { noDraw: true, unscanned: true });
   for (const it of list) if (GEAR_FIXES[it.name] && it.source !== 'Hexcrawl') correct(it, GEAR_FIXES[it.name]);
   // Pack cards are not part of the normal Gear deck (see DeckRegistryContext).
   for (const it of list) if (PACK_OF[it.id]) Object.assign(it, { noDraw: true, pack: PACK_NAME[PACK_OF[it.id]], packId: PACK_OF[it.id] });
