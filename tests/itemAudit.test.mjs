@@ -34,8 +34,8 @@ test('damage items added from the scans show up in attacks', () => {
   assert.equal(scroll.parts[0].critOn, scroll.parts[0].toHit);
 });
 
-test('the Mines map deck has the 39 printed cards', () => {
-  assert.equal(MAP_DECKS.Mines.reduce((n, c) => n + (c.copies || 1), 0), 39);
+test('the Mines map deck has the 71 printed cards of both sets', () => {
+  assert.equal(MAP_DECKS.Mines.reduce((n, c) => n + (c.copies || 1), 0), 71);
 });
 
 test('items a hero already owns pick up corrected cards once, and keep their upgrades', async () => {

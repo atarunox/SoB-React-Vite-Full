@@ -80,6 +80,8 @@ export function buildThreatGroups(card,world,ENEMY_CARDS,posse,extraElite = 0,wa
       id: `${Date.now()}-${card.name}-grp${i}`,
       name: eg.name,
       count: eg.count,
+      // Damaged Guardian: Wounds it starts the Fight with.
+      ...(eg.wounds && { figures: Object.fromEntries(Array.from({ length: eg.count }, (_, n) => [n, { wounds: eg.wounds }])) }),
       baseStats: { ...enemyData, world:region },
       modifiers: [],
       modifiedStats: { ...enemyData },

@@ -24,6 +24,18 @@ export const DEC28_GEAR = [
   gear('tomb_chest', 'Tomb Chest', 'Container', ['Container'], 500, ['Holds up to 8 Dark Stone. Any Dark Stone inside is Hidden and does not cause Corruption Hits.']),
   gear('cult_rifle', 'Cult Rifle', 'Gun', ['Gun', 'Rifle', 'Cult'], 400, ['Range 8', 'Shots 2', '+1 Damage.', 'Once per turn, you may add +1 Damage for each Corruption Point you currently have to one of your Hits with this Gun.'], { twoHanded: true, upgradeSlots: 2 }),
   gear('rawhide_chaps', 'Rawhide Chaps', 'Pants', ['Clothing', 'Pants'], 250, ['+1 Health', '+1 Move'], { upgradeSlots: 1, restrictions: ['Frontier Heroes Only'] }),
+  // The Gear pages scanned in the evening.
+  gear('trusty_axe', 'Trusty Axe', 'Hand Weapon', ['Hand Weapon'], 350, ['Your Combat Hits are +1 Damage.', 'Once per turn, you may Re-roll a Melee To Hit roll.'], { upgradeSlots: 1 }),
+  gear('repeating_hold_out_pistol', 'Repeating Hold-Out Pistol', 'Gun', ['Gun', 'Pistol', 'Light'], 350, ['Free Attack (Once per Fight)', 'Range 3', 'Shots 2', 'Critical Hit on 5 or 6'], { upgradeSlots: 2, restrictions: ['Performer Only'] }),
+  gear('gear_trusty_pistol', 'Trusty Pistol', 'Gun', ['Gun', 'Pistol'], 600, ['Range 6', "Shots equal to the Hero's Agility."], { upgradeSlots: 2 }),
+  gear('rune_of_the_traveler', 'Rune of the Traveler', 'Mark', ['Upgrade', 'Rune'], 175, ['Use 2 Dark Stone to Attach to any Item.', '+1 Move', 'You gain the Keyword Traveler.'], { weight: 0, darkStone: true, isAttachment: true, mods: { Move: 1 }, restrictions: ['Attach to Item — costs 2 Dark Stone'] }),
+  gear('rune_of_shadows', 'Rune of Shadows', 'Mark', ['Upgrade', 'Rune'], 200, ['Use 1 Dark Stone to Attach to any Item.', 'Bonus: Use 1 Grit to ignore the Damage from a Single Enemy Hit.'], { weight: 0, darkStone: true, isAttachment: true, restrictions: ['Attach to Item — costs 1 Dark Stone'] }),
+  gear('rune_of_darkness', 'Rune of Darkness', 'Mark', ['Upgrade', 'Rune', 'Darkness'], 225, ['Use 1 Dark Stone to Attach to any Item.', 'Bonus: Any time the Darkness moves on the Depth Track, you may Heal 1 Sanity.'], { weight: 0, darkStone: true, isAttachment: true, restrictions: ['Attach to Item — costs 1 Dark Stone'] }),
+  gear('crisp_rose', 'Crisp Rose', 'Upgrade', ['Upgrade', 'Plant'], 325, ['Any time you roll a 6 for Move, you may also Recover 1 Grit.', 'Attach to any Item. Requires 1 Upgrade Slot.'], { weight: 0, attachTo: 'Any', restrictions: ['Performer or Showman Only'] }),
+  gear('dusty_poncho', 'Dusty Poncho', 'Shoulders', ['Clothing', 'Shoulders'], 350, ['+1 Health', '+1 Sanity', 'Ignore Weather effects.'], { upgradeSlots: 1 }),
+  gear('straight_razor', 'Straight Razor', 'Hand Weapon', ['Hand Weapon', 'Blade'], 250, ["Once per turn, you may take 1 Corruption Hit on yourself to ignore a target's Defense for one of your Combat Hits."], { upgradeSlots: 1, restrictions: ['Outlaw or Performer Only'] }),
+  gear('knuckle_dusters', 'Knuckle Dusters', 'Hand Weapon', ['Hand Weapon'], 225, ['Once per turn, you may use 1 Grit to gain +2 Combat.'], { weight: 0, upgradeSlots: 1 }),
+  gear('silver_buckle', 'Silver Buckle', 'Belt', ['Clothing', 'Belt'], 325, ['Any time you kill an Enemy, you may Heal 1 Wound or 1 Sanity.'], { upgradeSlots: 1, restrictions: ['Law or Showman Only'] }),
 ];
 
 export const DEC28_MINE = [

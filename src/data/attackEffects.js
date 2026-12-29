@@ -30,6 +30,10 @@ const halfHealth = (c) => (c.hero.currentHealth ?? 10) * 2 <= (c.hero.maxHealth 
 const spendGrit = (damage, extra) => ({ ask: `Use 1 Grit: +${damage} Damage to one Hit`, damage, perHit: true, cost: { grit: 1 }, limit: 'turn', ...extra });
 
 export const ITEM_EFFECTS = {
+  trusty_axe: [{ on: 'melee', damage: 1, note: 'Once per turn, you may Re-roll a Melee To Hit roll.' }],
+  straight_razor: [{ on: 'melee', ask: 'Take 1 Corruption Hit: ignore Defense for one Hit', ignoresDefense: true, perHit: true, cost: { corruptionHits: 1 }, limit: 'turn' }],
+  knuckle_dusters: [{ on: 'melee', ask: 'Use 1 Grit: +2 Combat', dice: 2, cost: { grit: 1 }, limit: 'turn' }],
+  silver_buckle: [{ note: 'Any time you kill an Enemy, you may Heal 1 Wound or 1 Sanity.' }],
   ally_ashigaru_spear: [{ on: 'melee', ask: 'The target is not adjacent (up to 2 spaces away)', damage: 1 }],
   scafford_pistol: [{ self: true, dice: (c) => Math.min(3, c.mutations) }],
   cult_rifle: [{ self: true, ask: '+1 Damage for each Corruption Point, to one Hit', damage: (c) => Number(c.hero.currentCorruption) || 0, perHit: true, limit: 'turn' }],

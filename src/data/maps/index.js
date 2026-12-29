@@ -100,13 +100,16 @@ export const MAP_DECKS = {
 
 // Cards the printed decks hold twice, counted from Bryan's scans.
 const TWICE = {
-  Mines: ['A Reinforced Room', 'A Rail Tunnel', 'A Mining Room', 'Short Passage', 'Mid Passage', 'Long Passage', 'Cross Passage', 'T-Junction Passage', 'Corner Passage'],
+  Mines: ['A Reinforced Room'],
   'Caverns of Cynder': ['A Lava Bridge', 'A Magma Tunnel'],
   Jargono: ['A Murky Clearing', 'A Swampy Trail'],
   'The Canyons': ['A Rocky Gulch', 'A Canyon Clearing'],
   'Targa Plateau': ['A Frozen Path', 'An Ancient Street'],
 };
+// Both Mines sets together: these come 3 or 4 times.
+const MINES_COPIES = { 'A Rail Tunnel': 4, 'A Mining Room': 4, 'A Rail Split': 3, 'Short Passage': 3, 'Mid Passage': 3, 'Long Passage': 3, 'Cross Passage': 3, 'T-Junction Passage': 3, 'Corner Passage': 3 };
 for (const [world, names] of Object.entries(TWICE)) for (const c of MAP_DECKS[world]) if (names.includes(c.name)) c.copies = 2;
+for (const c of MAP_DECKS.Mines) if (MINES_COPIES[c.name]) c.copies = MINES_COPIES[c.name];
 
 const DEAD_END = 'If there are no other open Doors on the board, this comes into play with a Cross Path Passage before it.';
-for (const [world, name] of [['Mines', 'Vampire Nest'], ['Blasted Wastes', 'Altar Of The Beast']]) for (const c of MAP_DECKS[world]) if (c.name === name) c.note = DEAD_END;
+for (const [world, name] of [['Mines', 'Vampire Nest'], ['Mines', 'Void Dance Chamber'], ['Blasted Wastes', 'Altar Of The Beast']]) for (const c of MAP_DECKS[world]) if (c.name === name) c.note = DEAD_END;

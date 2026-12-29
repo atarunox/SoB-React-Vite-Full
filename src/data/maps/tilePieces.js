@@ -4,6 +4,27 @@
 // faces, and the D6 numbers printed beside it. spot: open floor for the figures.
 // interior: the card has the Interior symbol. Blasted Wastes ids start with bw_.
 export const TILE_PIECES = {
+  broken_chute: { w: 4.49, h: 6.9, entry: [2.35, 6.59], spot: [2.31, 2.04], exits: [{ side: 'W', x: 0.2, y: 2.16, roll: '1-2' }, { side: 'N', x: 2.36, y: 0.19, roll: '3-4' }, { side: 'E', x: 4.31, y: 2.25, roll: '5-6' }] },
+  cavern_of_bones: { w: 6.52, h: 5.75, entry: [2.68, 5.6], spot: [2.92, 2.98], exits: [{ side: 'W', x: 0.12, y: 3.78, roll: '1-2' }, { side: 'N', x: 2.05, y: 0.18, roll: '3-4' }, { side: 'E', x: 6.35, y: 1.95, roll: '5-6' }] },
+  the_deep_end: { w: 6.79, h: 5.92, entry: [3.02, 5.63], spot: [3.27, 2.47], exits: [{ side: 'W', x: 0.27, y: 3.55, roll: '1-6' }] },
+  the_ritual_chamber: { w: 5.55, h: 5.51, entry: [2.82, 5.31], spot: [2.99, 2.81], exits: [{ side: 'N', x: 2.72, y: 0.2, roll: '1-6' }] },
+  dark_stone_boulder: { w: 6.37, h: 4.14, entry: [1.13, 3.86], spot: [3.19, 2.07], exits: [{ side: 'N', x: 1.96, y: 0.25, roll: '1-3' }, { side: 'E', x: 6.29, y: 1.38, roll: '4-6' }] },
+  stone_altar: { w: 5.12, h: 5.79, entry: [2.41, 5.58], spot: [2.61, 2.93], exits: [{ side: 'N', x: 2.57, y: 0.25, roll: '1-6' }] },
+  forked_path: { w: 6.27, h: 5.18, entry: [3.11, 5.07], spot: [3.13, 2.79], exits: [{ side: 'W', x: 0.14, y: 1.2, roll: '1-3' }, { side: 'E', x: 6.11, y: 1.06, roll: '4-6' }] },
+  grave_robbers_den: { w: 4.22, h: 3.27, entry: [2.05, 3.14], spot: [2.06, 1.55], exits: [{ side: 'W', x: 0.13, y: 1.23, roll: '1-3' }, { side: 'E', x: 4.06, y: 1.24, roll: '4-6' }] },
+  boiler_room: { w: 5.59, h: 5.49, entry: [3.33, 5.36], spot: [3.21, 2.48], exits: [{ side: 'W', x: 0.24, y: 2.45, roll: '1-2' }, { side: 'N', x: 4.04, y: 0.23, roll: '3-4' }, { side: 'E', x: 5.36, y: 2.22, roll: '5-6' }] },
+  the_vault: { w: 5.43, h: 5.31, entry: [3.19, 5.15], spot: [3.18, 2.12], exits: [{ side: 'W', x: 0.28, y: 2.3, roll: '1-2' }, { side: 'N', x: 2.17, y: 0.23, roll: '3-4' }, { side: 'E', x: 5.23, y: 2.14, roll: '5-6' }] },
+  hydraulic_drill_room: { w: 6.85, h: 6.91, entry: [4.47, 6.56], spot: [3.64, 3.88], exits: [{ side: 'W', x: 0.3, y: 2.11, roll: '1-3' }, { side: 'E', x: 6.72, y: 3.08, roll: '4-6' }] },
+  dark_stone_shaft: { w: 5.02, h: 6.27, entry: [2.87, 6.0], spot: [1.92, 1.74], exits: [{ side: 'W', x: 1.44, y: 4.86, roll: '1-3' }, { side: 'E', x: 4.76, y: 2.11, roll: '4-6' }] },
+  the_mining_lift: { w: 4.32, h: 4.92, entry: [2.1, 4.8], spot: [2.15, 2.16], exits: [{ side: 'W', x: 0.21, y: 1.11, roll: '1-3' }, { side: 'E', x: 4.15, y: 1.18, roll: '4-6' }] },
+  summoning_chamber: { w: 4.38, h: 5.86, entry: [2.39, 5.63], spot: [2.24, 2.51], exits: [{ side: 'W', x: 0.23, y: 2.13, roll: '1-3' }, { side: 'E', x: 4.17, y: 1.96, roll: '4-6' }] },
+  the_big_room: { w: 6.19, h: 7.21, entry: [3.03, 7.07], spot: [2.99, 3.87], exits: [{ side: 'W', x: 0.14, y: 3.33, roll: '1-2' }, { side: 'N', x: 2.21, y: 0.34, roll: '3-4' }, { side: 'E', x: 5.99, y: 4.11, roll: '5-6' }] },
+  construction_site: { w: 5.32, h: 5.35, entry: [3.06, 5.11], spot: [2.5, 2.29], exits: [{ side: 'W', x: 0.26, y: 2.24, roll: '1-2' }, { side: 'N', x: 3.13, y: 0.11, roll: '3-4' }, { side: 'E', x: 5.21, y: 2.29, roll: '5-6' }] },
+  flooded_chamber: { w: 5.84, h: 4.64, entry: [2.12, 4.56], spot: [3.1, 2.12], exits: [{ side: 'W', x: 0.25, y: 1.59, roll: '1-3' }, { side: 'E', x: 5.68, y: 2.69, roll: '4-6' }] },
+  blast_room: { w: 5.43, h: 5.61, entry: [3.24, 5.44], spot: [3.0, 2.15], exits: [{ side: 'W', x: 0.2, y: 2.48, roll: '1-2' }, { side: 'N', x: 2.99, y: 0.23, roll: '3-4' }, { side: 'E', x: 5.21, y: 1.4, roll: '5-6' }] },
+  void_dance_chamber: { w: 5.06, h: 5.34, entry: [2.39, 5.02], spot: [2.43, 2.56], exits: [] },
+  blasted_cavern_left: { w: 7.04, h: 7.04, entry: [3.96, 6.87], spot: [4.08, 2.96], exits: [{ side: 'W', x: 0.45, y: 2.77, roll: '' }] },
+  blasted_cavern_right: { w: 7.04, h: 7.04, entry: [2.77, 6.59], spot: [2.96, 2.96], exits: [{ side: 'E', x: 6.87, y: 3.08, roll: '' }] },
   a_mining_room: { w: 6.38, h: 6.31, entry: [3.15, 6.13], spot: [3.33, 3.31], exits: [{ side: 'W', x: 0.18, y: 3.99, roll: '1-2' }, { side: 'N', x: 4.07, y: 0.17, roll: '3-4' }, { side: 'E', x: 6.22, y: 3.15, roll: '5-6' }] },
   a_rail_split: { w: 7.2, h: 6.31, entry: [4.14, 6.14], spot: [2.74, 2.94], exits: [{ side: 'W', x: 0.17, y: 3.27, roll: '1-2' }, { side: 'N', x: 2.22, y: 0.17, roll: '3-4' }, { side: 'E', x: 7.03, y: 2.17, roll: '5-6' }] },
   a_rail_tunnel: { w: 6.06, h: 5.45, entry: [3.11, 5.27], spot: [3.12, 2.88], exits: [{ side: 'W', x: 0.18, y: 2.2, roll: '1-3' }, { side: 'N', x: 4.94, y: 0.17, roll: '4-6' }] },
@@ -146,6 +167,7 @@ export const TILE_PIECES = {
 
 // Printed both ways round on one card: 1-3 turns left, 4-6 turns right.
 export const TILE_TURNS = {
+  blasted_cavern: ['blasted_cavern_left', 'blasted_cavern_right'],
   corner_passage: ['corner_passage_left', 'corner_passage_right'],
   bw_corner_passage: ['bw_corner_passage_left', 'bw_corner_passage_right'],
   cynder_corner_passage: ['cynder_corner_passage_left', 'cynder_corner_passage_right'],

@@ -9,10 +9,10 @@ export function getKeywords(hero) {
   return [...new Set(list.map(k => String(k).trim()))];
 }
 
-/** Keywords from worn items, such as "You gain Keyword Tribal." They end when the item comes off. */
+/** Keywords from worn items and what is attached to them, such as "You gain Keyword Tribal." They end when the item comes off. */
 export function wornKeywords(hero) {
   const found = [];
-  for (const { item } of equippedItems(hero?.gear)) for (const line of [].concat(item.effects || [])) {
+  for (const { item } of equippedItems(hero?.gear)) for (const line of [item, ...(item.upgrades || []).map((u) => u?.card)].flatMap((c) => c?.effects || [])) {
     if (typeof line !== 'string') continue;
     for (const part of line.split(/[.;\n]\s*/)) {
       const m = /^(?:you )?gains? (?:the )?(?:Keyword )?(Tribal|Holy|Law|Outlaw|Traveler|Frontier|Scout|Magik|Occult|Performer|Showman|Science|Soldier|Medical)$/i.exec(part.trim());

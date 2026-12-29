@@ -86,7 +86,7 @@ export function drawThreat(world, level, sheets, heroes, brutal, random = Math.r
         const sheet = sheetName(line, card.rules);
         const count = quantity(line.quantity ?? line.count, random);
         if (!count || !sheetStats(sheets, pool.world, sheet, brutal, size)) return null;
-        return {name:line.sheet === null || line.keepName ? line.name : sheet, sheet, count, elite:elite + (line.elite || 0),
+        return {name:line.sheet === null || line.keepName ? line.name : sheet, sheet, count, elite:elite + (line.elite || 0), ...(line.wounds && {wounds:line.wounds}),
           world:pool.world, rules:card.rules || '', source:card.name};
       });
       if (enemies.some(e => !e)) continue;
@@ -124,7 +124,7 @@ export function drawThreat(world, level, sheets, heroes, brutal, random = Math.r
         }
         const tier = /^Low/.test(extra.name) ? 'low' : /^Med/.test(extra.name) ? 'medium' : standard;
         for (let i = 0; i < n; i++) {
-          const region = /^OtherWorld/.test(extra.name) ? pick(['Blasted Wastes','Derelict Ship','Caverns of Cynder','Swamps of Jargono'], random)
+          const region = /^OtherWorld/.test(extra.name) ? pick(['Blasted Wastes','Derelict Ship','Caverns of Cynder','Swamps of Jargono','Targa Plateau'], random)
             : /^Cynder/.test(extra.name) ? 'Caverns of Cynder' : 'Mines';
           const child = draw(threatPool(region, tier), elite + Number(/^Elite/.test(extra.name)), depth + 1);
           if (!child) { valid = false; break; }

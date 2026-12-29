@@ -40,7 +40,29 @@ const jargono = [
   bats, wandering(), shaman,
   card('Young Swamp Raptor',['1','1','1'],'Savage Youth — +1 Initiative, Melee To Hit 4+, Health 25 +5 per Hero.','Swamp Raptor'),
 ];
+// Counted from the scans: 17 cards.
+const times = (copies, c) => ({ ...c, copies });
+const repair = card('Custodian Repair Crew',['D3','3','3'],'','Custodians of Targa');
+repair.enemies = [...lines('Custodians of Targa',['D3','3','3']),...lines('Targa Pylons',['1','1','2'])];
+const pylons = card('Targa Pylons',['1','2','2']);
+pylons.enemies[2].elite = 1;
+const damaged = card('Damaged Guardian',['1','1','1'],'The Guardian starts with a number of Wounds already on it, based on the number of Heroes in the Posse: 25 with 1-2 Heroes, 15 with 3-4, 5 with 5-6.','Guardian');
+damaged.enemies.forEach((line,i) => { line.wounds = [25,15,5][i]; });
+const targa = [
+  wandering(),
+  times(3,card('Trun Hunters',small)),
+  times(3,card('Seeker Drones',swarm)),
+  pylons,
+  card('Snow Terrors',small,'A Snow Terror is a Night Terror with Thick Fur - Defense 4, and Natural Habitat - Initiative 4.'),
+  card('Shikarri Nomad Crusaders',swarm),
+  card('Ancient Spiders',['Peril','6','2 Peril'],'An Ancient Spider is a Void Spider with Hunger - Melee To Hit 3+, and Void Bite - To Hit rolls of 5 or 6 do double damage. This card says 25 XP each; the app uses the 20 XP of the Ancient Spiders sheet.'),
+  repair,
+  times(2,card('Custodians of Targa',['D3','3','3'],'','Custodians of Targa',[extra('5-6','Med Threat Card')])),
+  times(2,damaged),
+  card('Harvesters',patrol),
+];
 export const otherWorldThreats = [
+  ...targa.map(c=>({...c,world:'Targa Plateau',level:null})),
   ...cynder.map(c=>({...c,world:'Caverns of Cynder',level:null})),
   ...jargono.map(c=>({...c,world:'Swamps of Jargono',level:null})),
 ];

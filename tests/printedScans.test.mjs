@@ -10,9 +10,12 @@ import { getAttackOptions } from '../src/utils/attackOptions.js';
 import { parseCard } from '../src/utils/cardEffects.js';
 
 // Named on Mines tiles, but these two Encounter cards have not been scanned.
-const MISSING = ['Tattered Rags', 'Neither Living, Nor Dead'];
+const MISSING = [
+  // Rooms of the second Mines set: their Encounter cards are not scanned yet.
+  "Jagged Metal", "Piles of Bones", "Mining Accident", "Submerged Tracks", "Heavy Iron Gate", "Fatal Greed", "Ancient Obelisk", "Which Way?!?", "Corpse Cart", "Steam Clouds", "Ransacked Vault", "Overheating Drill", "Echoes from the Void", "Broken Lift", "Summoning Circle", "Shafts of Light", "Rail Construction", "Rotting Beams", "Explosives", "Dripping From Above",
+  'Tattered Rags', 'Neither Living, Nor Dead'];
 test('every scanned map deck has its images and reaches its advanced encounters', () => {
-  for (const [world, count] of [['Mines', 30], ['The Canyons', 16], ['Derelict Ship', 16], ['Targa Plateau', 16]]) {
+  for (const [world, count] of [['Mines', 50], ['The Canyons', 16], ['Derelict Ship', 16], ['Targa Plateau', 16]]) {
     const deck = MAP_DECKS[world];
     assert.equal(deck.length, count, world);
     assert.equal(new Set(deck.map((c) => c.name)).size, count);
