@@ -2,6 +2,7 @@
 
 import { getLocationEvents } from '../data/townLocations/index.js';
 import { calculateCurrentStats } from './calculateStats';
+import { mutationsOf } from './conditionList.js';
 import { owePatch, skillTest } from './heroConditions.js';
 import { offerGritReroll } from './diceHelpers.js';
 
@@ -143,14 +144,14 @@ export function makeLocEventCtx({ posseApi = {}, uiApi = {}, townStateApi = null
   const getMutationCount = async (h) => {
     if (typeof uiApi.getMutationCount === 'function')
       return Number(await uiApi.getMutationCount(h)) || 0;
-    const arr = Array.isArray(h?.mutations) ? h.mutations : [];
+    const arr = mutationsOf(h || {});
     return arr.length;
   };
 
   const hasMutation = async (h, name) => {
     if (typeof uiApi.hasMutation === 'function')
       return !!(await uiApi.hasMutation(h, name));
-    const arr = Array.isArray(h?.mutations) ? h.mutations : [];
+    const arr = mutationsOf(h || {});
     return arr.some((m) => (m?.name || m) === name);
   };
 

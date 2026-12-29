@@ -1,5 +1,5 @@
 // src/utils/calculateStats.js
-import { activeConditions } from './conditionList.js';
+import { activeConditions, mutationsOf } from './conditionList.js';
 import { progressionEffects } from './progression.js';
 import { getConditionRules } from './conditionRules.js';
 import { factionOf } from '../data/factions.js';
@@ -210,7 +210,7 @@ const icons = (i) => toNumber(i?.darkStone, 0) || (i?.darkStone === true ? 1 : 0
 /** Bonuses that grow with the Hero: { stat, per, max }. per: 'mutation', 'level', 'wounds' (one for every Level of Wounds), 'Spirit', or 'darkStoneIcon' (on worn Items and their Upgrades). */
 function scaledMods(item, hero) {
   const level = Math.max(1, toNumber(hero.level, 1)), max = toNumber(hero.maxHealth, 0);
-  const count = { mutation: (Array.isArray(hero.mutations) ? hero.mutations : []).filter((m) => m && !m.removed).length, level, wounds: Math.floor(Math.max(0, max - toNumber(hero.currentHealth, max)) / level) };
+  const count = { mutation: mutationsOf(hero).length, level, wounds: Math.floor(Math.max(0, max - toNumber(hero.currentHealth, max)) / level) };
   if (item.scale.some((s) => s.per === 'Spirit')) count.Spirit = toNumber(calculateCurrentStats({ ...hero, gear: plainGear(hero.gear) }).stats.Spirit, 0);
   if (item.scale.some((s) => s.per === 'darkStoneIcon')) count.darkStoneIcon = equippedItems(hero.gear).reduce((n, { item: i }) => n + icons(i) + (i.upgrades || []).reduce((m, u) => m + icons(u), 0), 0);
   return item.scale.map(({ stat, per, max: top }) => [stat, Math.min(top ?? Infinity, count[per] || 0)]);
@@ -221,7 +221,7 @@ export function collectGearMods(gearObj = {}, hero = null) {
   const faction = hero && factionOf(hero);
   if (faction) {
     for (const [k, v] of Object.entries(faction.mods || {})) addMod(bucket, k, v);
-    const mutations = (Array.isArray(hero.mutations) ? hero.mutations : []).filter((m) => m && !m.removed && m.name !== 'Mutation — Roll Needed').length || activeConditions(hero).filter((c) => c.type === 'Mutation' && c.fromChart).length;
+    const mutations = mutationsOf(hero).length;
     if (faction.healthPerMutation && mutations) addMod(bucket, 'Health', faction.healthPerMutation * mutations);
   }
   // A Werewolf Hero may not use Items.

@@ -21,6 +21,7 @@
 // applyChoices adds oneHit (bonuses the player assigns to a single Hit), adds up cost
 // ({ grit, darkStone, corruptionHits, fury, ki, wounds }), and lists rollShots.
 import { calculateCurrentStats } from './calculateStats.js';
+import { mutationsOf } from './conditionList.js';
 import { getConditionRules } from './conditionRules.js';
 import { activeKeywords } from './keywords.js';
 import { cardIdOf, equippedItems, HANDS } from './items.js';
@@ -147,7 +148,7 @@ export function getAttackOptions(hero, target = null, help = []) {
     hero, stats, gear: gear.map((g) => g.item), meleeItems: melee.map((g) => g.item),
     keywords: words(activeKeywords(hero)), target: targetWords,
     targetDefense: Number(enemy.defense) || 0,
-    mutations: (Array.isArray(hero.mutations) ? hero.mutations : []).filter((m) => m && !m.removed).length,
+    mutations: mutationsOf(hero).length,
   };
   const effects = [...collectEffects(hero, gear), ...help];
   const warnings = statWarnings(hero, stats);

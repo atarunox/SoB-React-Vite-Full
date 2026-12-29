@@ -50,6 +50,9 @@ export function activeConditions(hero = {}) {
   return out;
 }
 
+/** The Mutations this Hero has: chart results, and ones older saves keep in hero.mutations. A roll still owed does not count. */
+export const mutationsOf = (hero) => activeConditions(hero).filter((c) => c.type === 'Mutation' && c.name !== 'Mutation — Roll Needed');
+
 /** Max Health, Max Sanity and Side Bag size from chart results, Upgrades and levels. Saved into the hero by applyConditionMax. */
 export function conditionMax(hero) {
   const sources = [...activeConditions(hero).filter((c) => c.fromChart || c.pools).map((c) => c.effects), ...progressionEffects(hero)];

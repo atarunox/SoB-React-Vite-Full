@@ -1,5 +1,6 @@
 // src/utils/locationHandlers/mutantQuarterHandler.js
 import { appendTemporary } from '../mergeConditions.js';
+import { mutationsOf } from '../conditionList.js';
 import { maxGritOf } from '../heroConditions.js';
 import { loadTownState, saveTownState } from '../../utils/townState';
 import { d6 as _d6, d3 as _d3 } from '../../utils/diceHelpers';
@@ -100,7 +101,7 @@ export async function apply(roll, ctx) {
   // 3: "One of us! One of us!!" — 3+ mutations = safe; else Strength 6+; fail = D3 mutations + lose D3 Dark Stone
   if (roll === 3) {
     const hero = (ctx.getHeroById ?? ctx.getHero)?.(id) ?? null;
-    const mutations = Array.isArray(hero?.mutations) ? hero.mutations : [];
+    const mutations = mutationsOf(hero);
     const mutCount = mutations.length;
 
     if (mutCount >= 3) {
@@ -152,7 +153,7 @@ export async function apply(roll, ctx) {
   // 4: Railworkers' Strike — D6 vs mutation count; if > mutations, take D6 Wounds ignoring Defense; 2 random buildings also affected
   if (roll === 4) {
     const hero = (ctx.getHeroById ?? ctx.getHero)?.(id) ?? null;
-    const mutations = Array.isArray(hero?.mutations) ? hero.mutations : [];
+    const mutations = mutationsOf(hero);
     const mutCount = mutations.length;
 
     const escapeRoll = await ctxD6(ctx, 'Railworkers\' Strike — Roll D6 (if > Mutations, take D6 Wounds)');
@@ -398,7 +399,7 @@ export async function apply(roll, ctx) {
   // 10: Street Vendor — Heal D6 Health & D6 Sanity, +25 XP, +1 token per Mutation
   if (roll === 10) {
     const hero = (ctx.getHeroById ?? ctx.getHero)?.(id) ?? null;
-    const mutations = Array.isArray(hero?.mutations) ? hero.mutations : [];
+    const mutations = mutationsOf(hero);
     const mutCount = mutations.length;
 
     const healthRoll = await ctxD6(ctx, 'Street Vendor — Roll D6 for Health healed');
@@ -460,7 +461,7 @@ export async function apply(roll, ctx) {
     ctx.updateHero?.(id, (h) => ({ ...h, xp: (h.xp || 0) + xp }));
 
     const hero = (ctx.getHeroById ?? ctx.getHero)?.(id) ?? null;
-    const mutations = Array.isArray(hero?.mutations) ? hero.mutations : [];
+    const mutations = mutationsOf(hero);
     const hasTentacleOrTail = mutations.some(m => {
       const name = (m?.name || m || '').toLowerCase();
       return name.includes('tentacle') || name.includes('tail');

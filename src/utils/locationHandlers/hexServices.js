@@ -19,7 +19,7 @@
 // Returns { log: string[], used: boolean }. `used` is false when the service was
 // cancelled or unavailable, so the caller does not consume its once-per limit.
 
-import { isDead, revivePatch, willpowerOf } from '../heroConditions.js';
+import { ailments, isDead, removeCondition, revivePatch, willpowerOf } from '../heroConditions.js';
 import { rollPeril } from '../diceHelpers.js';
 
 const notUsed = (...log) => ({ log, used: false });
@@ -344,14 +344,14 @@ export async function performHexService(serviceId, ctx) {
 
     // ===== Mutant Quarter =====
     case 'hx_mutant_amputation': {
-      const muts = Array.isArray(hero.mutations) ? hero.mutations : [];
+      const muts = ailments(hero, ['mutation']).filter((m) => !m.surgeryLocked);
       if (!muts.length) return notUsed('This Hero has no Mutations. Nothing was charged.');
       if (gold < 40) return notUsed(`Amputation costs $40. You have $${gold}.`);
       const pick = await ctx.promptChoice('Amputation ($40): which Mutation do you remove?',
         muts.map((m) => ({ label: m?.name || m?.title || 'Unnamed Mutation' })).concat({ label: 'Cancel' }));
       if (pick < 0 || pick >= muts.length) return notUsed('Cancelled. Nothing was charged.');
       payGold(ctx, id, 40);
-      ctx.updateHero(id, (h) => ({ mutations: (h.mutations || []).filter((_, i) => i !== pick) }));
+      ctx.updateHero(id, (h) => removeCondition(h, 'mutation', muts[pick]) || {});
       log.push(`Paid $40. ${muts[pick]?.name || muts[pick]?.title || 'The Mutation'} is Healed. Now roll once on the Injury Chart.`);
       return done(log);
     }

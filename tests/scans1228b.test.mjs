@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateCurrentStats } from '../src/utils/calculateStats.js';
-import { applyConditionMax, ailments, removeCondition } from '../src/utils/heroConditions.js';
+import { applyConditionMax, ailments, chartResult, inflictPatch, removeCondition } from '../src/utils/heroConditions.js';
+import { mutationsOf } from '../src/utils/conditionList.js';
 import { changeBack, curse, curseOf, mutationPatch, rage, transform } from '../src/utils/transformCurses.js';
 import { activeKeywords } from '../src/utils/keywords.js';
 import { nextLevelXp } from '../src/utils/progression.js';
@@ -97,4 +98,11 @@ test('the new cards are in their decks', () => {
   applyLeader(banner, 'Lost Army Banner Bearer');
   assert.deepEqual([banner.health, banner.combat], [8, 2]);
   console.log('Darkness total', deck.length);
+});
+test('Mutations from the charts count for Royal Foundry and Scafford items', () => {
+  let h = faction('Royal Foundry', { maxCorruption: 5, gear: { Head: { id: 'x', name: 'Scafford Hat', slot: 'Hat', scale: [{ stat: 'Initiative', per: 'mutation', max: 3 }] } } });
+  for (const roll of [14, 55]) h = saved(h, inflictPatch(h, 'Mutation', chartResult(h, 'Mutation', roll).entry));
+  assert.equal(h.maxHealth, 20);
+  assert.equal(calculateCurrentStats(h).stats.Initiative, 7);
+  assert.equal(mutationsOf(h).length, 2);
 });

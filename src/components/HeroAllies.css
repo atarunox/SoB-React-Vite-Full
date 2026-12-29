@@ -34,3 +34,4 @@
 .ally-fine { font-size: .9rem; }
 .action-sheet .ally-pack > summary::after { content: '+'; margin-left: auto; padding-left: 8px; font-size: 1.3rem; }
 .action-sheet .ally-pack[open] > summary::after { content: '−'; }
+.hero-allies > h3 { margin-bottom: 6px; font-family: var(--display); font-size: 1.2rem; font-weight: 700; }

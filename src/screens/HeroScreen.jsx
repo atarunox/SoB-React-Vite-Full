@@ -2,6 +2,7 @@
 import OnceTracker from '../components/OnceTracker';
 import KnockedOut from '../components/KnockedOut';
 import HeroDeck from '../components/HeroDeck';
+import HeroFaction from '../components/HeroFaction';
 import HeroAllies from '../components/HeroAllies';
 import { shortSpace } from '../utils/depthTrack';
 import React, { useState, useRef, useLayoutEffect } from 'react';
@@ -221,6 +222,7 @@ export default function HeroScreen({startDM=false}) {
             setHeldHits={setHeldHits}
           />
         )}
+        {selectedTab === 'Stats' && activeHero && <HeroFaction key={'faction-'+resolvedHeroId} hero={activeHero} />}
         {selectedTab === 'Stats' && <HeroDeck key={'deck-'+resolvedHeroId} hero={activeHero} diceMode={diceMode} />}
         {selectedTab === 'Stats' && <HeroAllies key={'allies-'+resolvedHeroId} hero={activeHero} diceMode={diceMode} />}
         {selectedTab === 'Stats' && <HeroMap heroId={resolvedHeroId} open={()=>selectTab('Adventure')} />}
