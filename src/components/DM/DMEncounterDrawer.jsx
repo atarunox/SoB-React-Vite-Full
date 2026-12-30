@@ -171,7 +171,8 @@ export function EncounterCard({ card, hideOutcomes = false }) {
       ) : (
         <div>
           {card.test && <p><strong>Test:</strong> {card.test}</p>}
-          <p className="text-sm"><strong>Effect:</strong> {card.effect}</p>
+          {card.effect && <p className="text-sm"><strong>Effect:</strong> {card.effect}</p>}
+          {card.rules?.map((r,i)=><p key={i} className="text-sm">{typeof r==='string' ? r : r.plain || [r.action,r.text || r.repeat].filter(Boolean).join(' · ')}</p>)}
         </div>
       )}
 

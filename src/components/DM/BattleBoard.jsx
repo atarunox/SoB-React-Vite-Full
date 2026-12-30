@@ -26,6 +26,7 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
   const {state}=useAdventure();
   const light=lanternHolder(state,posse);
   const groups=field.groups;
+  const [wounds,setWounds]=useState(1);
   const [choice,choose]=useState({});
   const [sheet,show]=useState('');
   const [undo,setUndo]=useState(null);
@@ -62,6 +63,7 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
   const pending=field.attacks?.[current?.id];
   const start=!!current && !alreadyResolved && (hasEffects || (needsCheck && checked!==turnKey));
   const undoReady=undo && undo.rev===field.rev;
+  React.useEffect(()=>setWounds(1),[selected?.id,target?.index,target?.hp,turnKey,field.fightId]);
   async function changeHP(group,index,n) {
     // A Firestore transaction can retry after another device wounds a figure.
     // Only rebase positive damage in the same fight and turn. Undo must use
@@ -71,7 +73,7 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
       const latest=f.groups.find(g=>g.id===group.id);
       const figure=figures(latest)[index];
       if (!figure || f.fightId!==field.fightId || f.rewards ||
-          (n>0 && (!figure.alive || figure.max!==figures(group)[index]?.max ||
+          (n>0 && (!figure.alive || (n>1 && figure.hp!==figures(group)[index]?.hp) || figure.max!==figures(group)[index]?.max ||
             JSON.stringify(f.turn)!==JSON.stringify(field.turn) ||
             JSON.stringify(f.attacks)!==JSON.stringify(field.attacks)))) {
         throw Error('The target or turn changed. Review the battle and try again.');
@@ -182,7 +184,10 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
       }}>↑ {startCue}
         <span>{isEnemy && hero ? hero.name+' · Def '+values.Defense :
           selected ? selected.name+' #'+(target.index+1)+' · Def '+(statsFor(selected).defense ?? '?') : ''}</span>
-      </button> : isEnemy && hero ? <div className="battle-target"><b>{hero.name}{location(idOf(hero))}</b><span>Defense {values.Defense} · Will {values.Willpower}</span></div> : selected && <div className="battle-target"><b>{selected.name} #{target.index+1}{tiles && ' · T'+figurePlace(state,selected,target.index).join('/')}</b><span>Defense {statsFor(selected).defense ?? '?'}</span></div>}
+      </button> : isEnemy && hero ? <div className="battle-target"><b>{hero.name}{location(idOf(hero))}</b><span>Defense {values.Defense} · Will {values.Willpower}</span></div> : selected && <div className="battle-target"><b>{selected.name} #{target.index+1}{tiles && ' · T'+figurePlace(state,selected,target.index).join('/')}</b><span>Defense {statsFor(selected).defense ?? '?'}</span>
+        {target.hp>1 && !won && current && <select className="min-h-[44px] min-w-[44px]" aria-label="Wounds to apply" value={wounds} onChange={e=>setWounds(Number(e.target.value))}>
+          {Array.from({length:target.hp},(_,i)=><option key={i} value={i+1}>×{i+1}</option>)}
+        </select>}</div>}
       <div className="battle-actions">
         {won ? <button className="btn btn-primary" onClick={()=>openDrawer('results')}>Fight results</button> :
           current && remaining>0 ? <>
@@ -196,7 +201,7 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
                   }
                   return patch;
                 }}/>
-              <button className="btn" disabled={!!start || !target?.hp || !!pending} onClick={()=>changeHP(selected,target.index,1)}>Wound</button></>}
+              <button className="btn" disabled={!!start || !target?.hp || !!pending} onClick={()=>changeHP(selected,target.index,wounds)}>Wound{wounds>1 && ` ×${wounds}`}</button></>}
             <button className="btn" disabled={busy || !!start || !!pending} onClick={()=>finish()}>End turn</button>
           </> : remaining>0 ? <button className="btn" onClick={nextRound}>Next round</button>:null}
       </div>

@@ -221,3 +221,36 @@ test('printed corrections from the scans', async () => {
   const pod = planCard(card('Blasted Wastes', 'Crashed Escape Pod'), { choice: 0 });
   assert.equal(patch(await runPlan({ plan: pod, heroes: [hero('Ann')], ui: fixed([], 6) }), 'Ann')?.currentHealth ?? 10, 10);
 });
+
+test('Ittan-Momen keeps one target, bypasses armor and stops at success or knockout', async () => {
+  const c = Object.values(ENCOUNTER_DECKS).flat().find(c=>c.id==='fortress_ittan_momen_attack');
+  const ann = hero('Ann',{level:2,stats:{Strength:2,Armor:'2+'}});
+  const r = await apply(c,{heroes:[ann,hero('Bob')],ui:fixed([1,1,1,1,6,6])});
+  assert.equal(patch(r,'Ann').currentHealth,6);
+  assert.equal(patch(r,'Ann').xp,40);
+  assert.deepEqual(patch(r,'Bob'),{});
+  const ko = await apply(c,{heroes:[{...ann,currentHealth:1}],ui:fixed([1,1,6,6])});
+  assert.equal(patch(ko,'Ann').currentHealth,0);
+  assert.equal(patch(ko,'Ann').xp,undefined);
+});
+
+test('Fortress world repeats settle once per hero and draw Loot once', async () => {
+  const find = id => Object.values(ENCOUNTER_DECKS).flat().find(c=>c.id===id);
+  const heroes = [hero('Ann'),hero('Bob')];
+  const belly = await apply(find('belly_aggressive_immune_response'),{heroes,ui:fixed([1,1,1,6],6)});
+  assert.equal(patch(belly,'Ann').currentHealth,4);
+  assert.equal(patch(belly,'Ann').xp,25);
+  assert.equal(patch(belly,'Bob').xp,25);
+  const soil = await apply(find('forest_sinking_soil'),{heroes,ui:fixed([1,1,1,1,1],6)});
+  assert.equal(patch(soil,'Ann').currentHealth,4);
+  assert.equal(patch(soil,'Ann').xp,10);
+  assert.equal(patch(soil,'Bob').xp,10);
+  assert.equal(soil.draws.length,1);
+});
+
+test('a fresh hero uses printed pools without saving synthetic maxima or targeting the dead', async () => {
+  const c = Object.values(ENCOUNTER_DECKS).flat().find(c=>c.id==='fortress_ittan_momen_attack');
+  const ann = {id:'Ann',name:'Ann',health:12,sanity:10,stats:{Strength:2}};
+  const r = await apply(c,{heroes:[hero('Bob',{dead:true}),ann],ui:fixed([1,1,6,6])});
+  assert.deepEqual(r.patches,[{id:'Ann',currentHealth:11,xp:40}]);
+});

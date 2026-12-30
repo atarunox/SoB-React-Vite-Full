@@ -8,7 +8,7 @@ import {rollND} from '../../utils/diceHelpers';
 import {resolveFullEnemyAttack} from '../../utils/combatResolution';
 import {attackProfile,survivors} from '../../utils/battle.mjs';
 import {calculateCurrentStats} from '../../utils/calculateStats';
-import EnemyAbilities from './EnemyAbilities';
+import EnemyAbilities,{activationCues} from './EnemyAbilities';
 
 export default function EnemyStrike({group,posse,hero,diceMode,commit,close,state,turnKey,acted}) {
   const stats=group.modifiedStats || group.baseStats;
@@ -35,12 +35,13 @@ export default function EnemyStrike({group,posse,hero,diceMode,commit,close,stat
   const night=mechanics.onHit.find(e=>/nightmarish/i.test(e.text) && (e.attack==='any'||e.attack===mode))?.horrorHits;
   const damage=profile.damage ?? stats.damage;
   const roll=diceMode==='manual'?manualRoll:rollND;
+  const cues=acted.length ? [] : activationCues(group);
   const chosen=posse.filter(h=>targets[idOf(h)]?.length);
   async function resolve(event) {
     event.preventDefault();
     if (busy || missing || !chosen.length) return;
     const fields=new FormData(event.currentTarget);
-    const lines=[],patches=[];
+    const lines=[],patches=[],reports={};
     setBusy(true);
     try {
       for (const h of chosen) {
@@ -59,12 +60,16 @@ export default function EnemyStrike({group,posse,hero,diceMode,commit,close,stat
         if (result.physicalWounds) patch.currentHealth=Math.max(0,(h.currentHealth ?? values.Health)-result.physicalWounds);
         if (result.sanityWounds) patch.currentSanity=Math.max(0,(h.currentSanity ?? values.Sanity)-result.sanityWounds);
         if (Object.keys(patch).length>1) patches.push(patch);
+        reports[id]={enemy:group.name,lines:result.log, wounds:result.physicalWounds || 0, sanity:result.sanityWounds || 0};
         lines.push(h.name+' · '+targets[id].map(i=>'#'+(i+1)).join(', '),...result.log);
       }
       // Save the activation marks in the same revision as the resulting damage.
-      if (await commit(f=>({...f,turn:{...f.turn,strikes:{
-        ...f.turn.strikes,[turnKey]:[...new Set([...acted,...attackers])]
-      }}}),patches)) setLog(lines);
+      if (await commit(f=>{
+        const strikeReports={...f.strikeReports};
+        for (const [id,report] of Object.entries(reports)) strikeReports[id]={...report,round:f.turn.round};
+        const strikes={...f.turn.strikes,[turnKey]:[...new Set([...acted,...attackers])]};
+        return {...f,strikeReports,turn:{...f.turn,strikes}};
+      },patches)) setLog(lines);
       else setError('Battlefield changed. No damage saved.');
     } catch (e) {
       setError(e.name==='AbortError'?'Cancelled. No targets changed.':e.message);
@@ -74,7 +79,12 @@ export default function EnemyStrike({group,posse,hero,diceMode,commit,close,stat
     <button className="btn btn-primary" disabled={busy || missing || !chosen.length} form="strike">Roll against {chosen.length} {chosen.length===1?'hero':'heroes'}</button>}>
     {log ? <div role="status">{log.map((line,i)=><p key={i}>{line}</p>)}</div> :
     <form id="strike" onSubmit={resolve}>
-      <EnemyAbilities group={group} compact/>
+      {cues.length>0 && <div className="strike-warning">
+        <strong>Before attacking</strong>
+        {cues.map(c=><p key={c.text}>{c.elite && <b>Elite {c.roll} · </b>}{c.text}</p>)}
+        <label className="flex gap-2 items-center min-h-[44px] cursor-pointer"><input type="checkbox" required/>Resolved or does not apply</label>
+      </div>}
+      <EnemyAbilities group={group} compact activationShown={cues.length>0}/>
       <p>Each hero rolls separately. Tap figures to change attackers. Check range and line of sight on the board.</p>
       {acted.length>0 && <p>✓ Already attacked this activation</p>}
       {missing && <p role="alert">An attacker was defeated. Choose attackers again.</p>}

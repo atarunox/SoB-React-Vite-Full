@@ -75,14 +75,19 @@ export async function checkCampaigns(a,b,click){
   assert.notEqual(await a.evaluate(()=>game.adventure.state.turn),7);
   await menu(a);await go(a,/^Original campaign Shared/);
   await a.waitForFunction(()=>game.adventure.state.turn===7);
+  await menu(b); // Already open when the DM creates a campaign.
   await menu(a);await button(a,'Start new campaign').click();
   await a.getByLabel('Campaign name').fill('Co-op');
   await a.getByLabel('Save location').selectOption('cloud');
   await go(a,'Create campaign');
-  await menu(b);await go(b,/^Co-op/);
+  await go(b,/^Co-op/);
   await b.waitForFunction(()=>game.world.world==='Forbidden Fortress');
   assert.equal(await b.evaluate(()=>game.posse.posse.length),0);
-  await b.evaluate(h=>game.posse.addHero({...h,name:'Co-op hero'}),hero);
+  await click(b,'Create your first hero');
+  await b.getByLabel('Hero Name').fill('Co-op hero');
+  await b.getByLabel('Class',{exact:true}).selectOption({label:'Assassin'});
+  await b.getByLabel('Class Card').selectOption({index:1});
+  await click(b,'Create Hero');
   await a.waitForFunction(()=>game.posse.posse[0]?.name==='Co-op hero');
   await Promise.all([a,b].map((p,i)=>p.evaluate(i=>game.combat.addToHand({name:'Card '+i}),i)));
   for(const p of [a,b])await p.waitForFunction(()=>game.combat.dmHand.length===2);
@@ -93,6 +98,7 @@ export async function checkCampaigns(a,b,click){
   },cardId);
   await b.reload();
   await b.waitForFunction(()=>window.game?.combat.dmHand.length===2);
+  await (await import('./fortressBattle.mjs')).fortressBattle(b,a,click);
   await a.evaluate(()=>game.adventure.updateAdventure({turn:4}));
   await b.waitForFunction(()=>game.adventure.state.turn===4);
   await a.evaluate(()=>game.combat.battle.commit(f=>({...f,turn:{...f.turn,round:5}})));

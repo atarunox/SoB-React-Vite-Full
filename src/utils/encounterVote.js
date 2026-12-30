@@ -7,7 +7,7 @@ const keyOf = (p) => String(p.drawId || p.entry?.name || '');
 // Willpower has no number on the card: each Hero uses their own.
 const testName = (t) => t.stats.join(' or ') + (t.target ? ` ${t.target}+` : '');
 /** The tests a Hero can see coming. One that depends on an earlier result would give that away. */
-const openTests = (plan) => plan.steps.filter((s) => s.test && !s.when && !s.from);
+const openTests = (plan) => plan.steps.map(s => s.repeat?.[0]?.test && !s.when ? {...s.repeat[0], retry:!!(s.each || s.single), who:s.each ? "each" : "random"} : s).filter((s) => s.test && !s.when && !s.from);
 
 /** Phones only keep records: the DM votes for the Heroes, moves them and rolls for the Darkness. */
 export const recordOnly = (state) => state?.recordOnly === true;
@@ -29,7 +29,7 @@ export function promptOf(state) {
   const ask = step ? plan.asks.find((a) => a.id === step.id) : plan.asks.find((a) => a.id === 'hero' && !a.random);
   const who = !ask ? (step ? (step.who === 'random' ? 'random' : 'each') : null)
     : ask.type === 'target' ? 'dm' : ask.random ? 'random' : ask.type === 'heroes' ? 'some' : 'one';
-  return { ...base, picked: choice == null ? null : labels[choice], choices: [], test: step ? testName(step.test) : null, stats: step?.test.stats || [], who, ask: who === 'one' ? ask.id : null };
+  return { ...base, ...(step?.retry && {retry:true}), picked: choice == null ? null : labels[choice], choices: [], test: step ? testName(step.test) : null, stats: step?.test.stats || [], who, ask: who === 'one' ? ask.id : null };
 }
 
 const votesOf = (state, prompt) => (prompt && state?.encounterVotes?.key === prompt.key ? state.encounterVotes : {});

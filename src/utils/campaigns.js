@@ -1,4 +1,4 @@
-import {collection,doc,getDocs,runTransaction} from 'firebase/firestore';
+import {collection,doc,onSnapshot,runTransaction} from 'firebase/firestore';
 import {db,localMode} from '../firebase/firebaseConfig';
 import {activeKey,campaign,campaignStorage,original,prefixFor,slotKey,validSlot} from './campaignStorage';
 import {ROSTER,TRACK,validSave} from './saveHistory.mjs';
@@ -18,10 +18,10 @@ export function localSlots(){
     } catch {return [];}
   });
 }
-export async function sharedSlots(){
-  if(localMode)return [];
-  const result=await getDocs(collection(db,'campaigns'));
-  return result.docs.map(d=>({...d.data(),id:d.id,local:false})).filter(validSlot);
+export function watchSharedSlots(receive, onError){
+  return onSnapshot(collection(db,'campaigns'), result=>{
+    receive(result.docs.map(d=>({...d.data(),id:d.id,local:false})).filter(validSlot));
+  },onError);
 }
 function makeSlot(name,core,local){
   name=name.trim();

@@ -15,6 +15,8 @@ function cue(title,text) {
   return '';
 }
 
+export const activationCues = group => entries(group).filter(row=>row.tag==='Activation');
+
 function entries(group) {
   const list=[];
   function add(raw,elite) {
@@ -45,8 +47,8 @@ export function AbilitySummary({group}) {
   </details>;
 }
 
-export default function EnemyAbilities({group,compact=false}) {
-  const rows=entries(group);
+export default function EnemyAbilities({group,compact=false,activationShown=false}) {
+  const rows=entries(group).filter(row=>!activationShown || row.tag!=='Activation');
   if (!rows.length) return null;
   const priority=rows.filter(row=>row.urgent || row.elite);
   const other=rows.filter(row=>!row.urgent && !row.elite);

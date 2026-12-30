@@ -7,7 +7,7 @@ import {useAdventure} from '../context/AdventureContext';
 import {useCombatState} from '../hooks/useCombatState';
 import {useWorld} from '../context/WorldContext';
 import {campaignStorage,campaign,named} from '../utils/campaignStorage';
-import {manageSlot,snapshot,autoKey,storageBytes,checkedBackup,importCopy,cores,originalSlot,localSlots,sharedSlots,saveCopy,startCampaign,switchCampaign} from '../utils/campaigns';
+import {manageSlot,snapshot,autoKey,storageBytes,checkedBackup,importCopy,cores,originalSlot,localSlots,watchSharedSlots,saveCopy,startCampaign,switchCampaign} from '../utils/campaigns';
 import {pendingCount,subscribe} from '../utils/saveStatus';
 import './Campaigns.css';
 
@@ -78,10 +78,7 @@ function CampaignMenu({close,held}){
   const slots=[originalSlot,...local,...shared];
   useEffect(()=>{
     if(originalSlot.local)return;
-    let gone=false;
-    sharedSlots().then(rows=>{if(!gone){setShared(rows);setCloud('ready');}})
-      .catch(()=>{if(!gone)setCloud('blocked');});
-    return ()=>{gone=true;};
+    return watchSharedSlots(rows=>{setShared(rows);setCloud('ready');},()=>setCloud('blocked'));
   },[]);
   function show(view){setError('');setNotice('');setPage(view);}
   async function run(fn){
@@ -100,7 +97,7 @@ function CampaignMenu({close,held}){
     run(async()=>{
       if(action==='rename' && slots.some(s=>s.id!==selected.id&&s.name.toLowerCase()===edit.trim().toLowerCase()))throw Error('Choose a different name.');
       await manageSlot(selected,action,edit);
-      if(selected.local)setLocal(localSlots());else setShared(await sharedSlots());
+      if(selected.local)setLocal(localSlots());
       show('list');setNotice('Campaign list updated.');
     });
   }

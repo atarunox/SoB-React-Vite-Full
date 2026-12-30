@@ -336,6 +336,7 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
     <fieldset disabled={busy} className="min-w-0 space-y-3">
       {!done && !inPlay && option == null && plan.choices.length > 0 ? null : <>
         {!done && !inPlay && doable && <>
+          {plan.steps.some(s=>s.repeat && (s.single || s.each)) && <p>Repeat until success or knockout. Apply once to resolve all attempts and XP.</p>}
           {plan.asks.map((a) => (alone && a.type !== 'target' ? null : <Ask key={a.id + a.type} ask={a} heroes={heroes} value={picks[a.id] ?? (voted?.ask === a.id ? voted.leader ?? undefined : undefined)} votes={voted?.ask === a.id ? voted.count : undefined}
             onChange={(id, v) => setPicks((prev) => ({ ...prev, [id]: v }))} onTarget={pickIcon} />))}
           {tested(plan.steps) && <TestDice table={byTable} onChange={setTable} />}

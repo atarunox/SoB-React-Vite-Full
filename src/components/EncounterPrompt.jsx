@@ -10,7 +10,7 @@ import './EncounterPrompt.css';
 
 const idOf = (h) => h.id || h.localId;
 const votes = (n) => `${n} vote${n === 1 ? '' : 's'}`;
-const WHO = { each: 'Every Hero takes this test.', random: 'A random Hero takes this test. The DM picks who.', some: 'Decide together who takes part, then tell the DM.', dm: 'The DM says who takes this test.' };
+const WHO = { each: 'Every Hero takes this test.', random: 'One random Hero takes this test.', some: 'Decide together who takes part, then tell the DM.', dm: 'The DM says who takes this test.' };
 
 /** On the Heroes' phones: the story and the test, never the results. */
 export default function EncounterPrompt({ posse, mine, hidden, buttonRef }) {
@@ -52,7 +52,8 @@ export default function EncounterPrompt({ posse, mine, hidden, buttonRef }) {
       {prompt.picked && <p>You chose: <b>{prompt.picked}</b></p>}
       {prompt.test && <p className="encounter-test">Test: {prompt.test}</p>}
       {prompt.choices.length > 0 ? <h3>What do you do?</h3> : prompt.who === 'one' ? <h3>{heroes.length > 1 ? 'Who does it?' : `${heroes[0]?.name || 'Your Hero'} does it.`}</h3>
-        : <p>{WHO[prompt.who] || 'There is no test to take. The DM tells you what happens.'}</p>}
+        : <p>{WHO[prompt.who] || 'Wait for the DM to resolve this encounter.'}</p>}
+      {prompt.retry && <p>Repeat until success or knockout. The DM records the result.</p>}
       {asks && <div className="encounter-options" role="group" aria-label="Vote">
         {prompt.choices.length > 0 ? prompt.choices.map((c, i) => option(i, c.label, c.test && 'Test: ' + c.test))
           : heroes.map((h) => { const s = calculateCurrentStats(h).stats; return option(idOf(h), h.name, prompt.stats.map((x) => `${x} ${s[x] ?? '?'}`).join(' · ')); })}

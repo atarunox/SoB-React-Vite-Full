@@ -143,6 +143,9 @@ export function readEffects(clause) {
   // "2D6 - their Strength Wounds"
   let minus = null;
   if ((m = rest.match(new RegExp(`(D\\d+|\\d+D\\d+) (?:-|minus) (?:their |your )?${STAT}`, 'i')))) { minus = m[2]; rest = rest.replace(m[0], m[1]); }
+  if ((m = rest.match(/\btake Wounds equal to your Hero Level, ignoring Defense and Armor/i))) {
+    found.push({ kind:'wounds', of:'level', noArmor:true, at:m.index }); cut(m[0]);
+  }
   if ((m = rest.match(/\b(?:takes?|gains?) (?:a number of )?(?:(Horror|Corruption) )?Hits equal to (?:(?:your|their) (current Sanity|Hero Level)|the current position of the (Darkness)(?: marker)? on the Depth Track)(, that do Damage equal to (?:your|their) Hero Level)?/i))) {
     found.push({ kind: m[1] ? m[1].toLowerCase() : 'hits', of: m[3] ? 'darkness' : /level/i.test(m[2]) ? 'level' : 'sanity', ...(m[4] ? { eachOf: 'level' } : {}), at: m.index }); cut(m[0]);
   }
@@ -300,8 +303,8 @@ function read(lines, { asks, who: startWho, thenWho = null, later = true, key })
       continue;
     }
     if (line.repeat) {
-      const inner = read([{ text: line.repeat }], { asks, who: line.each ? 'chosen' : 'random', later: false, key: `${key}~` });
-      put({ repeat: inner.steps, ...(line.each ? { each: true } : {}), ...(line.when ? { when: line.when } : {}) });
+      const inner = read([{ text: line.repeat }], { asks, who: line.each || line.single ? 'chosen' : 'random', later: false, key: `${key}~` });
+      put({ repeat: inner.steps, ...(line.single ? { single:true } : {}), ...(line.each ? { each: true } : {}), ...(line.when ? { when: line.when } : {}) });
       continue;
     }
     if (line.test) { // A structured test: the icon says who takes it.
@@ -496,7 +499,14 @@ export function planCard(card, { choice = null, die = null, targets = {} } = {})
   const own = (branch?.effects || []).join(' ').match(/\b(one|each|random) hero makes the test/i)?.[1];
   const target = TARGET(card.target);
   let lines;
-  if (card.rules) lines = card.rules.map(rule);
+  // Older pending cards also carry the printed retry as a separate action.
+  // Resolve all attempts under the same encounter receipt.
+  if (card.id === 'fortress_ittan_momen_attack' && card.rules?.[1]?.text)
+    lines = [{repeat:card.rules[1].text, single:true}];
+  else if (['forest_sinking_soil','belly_aggressive_immune_response'].includes(card.id) && typeof card.rules?.[0] === 'string') {
+    lines = [{repeat:card.rules[0].replace(/^Each Hero: /,''), each:true}];
+    if (card.id === 'forest_sinking_soil') lines.push({plain:'Heroes who passed get +2 Move during their next Activation.'}, {text:'Random Hero: Draw a Loot card.'});
+  } else if (card.rules) lines = card.rules.map(rule);
   else {
     lines = [];
     if (choices.length && !branch) { // Choices written inside the text.

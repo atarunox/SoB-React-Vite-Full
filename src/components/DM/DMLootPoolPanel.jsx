@@ -1,3 +1,4 @@
+import {lootReceipts} from '../../utils/fightReport';
 import {campaignStorage} from '../../utils/campaignStorage.js';
 import './Rewards.css';
 import { v4 as uuid } from 'uuid';
@@ -161,7 +162,10 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
     if (pending) return false;
     setPending(true);
     const loot = typeof update === 'function' ? update(lootPool) : update;
-    try { return !!await commit(f => ({...f, loot}), patches); }
+    try { return !!await commit(f => ({...f, loot,
+      ...(!loot.length && f.groups.length && f.loot.length && f.loot.every(c=>c.claimedBy)
+        ? {distributed:[...(f.distributed || []),...lootReceipts(f.loot)]} : {})
+    }), patches); }
     finally { setPending(false); }
   }
   async function assign(idx, card, ...patches) {

@@ -1,5 +1,9 @@
 # Shadows of Brimstone — Hero Tracker App
 
+## Fortress playtest follow-up after faf3325
+
+Codex covers the shared campaign picker, repeat encounter plans, combat reports, wound controls and recovery. Please flag overlapping work here. The Fortress regression in tests/fortressBattle.mjs runs from the two-client campaign walkthrough. It uses an Assassin and a controlled Acidic Tentacles fixture with extra Health and Initiative for testing.
+
 ## Campaign follow-up after 3e17649
 
 Codex owns campaign backups, slot management, phone trial checks, deck and hand sync, expansion filters and lazy imports. Please keep scans in separate data files and flag overlap before editing shared deck consumers.

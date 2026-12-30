@@ -22,12 +22,13 @@ async function page(){
 }
 try{
  const a=await page();
+ const b=await page();
  await button(a,'Start new campaign').click();
  await a.getByLabel('Campaign name').fill('Disposable Fortress');
  await a.getByLabel('Save location').selectOption('cloud');
  await Promise.all([a.waitForEvent('load'),button(a,'Create campaign').click()]);
  await a.getByText('Disposable Fortress',{exact:true}).first().waitFor();
- const b=await page();
+
  await Promise.all([b.waitForEvent('load'),button(b,/^Disposable Fortress/).click()]);
  await button(a,'Create your first hero').click();
  await a.getByLabel('Hero Name').fill('Trial Yuki');

@@ -1,3 +1,4 @@
+import HeroBattleReport from '../components/HeroBattleReport';
 import Campaigns from '../components/Campaigns';
 import {campaignStorage,named,campaign} from '../utils/campaignStorage.js';
 // src/screens/HeroScreen.jsx
@@ -229,6 +230,7 @@ export default function HeroScreen({startDM=false}) {
     <div className="tracker-body">
       <main className="tracker-pane" ref={playerPane} aria-hidden={dm} inert={dm?'':undefined}>
         {activeHero && playerVisited && <div style={paneStyle} className={scale<1?'scaled-down':undefined}>
+          <HeroBattleReport hero={activeHero} {...{field,actor,won,state}}/>
           {selectedTab==='Stats' ? <div className="hero-heading">
             <h1>{heroName}
               {state.active && holdsLantern && <LanternMark/>}</h1>

@@ -1,3 +1,5 @@
+import {withVitals} from '../../utils/heroVitals';
+import {fightReport} from '../../utils/fightReport';
 import { useAdventure } from '../../context/AdventureContext';
 import { journeyChange } from '../../utils/mission.mjs';
 import React, { useState } from 'react';
@@ -47,7 +49,8 @@ export default function FightResults({ posse, openDrawer, diceMode, changeDice }
   const { groups, rewards, loot } = field;
   const [adjustments, setAdjustments] = useState({});
   const { awards, kills, goldAll } = scoreBattle(groups);
-  const heroes = posse.map(h => {
+  const heroes = posse.map(raw => {
+    const h = withVitals(raw);
     const id = h.id || h.localId;
     const row = awards[id] || {};
     const xp = Number(adjustments[field.fightId + id] ?? ((row.killXP || 0) + (row.woundXP || 0)));
@@ -81,7 +84,11 @@ export default function FightResults({ posse, openDrawer, diceMode, changeDice }
     if (!field.bonusDrawn && !window.confirm('Close without drawing fight loot?')) return;
     const { active, mission } = adventure.state;
     const change = active && mission ? journeyChange(adventure, { fights: mission.fights + 1 }) : null;
-    await commit(f => f.rewards && !f.loot.some(c => !c.claimedBy) && emptyField(), [], false, change);
+    await commit(f => f.rewards && !f.loot.some(c => !c.claimedBy) && {
+      ...emptyField(),
+      ...(change && {lastVictory:{mission:mission.id, number:mission.fights+1,
+        summaries:Object.fromEntries(heroes.map(({id,h})=>[id,fightReport(f,h,true)]))}})
+    }, [], false, change);
   }
   return <section className="dm-rewards" key={field.fightId}>
     <header className="reward-line">

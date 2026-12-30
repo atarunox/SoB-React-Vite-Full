@@ -1,9 +1,10 @@
+import {withVitals} from './heroVitals.js';
 // Carries out a plan from cardPlan.js on copies of the heroes. Nothing is saved
 // here: the caller saves every change together, so a cancelled roll changes nothing.
 import { applyAction } from './cardEffects.js';
 import { rollSpec } from './enemyAttack.js';
 import { calculateCurrentStats } from './calculateStats.js';
-import { MUTATION_OWED, owePatch, skillTest, willpowerOf } from './heroConditions.js';
+import { MUTATION_OWED, isDead, owePatch, skillTest, willpowerOf } from './heroConditions.js';
 import { activeConditions } from './conditionList.js';
 import { darkStoneCarried } from './items.js';
 import { MARKER_TYPES } from './statusMarkers.js';
@@ -33,6 +34,7 @@ export const pickRandom = (list, random = Math.random) => list[Math.floor(random
  * Returns { patches, draws, lines, notes, triggers, tests, xp, darkness, depth, dread, attack }.
  */
 export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenDie = null, board = {}, random = Math.random }) {
+  heroes = heroes.map(withVitals);
   const live = new Map(heroes.map((h) => [idOf(h), { ...h }]));
   const start = new Map(heroes.map((h) => [idOf(h), h]));
   const all = [...live.keys()];
@@ -324,12 +326,15 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
           await run(step.either[pick].steps);
           current = outer;
         }
-      } else if (step.repeat && step.each) {
-        for (const id of all) {
+      } else if (step.repeat && (step.each || step.single)) {
+        const standing = id => !isDead(live.get(id)) && live.get(id).currentHealth > 0;
+        const eligible = all.filter(standing);
+        for (const id of step.single && eligible.length ? [pickRandom(eligible,random)] : eligible) {
           current = id;
           for (let i = 0; i < 30; i++) {
             await run(step.repeat);
-            if (tests[step.repeat[0].id]?.rolls[id]?.successes || num(live.get(id).currentHealth) <= 0) break;
+            if (tests[step.repeat[0].id]?.rolls[id]?.successes || !standing(id)) break;
+            if (i === 29) throw Error('Too many attempts. Resolve this test manually.');
           }
         }
         current = null;
