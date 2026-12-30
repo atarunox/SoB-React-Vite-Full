@@ -786,6 +786,7 @@ const foWorldArtifactOffer =
   useEffect(()=>setOfferQuery(''), [openLocationId, openSubshopId, openSubcatId, resolvedHeroId]);
   const [visitPurchases, setVisitPurchases] = useState({});
   const [eventNonce, setEventNonce] = useState(0);
+  const [peeked, setPeeked] = useState('');
   const [serviceUi, showServiceUi] = useState(null);
   useEffect(()=>showServiceUi(null), [resolvedHeroId]);
   const lastServiceUi = useRef(null);
@@ -3082,7 +3083,7 @@ const foWorldArtifactOffer =
         </div>
       )}
       <div className="town-wallet">
-        {hero.lodging && <strong>{hero.lodging}</strong>}
+        {hero.lodging && <strong>{feudal && hero.lodging === 'Hotel' ? 'Inn' : hero.lodging}</strong>}
         {ejected && <strong role="alert">Ejected from town</strong>}
         {hero.gold != null && <span>Gold <b>${hero.gold}</b></span>}
         {hero.darkStone != null && <span>Dark Stone <b>{hero.darkStone}</b></span>}
@@ -3114,7 +3115,7 @@ const foWorldArtifactOffer =
       {!hero.lodging && (
         <div className="town-box">
           <h3>Choose lodging</h3>
-          <p>The Hotel allows any location. Camping limits your next day to the Camp Site and its events.</p>
+          <p>The {feudal ? 'Inn' : 'Hotel'} allows any location. Camping limits your next day to the Camp Site and its events.</p>
           <div className="town-pair">
             <button
               className="btn btn-primary"
@@ -3128,7 +3129,7 @@ const foWorldArtifactOffer =
                 });
               }}
             >
-              Stay at Hotel
+              {feudal ? 'Stay at the Inn' : 'Stay at Hotel'}
             </button>
             <button
               className="btn btn-secondary"
@@ -3293,6 +3294,7 @@ const foWorldArtifactOffer =
               setEventNonce((x) => x + 1);
             }}
             visiting={hero.chosenLocation === openLocationId}
+            shown={peeked === openLocationId + state.day} onShow={() => setPeeked(openLocationId + state.day)}
             onResolve={() => resolveShopEvent(openLocationId)}
           />
 

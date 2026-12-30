@@ -53,6 +53,7 @@ export async function heroDashboard(page,click) {
     window.diceInputs = ['7','1','6'];
     window.prompt = () => window.diceInputs.shift() ?? null;
     window.confirm = () => true;
+    window.spendGrit = true;
   });
   await click(page,'Enter dice & apply');
   await roll.getByText(/Grit reroll.*6/).waitFor();
@@ -64,7 +65,7 @@ export async function heroDashboard(page,click) {
   await click(page,'Manual entry');
   await roll.locator('select').first().selectOption({label:'Hero attack'});
   await roll.locator('[name=defense]').fill('3');
-  await page.evaluate(()=>{window.diceInputs=['1','1','6','1','1','5'];});
+  await page.evaluate(()=>{window.diceInputs=['1','6','1','5'];});
   await click(page,'Enter dice & apply');
   await roll.getByText('Total wounds dealt: 5').waitFor();
   assert.deepEqual(await page.evaluate(()=>window.diceInputs),[]);

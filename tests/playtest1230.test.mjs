@@ -41,3 +41,18 @@ test('Enemies split evenly between standing Heroes', () => {
   const split = splitStrikes({}, group, heroes, heroes[1]);
   assert.deepEqual([split.b?.length, split.a?.length, split.c], [3, 2, undefined]);
 });
+
+test('Elemental Blast is a Ranged Attack paid with Mana, and each Hit counts as D3', async () => {
+  const { getAttackOptions } = await import('../src/utils/attackOptions.js');
+  const { equippedAttack, unavailable } = await import('../src/utils/equippedAttack.js');
+  const hero = { id: 'a', heroClass: 'Sorcerer', level: 1, currentHealth: 10, currentSanity: 14, currentGrit: 0, stats: { Combat: 2, 'Ranged To-Hit': '4+', 'Melee To-Hit': '5+' }, gear: {} };
+  const blast = getAttackOptions(hero).find((o) => o.id === 'spell:elemental_blast');
+  assert.deepEqual([blast.parts[0].dice, blast.parts[0].range, blast.cost], [1, 8, { mana: 2 }]);
+  assert.equal(unavailable(blast, hero, []), undefined);
+  assert.match(unavailable(blast, { ...hero, currentMana: 1 }, []), /2 Mana/);
+  let patch = {};
+  const roll = async (n, sides) => Array(n).fill(sides === 3 ? 3 : 5);
+  const out = await equippedAttack({ option: blast, picks: {}, scopes: { turn: 't', fight: 'f', adventure: 'a' }, hero, enemy: { defense: 2 }, ui: { roll }, heroId: 'a', updateHero: (_, p) => { patch = p; }, rollOnly: true });
+  assert.deepEqual([out.hits.length, patch.currentMana], [3, 2]);
+  assert.equal(getAttackOptions({ ...hero, heroClass: 'Geisha' }).some((o) => /blast/.test(o.id)), false);
+});

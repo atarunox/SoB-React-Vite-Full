@@ -1,3 +1,4 @@
+import { fillPools } from '../utils/sanitizeHero';
 import { useEffect, useRef, useState } from 'react';
 import { doc, onSnapshot, runTransaction } from 'firebase/firestore';
 import { db, localMode } from '../firebase/firebaseConfig';
@@ -89,7 +90,7 @@ export function useBattlefield() {
         const before = decode(await tx.get(ref));
         const refs = patches.map(p => doc(db,'heroes',p.id));
         const snapshots = await Promise.all(refs.map(r => tx.get(r)));
-        const result = apply(before, snapshots.map(s => s.data()));
+        const result = apply(before, snapshots.map(s => fillPools(s.data())));
         if (journey) {
           const adventure = doc(db,'gameState','adventure');
           const now = (await tx.get(adventure)).data();

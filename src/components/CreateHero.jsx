@@ -207,6 +207,7 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
           <div><strong>{c.name}</strong>
             <small>{fromUpgrade ? selectedClassCardObj.name : heroClass + ' sheet'}</small>
             {c.needsCard ? <p>Not in the app yet. Use the printed card.</p> : <GearDetails item={c} />}</div></li>)}</ul>}
+        {start.spells.map((name) => <p key={name}>{name} is ready in your own card deck.</p>)}
         {Object.entries(selectedClassCardObj?.startingTokens || {}).map(([token, qty]) => <p key={token}>{qty} {token} tokens go in the Side Bag.</p>)}
         {selectedClassCardObj?.replaces && <p>{selectedClassCardObj.name} replaces the {selectedClassCardObj.replaces.join(', ')}.</p>}
         {classCards.length > 0 && !selectedCard && <p>Your class card may change this.</p>}

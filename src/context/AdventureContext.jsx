@@ -1,3 +1,4 @@
+import { fillPools } from '../utils/sanitizeHero';
 import { moveDarkness } from '../utils/depthTrack';
 import { enterMine, overlandOf } from '../utils/overland';
 import { holdBack } from '../utils/holdBack';
@@ -77,7 +78,7 @@ export function AdventureProvider({ children }) {
       if (loadTownState().arrivalId !== id || isLocal) {
         arriveFromAdventure(id);
         clearEventsForNewStay(id);
-      }
+      } else clearEventsForNewStay(id, true);
       localStorage.setItem('sob_last_arrival', id);
       setArrivalError('');
     }
@@ -341,7 +342,7 @@ export function AdventureProvider({ children }) {
         if (previous.active || previous.mission?.id !== initial.mission?.id) throw Error('Adventure changed');
         const map = overland(previous);
         const heroes = await Promise.all(refs.map(async (r,i) => {
-          const h = (await tx.get(r)).data();
+          const h = fillPools((await tx.get(r)).data());
           if (!h || (h.rosterStatus && h.rosterStatus !== 'active')) throw Error('Party changed');
           return {...h, id:party[i].id || party[i].localId};
         }));

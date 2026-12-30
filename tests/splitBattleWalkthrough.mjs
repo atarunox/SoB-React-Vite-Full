@@ -90,9 +90,10 @@ export async function splitBattle(a,b,click) {
   await dlg.getByLabel('Rose').selectOption('3');
   await dlg.getByText(/More attacks than living figures/).waitFor();
   await dlg.getByLabel('Rose').selectOption('1');
+  await dlg.getByLabel('Test Ranger').selectOption('1');
   await dlg.getByRole('button',{name:/^Roll against/}).click();
   await dlg.getByRole('status').waitFor();
-  assert.match(await dlg.getByRole('status').innerText(),/Test Ranger · #2[\s\S]*Rose · #1/);
+  assert.match(await dlg.getByRole('status').textContent(),/Test Ranger[\s\S]*#2 attacked[\s\S]*Rose[\s\S]*#1 attacked/);
   await press(dlg,'Close');
   assert.equal(await board.locator('[aria-label="Attacked"]').count(),2);
   await press(board,'End turn');

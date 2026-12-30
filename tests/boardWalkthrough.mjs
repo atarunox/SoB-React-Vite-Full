@@ -103,7 +103,8 @@ export async function boardRound(page,click) {
   await board.locator('.battle-status b').getByText('Rose').waitFor();
   await press('End turn');
   await press('Attack a hero');
-  await dialog.getByLabel('Rose').selectOption('1');
+  // The app splits every figure between the Heroes. Two are enough here.
+  for (const pick of await dialog.locator('.strike-count select').all()) await pick.selectOption('1');
   await page.evaluate(()=>{window.prompt=()=> '1 1';});
   await press('Roll against 2 heroes');
   await dialog.getByRole('status').waitFor();

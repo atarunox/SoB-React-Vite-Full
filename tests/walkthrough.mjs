@@ -1,3 +1,4 @@
+import { keepRolls } from './keepRolls.mjs';
 import { createServer } from 'vite';
 import { chromium } from 'playwright-core';
 import { resolve } from 'node:path';
@@ -66,6 +67,7 @@ async function raceCommits(actions, beforeRelease) {
 }
 async function client(width, offline = false) {
   const page = await browser.newPage({ viewport: { width, height: 850 } });
+  await keepRolls(page);
   if (offline) await page.addInitScript(() => { window.testOffline = true; });
   page.setDefaultTimeout(process.env.IN_PROCESS_VITE ? 30000 : 6000);
   if (process.env.IN_PROCESS_VITE) {
@@ -277,6 +279,9 @@ try {
   await (await import('./battleWalkthrough.mjs')).battle(a, b, click);
   await click(b, 'Return to town');
   await a.waitForFunction(() => !game.adventure.state.active);
+  // The Town stay is shared once, by whichever phone gets there first.
+  await a.waitForFunction(() => game.adventure.state.townShared?.arrival === game.adventure.state.mission.arrival);
+  await a.waitForTimeout(500);
   let totalWrites = writes.length;
   await a.reload();
   await a.waitForFunction(() => window.game?.active.hero?.xp === 165);

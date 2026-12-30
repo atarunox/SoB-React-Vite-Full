@@ -1,4 +1,5 @@
 import {applyChoices} from './attackOptions.js';
+import {heroPool} from './heroPools.js';
 import {defensesFor} from './enemyDefense.js';
 import {MAX_ATTACK_DICE, getDamageReduction, getEndurance,
   parsePlusTarget, resolveCorruptionHits} from './combatResolution.js';
@@ -27,12 +28,14 @@ export function limited(item,uses) {
   return !!usedLimit(item,uses);
 }
 
-const resources = {grit:'currentGrit',darkStone:'darkStone',fury:'currentFury',ki:'currentKi'};
+const resources = {grit:'currentGrit',darkStone:'darkStone',fury:'currentFury',ki:'currentKi',mana:'currentMana'};
 export function costText(cost) {
-  const labels={grit:'Grit',darkStone:'Dark Stone',fury:'Fury',ki:'Ki',corruptionHits:'Corruption hits',wounds:'Wounds'};
+  const labels={grit:'Grit',darkStone:'Dark Stone',fury:'Fury',ki:'Ki',mana:'Mana',corruptionHits:'Corruption hits',wounds:'Wounds'};
   return Object.entries(cost).map(([key,n])=>n+' '+labels[key]).join(' · ');
 }
 function balance(hero,key) {
+  // Mana is full until some is spent.
+  if (key==='mana') return heroPool(hero)?.name==='Mana' ? heroPool(hero).value : 0;
   return Number(hero[resources[key]] ?? hero[key]) || 0;
 }
 export function unavailable(option,hero,uses,picks={}) {
@@ -106,6 +109,12 @@ export async function equippedAttack({option,picks,scopes,hero,enemy,ui,getStat,
     for (const {p,index,value:r} of attackRolls) {
       const critical=p.canCrit && (r>=p.critOn || (r===1 && p.critOnOnes));
       if (r>=p.toHit || (critical && (!immune || p.ignoresTough))) hits.push({index,p,r,critical,bonuses:[]});
+    }
+    // Elemental Blast: each Hit counts as D3 Hits.
+    for (const h of [...hits]) if (h.p.hitsEach) {
+      const n=await die(h.p.hitsEach,h.p.name+' Hits');
+      log.push(h.p.name+' '+h.p.hitsEach+' ['+n+'] · '+n+' Hits');
+      hits.splice(hits.indexOf(h),1,...Array.from({length:n},()=>({...h,bonuses:[]})));
     }
   }
   if (cover && hits.length) {

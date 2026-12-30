@@ -133,7 +133,7 @@ export async function journey(a,b,click,raceCommits) {
   // Restoring the track leaves hero XP and the independent payment record intact.
   const pending = beforePayout.mission.pending;
   pending.card = JSON.stringify({...JSON.parse(pending.card),effect:'Move Darkness 1 space forward'});
-  await a.evaluate(old=>game.adventure.updateAdventure(()=>old,true),beforePayout);
+  await a.evaluate(old=>game.adventure.updateAdventure(now=>({...old,townShared:now.townShared || null}),true),beforePayout);
   await b.getByText(/25 XP already paid/).waitFor();
   const details = b.locator('.explore-journey').getByText('Do it by hand',{exact:true});
   const move = b.getByRole('button',{name:'Move Darkness 1',exact:true});
@@ -197,6 +197,8 @@ export async function journey(a,b,click,raceCommits) {
   await b.getByRole('button',{name:'End Day 2',exact:true}).waitFor();
   await a.waitForFunction(()=>game.adventure.state.townDaily===null);
   assert.equal(await b.evaluate(async()=>(await import('/src/utils/locationEventsEngine.js')).getEventState('church')),null);
+  // Visits are saved with each Hero now, so wait for that write to come back.
+  await b.waitForFunction(()=>game.posse.posse.every(h=>!h.chosenLocation && !h.isDone));
   assert.equal(await b.getByLabel('Location for Marshal',{exact:true}).inputValue(),'');
   assert.equal(await b.evaluate(()=>JSON.parse(localStorage.getItem('sob_town_state_v3')).lodgingByDay[2].marshal),'Hotel');
   console.log('End Day advanced once, recorded lodging, reset visits and cleared the shared daily event.');

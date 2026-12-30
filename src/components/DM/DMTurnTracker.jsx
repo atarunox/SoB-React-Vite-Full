@@ -11,6 +11,7 @@ import React, { useState, useMemo, useCallback } from 'react';
 import { resolveActivationMarkers, getAllMarkers } from '../../utils/statusMarkers';
 import { rollND } from '../../utils/diceHelpers';
 import {getHeroInitiative,buildTurnOrder} from '../../utils/turnOrder';
+import {heroPool} from '../../utils/heroPools';
 import {activationHorror} from '../../utils/enemyMechanics';
 import Reinforcements from './Reinforcements';
 import { allergyHits, isDead } from '../../utils/heroConditions';
@@ -162,6 +163,12 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
       if (!remaining.some(e => !turn.done.includes(e.id))) {
         turn.round++;
         turn.done = [];
+        // A new turn: Mana, Faith and Magik come back without anyone tapping for it.
+        for (const h of posse) {
+          const id = h.id || h.localId, mine = patches.find(p => p.id === id), pool = heroPool({...h, ...mine});
+          if (!pool?.refills || pool.value >= pool.max || isDead(h)) continue;
+          if (mine) mine[pool.field] = pool.max; else patches.push({id, [pool.field]: pool.max});
+        }
       }
       await commit(f => ({...f, groups, turn}), patches);
     } catch (error) {

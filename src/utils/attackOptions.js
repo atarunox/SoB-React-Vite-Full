@@ -19,7 +19,7 @@
 //   notes: reminders the app does not apply
 //   warnings: bonuses that may be missing from the Hero's stats
 // applyChoices adds oneHit (bonuses the player assigns to a single Hit), adds up cost
-// ({ grit, darkStone, corruptionHits, fury, ki, wounds }), and lists rollShots.
+// ({ grit, darkStone, corruptionHits, fury, ki, mana, wounds }), and lists rollShots.
 import { calculateCurrentStats } from './calculateStats.js';
 import { mutationsOf } from './conditionList.js';
 import { getConditionRules } from './conditionRules.js';
@@ -170,7 +170,7 @@ export function getAttackOptions(hero, target = null, help = []) {
         hitDie: p.hitDie || 6, critOn: p.allCrit ? threshold(stats['Ranged To-Hit']) : p.critOn || 6, canCrit: !p.noCrit, range: type === 'ranged' ? p.range : null,
         damageDie: p.damageDie || 6, damage: p.damage || 0, damageDice: [],
         critDamage: Number(rules.critDamageDelta) || 0, critDamageDice: [], sixDamage: 0,
-        ignoresDefense: !!p.ignoresDefense, ignoresArmor: !!p.ignoresArmor, ignoresTough: false, critOnOnes: false,
+        ignoresDefense: !!p.ignoresDefense, ignoresArmor: !!p.ignoresArmor, ignoresTough: false, critOnOnes: false, ...(p.hitsEach ? { hitsEach: p.hitsEach } : {}),
         why: [type === 'melee'
           ? p.combat ? { label: `${w.item.name} Free Attack`, change: `Combat ${p.combat}` } : { label: 'Your Combat', change: `${Number(stats.Combat) || 0} dice` }
           : { label: w.item.name, change: ['Spirit', 'Agility'].includes(p.shots) ? `${Number(stats[p.shots]) || 0} shots (your ${p.shots})` : `${p.shots} shots` }],
@@ -256,6 +256,13 @@ export function getAttackOptions(hero, target = null, help = []) {
     const id = `ranged:${g.slot}`;
     if (g.profile.modes) g.profile.modes.forEach((mode) => options.push(build({ id: `${id}:${mode.shots}`, type: 'ranged', weapons: [g], profileOverride: mode, label: `${g.item.name} (${mode.shots} shot${mode.shots === 1 ? '' : 's'})` })));
     else options.push(build({ id, type: 'ranged', weapons: [g], label: g.item.name }));
+  }
+  // The Sorcerer's free Starting Upgrade is a Ranged Attack paid with Mana.
+  if (/^sorcer(er|ess)$/i.test(String(hero.heroClass || ''))) {
+    const wrath = (hero.upgradeTree || []).some((s) => s?.name === 'Elemental Wrath');
+    options.push(build({ id: 'spell:elemental_blast', type: 'ranged', label: 'Elemental Blast', extra: { limit: 'turn' }, weapons: [{ slot: null, item: { id: 'elemental_blast', name: 'Elemental Blast', tags: ['Magik'] },
+      profile: { type: 'ranged', kind: 'scroll', range: 8, shots: 1 + (wrath ? (Number(hero.level) || 1) >= 6 ? 2 : 1 : 0), cost: { mana: wrath ? 1 : 2 }, hitsEach: 'D3',
+        note: 'counts as a Spell of your Magik Focus Element. Each Hit counts as D3 Hits.' } }] }));
   }
   const pair = guns.filter((g) => !g.item.twoHanded && !g.profile.modes && !g.profile.free && !['bow', 'crossbow'].includes(g.profile.kind));
   if (pair.length === 2) options.push(build({ id: 'ranged:both', type: 'ranged', weapons: pair,

@@ -111,8 +111,10 @@ export function startingGearFor(hero) {
   // Track the source per copy. Twin Guns and the Hero sheet use the same Pistol card.
   const sheet = own.map(card => ({ card, fromUpgrade: false }));
   const upgradeItems = added.map(card => ({ card, fromUpgrade: true }));
-  const entries = swapped.length ? [...upgradeItems, ...sheet] : [...sheet, ...upgradeItems];
-  return { entries, cards: entries.map(e => e.card), known: !!known, complete: !!known && known.complete !== false };
+  const all = swapped.length ? [...upgradeItems, ...sheet] : [...sheet, ...upgradeItems];
+  // A starting Spell is already in the Hero's own deck (data/heroDecks.js), not in the bag.
+  const entries = all.filter(e => e.card.slot !== 'Spell');
+  return { entries, spells: all.filter(e => e.card.slot === 'Spell').map(e => e.card.name), cards: entries.map(e => e.card), known: !!known, complete: !!known && known.complete !== false };
 }
 
 /** Starting cards this Hero does not have. Counts copies, so Twin Guns needs two Pistols. */

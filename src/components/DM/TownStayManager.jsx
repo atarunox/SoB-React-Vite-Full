@@ -92,7 +92,7 @@ export default function TownStayManager({ posse = [], updateHero, travel, childr
     if (!saved) window.alert('Town stock changed or could not sync. Check the current day before trying again.');
     return saved;
   };
-  const { world } = useWorld() || {}, kind = townKind(adventure, world), feudal = kind === 'feudal';
+  const { world } = useWorld() || {}, kind = townKind(adventure, world), feudal = kind === 'feudal', inn = feudal ? 'Inn' : 'Hotel';
   const townIds = { frontier: FRONTIER_TOWN_IDS, wastes: BLASTED_WASTES_TOWN_IDS, feudal: FEUDAL_VILLAGE_IDS }[kind];
   const eventDice = townRules(adventure).eventDice;
   const shut = adventure.townDestroyed || [];
@@ -627,7 +627,7 @@ export default function TownStayManager({ posse = [], updateHero, travel, childr
               End of Day {ts.day || 1} — Choose Lodging
             </h3>
             <p className="text-sm text-gray-600 mb-3">
-              Hotel costs $10 per hero (safe, no hazard roll).
+              {inn} costs $10 per hero (safe, no hazard roll).
               Camp is free but each hero must roll on the Camp Site Hazard Chart in this Town tab.
             </p>
             <div className="space-y-2">
@@ -647,7 +647,7 @@ export default function TownStayManager({ posse = [], updateHero, travel, childr
                           checked={(lodgingChoices[hid] || 'Hotel') === 'Hotel'}
                           onChange={() => setLodgingChoices(p => ({ ...p, [hid]: 'Hotel' }))}
                         />
-                        <span className="text-sm">Hotel ($10)</span>
+                        <span className="text-sm">{inn} ($10)</span>
                       </label>
                       <label className="flex items-center gap-1 cursor-pointer">
                         <input
@@ -666,11 +666,11 @@ export default function TownStayManager({ posse = [], updateHero, travel, childr
             </div>
             <label className="flex min-h-[44px] items-center gap-2">
               <input type="checkbox" className="h-6 w-6" checked={payHotel} onChange={e => setPayHotel(e.target.checked)} />
-              <span>Take the $10 from each Hero at the Hotel</span>
+              <span>Take the $10 from each Hero at the {inn}</span>
             </label>
             {payHotel && broke.length > 0 && <p role="alert">{broke.map(h => h.name).join(', ')} {broke.length === 1 ? 'has' : 'have'} less than $10.</p>}
             <div className="town-sheet-actions">
-              <strong>Hotel total · ${Object.values(lodgingChoices).filter(v=>v==='Hotel').length*10}</strong>
+              <strong>{inn} total · ${Object.values(lodgingChoices).filter(v=>v==='Hotel').length*10}</strong>
               <button className="btn btn-sm btn-success" onClick={confirmEndDay}>
                 Confirm & Start Day {(ts.day || 1) + 1}
               </button>

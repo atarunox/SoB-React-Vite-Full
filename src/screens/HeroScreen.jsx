@@ -6,6 +6,7 @@ import HeroDeck from '../components/HeroDeck';
 import HeroFaction from '../components/HeroFaction';
 import HeroAllies from '../components/HeroAllies';
 import { shortSpace } from '../utils/depthTrack';
+import { getAllMarkers } from '../utils/statusMarkers';
 import React, { useState, useRef, useLayoutEffect } from 'react';
 import { usePosse } from '../context/PosseContext';
 import { useHero } from '../context/HeroContext';
@@ -158,6 +159,9 @@ export default function HeroScreen({startDM=false}) {
   const active = posse.filter(h=>(h.rosterStatus || 'active')==='active');
   const actor = groups.length && !won ? buildTurnOrder(active,groups,turn.excluded || {},turn.round)
     .find(entry=>!turn.done.includes(entry.id)) : null;
+  // Markers that hurt at the start of an Activation come before anything else. The DM resolves them.
+  const burning = actor?.type==='hero' && !turn.resolved?.[field.fightId+':'+turn.round+':'+actor.id] &&
+    getAllMarkers(actor.hero).filter(m=>m.definition.applyAtActivation).map(m=>m.definition.name).join(', ');
   function suggest() {
     if (!dm && playNotice) return [state.active?'Adventure started · Open the map':'Open town',()=>navigate('Play')];
     if (dm && won && !['results','loot','battle'].includes(drawer)) return ['Victory · Review rewards',()=>setDrawer('results')];
@@ -212,7 +216,7 @@ export default function HeroScreen({startDM=false}) {
     </div>
     {!dm && mode==='Player' && actor && <button className={'fight-strip'+(actor.id===resolvedHeroId?' mine':'')} aria-live="polite" onClick={()=>selectTab('Stats')}>
       <span>Fight · Round {turn.round}</span>
-      <b>{actor.id===resolvedHeroId ? 'Your turn' : actor.name+(actor.type==='enemy' ? ' attack' : "'s turn")}</b></button>}
+      <b>{actor.id===resolvedHeroId ? 'Your turn'+(burning ? ' · '+burning+' first' : '') : actor.name+(actor.type==='enemy' ? ' attack' : "'s turn")}</b></button>}
     <EncounterPrompt posse={active} mine={resolvedHeroId} hidden={dm} />
     <KnockedOut posse={active} mine={resolvedHeroId} dm={dm || mode==='Both'} manual={diceMode==='manual'} />
     <div className="tracker-body">

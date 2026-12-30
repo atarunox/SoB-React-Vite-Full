@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom';
 import { heroPool } from '../utils/heroPools';
+import { deckClass, owedDraws } from '../utils/heroDecks';
 // src/components/StatsTab.jsx
 import { counterStep } from '../utils/heroCounter';
 import React, { useRef, useState, useEffect } from 'react';
@@ -652,6 +653,8 @@ export default function StatsTab({diceMode,undoSlot, detailSlot, levelUp, heldHi
         <button aria-expanded={showDetails} onClick={()=>setShowDetails(v=>!v)}>{showDetails ? 'Hide details' : 'Detailed stats'}</button>, detailSlot)}
       {historyNotice && <p role="alert">{historyNotice}</p>}
       <ChartNews hero={activeHero} />
+      {owedDraws(activeHero).length > 0 && <button className="level-ready" onClick={() => document.querySelector('.hero-deck')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>
+        Choose your new {deckClass(activeHero)?.title} cards ↓</button>}
       {canLevelUp(activeHero) && !isDead(activeHero) && <button className="level-ready" onClick={levelUp}>
         Ready to level up · {curXP} XP</button>}
       {redoStack.length > 0 && (

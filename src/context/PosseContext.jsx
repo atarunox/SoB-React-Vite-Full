@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -143,7 +144,8 @@ export function PosseProvider({ children }) {
 
   const unsubRef = useRef(null);
   const posseRef = useRef(posse);
-  useEffect(() => {
+  // Layout effect: a later one could put an older roster back over a save made just after the redraw.
+  useLayoutEffect(() => {
     posseRef.current = posse;
   }, [posse]);
 
@@ -304,7 +306,7 @@ export function PosseProvider({ children }) {
             return await runTransaction(db, async tx => {
               const snap = await tx.get(ref);
               if (!snap.exists()) return false;
-              const latest = snap.data();
+              const latest = fillPools(snap.data());
               // Refuse stale decisions, even on Firestore transaction retries.
               if (expected && Object.keys(expected).some(key =>
                 stableStringify(expected[key]) !== stableStringify(latest[key]))) return false;
@@ -513,7 +515,7 @@ export function PosseProvider({ children }) {
       const refs = ids.map(id=>doc(db,'heroes',normalizeDocId(id)));
       const track = town && doc(db,'gameState','adventure');
       return await runTransaction(db,async tx=>{
-        const heroes = await Promise.all(refs.map(async r=>(await tx.get(r)).data()));
+        const heroes = await Promise.all(refs.map(async r=>fillPools((await tx.get(r)).data())));
         const snap = track && await tx.get(track);
         const result = plan(heroes,snap?.data() || {});
         if (!result) return false;

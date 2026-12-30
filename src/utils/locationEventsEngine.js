@@ -547,9 +547,11 @@ export function resetAllEvents() {
 
 let clearedFor = null;
 // A repeated arrival must preserve any rolls already made during the new stay.
-export function clearEventsForNewStay(stayId) {
+// `keep`: another phone started it, and its rolls are already here.
+export function clearEventsForNewStay(stayId, keep = false) {
   if (!stayId || stayId === clearedFor) return false;
   clearedFor = stayId;
+  if (keep) return false;
   resetAllEvents();
   return true;
 }

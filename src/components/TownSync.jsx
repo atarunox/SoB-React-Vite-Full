@@ -53,6 +53,8 @@ export default function TownSync() {
   api.current.receive = (json) => {
     const data = parse(json);
     if (!data || !engine.current) return;
+    // Anything changed here and not noticed yet goes out first, not lost.
+    if (known.current) api.current.noticed();
     // Changes still on their way stay on this phone's screen.
     let next = { data, arrival: null };
     for (const w of waiting.current) if (!('startedAt' in w.changes)) next = mergeTown(next, w.changes, w.full, w.seen) || next;
@@ -74,6 +76,7 @@ export default function TownSync() {
     import('../utils/locationEventsEngine').then((module) => {
       if (gone) return;
       engine.current = module;
+      known.current = null;
       if (api.current.shared) api.current.receive(api.current.shared);
       else known.current = api.current.read() || {};
       stop = onTownStateChange(() => api.current.noticed());
