@@ -9,6 +9,24 @@
 const D8_GUN = { hitDie: 8, damageDie: 8, critOn: 6 };
 
 export const WEAPONS = {
+  // Forbidden Fortress Artifacts
+  fort_takobake_katana: { melee: true },
+  fort_kaiju_gun: { kind: 'pistol', range: 5, shots: 3, note: 'Requires Lore 3.' },
+  fort_blade_of_vengeance: { melee: true },
+  fort_flashing_blades: { melee: true },
+  fort_guardian_staff: { melee: true },
+  fort_siege_axe: { melee: true, damageDie: 8 },
+  fort_fallen_pistol: { kind: 'pistol', range: 5, shots: 2 },
+  fort_sword_of_gahara: { melee: true, damage: 2, ignoresArmor: true, note: 'Requires Strength 3.' },
+  fort_oni_club: { melee: true, hitDie: 8, damage: 2, note: 'Requires Strength 4.' },
+  fort_dark_stone_shuriken: { kind: 'shuriken', range: 5, shots: 2, damage: 1, free: 'fight', note: 'Not while adjacent to Enemies. Use 1 Grit to Ready it.' },
+  fort_fallen_blade: { melee: true },
+  fort_yokai_blade: { melee: true },
+  fort_takobake_rifle: { kind: 'rifle', range: 10, shots: 2, damage: 1 },
+  fort_demon_blade: { melee: true },
+  fort_takobake_spear: { melee: true, note: 'Requires Lore 3. May assign Combat Hits to models up to 3 spaces away.' },
+  fort_blade_of_tokuga: { melee: true },
+  fort_taskmasters_whip: { melee: true, note: 'Requires Strength 3.' },
   targa_trun_disintegrator: { kind: 'shotgun', range: 8, shots: 1, cost: { grit: 1 }, note: 'Requires Strength 4.' },
   targa_trun_gladius: { melee: true, damage: 2, note: 'Requires Strength 3.' },
   targa_plasma_arc: { kind: 'pistol', range: 8, shots: 1, noCrit: true, note: 'Each Hit counts as 2 Hits on the target and 1 Hit on each adjacent Enemy.' },

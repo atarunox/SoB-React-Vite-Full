@@ -25,7 +25,10 @@ const WORLDS = new Set([
   // The Canyons
   "12th Cavalry Bandana", "12th Cavalry Carbine", "Ghost Paint", "Ghost Warrior Hatchet", "12th Cavalry Pistol", "Letter Home",
 ]);
+// Forbidden Fortress, counted the same way.
+const FORTRESS = {"Ring of Heaven": 2, "Amulet of Sankarra": 4, "Yamabushi Leg Armor": 2, "Blade of Vengeance": 2, "Scroll of Thunder": 4, "Arcane Scroll": 2, "Nobuhara Shackles": 2, "Chochin Lantern": 2, "Siege Axe": 4, "Amulet of Heinghal": 2, "Hell Scroll": 2, "Meteoric Shard": 2, "Blood Sake": 2, "Takobake Rifle": 2, "Takobake Hat": 2, "Oni Tiger Pants": 2, "Book of Seven Deaths": 2};
 export function copiesOf(item, deck = 'GEAR') {
   if (deck === 'GEAR') return GEAR[item?.name] || 1;
+  if (item?.world === 'Forbidden Fortress') return FORTRESS[item.name] || 1;
   return (deck === 'MINE' ? MINE : WORLDS).has(item?.name) ? 2 : 1;
 }

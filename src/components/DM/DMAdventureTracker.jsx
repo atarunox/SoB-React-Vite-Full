@@ -181,6 +181,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
     // The last Adventure may have ended past a Gate. A Mine starts in the Mines.
     const printed = missionById(configDraft.card);
     if (missionWorld(printed)) setWorld?.(missionWorld(printed));
+    else if (world === 'Forbidden Fortress' && /Mine Entrance/.test(printed?.setup)) setWorld?.('Mines');
     else if (mine && (!printed || /Mine Entrance/.test(printed.setup))) setWorld?.('Mines');
     setStartNotes(updates.map(({name,patch,log,remind})=>({name,grit:patch.currentGrit,log,remind})));
     setDrawnNightmares([]);

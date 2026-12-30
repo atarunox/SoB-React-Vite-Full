@@ -30,6 +30,23 @@ const halfHealth = (c) => (c.hero.currentHealth ?? 10) * 2 <= (c.hero.maxHealth 
 const spendGrit = (damage, extra) => ({ ask: `Use 1 Grit: +${damage} Damage to one Hit`, damage, perHit: true, cost: { grit: 1 }, limit: 'turn', ...extra });
 
 export const ITEM_EFFECTS = {
+  fort_kaiju_gun: [{ self: true, vs: ['Demon', 'Beast'], damage: 1 }],
+  fort_flashing_blades: [{ on: 'melee', ask: 'Your Initiative is higher: +1 Damage for each point', damage: 1, max: 3 }],
+  fort_guardian_staff: [{ on: 'melee', ask: 'Held in both hands: D8 for Damage', damageDie: 8 }],
+  fort_siege_axe: [{ on: 'melee', vs: ['Beast', 'Construct'], damage: 1 }],
+  fort_fallen_pistol: [{ self: true, ask: 'Discard 1 Dark Stone: +2 Damage to one Hit', damage: 2, perHit: true, cost: { darkStone: 1 }, limit: 'turn' }],
+  fort_fallen_blade: [{ on: 'melee', ask: 'Discard 1 Dark Stone: +2 Damage to one Hit', damage: 2, perHit: true, cost: { darkStone: 1 }, limit: 'turn' }],
+  fort_yokai_blade: [{ on: 'melee', size: 'Large', damage: 1 }],
+  fort_demon_blade: [{ on: 'melee', ask: 'Spend Ability Tokens: +1 Damage each to one Hit', damage: 1, perHit: true, max: 2, limit: 'turn', note: 'Take the Tokens off yourself.' }],
+  fort_takobake_spear: [{ on: 'melee', note: 'To Hit rolls of 6+ may double their Damage roll, before modifiers.' }],
+  fort_taskmasters_whip: [{ on: 'melee', ask: 'Target is Medium', damage: 1 }, { on: 'melee', ask: 'Target is Small', damage: 2 }],
+  fort_nobuhara_shackles: [{ vs: ['Demon'], damage: 1 }],
+  fort_scarf_of_muto: [{ ask: 'You did not start this Activation adjacent to the target', damage: 1 }],
+  fort_amulet_of_heinghal: [{ ask: 'Amulet of Heinghal: +D6 Damage to one Hit', damageDice: 'D6', perHit: true, limit: 'adventure' }],
+  fort_elemental_kimono: [{ ask: '+1 Damage for each Corruption Point, to one Hit', damage: (c) => Number(c.hero.currentCorruption) || 0, perHit: true, limit: 'fight' }],
+  fort_blood_sake: [{ on: 'melee', ask: 'Blood Sake: +1 Combat for each Sanity Damage taken', dice: 1, max: 4 }],
+  fort_mask_of_warai: [{ note: 'Your To Hit rolls of 1 do 1 automatic Wound to a Random adjacent model, ignoring Defense.' }],
+  fort_blood_mask: [{ note: 'Any time you kill an Enemy, you may Heal 1 Wound.' }],
   targa_trun_disintegrator: [{ self: true, damageDice: 'D6' }, { self: true, damageDice: 'D6' }],
   targa_trun_gladius: [{ on: 'melee', critDamage: 1 }],
   targa_authority_of_otar: [{ ask: 'In an Other World: +1 Damage', damage: 1 }],
