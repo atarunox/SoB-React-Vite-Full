@@ -26,3 +26,9 @@ The app uses gameState/battlefield for a single shared posse. The document is cr
 Original campaign continues to use the existing heroes, gameState and shared paths. New shared games use campaigns/{slot} and the same three paths beneath that document. All enrolled devices can open and edit every shared campaign. Scans are common to the whole group. Only enable shared saves for people who trust one another.
 
 In staging, create a shared Fortress campaign and join it on a second enrolled device. Confirm a new hero, turn and combat round arrive there. Check the original campaign is unchanged on both devices. Repeat the denied access check for campaign listing, creation and hero writes from an unenrolled browser. The isolated phone trial uses separate playtests paths and is not a test of these production rules.
+
+### Shared decks and recovery
+
+New named shared campaigns use revisioned gameState/hands and gameState/piles documents inside the campaign. The first device seeds the piles. All enrolled members can read these documents, including unrevealed card data. Face-down cards are hidden in the player UI only. Original campaign keeps its private deck state on each browser. Test card moves and a reload with two devices. A rejected stale draw requires checking any related award before retrying.
+
+Renaming, archiving and moving a shared save to Trash update its listing. This is reversible and does not revoke access or erase nested documents. Permanent deletion is limited to archived local saves. Download private backups before clearing browser data. Restore creates a separate local campaign. Device photos, the shared scan library, recovery history, credentials and unresolved manual input are outside the backup.

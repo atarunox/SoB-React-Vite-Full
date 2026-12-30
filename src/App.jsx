@@ -1,3 +1,4 @@
+import {AutoCheckpoint} from './components/Campaigns';
 // src/App.jsx
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
@@ -64,6 +65,7 @@ export default function App() {
               <AdventureProvider>
                 <ThemeSync />
                 <CombatProvider>
+                  <AutoCheckpoint/>
                   <HeroProvider>
                     <UIScaleProvider>
                       <AppShell />

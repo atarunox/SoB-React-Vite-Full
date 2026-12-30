@@ -22,3 +22,8 @@
 }
 .campaign-menu .slot-current h3,.campaign-menu .slot-current p {color:inherit}
 .campaign-menu .slot-choice {padding:10px;border:1px solid var(--rule);border-radius:6px}
+
+.campaign-menu details {min-width:0;overflow-wrap:anywhere}
+.campaign-menu summary {cursor:pointer;min-height:44px;padding:10px 0;font-weight:bold}
+.campaign-menu details .btn {width:100%;margin:6px 0}
+.campaign-menu input {min-width:0;max-width:100%}

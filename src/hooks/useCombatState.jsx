@@ -1,3 +1,6 @@
+import DeckLoading from '../components/DeckLoading';
+import {useSharedDeck} from './useSharedDeck';
+import {mergeDecks} from '../utils/deckMerge';
 import {campaignStorage} from '../utils/campaignStorage.js';
 import { useBattlefield } from './useBattlefield';
 import React, { useState, createContext, useContext, useEffect } from "react";
@@ -65,31 +68,33 @@ export function CombatProvider({ children }) {
     try { const data = campaignStorage.getItem(LS_KEY); return data ? JSON.parse(data).darknessActive ?? [] : []; } catch { return []; }
   });
 
+  const [darknessCurrent,setDarknessCurrent]=useState(()=>{try{return JSON.parse(campaignStorage.getItem(LS_KEY))?.darknessCurrent||null;}catch{return null;}});
+  const [darknessQueue,setDarknessQueue]=useState(()=>{try{return JSON.parse(campaignStorage.getItem(LS_KEY))?.darknessQueue||[];}catch{return [];}});
+  const [drawers,setDrawers]=useState(()=>{try{return JSON.parse(campaignStorage.getItem(LS_KEY))?.drawers||{};}catch{return {};}});
+  const cards={drawers,darkness,growingDread,growingDreadDeck,growingDreadHand,growingDreadActive,darknessDeck,darknessHeld,darknessActive,dmHand,darknessCurrent,darknessQueue};
+  const previous=React.useRef(cards);
+  const hands=useSharedDeck('hands',cards,data=>{
+    previous.current=data;
+    setDrawers(data.drawers||{});
+    setDarkness(data.darkness);setGrowingDread(data.growingDread);
+    setGrowingDreadDeck(data.growingDreadDeck);setGrowingDreadHand(data.growingDreadHand);setGrowingDreadActive(data.growingDreadActive);
+    setDarknessDeck(data.darknessDeck);setDarknessHeld(data.darknessHeld);setDarknessActive(data.darknessActive);
+    setDmHand(data.dmHand);setDarknessCurrent(data.darknessCurrent);setDarknessQueue(data.darknessQueue);
+  },mergeDecks);
   const [handError,setHandError]=useState(false);
   // --- Persist all relevant state ---
   useEffect(() => {
+    const before=previous.current;
+    previous.current=cards;
+    if(JSON.stringify(before)!==JSON.stringify(cards))hands.save(before,cards);
     try {
-      campaignStorage.setItem(
-        LS_KEY,
-        JSON.stringify({
-          combatGroups: legacyGroups,
-          darkness,
-          growingDread,
-          growingDreadDeck,
-          growingDreadHand,
-          growingDreadActive,
-          darknessDeck,
-          darknessHeld,
-          darknessActive,
-          dmHand,
-        })
-      );
+      campaignStorage.setItem(LS_KEY,JSON.stringify({combatGroups:legacyGroups,...cards}));
       setHandError(false);
     } catch { setHandError(true); }
   }, [
     darkness, growingDread,
     growingDreadDeck, growingDreadHand, growingDreadActive,
-    darknessDeck, darknessHeld, darknessActive, dmHand
+    darknessDeck, darknessHeld, darknessActive, dmHand, darknessCurrent, darknessQueue, drawers
   ]);
 
   // --- DM Hand utilities ---
@@ -111,7 +116,7 @@ export function CombatProvider({ children }) {
 
   return (
     <CombatContext.Provider value={{
-      battle, handError,
+      drawers,setDrawers,battle, handError, darknessCurrent,setDarknessCurrent,darknessQueue,setDarknessQueue,
       combatGroups, setCombatGroups, addGroup, removeGroup, clearCombat,
       darkness, setDarkness, growingDread, setGrowingDread,
       // New: Growing Dread full persistent state
@@ -128,11 +133,27 @@ export function CombatProvider({ children }) {
       {handError && <p role="alert">Could not save the DM hand and decks. Free device storage before switching.</p>}
       {battle.error && <div role="alert" className="bg-red-50 text-red-900 p-3">{battle.error}
         <button className="btn ml-2" onClick={battle.dismiss}>Dismiss</button></div>}
-      {children}
+      <DeckLoading sync={hands}>{children}</DeckLoading>
     </CombatContext.Provider>
   );
 }
 
 export function useCombatState() {
   return useContext(CombatContext);
+}
+
+// Persist only after an action. Opening a second screen must never shuffle a saved pile.
+export function useDrawer(id,create,inputs){
+  const [standalone,update]=useState({});
+  const {drawers,setDrawers}=useCombatState()||{drawers:standalone,setDrawers:update};
+  const initial=React.useMemo(create,[id,...inputs]);
+  const value=drawers[id]||initial;
+  function field(key){
+    return [value[key],change=>setDrawers(all=>{
+      const current=all[id]||initial;
+      const next=typeof change==='function'?change(current[key]):change;
+      return {...all,[id]:{...current,[key]:next}};
+    })];
+  }
+  return field;
 }

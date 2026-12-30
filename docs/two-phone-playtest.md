@@ -58,3 +58,5 @@ Open `http://<LAN-IPv4>:4192/?role=DM` and `http://<LAN-IPv4>:4192/?role=Player`
 3. Open Campaigns again and switch to Original campaign. Both phones should agree on the original roster and turn.
 4. Create a new shared campaign on one phone. Reopen Campaigns on the second phone and choose that name. Confirm a new hero and adventure appear on both. Switch only one phone back and verify changes stay in their own games.
 5. Use the same browser and address to reopen local copies. Closing a private session can erase them. A local copy includes this phone's DM hand and decks. Open forms and pending manual hits are excluded.
+
+For an automated live check, run `node tests/liveCampaign.mjs --live-trial` only with the intended Firebase trial configuration. This creates a new random test room with disposable records. It uses two isolated Chrome sessions and writes no normal campaign data. The room remains in Firestore after the run. It checks concurrent Health changes, a face-down Growing Dread card, reload and switching to the original empty trial game.

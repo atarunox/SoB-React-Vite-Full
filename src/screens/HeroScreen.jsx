@@ -1,35 +1,35 @@
 import Campaigns from '../components/Campaigns';
 import {campaignStorage,named,campaign} from '../utils/campaignStorage.js';
 // src/screens/HeroScreen.jsx
-import OnceTracker from '../components/OnceTracker';
+const OnceTracker=React.lazy(()=>import('../components/OnceTracker'));
 import SyncIndicator from '../components/SyncIndicator';
 import PendingActions from '../components/PendingActions';
 import EncounterPrompt from '../components/EncounterPrompt';
 import KnockedOut from '../components/KnockedOut';
-import HeroDeck from '../components/HeroDeck';
-import HeroFaction from '../components/HeroFaction';
-import HeroAllies from '../components/HeroAllies';
+const HeroDeck=React.lazy(()=>import('../components/HeroDeck'));
+const HeroFaction=React.lazy(()=>import('../components/HeroFaction'));
+const HeroAllies=React.lazy(()=>import('../components/HeroAllies'));
 import { exploreStep } from '../utils/tableGuidance';
 import { shortSpace } from '../utils/depthTrack';
 import React, { useState, useRef, useLayoutEffect } from 'react';
 import { usePosse } from '../context/PosseContext';
 import { useHero } from '../context/HeroContext';
 
-import StatsTab from '../components/StatsTab';
-import GearTab from '../components/GearTab';
+const StatsTab=React.lazy(()=>import('../components/StatsTab'));
+const GearTab=React.lazy(()=>import('../components/GearTab'));
 const UpgradeTab = React.lazy(() => import('../components/UpgradeTab'));
 const TownTab = React.lazy(() => import('../components/TownTab/index.jsx'));
-import ConditionsTab from '../components/ConditionsTab';
+const ConditionsTab=React.lazy(()=>import('../components/ConditionsTab'));
 const DMTab = React.lazy(() => import('../components/DM/DMTab'));
 const MiscTab = React.lazy(() => import('../components/MiscTab'));
-import PosseTab from '../components/PosseTab';
+const PosseTab=React.lazy(()=>import('../components/PosseTab'));
 import RecoveryPanel from '../components/RecoveryPanel';
 import HeroSheet from '../components/HeroSheet';
-import CreateHero from '../components/CreateHero';
-import HeroSelector from '../components/HeroSelector';
+const CreateHero=React.lazy(()=>import('../components/CreateHero'));
+const HeroSelector=React.lazy(()=>import('../components/HeroSelector'));
 const AdventureTrackView = React.lazy(()=>import('../components/AdventureTrackView'));
-import CardCheck from '../components/CardCheck';
-import HeroMap from '../components/HeroMap';
+const CardCheck=React.lazy(()=>import('../components/CardCheck'));
+const HeroMap=React.lazy(()=>import('../components/HeroMap'));
 import LanternMark from '../components/LanternMark';
 import {lanternHolder} from '../utils/positions';
 

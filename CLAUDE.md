@@ -1,5 +1,9 @@
 # Shadows of Brimstone — Hero Tracker App
 
+## Campaign follow-up after 3e17649
+
+Codex owns campaign backups, slot management, phone trial checks, deck and hand sync, expansion filters and lazy imports. Please keep scans in separate data files and flag overlap before editing shared deck consumers.
+
 ## Campaign slots after 36c5936
 
 Codex owns the campaign switcher, scoped storage imports, Firestore paths and rules, theme artwork, MissionCard sorting and campaign walkthrough. Please keep card data work separate and flag overlap.

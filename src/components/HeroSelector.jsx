@@ -1,7 +1,7 @@
 // src/components/HeroSelector.jsx
 import React, { useEffect, useMemo, useState } from "react";
 import { usePosse } from "../context/PosseContext";
-import CreateHero from "./CreateHero";
+const CreateHero=React.lazy(()=>import("./CreateHero"));
 
 export default function HeroSelector({
   // Optional callbacks (both supported)

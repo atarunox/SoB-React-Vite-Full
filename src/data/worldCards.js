@@ -1,3 +1,4 @@
+import {includedWorld} from '../utils/expansions.js';
 // The World cards. `rules` is what the printed card says (Bryan's scans of 29 December 2026).
 //   as      a World that borrows another World's Map cards, Encounters and Depth Events.
 //           Its Threats and Artifacts stay those of the World the Mission began in.
@@ -30,7 +31,7 @@ export const playsAs = (name) => WORLD_CARDS.find((c) => c.name === name)?.as ||
 export const worldCard = (name) => WORLD_CARDS.find((c) => c.name === name) || null;
 
 /** The Worlds a random World card can lead to. */
-export const drawableWorlds = (cards = WORLD_CARDS) => cards.filter((c) => !c.noDraw);
+export const drawableWorlds = (cards = WORLD_CARDS) => cards.filter((c) => !c.noDraw && includedWorld(c));
 
 export default WORLD_CARDS;
 

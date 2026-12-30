@@ -14,11 +14,35 @@ export async function checkCampaigns(a,b,click){
   const hero=await a.evaluate(()=>game.posse.posse[0]);
   await a.evaluate(()=>game.combat.battle.commit(f=>({...f,turn:{...f.turn,round:3}})));
   await menu(a);
+  await a.getByText(/^Backups ·/).click();
+  await button(a,/^Recover checkpoint/).waitFor();
+  const [download]=await Promise.all([a.waitForEvent('download'),button(a,'Export campaign').click()]);
+  const input=a.getByLabel('Import campaign');
+  await input.setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{}')});
+  await a.getByText('Choose a valid campaign backup file.').waitFor();
+  await input.setInputFiles(await download.path());
+  await button(a,'Recover as copy').click();
+  await button(a,/^Original campaign recovered/).waitFor();
+  async function manage(name){
+    await a.getByText('Manage campaigns & archives').click();
+    await button(a,new RegExp('^Manage '+name)).click();
+  }
+  await manage('Original campaign recovered');
+  await a.getByLabel('New name').fill('Reimport');
+  await button(a,'Rename').click();
+  await manage('Reimport');
+  await button(a,'Archive campaign').click();
+  await manage('Reimport');
+  assert.ok(await button(a,'Delete permanently').isDisabled());
+  await a.getByLabel('Type the campaign name to confirm').fill('Reimport');
+  await button(a,'Delete permanently').click();
   await button(a,'Save a copy').click();
   await a.getByLabel('Campaign name').fill('Checkpoint');
   await button(a,'Save copy').click();
   await button(a,'Start new campaign').click();
   await a.getByLabel('Campaign name').fill('Kyoto');
+  await a.getByText(/^Expansions ·/).click();
+  await a.getByLabel('Trederra',{exact:true}).uncheck();
   await a.getByLabel('Starting dice mode').selectOption('manual');
   await a.getByLabel('Player phones only keep records').check();
   await go(a,'Create campaign');
@@ -26,6 +50,7 @@ export async function checkCampaigns(a,b,click){
   assert.deepEqual(await a.evaluate(()=>[game.posse.posse.length,game.world.world,game.adventure.state.recordOnly]),[0,'Forbidden Fortress',true]);
 
   assert.equal(await a.evaluate(()=>game.combat.battle.field.turn.round),1);
+  assert.equal(await a.evaluate(()=>game.registry.drawOtherWorldArtifact('Trederra')),null);
   await click(a,'Create your first hero');
   assert.equal(await a.getByLabel('Category',{exact:true}).inputValue(),'Forbidden Fortress');
   await a.getByLabel('Hero Name').fill('Yuki');
@@ -48,7 +73,7 @@ export async function checkCampaigns(a,b,click){
   assert.equal(await a.evaluate(()=>game.posse.posse[0].name),hero.name);
   assert.equal(await a.evaluate(()=>game.combat.battle.field.turn.round),3);
   assert.notEqual(await a.evaluate(()=>game.adventure.state.turn),7);
-  await menu(a);await go(a,/^Original campaign/);
+  await menu(a);await go(a,/^Original campaign Shared/);
   await a.waitForFunction(()=>game.adventure.state.turn===7);
   await menu(a);await button(a,'Start new campaign').click();
   await a.getByLabel('Campaign name').fill('Co-op');
@@ -59,6 +84,15 @@ export async function checkCampaigns(a,b,click){
   assert.equal(await b.evaluate(()=>game.posse.posse.length),0);
   await b.evaluate(h=>game.posse.addHero({...h,name:'Co-op hero'}),hero);
   await a.waitForFunction(()=>game.posse.posse[0]?.name==='Co-op hero');
+  await Promise.all([a,b].map((p,i)=>p.evaluate(i=>game.combat.addToHand({name:'Card '+i}),i)));
+  for(const p of [a,b])await p.waitForFunction(()=>game.combat.dmHand.length===2);
+  const cardId=await a.evaluate(()=>game.registry.drawGear(true).id);
+  await b.waitForFunction(id=>{
+    const prefix='sob:game:'+JSON.parse(localStorage.getItem('sob:campaign:current')).id+':';
+    return JSON.parse(localStorage.getItem(prefix+'sob:drawPiles'))?.feudal?.some(([key])=>key===id);
+  },cardId);
+  await b.reload();
+  await b.waitForFunction(()=>window.game?.combat.dmHand.length===2);
   await a.evaluate(()=>game.adventure.updateAdventure({turn:4}));
   await b.waitForFunction(()=>game.adventure.state.turn===4);
   await a.evaluate(()=>game.combat.battle.commit(f=>({...f,turn:{...f.turn,round:5}})));
@@ -71,9 +105,20 @@ export async function checkCampaigns(a,b,click){
     const prefix='sob:game:'+JSON.parse(localStorage.getItem('sob:campaign:current')).id+':';
     return JSON.parse(localStorage.getItem(prefix+'sob:drawPiles')).feudal.some(([key,n])=>key===id && n===1);
   },drawn),true);
-  await menu(b);await go(b,/^Original campaign/);
+  await menu(b);await go(b,/^Original campaign Shared/);
   await b.waitForFunction(()=>game.adventure.state.turn===7);
   assert.equal(await b.evaluate(()=>game.posse.posse[0].name),hero.name);
   await b.waitForFunction(()=>game.combat.battle.field.turn.round===3);
+  await menu(a);
+  await manage('Co-op');
+  await button(a,'Archive campaign').click();
+  await manage('Co-op');
+  await a.getByLabel('Type the campaign name to confirm').fill('Co-op');
+  await button(a,'Move to Trash').click();
+  await manage('Co-op');
+  await button(a,'Restore campaign').click();
+  await button(a,/^Co-op/).waitFor();
+  await menu(b);
+  await button(b,/^Co-op/).waitFor();
   console.log('Campaign checkpoints, Fortress setup and two-client switching passed');
 }

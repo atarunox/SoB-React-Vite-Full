@@ -48,6 +48,7 @@ function extractEnemyModifiers(card) {
 
 export default function DMDarknessDrawer({ world = "Mines" }) {
   const {
+    darknessCurrent:current,setDarknessCurrent:setCurrent,darknessQueue:drawQueue,setDarknessQueue:setDrawQueue,
     darknessDeck, setDarknessDeck,
     darknessHeld, setDarknessHeld,
     darknessActive, setDarknessActive,
@@ -68,8 +69,7 @@ export default function DMDarknessDrawer({ world = "Mines" }) {
   }, [home]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Queue for drawing multiple cards and resolving them 1 by 1
-  const [drawQueue, setDrawQueue] = useState([]);
-  const [current, setCurrent] = useState(null);
+
 
   // Index for cycling held cards
   const [heldIndex, setHeldIndex] = useState(0);

@@ -19,7 +19,11 @@ service cloud.firestore {
         && request.resource.data.id == slot && request.resource.data.local == false
         && request.resource.data.name is string && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 48
-        && request.resource.data.keys().hasOnly(['id','name','core','createdAt','local','dice']);
+        && request.resource.data.keys().hasOnly(['id','name','core','createdAt','local','dice','excluded']) && request.resource.data.get('excluded',[]) is list;
+      allow update: if member() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','archived','deleted'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 48 && request.resource.data.get('archived',false) is bool
+        && request.resource.data.get('deleted',false) is bool;
       match /heroes/{id} {
         allow read, delete: if member();
         allow create, update: if member() && request.resource.data.get('id', id) == id;
@@ -31,6 +35,15 @@ service cloud.firestore {
         allow read: if member();
         allow create, update: if member() && request.resource.data.turn is int
           && request.resource.data.depth is int && request.resource.data.darkness is int;
+      }
+      match /gameState/{deck} {
+        function validDeck(){
+          return deck in ['hands','piles'] && member() && request.resource.data.keys().hasOnly(['rev','state'])
+            && request.resource.data.state is string && request.resource.data.rev is int;
+        }
+        allow read: if deck in ['hands','piles'] && member();
+        allow create: if validDeck() && request.resource.data.rev == 1;
+        allow update: if validDeck() && request.resource.data.rev == resource.data.rev + 1;
       }
       match /gameState/battlefield {
         function validFight() {
