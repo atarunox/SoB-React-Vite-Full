@@ -6,6 +6,7 @@ import { ENCOUNTER_DECKS } from '../src/data/encounters/index.js';
 import { SCAVENGE_TIMES, pieceImage, scavenged, tileMarks } from '../src/utils/tileCards.js';
 import { heroesFor } from '../src/utils/positions.js';
 import { boardPieces, horrorSign } from '../src/utils/boardPieces.js';
+import { passageEncounters } from '../src/data/encounters/bellyEncounters.js';
 import { mineCards } from '../src/data/maps/mineCards.js';
 import { TILE_PIECES } from '../src/data/maps/tilePieces.js';
 import { canTurn, deadEnd, doorPatch, figureSpots, fitPatch, layoutTiles, markPatch, needsPassage, newTileFit, nudgePatch, overlaps, passageBefore, pieceOf, scavengePatch, tileImage, turnPatch } from '../src/utils/tileLayout.js';
@@ -196,7 +197,9 @@ test('a tile is Scavenged by the size of the party, or as often as its encounter
 
 test('every "may be Scavenged N times" card is counted', () => {
   const printed = {};
-  for (const card of Object.values(ENCOUNTER_DECKS).flat()) {
+  for (const card of [...Object.values(ENCOUNTER_DECKS).flat(), ...passageEncounters]) {
+    const extra = JSON.stringify(card).match(/Scavenged (?:up to )?(\d+) extra times/);
+    if (extra && card.remainsInPlay) printed[card.name] = `+${extra[1]}`;
     const m = JSON.stringify(card).match(/Scavenged?[^".]{0,30}?(up to|an extra) (\d+) times/i);
     if (m && card.remainsInPlay) printed[card.name] = m[1] === 'up to' ? Number(m[2]) : `+${m[2]}`;
   }

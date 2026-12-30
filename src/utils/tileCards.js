@@ -25,7 +25,7 @@ export function pieceOf(row, turn = 0) {
   const id = turns ? turns[Number(turn) % turns.length || 0] : TILE_PIECES[key] ? key : null;
   return { id, piece: id ? TILE_PIECES[id] : PLAIN, turns: turns?.length || 0 };
 }
-const FOLDER = { bw: 'blasted_wastes', cynder: 'cynder', jargono: 'jargono', canyon: 'canyon', ship: 'ship', targa: 'targa', fort: 'fortress' };
+const FOLDER = { bw: 'blasted_wastes', cynder: 'cynder', jargono: 'jargono', canyon: 'canyon', ship: 'ship', targa: 'targa', fort: 'fortress', forest: 'forest', belly: 'belly' };
 export const pieceImage = (id) => `/assets/images/tiles/${id === 'cynder_ritual_room' ? 'mine' : FOLDER[id.split('_')[0]] || 'mine'}/${id}.webp`;
 
 // Encounters in play that let their tile be Scavenged more often, as printed.
@@ -33,6 +33,7 @@ export const pieceImage = (id) => `/assets/images/tiles/${id === 'cynder_ritual_
 export const SCAVENGE_TIMES = {
   'Lava Waterfalls': 5, 'Venting Steam': 3, Boneyard: 5, 'Bubbling Bog': 5, 'Martyrs for the Cause': 5, 'Flooded Passage': 3,
   'Acid Drips': 3, 'Buried Loot': 5, 'Fresh Salvage': '+4', 'Ocean of Bone': 5, 'Dark Stone Experiments': 5, 'Broken Barricades': '+3',
+  'Bile Duct': '+2', 'Mucus Webs': '+2',
 };
 /**
  * Scavenged markers on tile n: { done, max }. The revised rulebook (page 14) allows

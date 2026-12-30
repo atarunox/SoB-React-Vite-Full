@@ -1,3 +1,4 @@
+import { passageEncounters } from '../../data/encounters/bellyEncounters.js';
 import VotePanel from './VotePanel';
 import { promptOf, tally } from '../../utils/encounterVote';
 import { isDead } from '../../utils/heroConditions';
@@ -189,7 +190,9 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     const next = {...placed,...fit,depth};
     // Vampire Nest and Altar of the Beast bring a Cross Passage when nothing else is open.
     const extra = needsPassage(next) && passageBefore(next);
-    save({tiles:extra ? extra.tiles : next.mission.tiles,pending:{world:to}}, {depth:extra ? extra.depth : depth, ...places, ...fit, ...(extra && extra.patch)});
+    // Every Passage in the Belly of the Beast brings a Passage Encounter.
+    const passage = to === 'Belly of the Beast' && / Passage$/.test(tile.name) && {...place(passageEncounters,'Belly Passage'),drawId:newId(),rolls:[]};
+    save({tiles:extra ? extra.tiles : next.mission.tiles,pending:{world:to,...passage}}, {depth:extra ? extra.depth : depth, ...places, ...fit, ...(extra && extra.patch)});
   }
   const challenge = challengeOf(m);
   const newId = () => globalThis.crypto?.randomUUID?.() || String(Date.now());
