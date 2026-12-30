@@ -1,6 +1,7 @@
 // Drawing Loot, Gear and Artifact cards into the shared Loot Pool.
 // `deck` is the card registry (useDeckRegistry): a drawn item leaves its deck.
 import { LOOT_DECKS } from '../data/lootDecks.js';
+import { FORTRESS, otherWorlds, themeOf } from './themes.js';
 import { additionalCards } from './printedDecks.js';
 
 /* =========================================================
@@ -90,10 +91,12 @@ export function expandLoot(deck, baseCard, drawnFor, worldName, random = Math.ra
     if (item) return makeExpandedItemEntry(item, 'Artifact', baseCard.name, drawnFor, baseCard.xp);
   }
   if (isRelicCard(baseCard)) {
-    const die = 1 + Math.floor(random() * 6), from = OTHER_WORLDS[Math.floor(random() * OTHER_WORLDS.length)];
-    const item = die < 5 ? deck.drawGear() : die === 5 ? deck.drawMineArtifact() : deck.drawOtherWorldArtifact(from);
+    // In the Fortress the home Artifact and the OtherWorlds are its own.
+    const theme = themeOf(worldName), away = otherWorlds(theme, OTHER_WORLDS);
+    const die = 1 + Math.floor(random() * 6), from = away[Math.floor(random() * away.length)];
+    const item = die < 5 ? deck.drawGear() : die === 5 ? (theme === FORTRESS ? deck.drawOtherWorldArtifact(FORTRESS) : deck.drawMineArtifact()) : deck.drawOtherWorldArtifact(from);
     if (item) return makeExpandedItemEntry(item, die < 5 ? 'Gear' : 'Artifact',
-      `Relic From Another Place (rolled ${die}: ${die < 5 ? 'Gear' : die === 5 ? 'Mine Artifact' : from + ' Artifact'})`, drawnFor, baseCard.xp);
+      `Relic From Another Place (rolled ${die}: ${die < 5 ? 'Gear' : die === 5 ? (theme === FORTRESS ? 'Fortress Artifact' : 'Mine Artifact') : from + ' Artifact'})`, drawnFor, baseCard.xp);
   }
 
   // Gear draw card (may swap to Artifact if NOT Mines)

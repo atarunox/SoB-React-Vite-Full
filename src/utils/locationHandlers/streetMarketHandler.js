@@ -1,4 +1,5 @@
 // src/utils/locationHandlers/streetMarketHandler.js
+import { artifactWorlds } from '../themes.js';
 import { maxGritOf } from '../heroConditions.js';
 import { loadTownState, saveTownState } from '../townState';
 import { WORLD_CARDS, drawableWorlds } from '../../data/worldCards';
@@ -431,7 +432,7 @@ export async function apply(roll, ctx) {
     }
 
     const availableWorlds = Array.isArray(WORLD_CARDS) && WORLD_CARDS.length > 0
-      ? filterHexWorlds(drawableWorlds())
+      ? artifactWorlds(filterHexWorlds(drawableWorlds()), 'Mines')
       : Object.keys(worldArtifactMap).map(w => ({ name: w }));
 
     if (!availableWorlds.length) {

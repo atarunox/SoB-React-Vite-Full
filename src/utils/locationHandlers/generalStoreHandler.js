@@ -1,4 +1,5 @@
 // src/utils/locationHandlers/generalStoreHandler.js
+import { artifactWorlds } from '../themes.js';
 import { loadTownState, saveTownState } from '../../utils/townState';
 import { d6 as _d6 } from '../../utils/diceHelpers';
 import { getEventDisplay } from '../locationEventText';
@@ -239,7 +240,7 @@ export async function apply(roll, ctx) {
     }
 
     const availableWorlds = Array.isArray(WORLD_CARDS) && WORLD_CARDS.length > 0
-      ? filterHexWorlds(drawableWorlds())
+      ? artifactWorlds(filterHexWorlds(drawableWorlds()), 'Mines')
       : Object.keys(worldArtifactMap).map(w => ({ name: w }));
 
     if (!availableWorlds.length) {

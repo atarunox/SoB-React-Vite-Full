@@ -1,14 +1,15 @@
 // Which Darkness and Growing Dread decks are on the table: the Mines ones, or the Forbidden Fortress ones.
-// A Mission keeps the decks of the World it began in, even after a Gate. `mission.home` is saved at the start.
+// A Mission keeps the decks of the World it began in, even after a Gate, unless the DM allows theme crossover. `mission.home` is saved at the start.
 import { DARKNESS_CARDS } from '../data/darknessCards.js';
 import { GROWING_DREAD_CARDS } from '../data/growingDreadCards.js';
 import { FORTRESS_DARKNESS, FORTRESS_DREAD } from '../data/fortressDarkness.js';
 import { fullDeck } from '../data/deckCopies.js';
-import { FORTRESS, homeOf } from './threatDraw.js';
+import { homeOf } from './threatDraw.js';
+import { FORTRESS, crossThemesOn } from './themes.js';
 
 export { FORTRESS };
 /** 'Forbidden Fortress' or 'Mines'. */
-export const homeDeck = (world, state) => homeOf(world, state?.active ? state.mission?.home : null);
+export const homeDeck = (world, state) => homeOf(world, state?.active && !crossThemesOn(state) ? state.mission?.home : null);
 export const darknessDeckFor = (home) => (home === FORTRESS ? FORTRESS_DARKNESS : DARKNESS_CARDS);
 export const dreadDeckFor = (home) => (home === FORTRESS ? FORTRESS_DREAD : GROWING_DREAD_CARDS);
 const sideOf = (card) => card?.home || 'Mines';

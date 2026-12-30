@@ -3,6 +3,7 @@
 // then optionally offering it for sale to the hero.
 
 import { WORLD_CARDS, drawableWorlds } from '../../data/worldCards';
+import { artifactWorlds } from '../themes.js';
 import { filterHexWorlds } from '../hexContent';
 import { mineArtifacts } from '../../data/items/mineArtifacts';
 import { otherWorldArtifacts } from '../../data/items/otherWorldArtifacts.js';
@@ -25,11 +26,12 @@ function buildWorldArtifactMap() {
 
 // Draw a random world card and a random artifact from that world.
 // Returns { worldCard, worldName, artifact } or { worldCard, worldName, artifact: null } if no artifacts in pool.
-export function drawWorldCardAndArtifact() {
+// `home` is the theme of this Town: 'Mines' or 'Forbidden Fortress'. `other` leaves out the home World itself.
+export function drawWorldCardAndArtifact(home = 'Mines', other = false) {
   const worldArtifactMap = buildWorldArtifactMap();
 
   const availableWorlds = Array.isArray(WORLD_CARDS) && WORLD_CARDS.length > 0
-    ? filterHexWorlds(drawableWorlds())
+    ? artifactWorlds(filterHexWorlds(drawableWorlds()), home).filter((w) => !other || w.name !== home)
     : Object.keys(worldArtifactMap).map(w => ({ name: w }));
 
   if (!availableWorlds.length) {

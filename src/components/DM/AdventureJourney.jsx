@@ -30,6 +30,7 @@ import { needsPassage, newTileFit, passageBefore } from '../../utils/tileLayout'
 import { drawnTiles, hasNewWay, homeWorld, knownFit, knownRow, knownWays, leaveMine, newWay, openGates, visitResult } from '../../utils/overland';
 import { mineOf } from '../../data/hexcrawl/overlandMap';
 import { WORLD_CARDS } from '../../data/worldCards';
+import { crossThemesOn, themeWorlds } from '../../utils/themes';
 import { useWorld } from '../../context/WorldContext';
 import { MinePicker } from './OverlandMap';
 import HenchmanChart from './HenchmanChart';
@@ -402,7 +403,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
         </div>
         {m.mine && last && <label className="flex flex-wrap items-center gap-2">Gate on tile {m.tiles.length}
           <select className="select select-bordered min-h-[44px] flex-1" value={m.tiles.at(-1).gate || ''} onChange={e=>noteGate(e.target.value)}>
-            <option value="">None</option>{WORLD_CARDS.map(w=><option key={w.name}>{w.name}</option>)}
+            <option value="">None</option>{themeWorlds(WORLD_CARDS, m.home || 'Mines', crossThemesOn(state)).map(w=><option key={w.name}>{w.name}</option>)}
           </select></label>}
       </>}
     {encounterView && inPlay.map(e => <details key={e.tile+e.name}>
