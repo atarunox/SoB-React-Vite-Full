@@ -8,6 +8,7 @@ import { TOWN_TYPES, plagueResult } from '../../data/townTypes';
 import { VILLAGE_TYPES } from '../../data/townLocations/FeudalVillage/villageTypes';
 import { VILLAGE_SIZES } from '../../data/townLocations/FeudalVillage/expanded';
 import { TOWN_KINDS, buildVillage, noTown, rollVillageType, townKind, townRules } from '../../utils/townTypes';
+import { FORTRESS, crossThemesOn, otherWorlds } from '../../utils/themes';
 import { useWorld } from '../../context/WorldContext';
 import { BLASTED_WASTES_TOWN_IDS, FEUDAL_VILLAGE_IDS, FRONTIER_TOWN_IDS, shopDataById } from '../../data/shopDataByID';
 import { useAdventure } from '../../context/AdventureContext';
@@ -82,14 +83,15 @@ export default function TownTypePanel() {
   }
 
   // Special stock: Fresh Supplies, Black Market Alley and strange Artifacts.
-  const gearOffer = (extra) => { const item = registry.drawGear(); return item && { key: Math.random().toString(36).slice(2), item, ...extra }; };
-  const artifactOffer = (extra) => { const world = WORLDS[Math.floor(Math.random() * WORLDS.length)], item = registry.drawOtherWorldArtifact(world); return item && { key: Math.random().toString(36).slice(2), item, world, ...extra }; };
+  const gearOffer = (extra) => { const item = registry.drawGear(feudal); return item && { key: Math.random().toString(36).slice(2), item, ...extra }; };
+  const away = otherWorlds(feudal ? FORTRESS : 'Mines', WORLDS, crossThemesOn(state));
+  const artifactOffer = (extra) => { const from = feudal && extra.kind === 'market' ? [FORTRESS, ...away] : away, world = from[Math.floor(Math.random() * from.length)], item = registry.drawOtherWorldArtifact(world); return item && { key: Math.random().toString(36).slice(2), item, world, ...extra }; };
   const worldOffer = (name, extra) => { const item = registry.drawOtherWorldArtifact(name); return item && { key: Math.random().toString(36).slice(2), item, world: name, ...extra }; };
   /** Village stock: a few cards at once, at the price printed on the event. */
   function stock(what) {
     const n = Math.ceil(d6() / 2);
     const made = what === 'moving' ? Array.from({ length: n }, () => gearOffer({ kind: 'moving' }))
-      : what === 'port' ? ((w) => Array.from({ length: n }, () => worldOffer(w, { kind: 'port', die: d6() })))(WORLDS[Math.floor(Math.random() * WORLDS.length)])
+      : what === 'port' ? ((w) => Array.from({ length: n }, () => worldOffer(w, { kind: 'port', die: d6() })))(away[Math.floor(Math.random() * away.length)])
         : Array.from({ length: n - 1 }, () => worldOffer('Forbidden Fortress', { kind: 'cursed' }));
     setLog(`${what === 'cursed' ? `D3-1 = ${n - 1}` : `D3 = ${n}`} card${(what === 'cursed' ? n - 1 : n) === 1 ? '' : 's'}.`);
     setOffers([...offers, ...made.filter(Boolean)]);

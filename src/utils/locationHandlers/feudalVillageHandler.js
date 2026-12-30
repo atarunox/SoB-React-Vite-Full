@@ -3,6 +3,7 @@ import { advanceDarkness, destroyLocation, ejectHero, eventFlags, loadTownState,
 import { FEUDAL_VILLAGE_IDS, feudalLocation } from '../../data/townLocations/FeudalVillage/index.js';
 import { drawArtifactFromWorld, drawWorldCardAndArtifact } from './worldCardDraw';
 import { offerGritReroll } from '../diceHelpers';
+import { FORTRESS } from '../themes.js';
 import { runVillageEvent } from './feudalVillage.js';
 
 /**
@@ -35,9 +36,9 @@ export function villageContext(io) {
     hazardMod: (n) => patchStayMods({ hazardRollMod: (Number(loadTownState().stayMods?.hazardRollMod) || 0) + n }),
     endVisit: (ids) => outOfTown(ids || [heroId]),
     fleeTown: () => { ejectHero(heroId); outOfTown([heroId]); },
-    drawArtifact: async (world) => {
+    drawArtifact: async (world, other = false) => {
       if (world) { const artifact = village.drawArtifact?.(world) || drawArtifactFromWorld(world); return artifact && { artifact, world }; }
-      const { artifact, worldName } = drawWorldCardAndArtifact();
+      const { artifact, worldName } = drawWorldCardAndArtifact(FORTRESS, other);
       return artifact ? { artifact, world: worldName } : null;
     },
     drawGear: async () => village.drawGear?.() || null,

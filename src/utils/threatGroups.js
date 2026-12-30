@@ -1,3 +1,4 @@
+import { isCrossing } from './themes.js';
 import { sheetStats, drawThreat } from './threatDraw.js';
 import { applyThreatEffects } from './threatEffects.js';
 import { outlawGroups, raiseLevel, themeGroups, missionThreat, themeThreat, threatChanges } from './adventureModes.js';
@@ -128,7 +129,8 @@ export function startThreat(world, level, sheets, posse, mission = null, rollMod
   const theme = boss || own?.done ? { notes: [], card: null } : themeThreat(mission, at, Math.random, rollModeDie);
   if (own) theme.notes = [...own.notes, ...theme.notes];
   if (own?.world) world = own.world;
-  const home = mission?.home;
+  // With theme crossover on, the World you are in decides.
+  const home = isCrossing() ? undefined : mission?.home;
   const pool = own?.pool || (theme.card ? { world: theme.card.world || 'Mines', cards: [theme.card] } : challengeThreats(challenge, at));
   let card = drawThreat(world, at, sheets, posse.length, brutal, Math.random, pool || undefined, home)
     || (pool && drawThreat(world, at, sheets, posse.length, brutal, Math.random, undefined, home));

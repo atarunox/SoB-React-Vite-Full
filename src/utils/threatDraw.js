@@ -1,6 +1,7 @@
 import { printedThreats } from '../data/enemies/printedThreats.js';
 import { THREAT_DECKS } from '../data/enemies/threatDecks.js';
 import { normalizeEnemyData } from './enemyUtils.js';
+import { FORTRESS, otherWorlds, themeOf } from './themes.js';
 import { THREAT_LEADERS } from '../data/enemies/threatLeaders.js';
 
 const pick = (array, random) => array[Math.floor(random() * array.length)];
@@ -21,11 +22,10 @@ function inBand(line, heroes) {
   return heroes >= min && heroes <= max;
 }
 
-export const FORTRESS = 'Forbidden Fortress';
-const FORTRESS_WORLDS = [FORTRESS, 'Forest of the Dead', 'Belly of the Beast', 'Haunted Castle', 'Fire Caves', 'Deep Forest', 'Island Castle', 'Dark Swamp'];
+export { FORTRESS };
 const OTHER_WORLDS = ['Blasted Wastes','Derelict Ship','Caverns of Cynder','Swamps of Jargono','Targa Plateau'];
 /** Which standard decks are on the table: the Mines ones, or the Forbidden Fortress ones. `home` is where the Mission began. */
-export const homeOf = (world, home) => home || (FORTRESS_WORLDS.includes(world) ? FORTRESS : 'Mines');
+export const homeOf = (world, home) => home || themeOf(world);
 
 const variants = {
   'Dune Stinger': 'Swamp Stingers', 'Desert Strangler': 'Stranglers',
@@ -138,9 +138,9 @@ export function drawThreat(world, level, sheets, heroes, brutal, random = Math.r
           continue;
         }
         const tier = /^Low/.test(extra.name) ? 'low' : /^Med/.test(extra.name) ? 'medium' : standard;
-        const fromWorld = /^World/.test(extra.name) && pick(home === FORTRESS ? [...OTHER_WORLDS, 'Belly of the Beast'] : OTHER_WORLDS, random);
+        const fromWorld = /^World/.test(extra.name) && pick(otherWorlds(home, OTHER_WORLDS), random);
         for (let i = 0; i < n; i++) {
-          const region = /^OtherWorld/.test(extra.name) ? pick(OTHER_WORLDS, random)
+          const region = /^OtherWorld/.test(extra.name) ? pick(otherWorlds(home, OTHER_WORLDS), random)
             : fromWorld || /^Forest/.test(extra.name) ? fromWorld || 'Forest of the Dead'
             : /^Cynder/.test(extra.name) ? 'Caverns of Cynder' : home;
           const child = draw(threatPool(region, tier, home), elite + Number(/^Elite/.test(extra.name)), depth + 1);

@@ -1,4 +1,3 @@
-import { FORTRESS, homeDeck } from '../../utils/homeDecks';
 import './Tools.css';
 import { spaceName } from '../../utils/depthTrack';
 import { useAdventure } from '../../context/AdventureContext';
@@ -42,6 +41,7 @@ import { ENEMY_CARDS } from '../../data/enemyCards';
 import { WORLD_CARDS_BY_CAMPAIGN } from '../../data/worldCards';
 import { getActiveModifiers } from '../../utils/dynamicModifiers';
 import { chartSet, useHouseRules, setHouseRule } from '../../utils/houseRules';
+import ThemeSetting from './ThemeSetting';
 import HeroWorldsSetting from './HeroWorldsSetting';
 import { filterHexWorlds } from '../../utils/hexContent';
 
@@ -182,6 +182,8 @@ function OptionsPanel({
 
           <HeroWorldsSetting/>
 
+          <ThemeSetting/>
+
           </div>
       </section>
       <section className="tool-box">
@@ -319,9 +321,7 @@ export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot
   const houseRules = useHouseRules();
   // Gear from an optional pack is drawn only while its mode is on.
   const { state:adventureState } = useAdventure() || {};
-  const { setPacks, setFeudalHome } = useDeckRegistry(), { world:here } = useWorld();
-  const feudal = homeDeck(here, adventureState) === FORTRESS;
-  useEffect(() => { setFeudalHome(feudal); }, [feudal, setFeudalHome]);
+  const { setPacks } = useDeckRegistry();
   const packs = packGear(adventureState?.active ? adventureState.mission : null).join();
   useEffect(() => { setPacks(packs ? packs.split(',') : []); }, [packs, setPacks]);
   // Hexcrawl tab only shows when the house rule is enabled.

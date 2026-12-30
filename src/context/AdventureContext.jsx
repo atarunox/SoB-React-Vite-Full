@@ -291,6 +291,7 @@ export function AdventureProvider({ children }) {
       conditionCharts: current.current.conditionCharts || null,
       crossWorldHeroes: current.current.crossWorldHeroes !== false,
       heroWorld: current.current.heroWorld || 'Western',
+      crossThemes: current.current.crossThemes === true,
     };
     // The Overland Map outlasts every Adventure.
     const overland = saved => config.mine ? enterMine(overlandOf(saved), config.mine) : saved.overland || null;
@@ -324,7 +325,7 @@ export function AdventureProvider({ children }) {
         const prepared = changes(heroes);
         prepared.forEach(({patch},i) => tx.update(refs[i], JSON.parse(JSON.stringify({...patch,updatedAt:Date.now()}))));
         tx.set(ref, {...next,playerCharts:previous.playerCharts === true,recordOnly:previous.recordOnly === true,conditionCharts:previous.conditionCharts || null,
-          crossWorldHeroes:previous.crossWorldHeroes !== false,heroWorld:previous.heroWorld || 'Western',overland:map});
+          crossWorldHeroes:previous.crossWorldHeroes !== false,heroWorld:previous.heroWorld || 'Western',crossThemes:previous.crossThemes === true,overland:map});
         return prepared;
       });
       setSyncError('');

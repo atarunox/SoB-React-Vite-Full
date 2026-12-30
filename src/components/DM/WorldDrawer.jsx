@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { WORLD_CARDS, drawableWorlds } from '../../data/worldCards';
 import { filterHexWorlds } from '../../utils/hexContent';
+import { homeDeck } from '../../utils/homeDecks';
+import { crossThemesOn, themeWorlds } from '../../utils/themes';
+import { useAdventure } from '../../context/AdventureContext';
 import { useHouseRules } from '../../utils/houseRules';
 
 function shuffle(array) {
@@ -14,11 +17,15 @@ function shuffle(array) {
 
 export default function WorldDrawer(props) {
   const { hexEnabled } = useHouseRules();
-  return <WorldDeck key={String(hexEnabled)} {...props} worlds={filterHexWorlds(WORLD_CARDS, hexEnabled)} />;
+  const { state } = useAdventure() || {};
+  const all = filterHexWorlds(WORLD_CARDS, hexEnabled), cross = crossThemesOn(state), home = homeDeck(props.value, state);
+  // During a Mission only its own theme can be picked. Between Missions the DM can go anywhere, but a draw keeps the theme.
+  const own = themeWorlds(all, home, cross), worlds = state?.active ? own : all;
+  return <WorldDeck key={[hexEnabled, cross, home].join()} {...props} worlds={worlds} draws={own} />;
 }
 
-function WorldDeck({ setWorld, onChange, value, compact, worlds }) {
-  const [deck, setDeck] = useState(() => shuffle(drawableWorlds(worlds)));
+function WorldDeck({ setWorld, onChange, value, compact, worlds, draws }) {
+  const [deck, setDeck] = useState(() => shuffle(drawableWorlds(draws)));
   const [current, setCurrent] = useState(null);
 
   // Accept either setWorld or onChange prop
@@ -27,7 +34,7 @@ function WorldDeck({ setWorld, onChange, value, compact, worlds }) {
   function drawWorld() {
     let currentDeck = deck;
     if (currentDeck.length === 0) {
-      currentDeck = shuffle(drawableWorlds(worlds));
+      currentDeck = shuffle(drawableWorlds(draws));
     }
     const next = currentDeck[0];
     setCurrent(next);

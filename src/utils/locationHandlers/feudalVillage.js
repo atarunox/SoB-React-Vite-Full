@@ -122,7 +122,7 @@ async function initiativeFight(ctx, log, { dice, need, win, lose }) {
 
 async function sale(ctx, log, kind) {
   const list = [];
-  if (kind === 'spoils') { const [d] = await ctx.roll(1, 6, 'Expedition Spoils: D3 Artifacts'); for (let i = 0; i < Math.ceil(d / 2); i++) list.push(await ctx.drawArtifact(null)); }
+  if (kind === 'spoils') { const [d] = await ctx.roll(1, 6, 'Expedition Spoils: D3 Artifacts'); for (let i = 0; i < Math.ceil(d / 2); i++) list.push(await ctx.drawArtifact(null, true)); }
   else list.push(await ctx.drawArtifact(kind === 'fortressStone' ? 'Forbidden Fortress' : null));
   const found = list.filter((x) => x?.artifact);
   if (!found.length) { log.push('Draw the Artifact from the DM’s deck. Its price is on the event.'); return; }

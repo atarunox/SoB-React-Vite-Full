@@ -1,0 +1,17 @@
+import { useEffect } from 'react';
+import { useAdventure } from '../context/AdventureContext';
+import { useDeckRegistry } from '../context/DeckRegistryContext';
+import { useWorld } from '../context/WorldContext';
+import { FORTRESS, homeDeck } from '../utils/homeDecks';
+import { crossThemesOn, setCrossing } from '../utils/themes';
+
+/** Keeps the Gear deck and the rules outside React on this game's theme, on every phone. */
+export default function ThemeSync() {
+  const { state } = useAdventure();
+  const { world } = useWorld();
+  const { setFeudalHome } = useDeckRegistry();
+  const cross = crossThemesOn(state), feudal = homeDeck(world, state) === FORTRESS;
+  useEffect(() => { setCrossing(cross); }, [cross]);
+  useEffect(() => { setFeudalHome(feudal); }, [feudal, setFeudalHome]);
+  return null;
+}
