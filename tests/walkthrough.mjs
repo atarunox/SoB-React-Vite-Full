@@ -351,6 +351,19 @@ try {
   await local.waitForFunction(()=>game.adventure.state.mission.tiles.at(-1)?.key?.startsWith('jargono_'));
   await click(local,'Clear passage');
   console.log('Cynder map, optional advanced Encounter and switch to Jargono verified.');
+  await local.evaluate(async()=>{
+    const {adventure,combat:{battle},posse}=game;
+    const h=posse.posse[0], id=h.id||h.localId;
+    const track=adventure.state;
+    const old={state:track,patch:{depth:99},updateAdventure:adventure.updateAdventure};
+    adventure.updateAdventure({turn:track.turn+1});
+    if(await battle.commit(f=>f,[],false,old))throw Error('Stale local adventure accepted');
+    adventure.updateAdventure({turn:track.turn});
+    await posse.updateHero(id,()=>({xp:(h.xp||0)+1}),{atomic:true});
+    if(await battle.commit(f=>f,[{id,xp:999}]))throw Error('Stale local payout accepted');
+    await posse.updateHero(id,()=>({xp:h.xp}),{atomic:true});
+    battle.dismiss();
+  });
   await click(local,'Adventure');
   await click(local,'Add clue');
   await local.getByText(/Objective met/).waitFor();
@@ -388,6 +401,16 @@ try {
   await local.reload();
   await local.getByText(/#1 · .* HP/).first().waitFor();
   assert.equal(await local.evaluate(() => JSON.parse(localStorage.getItem('sob_field_v1')).groups[0].figures[0].wounds),1);
+  // Local saves must reject the same stale actions as cloud transactions,
+  // even if both requests are made before React renders the first change.
+  assert.deepEqual(await local.evaluate(async()=>{
+    const h=game.posse.posse[0], id=h.id || h.localId;
+    const opts={atomic:true,expected:{xp:h.xp},requirePatch:true};
+    const edit=()=>game.posse.updateHero(id,x=>({xp:(x.xp||0)+1}),opts);
+    const results=await Promise.all([edit(),edit(),game.posse.updateHero(id,()=>null,{atomic:true,requirePatch:true})]);
+    await game.posse.updateHero(id,()=>({xp:h.xp}),{atomic:true});
+    return results;
+  }),[true,false,false]);
   await (await import('./navigationWalkthrough.mjs')).navigation(local,click);
   // Starting an Adventure set this Hero to 1 Grit. The next check spends two.
   assert.equal(await local.evaluate(() => game.active.hero.currentGrit), 1);

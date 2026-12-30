@@ -230,7 +230,7 @@ export function PosseProvider({ children }) {
         // Pure local mode
         if (createOnly && posseRef.current.some(h => normalizeDocId(h.id || h.localId) === id)) return false;
         setActiveHeroId(id);
-        setPosse((prev) => {
+        const insert = prev => {
           const exists = prev.some(
             (h) =>
               normalizeDocId(h.id) === id ||
@@ -246,7 +246,9 @@ export function PosseProvider({ children }) {
             : [...prev, merged];
 
           return next;
-        });
+        };
+        posseRef.current = insert(posseRef.current);
+        setPosse(insert);
         return true;
       }
 
@@ -285,16 +287,15 @@ export function PosseProvider({ children }) {
         // roll dice or trigger UI and must not be replayed by Firestore.
         if (atomic && typeof maybePatch === 'function') {
           if (!db || db.localMode) {
-            if (!posseRef.current.some(h => normalizeDocId(h.id || h.localId) === idNorm)) return false;
-            setPosse(prev => {
-              const index = prev.findIndex(h => normalizeDocId(h.id || h.localId) === idNorm);
-              if (index < 0) return prev;
-              const patch = maybePatch(prev[index]);
-              if (!patch) return prev;
-              const next = [...prev];
-              next[index] = { ...prev[index], ...patch };
-              return next;
-            });
+            // Keep same-tick local actions consistent with transactional writes.
+            const latest = posseRef.current.find(h => normalizeDocId(h.id || h.localId) === idNorm);
+            if (!latest || (expected && Object.keys(expected).some(key =>
+              stableStringify(expected[key]) !== stableStringify(latest[key])))) return false;
+            const patch = maybePatch(latest);
+            if (!patch) return !requirePatch;
+            const merge = rows => rows.map(h => normalizeDocId(h.id || h.localId) === idNorm ? {...h,...patch} : h);
+            posseRef.current = merge(posseRef.current);
+            setPosse(merge);
             return true;
           }
           try {

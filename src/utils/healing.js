@@ -1,3 +1,4 @@
+import {recoverPools} from './heroVitals.js';
 // Everything a Hero carries or knows that heals, with the printed text.
 import { equippedItems, isRealItem } from './items.js';
 import { activeConditions } from './conditionList.js';
@@ -61,9 +62,8 @@ export function healingSources(hero = {}) {
 
 /** Heal, and pay for it: one token, or the printed Grit. */
 export function healPatch(hero, source, { health = 0, sanity = 0 }) {
-  const up = (now, max, n) => Math.min(Math.max(Number(now) || 0, Number(max) || 0), (Number(now) || 0) + Math.max(0, Math.floor(Number(n)) || 0));
   if (source.grit > (Number(hero.currentGrit) || 0)) return null;
-  const patch = { currentHealth: up(hero.currentHealth, hero.maxHealth, health), currentSanity: up(hero.currentSanity, hero.maxSanity, sanity) };
+  const patch = recoverPools(hero,health,sanity);
   if (source.grit) patch.currentGrit = Number(hero.currentGrit) - source.grit;
   if (source.token != null) {
     const items = hero.sidebags?.items || [];

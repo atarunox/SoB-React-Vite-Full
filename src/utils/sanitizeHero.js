@@ -1,3 +1,4 @@
+import {withVitals} from './heroVitals.js';
 // src/utils/sanitizeHero.js
 import { factionOf } from '../data/factions.js';
 import { cardIdOf } from './items.js';
@@ -25,7 +26,7 @@ const normStatThresholds = (statsObj = {}) => {
 
 export function sanitizeHero(inputHero) {
   if (!inputHero) return null;
-  const hero = { ...inputHero };
+  const hero = withVitals(inputHero);
   // Some town services once saved { max, current } here, and it went out of date.
   for (const [pool, Pool] of [['health', 'Health'], ['sanity', 'Sanity']]) {
     const old = hero[pool];

@@ -47,6 +47,28 @@ try{
  await button(a,'Both').click();
  await button(a,'Done').click();
  await button(a,'DM').click();
+ // Test recovery through the DM screen before starting the shared map.
+ await button(a,'Town').click();
+ await button(a,'Upkeep').click();
+ await a.getByLabel('Recovering hero').selectOption({index:1});
+ await button(a,'Roll 2D6 Heal').click();
+ await a.getByLabel('Healing assigned to Health').press('End');
+ await button(a,'Apply Heal').click();
+ await b.waitForFunction(({health,hp})=>Number.parseInt(document.querySelector(health)?.textContent,10)===hp,{health,hp});
+ console.log('DM recovery reached the player and capped at full Health');
+ await button(a,'Explore').click();
+ await button(a,'Adventure').click();
+ await button(a,'Start Adventure').click();
+ await button(a,'Map').click();
+ await button(a,'Draw Map Tile').click();
+ await button(b,'Map').click();
+ const first='li[aria-label^="Tile 1,"]:visible';
+ await b.locator(first).first().waitFor();
+ const tile=await b.locator(first).first().getAttribute('aria-label');
+ if(tile!==await a.locator(first).first().getAttribute('aria-label'))throw Error('Map mismatch');
+ await b.reload();
+ await b.getByLabel(tile,{exact:true}).first().waitFor();
+ console.log('DM and player see the same Fortress tile after reload');
  await a.getByLabel('More exploration tools').selectOption('growingDread');
  await button(a,'Draw Growing Dread').click();
  await a.getByText('Held Cards (1)').waitFor();

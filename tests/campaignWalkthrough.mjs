@@ -20,6 +20,12 @@ export async function checkCampaigns(a,b,click){
   const input=a.getByLabel('Import campaign');
   await input.setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{}')});
   await a.getByText('Choose a valid campaign backup file.').waitFor();
+  const backup=JSON.parse(await (await import('node:fs/promises')).readFile(await download.path(),'utf8'));
+  const track=JSON.parse(backup.values.sob_adventure_state);
+  track.mission={tiles:[],encounters:[],pending:{card:'{broken'}};
+  backup.values.sob_adventure_state=JSON.stringify(track);
+  await input.setInputFiles({name:'invalid-card.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+  await a.getByText('Choose a valid campaign backup file.').waitFor();
   await input.setInputFiles(await download.path());
   await button(a,'Recover as copy').click();
   await button(a,/^Original campaign recovered/).waitFor();

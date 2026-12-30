@@ -1,7 +1,8 @@
+import {krakenMarker,nameFace} from './krakenMarker';
 import {queueAttack,saveRoll,applyHit} from '../utils/hitQueue';
 import {enemyDefense} from '../utils/enemyDefense';
 import {enemyMechanics} from '../utils/enemyMechanics';
-import {isDice} from '../utils/enemyAttack';
+import {isDice,specialDamage,combatPool,blindMaster} from '../utils/enemyAttack';
 import EnemyAbilities from './DM/EnemyAbilities';
 import React, {useState,useRef,useEffect} from 'react';
 import HeroSheet from './HeroSheet';
@@ -109,7 +110,11 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
   const stats={...printed,armor:printed.armor ?? enemyDefense(enemy).armor};
   const deathBlow = abilities.some(a => /^Death Blow.*D8/i.test(a));
   const damageSpec = profile.damage ?? stats.damage;
-  const diceDamage = isDice(damageSpec);
+  const special=damageSpec==='*' && specialDamage(abilities);
+  const diceDamage = isDice(damageSpec) || !!special;
+  const blind=profile.toHit==='*' && blindMaster(abilities);
+  const pool=combatPool(profile.shots ?? profile.combat ?? (mode === 'melee' ? stats.combat : stats.shots),
+    abilities,posse.filter(h=>(h.rosterStatus??'active')==='active'&&!h.isDead&&!h.dead).length,hero?.level,stat?.('Spirit'));
   const mechanics = enemyMechanics(enemy);
   const attack = kind === 'Enemy attack';
   const healing = kind === 'Post-combat healing';
@@ -176,8 +181,8 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
         option:resolvedOption,picks,scopes,rollOnly:staged,assignedHit:hit || undefined,
         count: Number(fields.get('count')),
         enemy: { ...enemy, adjacent:queue ? fields.get('position')!=='clear' : undefined, defense: Number(fields.get('defense')), armor: fields.get('armor'), abilities },
-        attack: { type: mode, combat: Number(fields.get('dice')), die: Number(fields.get('die')),
-          toHit: fields.get('target'), damage, abilities,
+        attack: { type: mode, combat: fields.get('dice') ? Number(fields.get('dice')) : pool, die: Number(fields.get('die')),
+          toHit: blind?'*':fields.get('target'), damage, abilities,
           name: group?.name, brutal: stats.brutal, mechanics: stats.mechanics,
           doubleOn: deathBlow ? (stats.brutal ? 6 : 8) : undefined },
         horror: { hits: Number(fields.get('horror')), damagePerHit: 1 },
@@ -204,6 +209,7 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
               if (indices.every(i=>dice[i])) return indices;
             }
           },
+          nameFace,krakenMarker:krakenMarker(hero.name),
           peril: () => manual ? manualRoll(1,6,'Damage',3)[0] : rollPeril(),
           chooseHit: (source,choices)=>{
             const list=choices.map((label,i)=>(i+1)+'. '+label).join('\n');
@@ -359,14 +365,14 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
               ['Armor (optional)', 'armor', parseInt(stats.armor, 10), 6],
             ] : [
               ['Enemies', 'count', group ? targets.length : 1, group ? targets.length : 30],
-              ['Dice each', 'dice', profile.shots ?? profile.combat ?? (mode === 'melee' ? stats.combat : stats.shots), 20],
+              [isDice(pool)?'Dice each · '+pool:'Dice each', 'dice', pool, 20],
               ['To hit', 'target', parseInt(profile.toHit, 10) || undefined, 8],
               ['Damage per hit', 'damage', profile.damage ?? stats.damage, 20],
               ['Extra Horror hits', 'horror', 0, 99],
-            ]).map(([label, name, value, max]) => name === 'damage' && diceDamage
-              ? <span key={name}>Damage per hit<br />{damageSpec} {deathBlow && ('· double on ' + (stats.brutal ? '6+' : '8'))}</span>
+            ]).map(([label, name, value, max]) => attack && blind && name==='target' ? <strong key={name}>Secret roll</strong> : name === 'damage' && diceDamage
+              ? <span key={name}>Damage per hit<br />{special||damageSpec} {deathBlow && ('· double on ' + (stats.brutal ? '6+' : '8'))}</span>
               : <label key={name}>{label}<br />
-              <input className="w-16 border p-2" name={name} type="number" required={name !== 'armor'} min={['horror', 'defense'].includes(name) ? 0 : 1} max={max}
+              <input className="w-16 border p-2" name={name} type="number" placeholder={attack && name==='dice' && isDice(pool)?'Roll '+pool:''} required={name !== 'armor' && !(attack && name==='dice' && isDice(pool))} min={['horror', 'defense'].includes(name) ? 0 : 1} max={max}
                 defaultValue={Number.isFinite(Number(value)) ? value : ''} />
             </label>)}
             {attack && <label>Attack die<br /><select className="border p-2" name="die" defaultValue={mechanics.toHitDie[mode] ?? 6}><option value="6">D6</option><option value="8">D8</option></select></label>}

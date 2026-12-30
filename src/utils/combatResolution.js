@@ -1,3 +1,4 @@
+import {withVitals} from './heroVitals.js';
 // src/utils/combatResolution.js
 //
 // Complete combat resolution system for Shadows of Brimstone.
@@ -8,7 +9,7 @@ import {enemyDefense} from './enemyDefense.js';
 import {enemyMechanics} from './enemyMechanics.js';
 import {equippedItems} from './items.js';
 import {getConditionRules} from './conditionRules.js';
-import {enemyHits, hitMarkers, isDice, rollSpec} from './enemyAttack.js';
+import {enemyHits, hitMarkers, isDice, rollSpec, specialDamage, applyHitDamage, blindMaster, removeNamedDice} from './enemyAttack.js';
 import { markedDamage } from './statusMarkers.js';
 import { d6, d3, rollND } from './diceHelpers.js';
 
@@ -87,11 +88,20 @@ function getDamageReduction(abilities) {
 export async function resolveEnemyHitGeneration({ ui, attack, count = 1 }) {
   const log = [];
   const type = attack.type || 'melee';
-  const dicePerEnemy = Math.max(0, Math.floor(attack.combat ?? attack.shots ?? 1));
-  const toHit = parsePlusTarget(attack.toHit);
-  const damagePerHit = isDice(attack.damage) ? attack.damage : Math.max(0, Math.floor(attack.damage ?? 1));
+  const pool = attack.combat ?? attack.shots ?? 1;
+  const dice = [];
+  for (let i=0;i<count;i++) {
+    const value=isDice(pool) ? (await rollSpec(ui,pool,'Combat for enemy '+(i+1))).total : Number(pool);
+    if(!Number.isFinite(value)) throw Error('Enter Combat dice from the enemy ability.');
+    dice.push(Math.max(0,Math.floor(value)));
+  }
+  const rule = attack.damage==='*' && specialDamage(attack.abilities);
+  const blind=attack.toHit==='*' && blindMaster(attack.abilities);
+  const toHit = blind ? 1 : parsePlusTarget(attack.toHit);
+  const damagePerHit = rule ? 0 : isDice(attack.damage) ? attack.damage : Math.max(0, Math.floor(attack.damage ?? 1));
   if (!isDice(damagePerHit) && !Number.isFinite(damagePerHit)) throw new Error('Unknown damage value');
-  const totalDice = dicePerEnemy * count;
+  const totalDice = dice.reduce((n,v)=>n+v,0);
+  const dicePerEnemy = isDice(pool) ? pool+' ['+dice.join(', ')+']' : dice[0];
   const sides = attack.die === 8 ? 8 : 6;
 
   if (totalDice <= 0 || !Number.isFinite(toHit)) {
@@ -99,11 +109,13 @@ export async function resolveEnemyHitGeneration({ ui, attack, count = 1 }) {
     return { hits: 0, damage: damagePerHit, rolls: [], log };
   }
 
-  log.push(`Enemy ${type} attack: ${count} enem${count === 1 ? 'y' : 'ies'} × ${dicePerEnemy} dice = ${totalDice}d${sides}, To-Hit ${toHit}+, Damage ${damagePerHit} per hit`);
+  log.push(`Enemy ${type} attack: ${count} enem${count === 1 ? 'y' : 'ies'} × ${dicePerEnemy} dice = ${totalDice}d${sides}, To-Hit ${blind?"secret":toHit+"+"}, Damage ${rule || damagePerHit} per hit`);
 
   const rolls = await ui.roll(totalDice, sides,
-    `Enemy Attack — ${totalDice}d${sides} vs ${toHit}+ To-Hit`);
-  const rollArr = Array.isArray(rolls) ? rolls : [rolls];
+    blind ? `Enemy Attack — ${totalDice}d${sides} in secret` : `Enemy Attack — ${totalDice}d${sides} vs ${toHit}+ To-Hit`);
+  const raw = Array.isArray(rolls) ? rolls : [rolls];
+  const rollArr = blind ? await removeNamedDice(raw,ui,attack.abilities) : raw;
+  if(blind)log.push('Blind Master: '+(raw.length-rollArr.length)+' dice removed. Matching dice multiply Damage.');
   const hits = rollArr.filter(r => r >= toHit).length;
 
   log.push(`Enemy rolled [${rollArr.join(', ')}] → ${hits} hit(s).`);
@@ -373,16 +385,20 @@ export async function resolveFullEnemyAttack({
 }) {
   const log = [];
 
+  hero = withVitals(hero);
   // Physical attack
   const hitResult = await resolveEnemyHitGeneration({ ui, attack, count });
   log.push(...hitResult.log);
 
   const mechanics = enemyMechanics(attack);
   const condition = getConditionRules(hero);
-  const landed = hitResult.rolls.filter(n => n >= parsePlusTarget(attack.toHit) || (n === 1 && condition.enemiesHitOnOne));
+  const blind=attack.toHit==='*' && blindMaster(attack.abilities);
+  const landed = blind ? hitResult.rolls : hitResult.rolls.filter(n => n >= parsePlusTarget(attack.toHit) || (n === 1 && condition.enemiesHitOnOne));
   if (condition.enemiesHitOnOne && hitResult.rolls.includes(1)) log.push('Glowing Skin: rolls of 1 also hit.');
   const effects = await enemyHits({ ui, landed, type: attack.type || 'melee', mechanics, doubleOn: attack.doubleOn });
   log.push(...effects.log);
+  if (blind) for (const h of effects.hits) h.multiplier*=landed.filter(v=>v===h.roll).length;
+  if (attack.damage==='*') await applyHitDamage(effects.hits,specialDamage(attack.abilities),ui,log);
 
   let physicalWounds = 0;
   const horrorHits = [...effects.horror];
@@ -413,13 +429,16 @@ export async function resolveFullEnemyAttack({
   const addHorror = (hits, sanity) => hits > 0 && bySanity.set(sanity, (bySanity.get(sanity) || 0) + hits);
   if (horror) addHorror(horror.hits, mechanics.horrorSanity > 1 ? mechanics.horrorSanity : horror.damagePerHit || 1);
   for (const h of horrorHits) addHorror(h.hits, h.asDamage ? hitResult.damage : mechanics.horrorSanity);
+  const initialSanity = hero.currentSanity;
   for (const [sanity, hits] of bySanity) {
     log.push(`--- Horror Attack: ${hits} Horror Hit(s), ${sanity} Sanity Damage each ---`);
+    // Share the remaining Grit across each save within this attack.
+    hero.currentSanity = Math.max(0,initialSanity-sanityWounds);
     const horrorResult = await resolveWillpowerPerHitThenSpiritArmorPerWound({
-      ui, hero: Object.assign(hero, { currentSanity: Number(hero.currentSanity ?? hero.maxSanity ?? 0) - sanityWounds }),
+      ui, hero,
       hits, woundsPerHit: sanity, getStat, updateHero, heroId,
     });
-    hero.currentSanity += sanityWounds;
+
     sanityWounds += horrorResult.wounds;
     log.push(...horrorResult.log);
   }
@@ -453,6 +472,7 @@ export async function resolveFullEnemyAttack({
  * @returns {object} { healedWounds, healedSanity, roll, log }
  */
 export async function resolvePostCombatHealing({ ui, hero, updateHero, heroId }) {
+  hero = withVitals(hero);
   const log = [];
   const roll = ui?.roll ? await ui.roll(1, 3, 'Post-combat healing') : d3();
   const healRoll = Array.isArray(roll) ? roll[0] : roll;

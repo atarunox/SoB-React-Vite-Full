@@ -76,6 +76,7 @@ function CampaignMenu({close,held}){
   const saveFailed=saveError || storageError || handError;
   const canCopy=ready && !saveFailed && (mode==='local'||[connection,track,battle].every(x=>x==='Live'));
   const slots=[originalSlot,...local,...shared];
+  const current=slots.find(s=>s.id===campaign.id) || campaign;
   useEffect(()=>{
     if(originalSlot.local)return;
     return watchSharedSlots(rows=>{setShared(rows);setCloud('ready');},()=>setCloud('blocked'));
@@ -114,6 +115,8 @@ function CampaignMenu({close,held}){
   function submit(e){
     e.preventDefault();
     const name=form.name.trim();
+    if(page==='copy' && !canCopy)return setError('Wait for all game data to sync before making a copy.');
+    if(page==='new' && !form.local && cloud!=='ready')return setError('Shared campaigns are unavailable. Choose This device or reconnect.');
     if(page==='new' && (['Targa Plateau','Jargono','Caverns of Cynder','Derelict Ship','Blasted Wastes'].every(k=>form.excluded.includes(k)) ||
       ['Forest of the Dead','Belly of the Beast'].every(k=>form.excluded.includes(k))))return setError('Keep at least one OtherWorld per setting for random draws.');
     if(!name || slots.some(s=>s.name.trim().toLowerCase()===name.toLowerCase() || name===campaign.name))
@@ -137,11 +140,12 @@ function CampaignMenu({close,held}){
       {page==='list'?<>
         <section className="slot-current">
           <small>Playing · {(named?campaign:originalSlot).local?'This device':'Shared'}</small>
-          <h3>{campaign.name}</h3>
+          <h3>{current.name}</h3>
+          {current.archived && <p role="alert">This campaign is {current.deleted?'in Trash':'archived'}. Switch to another campaign to restore it.</p>}
           <p>{world} · {posse.length} {posse.length===1?'hero':'heroes'}{state.active?' · Turn '+state.turn:''}</p>
         </section>
         <button className="btn btn-primary" onClick={()=>{change({name:''});show('new');}}>Start new campaign</button>
-        <button className="btn" disabled={busy||!canCopy || blocked} onClick={()=>{change({name:(campaign.name+' copy').slice(0,48)});show('copy');}}>Save a copy</button>
+        <button className="btn" disabled={busy||!canCopy || blocked} onClick={()=>{change({name:current.name.slice(0,43)+' copy'});show('copy');}}>Save a copy</button>
         {!canCopy && <p>{saveFailed?'Check the save warning before making a copy.':'Wait for all game data to sync before making a copy.'}</p>}
         <p>Games autosave separately. Switching reopens the app on this phone only. Finish any unsaved forms first.</p>
         {notice && <p role="status">{notice}</p>}

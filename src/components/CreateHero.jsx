@@ -1,3 +1,4 @@
+import {withVitals} from '../utils/heroVitals';
 import {campaign} from '../utils/campaignStorage';
 const starters={city:['Bandida','Gunslinger','Saloon Girl','US Marshal'],swamps:['Indian Scout','Lawman','Preacher','Rancher']};
 // src/components/CreateHero.jsx
@@ -95,7 +96,7 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
       Object.assign(hero, addPersonal(hero, personalCards()));
       // Starting gear such as a Worn Trench Coat raises Max Health from the start.
       Object.assign(hero, applyConditionMax({}, { ...hero, gearPools: { Health: 0, Sanity: 0 } }));
-      if (!await addHero(hero, {createOnly:true})) throw new Error('Hero save failed');
+      if (!await addHero(withVitals(hero), {createOnly:true})) throw new Error('Hero save failed');
 
       // optional callbacks for parent components
       onCreate?.(hero);

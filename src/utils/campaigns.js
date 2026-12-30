@@ -92,9 +92,25 @@ export function checkedBackup(data){
   for(const key of ['dmHand','darknessDeck','darknessHeld','darknessQueue','darknessActive','growingDreadDeck','growingDreadHand','growingDreadActive']){
     if(hand[key]!==undefined&&!Array.isArray(hand[key]))bad();
   }
-  if(track?.mission && (!Array.isArray(track.mission.tiles)||!Array.isArray(track.mission.encounters)))bad();
+  // Nested cards are serialized again inside the track. Validate before
+  // publishing the slot so opening Explore can't strand a recovered game.
+  const object = v => !!v && typeof v==='object' && !Array.isArray(v);
+  const card = raw => { if (raw!=null && (typeof raw!=='string' || !object(JSON.parse(raw)))) bad(); };
+  const m=track?.mission;
+  if(m){
+    if(!Array.isArray(m.tiles)||!m.tiles.every(object)||!Array.isArray(m.encounters)||!m.encounters.every(object))bad();
+    for(const e of m.encounters)card(e.activeCard);
+    if(m.pending){
+      if(!object(m.pending)||!Array.isArray(m.pending.also ?? [])||!Array.isArray(m.pending.rolls ?? []))bad();
+      card(m.pending.card);
+      for(const e of m.pending.also || []){if(!object(e))bad();card(e.card);}
+    }
+  }
+  if(!object(hand) || !object(field) || !object(field.turn) || !object(field.healed ?? {}))bad();
   if(!validSave(ROSTER,heroes)||!validSave(TRACK,track)||!v.sob_world?.trim()||
     !Array.isArray(field?.groups)||!Array.isArray(field.loot)||!Array.isArray(field.turn?.done)||
+    !field.groups.every(object)||!field.loot.every(object)||
+    new Set(heroes.map(h=>h.id||h.localId)).size!==heroes.length ||
     heroes.some(h=>typeof (h.id||h.localId)!=='string'||typeof h.name!=='string'))bad();
   return data;
 }

@@ -27,9 +27,26 @@ function loadLocal() {
 const decode = snap => snap.exists() ? JSON.parse(snap.data().state) : emptyField();
 const stale = 'The fight changed on another device. Review the updated state and try again.';
 
+function checkedJourney(now,journey) {
+  const { state, patch } = journey;
+  if (!now?.active || now.mission?.id !== state.mission?.id ||
+      now.mission?.pending?.drawId !== state.mission?.pending?.drawId || now.mission?.rev !== state.mission?.rev ||
+      (now.turn ?? 1) !== state.turn || !sameSavedValue(now.lastRoll ?? null,state.lastRoll ?? null) ||
+      (now.trackLength ?? 12) !== state.trackLength || now.darkness !== state.darkness ||
+      now.depth !== state.depth) throw Error('Adventure changed. Review the current route and retry.');
+  // Route edits such as inserting a passage can replace existing tiles.
+  // Refuse stale copies if a player edited one during this action.
+  for (const key of Object.keys(patch)) {
+    if (/^((fit|link|at):|overland$)/.test(key) && !sameSavedValue(now[key] ?? null,state[key] ?? null)) {
+      throw Error('Map changed. Review the current route and retry.');
+    }
+  }
+  return patch;
+}
+
 export function useBattlefield() {
-  const {state} = useAdventure();
-  const { posse, saveAwards } = usePosse();
+  const {state,getLatestState} = useAdventure();
+  const { posse, saveAwards, getLatestHero } = usePosse();
   const [field, setField] = useState(localMode ? loadLocal : emptyField);
   const latest = useRef(field);
   const [mode, setMode] = useState(localMode ? 'local' : 'connecting');
@@ -78,7 +95,9 @@ export function useBattlefield() {
     try {
       setError('');
       if (mode === 'local') {
-        const {next, changes} = apply(latest.current, patches.map(p => posse.find(h => (h.id || h.localId) === p.id)));
+        // A manual roll or open sheet can outlive a change in this same tab.
+        if (journey) checkedJourney(getLatestState(),journey);
+        const {next, changes} = apply(latest.current, patches.map(p => getLatestHero(p.id)));
         campaignStorage.setItem(cacheKey, JSON.stringify(next));
         if (journey && Object.keys(journey.patch).length) journey.updateAdventure(journey.patch);
         accept(next);
@@ -95,19 +114,7 @@ export function useBattlefield() {
         if (journey) {
           const adventure = doc(db,'gameState','adventure');
           const now = (await tx.get(adventure)).data();
-          const { state, patch } = journey;
-          if (!now?.active || now.mission?.id !== state.mission?.id ||
-              now.mission?.pending?.drawId !== state.mission?.pending?.drawId || now.mission?.rev !== state.mission?.rev ||
-              (now.turn ?? 1) !== state.turn || !sameSavedValue(now.lastRoll ?? null,state.lastRoll ?? null) ||
-              (now.trackLength ?? 12) !== state.trackLength || now.darkness !== state.darkness ||
-              now.depth !== state.depth) throw Error('Adventure changed. Review the current route and retry.');
-          // Route edits such as inserting a passage can replace existing tiles.
-          // Refuse stale copies if a player edited one during this action.
-          for (const key of Object.keys(patch)) {
-            if (/^((fit|link|at):|overland$)/.test(key) && !sameSavedValue(now[key] ?? null,state[key] ?? null)) {
-              throw Error('Map changed. Review the current route and retry.');
-            }
-          }
+          const patch = checkedJourney(now,journey);
           if (Object.keys(patch).length) tx.update(adventure, patch);
         }
         tx.set(ref, {rev:result.next.rev, state:JSON.stringify(result.next)});

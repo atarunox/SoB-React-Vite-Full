@@ -170,7 +170,7 @@ export default function DMMapDrawer({ world = 'Mines', posse = [], diceMode }) {
                 className="w-full max-w-[480px] border-2 border-yellow-300 bg-yellow-100/90 shadow-lg rounded-xl p-4 mb-4"
                 style={{
                   backgroundImage:
-                    "url(/assets/parchment-texture.png), linear-gradient(180deg,#fffbe6 70%,#f8e9b7 100%)",
+                    "url(/assets/Parchment.jpg), linear-gradient(180deg,#fffbe6 70%,#f8e9b7 100%)",
                   backgroundBlendMode: "multiply",
                   backgroundSize: "cover",
                   backgroundRepeat: "repeat",

@@ -1,3 +1,4 @@
+import {withVitals} from '../../utils/heroVitals';
 import BattleBoard from './BattleBoard';
 import {manualRoll} from '../IncomingHits';
 import ConditionReminders from './ConditionReminders';
@@ -101,7 +102,7 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
           groups = groups.map(g => g.id === current.group.id ? result.group : g);
           log = result.log;
         } else {
-          let next = current.hero;
+          let next = withVitals(current.hero);
           const result = await resolveActivationMarkers({
             ui: { roll, reroll:roll }, hero: next, heroId: current.id,
             updateHero: (_, change) => { next = change(next); },
@@ -150,7 +151,7 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
             log.push(...result.log);
           }
           patches.push({id: current.id, ...patch});
-          lost = result.lostActivation || currentHealth === 0;
+          lost = result.lostActivation || currentHealth === 0 || patch.currentSanity === 0;
         }
         turn.resolved = {...resolved, [activationKey]:true};
         setActivationLog([current.name, ...log]);

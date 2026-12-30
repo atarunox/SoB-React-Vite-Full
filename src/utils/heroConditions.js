@@ -257,3 +257,14 @@ export function heroPrice(hero, cost, daily = 0) {
   const next = Math.max(Math.min(gold, 10), gold + delta);
   return typeof cost === 'object' ? { ...cost, gold: next } : next;
 }
+
+// Persist threshold crossings with the source of damage, even on a DM-only device.
+export function corruptionPatch(hero, total) {
+  const capacity = Math.max(1, Number(calculateCurrentStats(hero).stats['Max Corruption']) || 5);
+  const count = Math.floor(total / capacity);
+  return { currentCorruption: total % capacity, ...(count > 0 && {
+    mutations: [...(hero.mutations || []), ...Array.from({length:count},()=>({
+      name:MUTATION_OWED, source:'Corruption Overflow'
+    }))]
+  }) };
+}

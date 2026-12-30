@@ -1,3 +1,4 @@
+import {withVitals} from './heroVitals.js';
 import {applyChoices} from './attackOptions.js';
 import {defensesFor} from './enemyDefense.js';
 import {MAX_ATTACK_DICE, getDamageReduction, getEndurance,
@@ -135,7 +136,7 @@ export async function equippedAttack({option,picks,scopes,hero,enemy,ui,getStat,
   if (cost.wounds) {
     const n=cost.wounds==='D3+1' ? await die(3,'Wound cost')+1 : Number(cost.wounds);
     if (!Number.isFinite(n)) throw Error('Unknown wound cost');
-    patch.currentHealth=Math.max(0,(hero.currentHealth ?? hero.maxHealth ?? 10)-n);
+    patch.currentHealth=Math.max(0,withVitals(hero).currentHealth-n);
     log.push('Took '+n+' wounds.');
   }
   if (costText(cost)) log.push('Cost · '+costText(cost));

@@ -1,3 +1,4 @@
+import {recoverPools,withVitals} from '../../utils/heroVitals';
 // src/components/DM/DMUpkeepPanel.jsx
 // DM-side upkeep helpers that the app can apply on the DM's say-so:
 //  • Dark Stone end-of-adventure Corruption roll (two-stage, with Willpower saves)
@@ -6,7 +7,7 @@
 // Nothing auto-resolves: the DM rolls, sees the breakdown, then chooses to apply.
 import React, { useState } from 'react';
 import { usePosse } from '../../context/PosseContext';
-import { maxGritOf, willpowerOf } from '../../utils/heroConditions';
+import { corruptionPatch, isDead, maxGritOf, willpowerOf } from '../../utils/heroConditions';
 import { getConditionRules } from '../../utils/conditionRules';
 import { calculateCurrentStats } from '../../utils/calculateStats';
 import { useHouseRules } from '../../utils/houseRules';
@@ -55,9 +56,23 @@ function Section({ title, children, subtitle }) {
 }
 
 export default function DMUpkeepPanel() {
-  const { posse, updateHero } = usePosse();
+  const { posse, updateHero, commitInventory } = usePosse();
+  const [saving,setSaving] = useState(false);
+  const [error,setError] = useState('');
+  const lock = React.useRef(false);
+  async function save(action) {
+    if (lock.current) return false;
+    lock.current=true;
+    setSaving(true);
+    setError('');
+    try {
+      if (await action()) return true;
+      setError('Upkeep was not saved. Check the current hero and connection before retrying.');
+      return false;
+    } finally {lock.current=false;setSaving(false);}
+  }
   const houseRules = useHouseRules();
-  const heroes = Array.isArray(posse) ? posse.filter(isActive) : [];
+  const heroes = Array.isArray(posse) ? posse.filter(h=>isActive(h) && !isDead(h)) : [];
   const gritToMax = houseRules.startingGrit === 'max';
   const startGritFor = (h) => (gritToMax ? maxGritOf(h) || 1 : 1);
 
@@ -86,17 +101,15 @@ export default function DMUpkeepPanel() {
     }));
   };
 
-  const applyDarkStone = (h) => {
+  const applyDarkStone = async (h) => {
     const id = heroId(h);
     const res = dsResults[id];
     if (!res || res.applied || res.none) return;
-    if (res.unblocked > 0) {
-      updateHero({
-        id,
-        currentCorruption: Number(h.currentCorruption ?? 0) + res.unblocked,
-        updatedAt: Date.now(),
-      });
-    }
+    if (!await save(()=>updateHero(id,latest=>{
+      if (Number(latest.darkStone ?? 0)!==res.ds || wpTarget(latest)!==res.target ||
+          Number(latest.currentCorruption ?? 0)!==res.before || isDead(latest)) return null;
+      return corruptionPatch(latest,res.before+res.unblocked);
+    },{atomic:true,requirePatch:true}))) return;
     setDsResults((r) => ({ ...r, [id]: { ...res, applied: true } }));
   };
 
@@ -109,25 +122,30 @@ export default function DMUpkeepPanel() {
   const rollKoHeal = () => {
     const rolls = [d6(), d6()];
     const total = rolls[0] + rolls[1];
-    setKoPool({ rolls, total, toHealth: Math.min(total, Math.ceil(total / 2)) });
+    const h=withVitals(koHero);
+    const hp=Math.max(0,h.maxHealth-h.currentHealth), sanity=Math.max(0,h.maxSanity-h.currentSanity);
+    const usable=Math.min(total,hp+sanity);
+    setKoPool({ rolls, total:usable, toHealth:Math.min(hp,usable), min:Math.max(0,usable-sanity), max:Math.min(hp,usable),
+      expected:{currentHealth:koHero.currentHealth,currentSanity:koHero.currentSanity,maxHealth:koHero.maxHealth,maxSanity:koHero.maxSanity} });
   };
 
-  const applyKoHeal = () => {
+  const applyKoHeal = async () => {
     if (!koHero || !koPool) return;
     const id = heroId(koHero);
     const toHealth = Math.max(0, Math.min(koPool.total, koPool.toHealth));
     const toSanity = koPool.total - toHealth;
-    const newH = Math.min(Number(koHero.maxHealth ?? 10), Number(koHero.currentHealth ?? 0) + toHealth);
-    const newS = Math.min(Number(koHero.maxSanity ?? 10), Number(koHero.currentSanity ?? 0) + toSanity);
-    updateHero({ id, currentHealth: newH, currentSanity: newS, updatedAt: Date.now() });
+    if (!await save(()=>updateHero(id,latest=>isDead(latest) ? null :
+      recoverPools(latest,toHealth,toSanity),{atomic:true,requirePatch:true,expected:koPool.expected}))) return;
     setKoPool(null);
     setKoHeroId('');
   };
 
   // --- Start-of-Mission Grit reset --------------------------------------
   const [gritDone, setGritDone] = useState(false);
-  const resetGrit = () => {
-    heroes.forEach((h) => updateHero({ id: heroId(h), currentGrit: startGritFor(h), updatedAt: Date.now() }));
+  const resetGrit = async () => {
+    if (!await save(()=>commitInventory(heroes.map(heroId),latest=>({
+      heroes:latest.map(h=>isActive(h) && !isDead(h) ? {currentGrit:startGritFor(h)} : null)
+    })))) return;
     setGritDone(true);
     setTimeout(() => setGritDone(false), 2500);
   };
@@ -135,8 +153,9 @@ export default function DMUpkeepPanel() {
 
 
   return (
-    <div className="dm-town town-upkeep">
+    <fieldset disabled={saving} className="dm-town town-upkeep min-w-0">
       <h2>Upkeep</h2>
+      {error && <p role="alert">{error}</p>}
 
       {/* Dark Stone end-of-adventure */}
       <Section
@@ -255,13 +274,13 @@ export default function DMUpkeepPanel() {
             {koPool && (
               <div className="mt-2">
                 <Dice rolls={koPool.rolls} />
-                <div className="mt-1">Heal pool: <b>{koPool.total}</b> — split between Health and Sanity:</div>
+                <div className="mt-1">{koPool.total ? <>Assign <b>{koPool.total}</b> usable healing points between Health and Sanity.</> : 'Already at full Health and Sanity.'}</div>
                 <div className="flex items-center gap-2 mt-1">
                   <label className="text-xs">To Health</label>
                   <input
                     type="range" aria-label="Healing assigned to Health"
-                    min={0}
-                    max={koPool.total}
+                    min={koPool.min}
+                    max={koPool.max}
                     value={koPool.toHealth}
                     onChange={(e) => setKoPool({ ...koPool, toHealth: Number(e.target.value) })}
                     className="flex-1"
@@ -270,7 +289,7 @@ export default function DMUpkeepPanel() {
                     +{koPool.toHealth} HP / +{koPool.total - koPool.toHealth} San
                   </span>
                 </div>
-                <button type="button" className="btn btn-sm btn-secondary mt-2" onClick={applyKoHeal}>
+                <button type="button" className="btn btn-sm btn-secondary mt-2" disabled={!koPool.total} onClick={applyKoHeal}>
                   Apply Heal
                 </button>
               </div>
@@ -292,6 +311,6 @@ export default function DMUpkeepPanel() {
         {gritDone && <span className="ml-2 text-green-700 font-semibold">Done.</span>}
         <p className="mt-1 text-[11px] text-gray-500">Change this in DM → Options → House Rules.</p>
       </Section>
-    </div>
+    </fieldset>
   );
 }

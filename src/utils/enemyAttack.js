@@ -100,3 +100,65 @@ export async function hitMarkers({ ui, hits, hero, getStat }) {
   }
   return log.length ? { markers, log } : null;
 }
+
+export function specialDamage(abilities=[]) {
+  const has = pattern => abilities.some(a=>pattern.test(a?.text ?? a));
+  if (has(/Vicious Weapons.*Damage value equal to the To Hit roll/i)) return 'To Hit roll';
+  if (has(/Tentacle Mouths.*Kraken Attack marker/i)) return 'Kraken marker';
+  return '';
+}
+
+export async function applyHitDamage(hits, rule, ui, log) {
+  for (const [index,hit] of hits.entries()) {
+    if (rule==='To Hit roll') {
+      hit.damageDie=hit.roll;
+      hit.ignoresArmor=true;
+    } else if (rule==='Kraken marker') {
+      const marker=await ui.krakenMarker?.(index+1,hits.length);
+      if (!marker) throw new DOMException('Cancelled','AbortError');
+      if (marker==='Bite') hit.damageDie='Peril';
+      else if (marker==='Smash') {hit.damageDie='D6';hit.ignoresDefense=true;}
+      else if (marker==='Spit Acid') {
+        hit.damageDie='D8';hit.ignoresArmor=true;
+        log.push('Spit Acid: check each equipped Armor item at the table and discard on a 1.');
+      } else if (marker==='Entangle' || marker==='Already entangled') {
+        hit.ignoresDefense=true;
+        if (marker==='Entangle') {
+          hit.damageDie=0;hit.bonus=0;hit.dice=[];
+          log.push('Track Entangle on the board until the Hero moves away. Apply −1 to Defense rolls.');
+        } else hit.damageDie='2D6';
+      } else throw Error('Unknown Kraken marker');
+      log.push('Hit '+(index+1)+' · '+marker);
+    }
+  }
+  if (hits.length && rule==='To Hit roll') log.push('Vicious Weapons: Damage equals each To Hit roll, ignoring Armor.');
+}
+
+export function combatPool(base,abilities,partySize,level,spirit) {
+  if (base!=='*') return base;
+  for(const a of abilities || []) {
+    const text=a?.text ?? a;
+    const feast=/Ghostly Feast.*Spirit skill \+(\d+)/i.exec(text);
+    if (feast && Number.isFinite(Number(spirit))) return Number(spirit)+Number(feast[1]);
+    const flail=/Flailing Tentacles.*Rolls a (\d+) Combat Attack/i.exec(text);
+    if (flail) return Number(flail[1]);
+    if (/Vengeful Rage.*total number of Heroes/i.test(text)) return partySize;
+    if (/Ferocious Attack.*Target's Hero Level/i.test(text)) return Number(level)||1;
+  }
+  return base;
+}
+
+export const blindMaster = abilities => abilities?.some(a=>/Blind Master.*To Hit dice in secret/i.test(a?.text ?? a));
+
+export async function removeNamedDice(rolls,ui,abilities=[]) {
+  const limit=abilities.some(a=>/Killer Instinct.*not choose more than 3 numbers/i.test(a?.text ?? a))?3:Infinity;
+  let left=rolls;
+  for(let i=0;left.length && i<limit;i++){
+    const face=await ui.nameFace?.(left.length);
+    if (!face) throw new DOMException('Cancelled','AbortError');
+    const next=left.filter(die=>die!==face);
+    if (next.length===left.length)break;
+    left=next;
+  }
+  return left;
+}

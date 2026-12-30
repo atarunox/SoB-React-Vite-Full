@@ -1,10 +1,13 @@
+import {krakenMarker,nameFace} from '../krakenMarker';
+import {corruptionPatch} from '../../utils/heroConditions';
+import {withVitals} from '../../utils/heroVitals';
 import {placeOf,strikeOptions,tileCount} from '../../utils/positions';
 import {enemyMechanics} from '../../utils/enemyMechanics';
-import {isDice} from '../../utils/enemyAttack';
+import {isDice,specialDamage,combatPool,blindMaster} from '../../utils/enemyAttack';
 import React,{useState} from 'react';
 import HeroSheet from '../HeroSheet';
 import {manualRoll} from '../IncomingHits';
-import {rollND} from '../../utils/diceHelpers';
+import {rollND,rollPeril} from '../../utils/diceHelpers';
 import {resolveFullEnemyAttack} from '../../utils/combatResolution';
 import {attackProfile,survivors} from '../../utils/battle.mjs';
 import {calculateCurrentStats} from '../../utils/calculateStats';
@@ -34,9 +37,14 @@ export default function EnemyStrike({group,posse,hero,diceMode,commit,close,stat
   const mechanics=enemyMechanics({...stats,name:group.name,abilities});
   const night=mechanics.onHit.find(e=>/nightmarish/i.test(e.text) && (e.attack==='any'||e.attack===mode))?.horrorHits;
   const damage=profile.damage ?? stats.damage;
+  const special=damage==='*' && specialDamage(abilities);
+  const pool=profile.shots ?? profile.combat ?? (mode==='melee'?stats.combat:stats.shots);
+  const blind=profile.toHit==='*' && blindMaster(abilities);
+  const diceFor=h=>combatPool(pool,abilities,posse.length,h.level,calculateCurrentStats(h).stats.Spirit);
   const roll=diceMode==='manual'?manualRoll:rollND;
   const cues=acted.length ? [] : activationCues(group);
   const chosen=posse.filter(h=>targets[idOf(h)]?.length);
+  const variable=pool==='*' && chosen.length>0 && chosen.every(h=>Number.isFinite(diceFor(h)));
   async function resolve(event) {
     event.preventDefault();
     if (busy || missing || !chosen.length) return;
@@ -44,21 +52,25 @@ export default function EnemyStrike({group,posse,hero,diceMode,commit,close,stat
     const lines=[],patches=[],reports={};
     setBusy(true);
     try {
-      for (const h of chosen) {
+      for (const raw of chosen) {
+        const h=withVitals(raw);
         const id=h.id || h.localId;
         const patch={id};
         const values=calculateCurrentStats(h).stats;
         const result=await resolveFullEnemyAttack({
-          ui:{roll:(n,s,label)=>roll(n,s,h.name+' · '+label),reroll:roll,
+          ui:{nameFace,krakenMarker:krakenMarker(h.name),
+            peril:label=>diceMode==='manual'?manualRoll(1,6,h.name+' · '+label,3)[0]:rollPeril(),
+            roll:(n,s,label)=>roll(n,s,h.name+' · '+label),reroll:roll,
             promptChoice:message=>window.confirm(h.name+' · '+message)?0:1},
           hero:{...h,currentGrit:values.CurrentGrit},heroId:id,count:targets[id].length,
           getStat:(_,key)=>values[key],updateHero:(_,change)=>Object.assign(patch,change),
-          attack:{type:mode,name:group.name,brutal:stats.brutal,mechanics,combat:Number(fields.get('pool')),die:Number(fields.get('die')),
-            toHit:fields.get('toHit'),damage:isDice(damage)?damage:Number(fields.get('damage')),abilities,
+          attack:{type:mode,name:group.name,brutal:stats.brutal,mechanics,combat:fields.get('pool') ? Number(fields.get('pool')) : diceFor(h),die:Number(fields.get('die')),
+            toHit:blind?'*':fields.get('toHit'),damage:special||isDice(damage)?damage:Number(fields.get('damage')),abilities,
             doubleOn:abilities.some(a=>/^Death Blow/i.test(a))?(stats.brutal?6:8):undefined},
         });
         if (result.physicalWounds) patch.currentHealth=Math.max(0,(h.currentHealth ?? values.Health)-result.physicalWounds);
         if (result.sanityWounds) patch.currentSanity=Math.max(0,(h.currentSanity ?? values.Sanity)-result.sanityWounds);
+        if (patch.currentCorruption!=null) Object.assign(patch,corruptionPatch(h,patch.currentCorruption));
         if (Object.keys(patch).length>1) patches.push(patch);
         reports[id]={enemy:group.name,lines:result.log, wounds:result.physicalWounds || 0, sanity:result.sanityWounds || 0};
         lines.push(h.name+' · '+targets[id].map(i=>'#'+(i+1)).join(', '),...result.log);
@@ -112,11 +124,13 @@ export default function EnemyStrike({group,posse,hero,diceMode,commit,close,stat
       <label>Attack profile<select value={mode} onChange={e=>setMode(e.target.value)}>
         <option value="melee">Melee</option><option value="ranged">Ranged</option>
       </select></label>
+      {variable && <p>Dice each · {chosen.map(h=>h.name+' '+diceFor(h)).join(' · ')}. Enter a number to override.</p>}
+      {!variable && pool && !Number.isFinite(Number(pool)) && !isDice(pool) && <p>Combat {pool} · Check the ability and enter dice for this target.</p>}
       <div key={mode} className="roll-values">
-        <label>Dice each<input name="pool" required type="number" min="1" max="30" defaultValue={profile.shots ?? profile.combat ?? stats.combat}/></label>
-        <label>To hit<input name="toHit" required type="number" min="1" max="8" defaultValue={parseInt(profile.toHit,10)||''}/></label>
+        <label>Dice each{isDice(pool) && ' · '+pool}<input name="pool" required={!variable&&!isDice(pool)} placeholder={variable?'Auto':isDice(pool)?'Roll '+pool:'By card'} type="number" min="1" max="30" defaultValue={Number(pool)>0?pool:''}/></label>
+        {blind?<strong>Secret roll</strong>:<label>To hit<input name="toHit" required type="number" min="1" max="8" defaultValue={parseInt(profile.toHit,10)||''}/></label>}
         <label>Attack die<select name="die" defaultValue={mechanics.toHitDie[mode]}><option value="6">D6</option><option value="8">D8</option></select></label>
-        {isDice(damage)?<strong>Damage {damage}</strong>:<label>Damage<input name="damage" required type="number" min="1" max="30" defaultValue={damage}/></label>}
+        {special||isDice(damage)?<strong>Damage · {special||damage}</strong>:<label>Damage<input name="damage" required type="number" min="1" max="30" defaultValue={Number(damage)>0?damage:''} placeholder="By card"/></label>}
       </div>
       {!!night && <p>Nightmarish · {night} Horror per hit, including Willpower saves.</p>}
       {error && <p role="alert">{error}</p>}
