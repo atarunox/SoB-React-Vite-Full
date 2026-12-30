@@ -348,7 +348,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
             </>}
           </div>
           {challenge?.encounters.length > 0 && <p>Trail of Gore: a Token with no Clue Icon has 1 extra Challenge encounter.</p>}
-          {modesOf(m).filter(x => x.deck).map(x => <p key={x.id}>{x.chance ? `Also rolls a D6: on 1-${x.chance} it adds` : 'Also draws'} 1 {x.deckName} encounter.</p>)}
+          {modesOf(m).filter(x => x.deck).map(x => <p key={x.id}>{x.chance ? `Also rolls a D6: on ${x.from ? x.from + '+' : '1-' + x.chance} it adds` : 'Also draws'} 1 {x.deckName} encounter.</p>)}
         </div>}
         {card && <>
           {p.also?.length > 0 && <p>After this one: {p.also.length} more encounter{p.also.length === 1 ? '' : 's'} ({p.also.map(x => x.entry.world).join(', ')}).</p>}

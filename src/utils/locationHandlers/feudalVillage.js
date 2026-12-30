@@ -15,6 +15,7 @@ import { ailments, killPatch, markCondition, maxGritOf, owePatch, removeConditio
 import { appendPermanent, appendTemporary, normalizeConditionsObject } from '../mergeConditions.js';
 import { calculateCurrentStats } from '../calculateStats.js';
 import { equippedItems, newItem } from '../items.js';
+import { applyUpgrade, canAcceptUpgrade } from '../upgradeSlots.js';
 import { nextSideBag } from '../sideBag.js';
 import { wastesTools } from './blastedWastesServices.js';
 
@@ -137,23 +138,22 @@ async function sale(ctx, log, kind) {
 
 /** Attaches a rune or Emblem to an Item the Hero owns: from the inventory or worn. */
 async function attach(ctx, log, card, title) {
-  const hero = ctx.getHero(), free = (it) => num(it.upgradeSlots) - sum((it.upgrades || []).map((u) => num(u?.card?.slotsNeeded ?? u?.slotsNeeded ?? 1)));
-  const has = (it) => (it.upgrades || []).some((u) => card.kind && u?.card?.kind === card.kind);
-  const bag = (hero.inventory || []).map((it, i) => ({ it, i })).filter(({ it }) => it && free(it) >= card.slotsNeeded && !has(it));
-  const worn = equippedItems(hero.gear).filter(({ item }) => free(item) >= card.slotsNeeded && !has(item));
+  const hero = ctx.getHero(), has = (it) => card.tags?.includes('Emblem') && (it.upgrades || []).some((u) => u?.tags?.includes('Emblem'));
+  const bag = (hero.inventory || []).map((it, i) => ({ it, i })).filter(({ it }) => it && it.upgradeSlots && canAcceptUpgrade(it, card) && !has(it));
+  const worn = equippedItems(hero.gear).filter(({ item }) => item.upgradeSlots && canAcceptUpgrade(item, card) && !has(item));
   const list = [...worn.map((w) => ({ name: w.item.name, worn: w.item })), ...bag.map((b) => ({ name: b.it.name, bag: b.it }))];
   if (!list.length) { log.push(`None of your Items has ${card.slotsNeeded} empty Upgrade slot${card.slotsNeeded === 1 ? '' : 's'}. ${card.name} is in your inventory to attach later.`); addItem(ctx, log, card); return; }
   const pick = list[await ctx.promptChoice(title, list.map((l) => ({ label: `${l.name}${l.worn ? ' (worn)' : ''}` })))] || list[0];
-  const target = pick.worn || pick.bag, put = (it) => (it === target || (it?.uid && it.uid === target.uid) ? { ...it, upgrades: [...(it.upgrades || []), { id: uid(), name: card.name, slotsNeeded: card.slotsNeeded, card }] } : it);
+  const target = pick.worn || pick.bag, put = (it) => (it === target || (it?.uid && it.uid === target.uid) ? applyUpgrade(it, card) : it);
   ctx.updateHero((h) => ({ inventory: (h.inventory || []).map(put), gear: Object.fromEntries(Object.entries(h.gear || {}).map(([k, v]) => [k, Array.isArray(v) ? v.map(put) : put(v)])) }));
   log.push(`${card.name} is attached to ${target.name}.`);
 }
 
 export const EMBLEMS = {
-  imperial: { id: 'fv_imperial_emblem', name: 'Imperial Emblem', type: 'upgrade', kind: 'emblem', slotsNeeded: 1, attachTo: ['Any'], effects: ['Once per Adventure, Re-roll one of the dice for a Hold Back the Darkness roll.'] },
-  war: { id: 'fv_war_emblem', name: 'War Emblem', type: 'upgrade', kind: 'emblem', slotsNeeded: 1, attachTo: ['Any'], effects: ['Once per Adventure, Re-roll one of your To Hit rolls, even if already Re-rolled.'] },
-  peace: { id: 'fv_peace_emblem', name: 'Peace Emblem', type: 'upgrade', kind: 'emblem', slotsNeeded: 1, attachTo: ['Any'], effects: ['Once per Adventure, Re-roll one of your Defense rolls, even if already Re-rolled.'] },
-  death: { id: 'fv_death_emblem', name: 'Death Emblem', type: 'upgrade', kind: 'emblem', slotsNeeded: 2, attachTo: ['Any'], effects: ['Once per Adventure, when you kill an Enemy, Heal D8 Wounds.'] },
+  imperial: { id: 'fv_imperial_emblem', name: 'Imperial Emblem', type: 'upgrade', tags: ['Upgrade', 'Emblem'], slotsNeeded: 1, attachTo: ['Any'], effects: ['Once per Adventure, Re-roll one of the dice for a Hold Back the Darkness roll.'] },
+  war: { id: 'fv_war_emblem', name: 'War Emblem', type: 'upgrade', tags: ['Upgrade', 'Emblem'], slotsNeeded: 1, attachTo: ['Any'], effects: ['Once per Adventure, Re-roll one of your To Hit rolls, even if already Re-rolled.'] },
+  peace: { id: 'fv_peace_emblem', name: 'Peace Emblem', type: 'upgrade', tags: ['Upgrade', 'Emblem'], slotsNeeded: 1, attachTo: ['Any'], effects: ['Once per Adventure, Re-roll one of your Defense rolls, even if already Re-rolled.'] },
+  death: { id: 'fv_death_emblem', name: 'Death Emblem', type: 'upgrade', tags: ['Upgrade', 'Emblem'], slotsNeeded: 2, attachTo: ['Any'], effects: ['Once per Adventure, when you kill an Enemy, Heal D8 Wounds.'] },
 };
 const UNIQUE_FORGING = { id: 'fv_unique_forging', name: 'Unique Forging', type: 'upgrade', slotsNeeded: 1, attachTo: ['Any'], effects: ['Free Attack (Once per Adventure): do D6 Damage to every adjacent Enemy, ignoring Defense.'] };
 

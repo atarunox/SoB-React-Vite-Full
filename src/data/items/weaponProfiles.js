@@ -9,6 +9,22 @@
 const D8_GUN = { hitDie: 8, damageDie: 8, critOn: 6 };
 
 export const WEAPONS = {
+  // Feudal Village shops
+  fv_light_sword: { melee: true }, fv_dissection_blade: { melee: true, note: 'Requires Cunning 4.' }, fv_katana: { melee: true }, fv_poisoned_dagger: { melee: true }, fv_pirates_blade: { melee: true },
+  fv_yari_spear: { melee: true, damageDie: 8, note: 'May assign Combat Hits to models up to 2 spaces away.' },
+  fv_naginata: { melee: true, note: 'May assign Combat Hits to models up to 3 spaces away.' },
+  fv_brotherhood_naginata: { melee: true, note: 'May assign Combat Hits to models up to 3 spaces away.' },
+  fv_initiate_spear: { melee: true, note: 'May assign Combat Hits to models up to 2 spaces away. In both hands, use the D8 for Damage.' },
+  fv_balanced_ki_staff: { melee: true }, fv_divine_guardian_staff: { melee: true, damageDie: 8 }, fv_folded_dark_stone_katana: { melee: true },
+  fv_wayward_sword: { melee: true, note: 'In both hands, you may use the D8 for Melee To Hit.' }, fv_enchanted_parasol: { melee: true }, fv_fencing_rapier: { melee: true },
+  town_ff_pick_axe: { melee: true }, town_ff_mining_hammer: { melee: true, damage: 2 },
+  fv_feudal_bow: { kind: 'bow', range: 8, shots: 1, critOn: 5 }, fv_samurai_bow: { kind: 'bow', range: 9, shots: 2, critOn: 5 },
+  fv_archers_bow: { kind: 'bow', range: 8, shots: 1, critOn: 5 }, fv_brotherhood_bow: { kind: 'bow', range: 8, shots: 1, critOn: 5 },
+  fv_sailors_crossbow: { kind: 'bow', range: 6, shots: 1, ignoresArmor: true },
+  fv_flintlock_pistol: { kind: 'pistol', range: 5, shots: 1, critOn: 5, free: 'fight', note: 'Use 1 Grit to Ready it.' },
+  fv_flintlock_rifle: { kind: 'rifle', range: 10, shots: 1, damageDie: 'Peril', damage: 1, note: 'Not against Enemies adjacent to you.' },
+  fv_veterans_rifle: { kind: 'rifle', range: 12, shots: 2, damageDie: 'Peril', damage: 1, note: 'Not against Enemies adjacent to you.' },
+  fv_portuguese_arquebus: { kind: 'rifle', range: 8, shots: 1, damageDie: 8 },
   // Forbidden Fortress Gear
   ff_watchmans_bow: { kind: 'bow', range: 8, shots: 1, critOn: 5 },
   ff_zen_bow: { kind: 'bow', range: 10, shots: 1, critOn: 5 },

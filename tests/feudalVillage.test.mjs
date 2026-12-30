@@ -96,3 +96,68 @@ test('Village types, Daily Events and charts', () => {
   for (const [chart, lo] of [[VILLAGE_CAMP_HAZARDS, 0], [VILLAGE_TOWN_EVENTS, 0]]) for (let n = lo; n <= 12; n++) assert.equal(chart.filter((e) => n >= e.from && n <= e.to).length, 1, String(n));
   assert.equal(feudalEntry('fv_katana').cost.gold, 800);
 });
+
+import { applyConditionMax } from '../src/utils/heroConditions.js';
+import { dishonorPatch, honorAfterMission, honorOf } from '../src/utils/honor.js';
+import { hasKeyword } from '../src/utils/keywords.js';
+import { buildVillage, townKind, townRules } from '../src/utils/townTypes.js';
+import { MODES } from '../src/data/adventureModes.js';
+import { extraDecks, themeThreat } from '../src/utils/adventureModes.js';
+import { startThreat } from '../src/utils/threatGroups.js';
+import { officialEnemies } from '../src/data/enemyCards/officialEnemies.js';
+import { expandedTravelHazardChart } from '../src/data/charts/expandedTravelHazardChart.js';
+import { missionById, missionWorld } from '../src/data/missions.js';
+import { DEPTH_EVENTS } from '../src/data/charts/depthEvents.js';
+import { planCard } from '../src/utils/cardPlan.js';
+
+test('Dishonored takes 2 Health and Sanity for each Hero Level, never below 5, and gives them back', () => {
+  let h = { id: 'a', level: 3, maxHealth: 14, currentHealth: 14, maxSanity: 8, currentSanity: 8, conditions: {} };
+  const save = (p) => { h = applyConditionMax(h, { ...h, ...p }); };
+  save(dishonorPatch(h));
+  assert.deepEqual([h.maxHealth, h.maxSanity, honorOf(h), hasKeyword(h, 'Dishonored')], [8, 5, 'Dishonored', true]);
+  save(dishonorPatch(h));
+  assert.deepEqual([h.maxHealth, h.maxSanity, honorOf(h)], [8, 5, 'Gravely Dishonored']);
+  assert.equal(honorAfterMission(h, true, 3), null);
+  assert.equal(honorAfterMission(h, false).isDead, true);
+  save(honorAfterMission(h, true, 4));
+  assert.deepEqual([h.maxHealth, h.maxSanity, honorOf(h)], [14, 8, null]);
+});
+
+test('building a Village', () => {
+  for (const [id, t] of [[null, {}], ...Object.entries(VILLAGE_TYPES)]) for (const size of ['small', 'medium', 'large']) {
+    const v = buildVillage(size, id), want = id === 'fishing' ? { small: 3, medium: 4, large: 6 }[size] : { small: 4, medium: 6, large: 8 }[size] + (id === 'tradingPort' ? 1 : 0);
+    assert.equal(new Set(v.villageLocations).size, want, `${id} ${size}`);
+    for (const must of t.always || []) assert.ok(v.villageLocations.includes(must));
+    for (const no of t.never || []) assert.ok(!v.villageLocations.includes(no));
+  }
+  assert.equal(townKind({}, 'Forbidden Fortress'), 'feudal');
+  assert.equal(townKind({}, 'Mines'), 'frontier');
+  assert.equal(townKind({}, 'Blasted Wastes'), 'wastes');
+  assert.equal(townKind({ townKind: 'frontier' }, 'Forbidden Fortress'), 'frontier');
+  assert.equal(townRules({ townType: 'outlawHaven' }).price('samuraiLord', 750), 650);
+  assert.deepEqual(townRules({ townType: 'takobakeVillage' }).price('sacredGarden', { darkStone: 6 }), { darkStone: 4 });
+  assert.equal(townRules({ townType: 'mountain' }).price('tavern', 50, { grantsToken: {} }), 40);
+  assert.ok(townRules({ villageLocations: ['shrine'] }).absent('tavern'));
+});
+
+test('Fortress Adventure cards', () => {
+  const on = (id) => ({ modes: { [id]: {} } });
+  for (const m of MODES.filter((x) => x.pack === 'Forbidden Fortress')) if (m.deck) assert.ok(m.deck.length, m.name);
+  assert.equal(extraDecks(on('sacredMountains'), () => 0.4).length, 1); // a 3
+  assert.equal(extraDecks(on('sacredMountains'), () => 0.2).length, 0); // a 2
+  assert.match(themeThreat(on('spiderQueen'), 'epic').card.enemies.map((e) => e.name).join(), /Jorogumo/);
+  assert.match(themeThreat(on('fallenTemple'), 'low', () => 0.9).card.enemies.map((e) => e.name).join(), /Takobake|Fallen|Komuso/);
+  assert.equal(themeThreat(on('oniCastle'), 'low', () => 0).card.enemies[1].quantity, 'D3');
+  const sheets = Object.groupBy(officialEnemies, (e) => e.world || 'Mines'), posse = [1, 2, 3].map((n) => ({ id: String(n), level: 1 }));
+  for (let i = 0; i < 40; i++) {
+    const r = startThreat('Forbidden Fortress', 'low', sheets, posse, { home: 'Forbidden Fortress', ...on('holyExpedition') });
+    for (const g of r?.groups || []) assert.ok((g.traits || []).some((t) => /Holy Expedition|Corrupted/.test(t.name)), g.name);
+  }
+});
+
+test('Village Missions, Depth Events and Travel Hazards', () => {
+  for (const id of ['village_raid', 'burn_it_to_the_ground', 'assassination_plot', 'the_dark_well', 'village_overrun', 'honor_duel_solo']) assert.equal(missionWorld(missionById(id)), 'Forbidden Fortress', id);
+  assert.equal(DEPTH_EVENTS['Feudal Village'].length, 6);
+  assert.equal(new Set(expandedTravelHazardChart.map((h) => h.roll)).size, 36);
+  for (const h of expandedTravelHazardChart) for (const r of h.rules || []) if (r.action) assert.ok(planCard({ name: h.name, rules: [r.text] }).steps.some((s) => s.do || s.test), `${h.name}: ${r.text}`);
+});

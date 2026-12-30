@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import TownEvents from '../TownTab/TownEvents';
 import { useTownPrompt } from '../TownTab/TownPrompt';
 import CardActions from './CardActions';
+import HonorPanel from './HonorPanel';
 import { TOWN_TYPES, plagueResult } from '../../data/townTypes';
 import { VILLAGE_TYPES } from '../../data/townLocations/FeudalVillage/villageTypes';
 import { VILLAGE_SIZES } from '../../data/townLocations/FeudalVillage/expanded';
@@ -199,6 +200,7 @@ export default function TownTypePanel() {
           {event.track && <button type="button" className={btn} onClick={() => { const n = event.track === 'D3' ? Math.ceil(d6() / 2) : 1; advanceDarkness(loadTownState(), n, type.name); setLog(`Town Event Track moved ${n} forward.`); setEvent({ ...event, track: 0 }); }}>Move the Town Event Track</button>}
           {event.skipEvent && <button type="button" className={btn} onClick={() => { patchStayMods({ skipNextTownEvent: true }); setLog('No Town Event roll at the end of today.'); setEvent({ ...event, skipEvent: false }); }}>Skip today’s Town Event roll</button>}
         </div>
+        {event.dishonor && <HonorPanel open />}
         {event.protect && <><p>Tap each Building that burned down:</p><div className="flex flex-wrap gap-2">{standing.map((id) => <button key={id} type="button" className={btn} onClick={() => setDestroyed([...rules.destroyed, id], `${label(id)} burned down.`)}>{label(id)}</button>)}</div></>}
         <button type="button" className={btn} onClick={() => setEvent(null)}>Done</button>
       </div>}

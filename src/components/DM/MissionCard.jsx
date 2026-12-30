@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { WARMASTERS, missionWarmaster } from '../../data/enemies/threatLeaders';
 import CardActions from './CardActions';
+import HonorPanel from './HonorPanel';
 import { MISSIONS, missionById, missionHold } from '../../data/missions';
 
 const lines = (rules) => rules.map((r) => (typeof r === 'string' ? r : r.plain || `${r.action}: ${r.text}`));
@@ -68,7 +69,7 @@ export default function MissionCard({ state, world, manual, outcome = {}, saveOu
         <button key={k} type="button" disabled={!!outcome.end && outcome.end !== k} aria-pressed={end === k} className={'btn min-h-[44px] flex-1' + (end === k ? ' btn-primary' : '')} onClick={() => setEnd(k)}>{label}</button>)}</div>
       {outcome.end && <p role="status">Mission result saved. Check the applied effects below.</p>}
       {outcome.effects?.map((e,i)=><p key={i}>{e.name} · {e.label} × {e.count}</p>)}
-      {end && <>{lines(m[end]).map((t) => <p key={t}>{t}</p>)}{act(m[end], end)}</>}
+      {end && <>{lines(m[end]).map((t) => <p key={t}>{t}</p>)}{act(m[end], end)}<HonorPanel key={end} end={end} open={!!m.honor} /></>}
     </Fold>
   </section>;
 }

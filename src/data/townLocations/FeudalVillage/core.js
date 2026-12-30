@@ -121,10 +121,10 @@ export const houseOfHealing = {
       good('void_heart', 'Void Heart', 'Necklace', ['Dark Stone', 'Amulet'], { gold: 300, darkStone: 6 }, "Once per Adventure, when KO'd by Wounds, roll a D6. On 5 or 6, you are restored to D3+1 Health instead.", { weight: 1, max: 1, stone: 2 }),
     ]),
     tab('runes', 'Healing Rune Stones', [
-      forge('earth_stone', 'Earth Stone', { darkStone: 4 }, ['Clothing'], 1, 'While at full Health, once per turn you may Re-roll a Defense roll. Only one Rune Stone per Item.', { darkStone: true, tags: ['Rune'] }),
-      forge('fire_stone', 'Fire Stone', { darkStone: 6 }, ['Clothing'], 2, 'Whenever you Heal or take 5 or more Wounds from a single source, you may Recover a Grit on the D6 roll of 5+. Only one Rune Stone per Item.', { darkStone: true, tags: ['Rune'] }),
-      forge('wind_stone', 'Wind Stone', { darkStone: 8 }, ['Clothing'], 1, 'Once per Adventure, Heal Wounds equal to your Move this turn. Only one Rune Stone per Item.', { darkStone: true, tags: ['Rune'] }),
-      forge('water_stone', 'Water Stone', { darkStone: 10 }, ['Clothing'], 2, 'Whenever you roll 5 or 6 for Move, Heal 1 Wound. Only one Rune Stone per Item.', { darkStone: true, tags: ['Rune'] }),
+      forge('earth_stone', 'Earth Stone', { darkStone: 4 }, ['Clothing'], 1, 'While at full Health, once per turn you may Re-roll a Defense roll. Only one Rune Stone per Item.', { darkStone: true, tags: ['Rune', 'Rune Stone'] }),
+      forge('fire_stone', 'Fire Stone', { darkStone: 6 }, ['Clothing'], 2, 'Whenever you Heal or take 5 or more Wounds from a single source, you may Recover a Grit on the D6 roll of 5+. Only one Rune Stone per Item.', { darkStone: true, tags: ['Rune', 'Rune Stone'] }),
+      forge('wind_stone', 'Wind Stone', { darkStone: 8 }, ['Clothing'], 1, 'Once per Adventure, Heal Wounds equal to your Move this turn. Only one Rune Stone per Item.', { darkStone: true, tags: ['Rune', 'Rune Stone'] }),
+      forge('water_stone', 'Water Stone', { darkStone: 10 }, ['Clothing'], 2, 'Whenever you roll 5 or 6 for Move, Heal 1 Wound. Only one Rune Stone per Item.', { darkStone: true, tags: ['Rune', 'Rune Stone'] }),
     ]),
   ],
 };

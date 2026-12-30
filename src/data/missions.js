@@ -9,6 +9,7 @@
 //   onFail / onDouble / onClue: reminders for the moment they matter.
 // "Space 9" and so on are the numbers printed on the Depth Track, which go down toward Darkness Starts.
 import { moreMissions } from './moreMissions.js';
+import { villageMissions } from './villageMissions.js';
 import { fortressMissions, FORTRESS_RULES } from './fortressMissions.js';
 
 const STD = 'Standard set up. All Heroes start on the Mine Entrance.';
@@ -332,12 +333,14 @@ const list = {
       steps: [['Hunting the Hunted', 'On every Clue Icon remove a Story Character Token and move the Darkness forward 2 spaces. If none are left, one Random Hero rolls once on the Injury chart instead.'], ['Finding the Werewolf Den', DOOR(9, 'the Werewolf Den (its OtherWorld side in an OtherWorld)')], ['The Den', 'No Exploration Token. At the end of the first turn with a Hero inside, resolve all Growing Dread cards, then fight an Epic Threat with a Pack Master. All Feral Kin have a Trait card and a free Elite ability. Roll a D6: equal to or less than the Heroes plus Story Characters left, it is an Ambush.']],
       clueCard: [act('A Story Character was still there', 'Move the Darkness 2 spaces forward.'), act('None were left: one Random Hero', 'Roll once on the Injury chart.')], win: ['Each Hero draws 2 Loot cards.'], lose: ['Each Hero loses 1 Health permanently.'] }],
   ...fortressMissions,
+  ...villageMissions,
   ...moreMissions({ STD, NO_GATES, DREAD, DREAD_OBJ, HARD, FIXED, FAST, LAST, DOOR, NO_TOWN, p, act }),
 };
 
 /** The World a Mission starts in, when its set up names one. */
 export function missionWorld(m) {
   if (!m) return null;
+  if (m.home) return m.home;
   if (/^(?:All Heroes start on (?:the Fortress Entrance|a Forbidden Fortress)|Standard set up\. All Heroes start on the Fortress Entrance|Fixed map: the Fortress Entrance|Fortress Entrance)/.test(m.setup)) return 'Forbidden Fortress';
   if (/Belly of the Beast|Choose the/.test(m.setup) || !Object.values(fortressMissions).flat().some((x) => x.name === m.name && x.setup === m.setup)) return null;
   return 'Forbidden Fortress';

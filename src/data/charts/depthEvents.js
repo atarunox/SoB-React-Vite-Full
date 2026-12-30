@@ -1,5 +1,6 @@
 // Depth Event charts from Bryan's scans. Doubles on the Hold Back the Darkness roll
 // cause the event with that number instead of moving the Darkness.
+import { VILLAGE_DEPTH_EVENTS } from '../townLocations/FeudalVillage/expanded.js';
 import { VOID_STORM } from '../missions.js';
 import { playsAs } from '../worldCards.js';
 const RECOVER = "KO'd Heroes may immediately Recover, rolling for their Injury/Madness and Healing 2D6 Wounds/Sanity (any mix) as normal for Recovering.";
@@ -74,6 +75,7 @@ export const DEPTH_EVENTS = {
   ]),
   // The Ancient Gate Mission uses this one in every World.
   'Void Storm': VOID_STORM,
+  'Feudal Village': VILLAGE_DEPTH_EVENTS.map(({ text, ...e }) => ({ ...e, effect: text, ...(e.roll === 6 && { rules: ['Each Hero may heal D6 Health/Sanity (any mix) or recover 1 Grit.', { plain: RECOVER }] }) })),
   Town: number([
     { name: 'Rooftop Ambush!', flavor: 'Bandits! On the roof!', effect: 'Immediately add D3 Bandits to the board, each on a Random Building\'s Rooftop. They use Bandit Rifles instead of Bandit Pistols (as in the Shootout in the Streets Mission). For any of these Bandits that cannot be placed, move the Darkness forward 1 space on the Depth Track instead.' },
     { name: 'Building Fire!', flavor: 'One of the buildings in Town has caught fire!', effect: 'Roll a Random Building and place a marker on it to show it is burning. Any model that ends their Move in a space of that Building (unless on the Rooftop) takes D6 Wounds, ignoring Defense.',

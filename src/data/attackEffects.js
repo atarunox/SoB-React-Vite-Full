@@ -29,7 +29,22 @@ const openHands = (c) => ['Main Hand', 'Off Hand'].filter((slot) => { const it =
 const halfHealth = (c) => (c.hero.currentHealth ?? 10) * 2 <= (c.hero.maxHealth ?? 10);
 const spendGrit = (damage, extra) => ({ ask: `Use 1 Grit: +${damage} Damage to one Hit`, damage, perHit: true, cost: { grit: 1 }, limit: 'turn', ...extra });
 
+const stoneHit = (self) => ({ ...(self ? { self: true } : { on: 'melee' }), ask: 'Use 1 Dark Stone: +2 Damage to one Hit', damage: 2, perHit: true, cost: { darkStone: 1 }, limit: 'turn' });
+const notAdjacent = { on: 'melee', ask: 'Target is not adjacent to you', damage: 2 };
+
 export const ITEM_EFFECTS = {
+  fv_naginata: [notAdjacent],
+  fv_brotherhood_naginata: [notAdjacent, { on: 'melee', ask: 'Killed a Demon or Dragon Army Enemy: +1 Combat', dice: 1, limit: 'turn' }],
+  fv_initiate_spear: [stoneHit(), { on: 'melee', ask: 'Held in both hands: D8 for Damage', damageDie: 8 }], fv_brotherhood_bow: [stoneHit(true)],
+  fv_sailors_crossbow: [{ self: true, ask: 'Target is at half Range or less', damage: 1 }],
+  fv_archers_bow: [{ self: true, ask: 'You did not move this turn', critOn: 4 }],
+  fv_pirates_blade: [{ on: 'melee', critDamage: 1 }], fv_void_core: [{ on: 'melee', damage: 1 }], fv_dark_stone_edge: [{ on: 'melee', critOn: 5 }],
+  fv_poisoned_dagger: [{ on: 'melee', note: 'Each Combat Hit that does 1 or more Wounds adds 1 extra Wound, ignoring Armor.' }],
+  fv_wayward_sword: [{ vs: ['Myth', 'Void'], damage: 1 }, { on: 'melee', ask: 'Held in both hands: D8 To Hit', hitDie: 8 }],
+  fv_dark_stone_shot: [{ on: 'gun', damage: 1 }, { on: 'bow', damage: 1 }],
+  fv_dissection_blade: [{ on: 'melee', ask: "Critical Hit: add the target's Defense as Damage", damage: 1, perHit: true, max: 9, limit: 'turn' }],
+  fv_poor_losers_blade: [{ on: 'melee', ask: 'Missed Combat dice: +1 Damage to one Hit for each', damage: 1, perHit: true, max: 9, limit: 'fight' }],
+  town_ff_mining_hammer: [{ on: 'melee', note: 'Roll twice for Damage on Combat Hits and choose which to use.' }],
   forest_rusty_axe: [{ on: 'melee', ask: 'Rusty Axe: +1 Damage to one Hit', damage: 1, perHit: true, limit: 'turn' }],
   forest_the_devils_blade: [{ on: 'melee', note: 'An adjacent Enemy that rolls a natural 1 To Hit you takes 1 free automatic Combat Hit.' }],
   forest_feeding_sword: [{ on: 'melee', critDamage: 2 }, { on: 'melee', ask: 'Killed an Enemy with this Attack: +1 Combat', dice: 1, max: 3 }],

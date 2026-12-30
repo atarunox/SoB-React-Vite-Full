@@ -129,7 +129,7 @@ export function startThreat(world, level, sheets, posse, mission = null, rollMod
   if (own) theme.notes = [...own.notes, ...theme.notes];
   if (own?.world) world = own.world;
   const home = mission?.home;
-  const pool = own?.pool || (theme.card ? { world: 'Mines', cards: [theme.card] } : challengeThreats(challenge, at));
+  const pool = own?.pool || (theme.card ? { world: theme.card.world || 'Mines', cards: [theme.card] } : challengeThreats(challenge, at));
   let card = drawThreat(world, at, sheets, posse.length, brutal, Math.random, pool || undefined, home)
     || (pool && drawThreat(world, at, sheets, posse.length, brutal, Math.random, undefined, home));
   // An Epic deck whose Enemies have no sheet yet would leave the DM with nothing.
