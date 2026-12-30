@@ -16,7 +16,7 @@ import { appendPermanent, appendTemporary, normalizeConditionsObject } from '../
 import { calculateCurrentStats } from '../calculateStats.js';
 import { equippedItems, newItem } from '../items.js';
 import { applyUpgrade, canAcceptUpgrade } from '../upgradeSlots.js';
-import { nextSideBag } from '../sideBag.js';
+import { nextSideBag, tokenGrant } from '../sideBag.js';
 import { wastesTools } from './blastedWastesServices.js';
 
 const num = (v) => Number(v) || 0;
@@ -46,6 +46,8 @@ export function onlyBlock(hero, entry) {
   return entry?.only && !entry.only.some((k) => hasKeyword(hero, k)) ? `${entry.only.join(' or ')} Heroes only.` : null;
 }
 
+/** A choice that has to be made: Cancel asks again. */
+async function must(ctx, title, options) { for (let i = 0; i < 20; i++) { const n = await ctx.promptChoice(title, options); if (n >= 0) return n; } return 0; }
 const temp = (name, text, extra = {}) => ({ id: `fv_${uid()}`, type: 'Temporary', name, text, duration: 'nextAdventure', source: 'Feudal Village', effects: {}, ...extra });
 /** The Heroes who are at this Location now. */
 const others = (ctx) => [...new Set(ctx.heroesHere?.() || [])];
@@ -84,7 +86,11 @@ async function takeArtifact(ctx, log, world = 'Forbidden Fortress') {
 }
 async function takeGear(ctx, log) {
   const item = await ctx.drawGear?.();
-  if (item) addItem(ctx, log, item); else log.push('Draw a Gear card.');
+  if (!item) { log.push('Draw a Gear card.'); return; }
+  // Some cards only give Side Bag Tokens and are then discarded.
+  const grant = tokenGrant(item);
+  if (grant && (item.effects || []).some((t) => /discard this card/i.test(t))) { log.push(`You drew ${item.name}.`); addTokens(ctx, log, grant.type, grant.amount); }
+  else addItem(ctx, log, item);
 }
 /** Skills the Hero can pick between, with their value. */
 const SKILLS = ['Agility', 'Cunning', 'Spirit', 'Strength', 'Lore', 'Luck'];
@@ -273,7 +279,7 @@ export async function runVillageEvent(ctx, roll) {
   if (!rules) return log.concat(at.effect);
   let spec = rules;
   if (rules.pick) {
-    const i = await ctx.promptChoice(`${at.name}\n\n${at.effect}`, rules.pick.map((o) => ({ label: o.label })));
+    const i = await must(ctx, `${at.name}\n\n${at.effect}`, rules.pick.map((o) => ({ label: o.label })));
     const chosen = rules.pick[i] || rules.pick[0];
     log.push(`You chose: ${chosen.label}.`);
     if (chosen.cost) {
@@ -377,7 +383,7 @@ async function pachinko(ctx, log) {
   const [first] = await ctx.roll(1, 6, 'Peril Die: the first Current Value');
   const dice = [PERIL[first - 1]];
   for (let i = 0; i < 12; i++) {
-    const now = dice.at(-1), guess = await ctx.promptChoice(`Dice so far: ${dice.join(', ')}\nCurrent Value: ${now}. You win with 3 of the same number.\nThe next D6 will be…`, [{ label: `Higher than ${now}` }, { label: `Lower than ${now}` }]);
+    const now = dice.at(-1), guess = await must(ctx, `Dice so far: ${dice.join(', ')}\nCurrent Value: ${now}. You win with 3 of the same number.\nThe next D6 will be…`, [{ label: `Higher than ${now}` }, { label: `Lower than ${now}` }]);
     const [d] = (await ctx.roll(1, 6, 'Dark Stone Pachinko')).map(Number);
     dice.push(d);
     if (dice.filter((x) => x === d).length < 3 && d === now) {
