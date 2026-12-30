@@ -306,6 +306,14 @@ const list = {
   ...moreMissions({ STD, NO_GATES, DREAD, DREAD_OBJ, HARD, FIXED, FAST, LAST, DOOR, NO_TOWN, p, act }),
 };
 
+/** The World a Mission starts in, when its set up names one. */
+export function missionWorld(m) {
+  if (!m) return null;
+  if (/^(?:All Heroes start on (?:the Fortress Entrance|a Forbidden Fortress)|Standard set up\. All Heroes start on the Fortress Entrance|Fixed map: the Fortress Entrance|Fortress Entrance)/.test(m.setup)) return 'Forbidden Fortress';
+  if (/Belly of the Beast|Choose the/.test(m.setup) || !Object.values(fortressMissions).flat().some((x) => x.name === m.name && x.setup === m.setup)) return null;
+  return 'Forbidden Fortress';
+}
+
 export const VOID_STORM = [
   { roll: 1, name: 'Void Ambush!', effect: 'Ambush Attack! Draw a Threat from a Random World.', rules: [p('Ambush Attack! Draw a Threat card from a Random World.')] },
   { roll: 2, name: 'Dread of the Unknown', effect: 'Roll a D6 for each open Doorway on the board. Each 1 or 2 adds a Growing Dread card to the stack.', rules: [p('Roll a D6 for each open Doorway on the board.'), act('For each 1 or 2', 'Draw a Growing Dread card.')] },

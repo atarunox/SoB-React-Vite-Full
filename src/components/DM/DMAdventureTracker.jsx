@@ -8,7 +8,7 @@ import { startAdventure, endAdventure as settleHero, endPatches } from '../../ut
 import { useHouseRules } from '../../utils/houseRules';
 import { journeyChange } from '../../utils/mission.mjs';
 import { lanternOf } from '../../utils/positions';
-import { missionById } from '../../data/missions';
+import { missionById, missionWorld } from '../../data/missions';
 import { startModes } from '../../utils/adventureModes';
 import { resizeTrack, trackForLength, spaceName, darknessWon, holdTarget, missionStart, shortSpace } from '../../utils/depthTrack';
 import { closed, leaveMine, overlandOf, siteAt, visitResult } from '../../utils/overland';
@@ -180,7 +180,8 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
     if (!updates) return;
     // The last Adventure may have ended past a Gate. A Mine starts in the Mines.
     const printed = missionById(configDraft.card);
-    if (mine && (!printed || /Mine Entrance/.test(printed.setup))) setWorld?.('Mines');
+    if (missionWorld(printed)) setWorld?.(missionWorld(printed));
+    else if (mine && (!printed || /Mine Entrance/.test(printed.setup))) setWorld?.('Mines');
     setStartNotes(updates.map(({name,patch,log,remind})=>({name,grit:patch.currentGrit,log,remind})));
     setDrawnNightmares([]);
     setConfigDraft(p => ({...p,mine:undefined,saved:undefined}));

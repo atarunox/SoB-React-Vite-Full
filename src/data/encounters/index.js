@@ -11,6 +11,7 @@ import { withTargets } from './encounterRules.js';
 import { withFlavor } from './encounterFlavor.js';
 import { cynderEncounters } from './cynderEncounters.js';
 import { trederraEncounters } from './trederraEncounters.js';
+import { fortressEncounters } from './fortressEncounters.js';
 import { jargonoEncounters } from './jargonoEncounters.js';
 
 const MINES = withPrinted('Mines', mineEncounters);
@@ -24,6 +25,7 @@ const PRINTED = {
   'Targa Plateau': withFlavor('Targa Plateau', targaEncounters),
   'Derelict Ship': withFlavor('Derelict Ship', derelictShipEncounters),
   Trederra: trederraEncounters,
+  'Forbidden Fortress': fortressEncounters,
 };
 export const ENCOUNTER_DECKS = Object.fromEntries(Object.entries(PRINTED).map(([world, cards]) => [world, withCopies(world, cards)]));
 

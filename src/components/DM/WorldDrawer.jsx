@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { WORLD_CARDS } from '../../data/worldCards';
+import { WORLD_CARDS, drawableWorlds } from '../../data/worldCards';
 import { filterHexWorlds } from '../../utils/hexContent';
 import { useHouseRules } from '../../utils/houseRules';
 
@@ -18,7 +18,7 @@ export default function WorldDrawer(props) {
 }
 
 function WorldDeck({ setWorld, onChange, value, compact, worlds }) {
-  const [deck, setDeck] = useState(() => shuffle(worlds));
+  const [deck, setDeck] = useState(() => shuffle(drawableWorlds(worlds)));
   const [current, setCurrent] = useState(null);
 
   // Accept either setWorld or onChange prop
@@ -27,7 +27,7 @@ function WorldDeck({ setWorld, onChange, value, compact, worlds }) {
   function drawWorld() {
     let currentDeck = deck;
     if (currentDeck.length === 0) {
-      currentDeck = shuffle(worlds);
+      currentDeck = shuffle(drawableWorlds(worlds));
     }
     const next = currentDeck[0];
     setCurrent(next);
@@ -49,9 +49,11 @@ function WorldDeck({ setWorld, onChange, value, compact, worlds }) {
         <button onClick={drawWorld} className="btn btn-sm btn-primary">
           Draw World
         </button>
-        {displayCard && (
-          <span className="text-sm font-semibold">{displayCard.name}</span>
-        )}
+        <select aria-label="World" className="select select-bordered min-h-[44px] min-w-0 flex-1 text-sm font-semibold" value={displayCard?.name === value ? value : ''}
+          onChange={(e) => e.target.value && notify?.(e.target.value)}>
+          <option value="">{value || 'Choose a World'}</option>
+          {worlds.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
+        </select>
       </div>
     );
   }

@@ -4,7 +4,7 @@ import { d6 as _d6 } from '../../utils/diceHelpers';
 import { getEventDisplay } from '../locationEventText';
 import { gearCards } from '../../data/items/gearCards.js';
 import { filterHexGear, filterHexWorlds } from '../hexContent';
-import { WORLD_CARDS } from '../../data/worldCards';
+import { WORLD_CARDS, drawableWorlds } from '../../data/worldCards';
 import { mineArtifacts } from '../../data/items/mineArtifacts';
 import { otherWorldArtifacts } from '../../data/items/otherWorldArtifacts.js';
 
@@ -239,7 +239,7 @@ export async function apply(roll, ctx) {
     }
 
     const availableWorlds = Array.isArray(WORLD_CARDS) && WORLD_CARDS.length > 0
-      ? filterHexWorlds(WORLD_CARDS)
+      ? filterHexWorlds(drawableWorlds())
       : Object.keys(worldArtifactMap).map(w => ({ name: w }));
 
     if (!availableWorlds.length) {
