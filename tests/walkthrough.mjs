@@ -37,7 +37,7 @@ const server = await createServer({
     },
     transform(code, id) {
       if (id.endsWith('/src/App.jsx')) return code.replace('function AppShell() {',
-        "import { useCombatState } from './hooks/useCombatState'; import { useAdventure } from './context/AdventureContext'; import { useWorld } from './context/WorldContext'; function AppShell() { window.game = { combat:useCombatState(), posse: usePosse(), active: useHero(), adventure: useAdventure(), world: useWorld() };");
+        "import {useDeckRegistry} from './context/DeckRegistryContext'; import { useCombatState } from './hooks/useCombatState'; import { useAdventure } from './context/AdventureContext'; import { useWorld } from './context/WorldContext'; function AppShell() { window.game = { registry:useDeckRegistry(), combat:useCombatState(), posse: usePosse(), active: useHero(), adventure: useAdventure(), world: useWorld() };");
     },
   }],
 });
@@ -409,7 +409,9 @@ try {
   docs['shared/world']={name:'Mines'};
   const mapPlayer=await client(390);
   await mapPlayer.evaluate(h=>game.posse.addHero(h),splitHero);
-  await (await import('./mapLootWalkthrough.mjs')).drawWithLoot(mapPlayer,await client(390),click);
+  const mapDM=await client(390);
+  await (await import('./mapLootWalkthrough.mjs')).drawWithLoot(mapPlayer,mapDM,click);
+  await (await import('./villageWalkthrough.mjs')).checkVillage(mapPlayer,mapDM,click);
   await Promise.all(pages.splice(0).map(p=>p.close()));
   for (const key of Object.keys(docs)) delete docs[key];
   const safety = await import('./syncSafetyWalkthrough.mjs');

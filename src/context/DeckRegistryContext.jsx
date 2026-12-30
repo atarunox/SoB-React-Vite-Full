@@ -185,8 +185,8 @@ export function DeckRegistryProvider({ children }) {
     const meta = idIndex.get(id);
     if (!meta) return false;
     if (meta.deck === "GEAR") {
-      if (maps.gearMap.get(id)?.feudal) feudalRef.current?.put(id);
-      else if (maps.gearMap.get(id)?.packId) {
+      if (maps.gearMap.get(id)?.feudal) return (feudalRef.current ||= feudalPile()).take(id);
+      if (maps.gearMap.get(id)?.packId) {
         if (packDrawn.current.has(id)) return false;
         packDrawn.current.add(id);
         return true;
@@ -203,7 +203,8 @@ export function DeckRegistryProvider({ children }) {
     if (!meta) return false;
 
     if (meta.deck === "GEAR") {
-      if (maps.gearMap.get(id)?.packId) packDrawn.current.delete(id);
+      if (maps.gearMap.get(id)?.feudal) (feudalRef.current ||= feudalPile()).put(id);
+      else if (maps.gearMap.get(id)?.packId) packDrawn.current.delete(id);
       else gearAvailRef.current.put(id);
       return true;
     }
