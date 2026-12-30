@@ -20,6 +20,8 @@ const OW_TAGS = new Set([
   "Blasted Wastes",
   "The Canyons",
   "Forbidden Fortress",
+  "Forest of the Dead",
+  "Belly of the Beast",
 ]);
 
 const DeckRegistryCtx = createContext(null);
@@ -137,7 +139,16 @@ export function DeckRegistryProvider({ children }) {
   // Gear from an optional pack joins the deck only while its mode is on.
   const packsRef = useRef([]);
   const setPacks = useCallback((ids) => { packsRef.current = ids; }, []);
-  const drawGear = () => {
+  // The Forbidden Fortress has its own Gear deck: used while the Fortress is home.
+  const feudalPile = () => new DrawPile([...maps.gearMap.values()].filter(c => c.feudal).map(c => c.id), id => copiesOf(maps.gearMap.get(id)));
+  const feudalRef = useRef(null), feudalHome = useRef(false);
+  const setFeudalHome = useCallback((on) => { feudalHome.current = !!on; }, []);
+  const drawGear = (feudal = feudalHome.current) => {
+    if (feudal) {
+      let id = (feudalRef.current ||= feudalPile()).draw();
+      if (!id) { feudalRef.current = feudalPile(); id = feudalRef.current.draw(); }
+      return maps.gearMap.get(id) || null;
+    }
     const eligible = gearAvailRef.current.ids(id => isHexEnabled() || maps.gearMap.get(id)?.source !== 'Hexcrawl');
     for (const [id, it] of maps.gearMap) if (packsRef.current.includes(it.packId) && !packDrawn.current.has(id)) eligible.push(id);
     const pickId = eligible[Math.floor(Math.random() * eligible.length)];
@@ -174,7 +185,8 @@ export function DeckRegistryProvider({ children }) {
     const meta = idIndex.get(id);
     if (!meta) return false;
     if (meta.deck === "GEAR") {
-      if (maps.gearMap.get(id)?.packId) {
+      if (maps.gearMap.get(id)?.feudal) feudalRef.current?.put(id);
+      else if (maps.gearMap.get(id)?.packId) {
         if (packDrawn.current.has(id)) return false;
         packDrawn.current.add(id);
         return true;
@@ -216,6 +228,7 @@ export function DeckRegistryProvider({ children }) {
     () => ({
       drawGear,
       setPacks,
+      setFeudalHome,
       drawMineArtifact,
       drawOtherWorldArtifact,
       take,

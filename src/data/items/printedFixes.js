@@ -1,5 +1,7 @@
 import { DEC28_GEAR, DEC28_MINE, DEC28_WORLDS, TARGA_ARTIFACTS } from './dec28Cards.js';
+import { DEC29_GEAR, FEUDAL_GEAR } from './feudalGear.js';
 import { FORTRESS_ARTIFACTS } from './fortressArtifacts.js';
+import { FOREST_ARTIFACTS, BELLY_ARTIFACTS, LATE_FORTRESS } from './forestBellyArtifacts.js';
 import { DEC27_ARTIFACTS, DEC27_GEAR, PACK_NAME, PACK_OF } from './dec27Cards.js';
 // Corrections read off Bryan's scans of the Gear and Artifact cards. Each entry
 // replaces those fields of the card with that name. Ids never change, so saved
@@ -137,7 +139,7 @@ export function fixOtherWorldArtifacts(list) {
     if (fix || (it.world === 'Derelict Ship' && it.rules)) correct(it, fix || {});
     if (PLACEHOLDERS.includes(it.name)) it.noDraw = true;
   }
-  list.push(...[...NEW_WASTES, ...DEC28_WORLDS, ...TARGA_ARTIFACTS, ...FORTRESS_ARTIFACTS].filter((n) => !list.some((it) => it.id === n.id)));
+  list.push(...[...NEW_WASTES, ...DEC28_WORLDS, ...TARGA_ARTIFACTS, ...FORTRESS_ARTIFACTS, ...LATE_FORTRESS, ...FOREST_ARTIFACTS, ...BELLY_ARTIFACTS].filter((n) => !list.some((it) => it.id === n.id)));
   return list;
 }
 
@@ -162,6 +164,6 @@ export function fixGear(list) {
   for (const it of list) if (GEAR_FIXES[it.name] && it.source !== 'Hexcrawl') correct(it, GEAR_FIXES[it.name]);
   // Pack cards are not part of the normal Gear deck (see DeckRegistryContext).
   for (const it of list) if (PACK_OF[it.id]) Object.assign(it, { noDraw: true, pack: PACK_NAME[PACK_OF[it.id]], packId: PACK_OF[it.id] });
-  for (const n of [...NEW_GEAR, ...DEC27_GEAR, ...DEC28_GEAR]) if (!list.some((it) => it.id === n.id)) list.push({ ...n, ...(n.townOnly ? { noDraw: true } : {}) });
+  for (const n of [...NEW_GEAR, ...DEC27_GEAR, ...DEC28_GEAR, ...DEC29_GEAR, ...FEUDAL_GEAR]) if (!list.some((it) => it.id === n.id)) list.push({ ...n, ...(n.townOnly ? { noDraw: true } : {}) });
   return list;
 }

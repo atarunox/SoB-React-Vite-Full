@@ -28,6 +28,7 @@ const canonStatKey = (raw = '') => {
   if (compact === 'ranged' || compact === 'rangedtohit') return 'Ranged To-Hit';
   if (compact === 'spiritarmor') return 'Spirit Armor';
   if (compact === 'maxcorruption') return 'Max Corruption';
+  if (compact === 'maxgrit') return 'Grit';
 
   // Fallback: title-case words
   return s

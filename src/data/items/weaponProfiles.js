@@ -4,11 +4,49 @@
 // Ranged: kind, range, shots, damage (flat bonus), hitDie / damageDie (default 6;
 //   'Peril' = Peril Die), critOn (default 6), ignoresDefense, ignoresArmor,
 //   bothHands (extra stats when the other hand is empty), modes (pick one),
-//   cost (paid to fire), check (what still needs confirming on the card).
+//   hitPenalty (To Hit needs this much more, at most 6), cost (paid to fire), check (what still needs confirming on the card).
 // Melee weapons roll the Hero's Combat, so only their special rules are here.
 const D8_GUN = { hitDie: 8, damageDie: 8, critOn: 6 };
 
 export const WEAPONS = {
+  // Forbidden Fortress Gear
+  ff_watchmans_bow: { kind: 'bow', range: 8, shots: 1, critOn: 5 },
+  ff_zen_bow: { kind: 'bow', range: 10, shots: 1, critOn: 5 },
+  ff_flintlock_pistol: { kind: 'pistol', range: 5, shots: 1, critOn: 5, free: 'fight', note: 'Use 1 Grit to Ready it.' },
+  ff_arquebus: { kind: 'rifle', range: 8, shots: 1, damageDie: 8 },
+  ff_splintered_spear: { melee: true },
+  ff_elegant_fan: { melee: true, note: 'Requires Agility 3.' },
+  ff_sword_of_defiance: { melee: true, damage: 1 },
+  ff_katana: { melee: true },
+  ff_naginata: { melee: true, note: 'May assign Combat Hits to models up to 3 spaces away.' },
+  ff_jingama: { melee: true },
+  ff_tonfa: { melee: true },
+  ff_kasurigama: { melee: true, note: 'Requires Agility 3.' },
+  ff_nunchaku: { melee: true, note: 'Requires Agility 3.' },
+  ff_bandit_sword: { melee: true },
+  ff_sword_cane: { melee: true, damage: 1 },
+  personal_ff_secret_blade: { melee: true, combat: 1, free: 'fight', ignoresDefense: true, ignoresArmor: true },
+  // Forest of the Dead and Belly of the Beast Artifacts
+  forest_rusty_axe: { melee: true },
+  forest_the_devils_blade: { melee: true, damage: 1, note: 'Requires Agility 5.' },
+  forest_khopesh_blade: { melee: true },
+  forest_feeding_sword: { melee: true },
+  forest_serpent_bow: { kind: 'bow', range: 8, shots: 2, note: 'Requires Agility 4.' },
+  forest_rusty_six_shooter: { kind: 'pistol', range: 5, shots: 2 },
+  forest_broken_blade: { melee: true },
+  forest_bone_sword: { melee: true },
+  forest_spectral_sword: { melee: true, ignoresArmor: true },
+  belly_mucus_whip: { melee: true, note: 'May assign Combat Hits to models up to 2 spaces away. A model it wounds is -1 Combat on its next Activation.' },
+  belly_marrow_dagger: { melee: true },
+  belly_gonyoku_katana: { melee: true },
+  belly_cilium_flail: { melee: true },
+  belly_marrow_long_sword: { melee: true },
+  belly_marrow_blade: { melee: true },
+  belly_corroded_sword: { melee: true, damage: -1 },
+  belly_spine_glove: { kind: 'pistol', range: 4, shots: 4, hitPenalty: 1 },
+  belly_burst_tube: { kind: 'shotgun', range: 5, shots: 2, hitDie: 8, critOn: 6 },
+  belly_corroded_pistol: { kind: 'pistol', range: 5, shots: 4, damage: -1 },
+  fort_sword_of_destiny: { melee: true, note: 'Requires Lore 4.' },
   // Forbidden Fortress Artifacts
   fort_takobake_katana: { melee: true },
   fort_kaiju_gun: { kind: 'pistol', range: 5, shots: 3, note: 'Requires Lore 3.' },
