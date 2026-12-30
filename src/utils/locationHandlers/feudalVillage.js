@@ -197,6 +197,7 @@ async function pachinkoPrize(ctx, log, given = null) {
 }
 
 const SPECIAL = {
+  gear: (ctx, log) => takeGear(ctx, log),
   async protector(ctx, log) {
     for (const a of ailments(ctx.getHero(), ['injury', 'mutation', 'parasite'])) {
       if (await ctx.promptChoice(`Roll to Heal ${a.name}? On 3+ it is removed. A 1 gives a Corruption Point.`, [{ label: 'Roll a D6' }, { label: 'Leave it' }]) !== 0) continue;
@@ -269,7 +270,7 @@ const SPECIAL = {
 export async function runVillageEvent(ctx, roll) {
   const loc = feudalLocation(ctx.shopId), at = loc.printed.find((e) => roll >= e.from && roll <= e.to), rules = FEUDAL_EVENT_RULES[ctx.shopId]?.[at.from];
   const log = [];
-  if (!rules) return log.concat('No effect.');
+  if (!rules) return log.concat(at.effect);
   let spec = rules;
   if (rules.pick) {
     const i = await ctx.promptChoice(`${at.name}\n\n${at.effect}`, rules.pick.map((o) => ({ label: o.label })));
@@ -337,7 +338,7 @@ async function warAid(ctx, log, n) {
 }
 
 /** Surgery, Exorcism and the two Camp Site tents. */
-async function treat(ctx, log, { kinds, minus, mod = 0, floor = -9, lockKey, dead, gain, soft }) {
+async function treat(ctx, log, { kinds, minus, mod = 0, floor = 0, lockKey, dead, gain, soft }) {
   const list = ailments(ctx.getHero(), kinds).filter((a) => !a[lockKey]);
   if (!list.length) return stop('You have nothing they can treat here.');
   const c = list[await ctx.promptChoice('What do you want removed?', [...list.map((a) => ({ label: a.name })), { label: 'Cancel' }])];
@@ -465,7 +466,7 @@ async function trial(ctx, log, kind) {
   const hero = ctx.getHero(), did = hero.templeTrials || [], before = TRIALS[TRIALS.indexOf(kind) - 1];
   if (did.includes(kind)) return stop('You have already passed this Trial.');
   if (before && !did.includes(before)) return stop(`You must pass the ${before[0].toUpperCase() + before.slice(1)} Trial first.`);
-  const marks = num(hero.brotherhoodTraining), cost = { initiate: 250, monkey: 400, serpent: 800, dragon: 2000 }[kind] + num(ctx.flags?.priceAdd);
+  const marks = num(hero.brotherhoodTraining), cost = num(priceNow(ctx, feudalEntry('fv_trial_' + kind)).gold);
   if (kind === 'initiate' && marks < 1) return stop('This also costs 1 Brotherhood Training marker. Train first.');
   if (num(hero.gold) < cost) return stop(`This costs $${cost}. You have $${num(hero.gold)}.`);
   let use = 0;
@@ -498,9 +499,10 @@ async function trial(ctx, log, kind) {
   return done(log);
 }
 
+const priceNow = (ctx, entry) => (ctx.price ? ctx.price(entry.cost, entry) : villagePrice(entry.cost, ctx.flags, { holy: hasKeyword(ctx.getHero(), 'Holy'), shopId: ctx.shopId })) || {};
 /** The printed cost, taken from the Hero. Returns false when they cannot pay. */
 function pay(ctx, log, entry) {
-  const hero = ctx.getHero(), cost = (ctx.price ? ctx.price(entry.cost, entry) : villagePrice(entry.cost, ctx.flags, { holy: hasKeyword(hero, 'Holy'), shopId: ctx.shopId })) || {};
+  const hero = ctx.getHero(), cost = priceNow(ctx, entry);
   const gold = num(cost.gold), stone = num(cost.darkStone);
   if (num(hero.gold) < gold || num(hero.darkStone) < stone) { log.push(`This costs ${[gold && `$${gold}`, stone && `${stone} Dark Stone`].filter(Boolean).join(' and ')}. You have $${num(hero.gold)} and ${num(hero.darkStone)} Dark Stone.`); return false; }
   if (gold || stone) { ctx.updateHero((h) => ({ gold: num(h.gold) - gold, darkStone: num(h.darkStone) - stone })); log.push(`Paid ${[gold && `$${gold}`, stone && `${stone} Dark Stone`].filter(Boolean).join(' and ')}.`); }
@@ -742,6 +744,10 @@ const S = {
   conversion(ctx, log) {
     ctx.updateHero((h) => ({ gear: { ...(h.gear || {}), Blessing: newItem({ id: 'ch_conversion', name: 'Conversion', slot: 'Blessing', type: 'Blessing', effects: ['+1 Spirit', 'You gain Keyword Holy.', 'Any time you visit a Town Location that includes Gambling, roll a D6. On 1, you lose this bonus.'], mods: { Spirit: 1 } }) }, keywords: addKeyword(h, 'Holy') })); log.push('You gain +1 Spirit and the Keyword Holy.');
   },
+  /* Camp Site */
+  camp_surgery: (ctx, log) => treat(ctx, log, { kinds: ['injury', 'mutation', 'parasite'], minus: 'parasite', mod: num(ctx.flags.tentMod), lockKey: 'neverLocked', dead: 'Your Hero dies on the table.', gain: 'Health', soft: { cost: 250 } }),
+  camp_exorcism: (ctx, log) => treat(ctx, log, { kinds: ['madness', 'curse'], minus: 'curse', mod: num(ctx.flags.tentMod), lockKey: 'neverLocked', dead: 'A demon consumes your Hero.', gain: 'Sanity', soft: { cost: 250 } }),
+  resurrection_camp: (ctx, log) => S.resurrection(ctx, log),
   /* Outlaw Haven */
   async stone_tattoo(ctx, log) {
     if (hasPermanent(ctx, 'Dark Stone Tattoo')) return stop('Limit 1.');
@@ -760,15 +766,18 @@ function ritual(ctx, log) {
   return true;
 }
 /** These take their own payment, or ask something first. */
-const OWN_PAY = ['tattoo', 'banish', 'create_emblem', 'holy_spring', 'trial_initiate', 'trial_monkey', 'trial_serpent', 'trial_dragon', 'stone_tattoo'];
+const OWN_PAY = ['tattoo', 'banish', 'create_emblem', 'holy_spring', 'trial_initiate', 'trial_monkey', 'trial_serpent', 'trial_dragon', 'stone_tattoo', 'camp_surgery', 'camp_exorcism'];
 
 export async function performVillageService(id, given) {
-  const entry = feudalEntry(id) || (id === 'fv_stone_tattoo' ? { id, name: 'Dark Stone Tattoo', cost: null, rules: {} } : null);
+  const entry = feudalEntry(id);
   if (!entry) return null;
   const key = id.slice(3), log = [];
-  const ctx = { ...given, stay: given.stay || (() => null), setStay: given.setStay || (() => {}), setFlags: given.setFlags || (() => {}), flags: given.flags || {} };
+  // Object.create keeps `flags` live: it is read again each time.
+  const ctx = Object.assign(Object.create(null), Object.fromEntries(Object.entries(given).filter(([k]) => k !== 'flags')), { stay: given.stay || (() => null), setStay: given.setStay || (() => {}), setFlags: given.setFlags || (() => {}) });
+  Object.defineProperty(ctx, 'flags', { get: () => given.flags || {}, enumerable: true });
+  if (entry.villageType && entry.villageType !== ctx.typeId) return stop('Only in an Outlaw Haven.');
   if (ctx.flags.shutToday) return stop('This Location is closed for the rest of today.');
-  const no = onlyBlock(ctx.getHero(), entry);
+  const no = !given.allowed && onlyBlock(ctx.getHero(), entry);
   if (no) return stop(no);
   const taken = entry.group && entry.group !== 'aura' && ctx.stay(`group_${entry.group}`);
   if (taken) return stop(`Limit One per Town Stay. You already used ${taken}.`);

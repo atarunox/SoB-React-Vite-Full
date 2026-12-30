@@ -2,7 +2,7 @@ import './Town.css';
 import { useTownPrompt } from './TownPrompt';
 import TownEvents from './TownEvents';
 import TownTypeGoods from './TownTypeGoods';
-import { townRules } from '../../utils/townTypes';
+import { TOWN_KINDS, townKind, townRules } from '../../utils/townTypes';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   loadTownState,
@@ -17,7 +17,7 @@ import {
 import { usePosse } from '../../context/PosseContext';
 import { calculateCurrentStats } from '../../utils/calculateStats';
 import { useHouseRules } from '../../utils/houseRules';
-import { shopDataById, BLASTED_WASTES_TOWN_IDS, FRONTIER_TOWN_IDS } from '../../data/shopDataByID';
+import { shopDataById, BLASTED_WASTES_TOWN_IDS, FEUDAL_VILLAGE_IDS, FRONTIER_TOWN_IDS } from '../../data/shopDataByID';
 import { useWorld } from '../../context/WorldContext';
 import { otherWorldArtifacts } from '../../data/items/otherWorldArtifacts.js';
 import { tabsByShop } from '../../data/townLocations/tabsByShop.js';
@@ -103,6 +103,9 @@ import RareFindPanel from './RareFindPanel';
 import BlacksmithUpgradeReward from '../BlacksmithUpgradeReward';
 import { cardIdOf, newItem } from '../../utils/items.js';
 import { heroPrice, isDead, revivePatch, skillTest, visitBlock } from '../../utils/heroConditions';
+import { onlyBlock, performVillageService, villagePrice } from '../../utils/locationHandlers/feudalVillage.js';
+import { villageContext } from '../../utils/locationHandlers/feudalVillageHandler.js';
+import { useDeckRegistry } from '../../context/DeckRegistryContext';
 import { performWastesService } from '../../utils/locationHandlers/blastedWastesServices.js';
 import { drawWorldCardAndArtifact } from '../../utils/locationHandlers/worldCardDraw.js';
 import { sameTown, shopPurchase } from '../../utils/inventoryExchange';
@@ -299,7 +302,7 @@ const safeText = (v, fallback = '') => {
 };
 
 // If staying at Camp, only these are available
-const CAMP_SHOPS = ['campSite'];
+const CAMP_SHOPS = ['campSite', 'villageCamp'];
 
 // tiny helpers
 const isObj = (v) => v && typeof v === 'object';
@@ -634,9 +637,10 @@ export default function TownTab({ heroId, diceMode, changeDice }) {
   const { world } = useWorld();
   const resolvedHeroId = heroId ?? activeHeroId;
   // Determine which town to show based on the current world
-  const isBlastedWastesTown = world === 'Blasted Wastes' || world === 'Canyons' || world === 'The Canyons';
-  const activeTownIds = isBlastedWastesTown ? BLASTED_WASTES_TOWN_IDS : FRONTIER_TOWN_IDS;
-  const townLabel = isBlastedWastesTown ? 'Blasted Wastes Town' : 'Frontier Town';
+  const kindOfTown = townKind(adventure, world), feudal = kindOfTown === 'feudal';
+  const activeTownIds = { wastes: BLASTED_WASTES_TOWN_IDS, feudal: FEUDAL_VILLAGE_IDS, frontier: FRONTIER_TOWN_IDS }[kindOfTown];
+  const townLabel = TOWN_KINDS[kindOfTown];
+  const registry = useDeckRegistry();
 
   const readMode = () => {
     try { return localStorage.getItem('sob_rollMode') || null; } catch { return diceMode; }
@@ -1132,6 +1136,13 @@ const foWorldArtifactOffer =
   };
 
   // Posse & UI APIs for handlers
+  const feudalShop = (id) => id === 'villageCamp' || FEUDAL_VILLAGE_IDS.includes(id);
+  /** What the Feudal Village rules need to know about this Village. */
+  const villageInfo = {
+    typeId: townType.typeId, size: townType.size, has: townType.has, standing: activeTownIds.filter((id) => !townType.closed(id) && !isLocationDestroyed(id)),
+    close: (ids) => townContext.updateAdventure((now) => ({ townDestroyed: [...new Set([...(now.townDestroyed || []), ...ids])] })),
+    price: (cost, entry) => shopPrice({ ...entry, cost }), drawGear: () => registry.drawGear(true), drawArtifact: (name) => registry.drawOtherWorldArtifact(name),
+  };
   const posseApi = {
     getActiveHeroId: () => resolvedHeroId,
     // Events change a hero several times in a row. Always read the latest one,
@@ -1980,6 +1991,21 @@ const foWorldArtifactOffer =
       return;
     }
 
+    // ---------- Feudal Village ----------
+    if (feudalShop(shopId)) {
+      const block = onlyBlock(serviceCtx.getHero(), svc);
+      if (block && (svc.notFor || !await confirmTown(`${svc.name}: ${block} Continue anyway?`))) {
+        if (svc.notFor) notice(block);
+        return;
+      }
+      const ctx = villageContext({ ...serviceCtx, shopId, heroId: meId, getHero: posseApi.getHero, updateHero: posseApi.updateHero, heroesHere: () => posseApi.getHeroesAtShop(shopId), village: villageInfo });
+      const io = Object.defineProperties({ allowed: !!block }, Object.getOwnPropertyDescriptors(ctx));
+      const res = await performVillageService(svc.id, io);
+      setServiceUi({ title: svc.name, used: res?.used, outcome: res?.log || ['Not available.'] });
+      setState(loadTownState());
+      return;
+    }
+
     // ---------- Blasted Wastes Town ----------
     if (['desertMarketplace', 'temple', 'scavengerDoc', 'gladiatorArena'].includes(shopId)) {
       const res = await performWastesService(svc.id, {
@@ -2612,6 +2638,10 @@ const foWorldArtifactOffer =
 
   // Listings and checkout must apply the same modifiers in the same order.
   const shopPrice = item => {
+    if (feudalShop(openLocationId)) {
+      const today = villagePrice(item?.cost ?? item?.value, eventFlags(state, openLocationId), { holy: hasKeyword(hero, 'Holy'), shopId: openLocationId });
+      return heroPrice(hero, townType.price(openLocationId, today, item), daily.price);
+    }
     const adjusted = applyShopPriceMods(getCost(item), state, openLocationId);
     return heroPrice(hero, townType.price(openLocationId, adjusted), daily.price);
   };
@@ -2628,6 +2658,10 @@ const foWorldArtifactOffer =
 
     if (hero.chosenLocation !== shopId) return;
     if (!item) return;
+
+    // "Samurai Only": not every class's printed keywords are on file, so ask instead of blocking.
+    const only = feudalShop(shopId) && onlyBlock(hero, item);
+    if (only && !await confirmTown(`${item.name}: ${only} Continue anyway?`)) return;
 
     // Smuggler's Den — heroes without access may look but cannot buy
     if (shopId === 'smugglersDen' && hasKeyword(hero, 'Law')) {
@@ -2918,8 +2952,10 @@ const foWorldArtifactOffer =
   const allowedShops = Object.entries(shopDataById).filter(([id, s]) => {
     // Camp Site is always available if staying at Camp
     if (id === 'campSiteTents') {
-      return hero.lodging === 'Camp';
+      return hero.lodging === 'Camp' && !feudal;
     }
+    // A Village's Camp Site can be visited on any Day.
+    if (id === 'villageCamp') return feudal;
     // Only show locations belonging to the active town
     if (!activeTownIds.includes(id) || townType.absent(id)) return false;
     // Camp lodging restricts to camp only
@@ -2958,7 +2994,7 @@ const foWorldArtifactOffer =
   const activeCat =
     categories.find((c) => c.id === openSubcatId) ||
     categories[0];
-  const entries = openLocationId === 'temple' ? forIdol(activeCat?.entries || [], state?.templeIdol) : activeCat?.entries || [];
+  const entries = openLocationId === 'temple' ? forIdol(activeCat?.entries || [], state?.templeIdol) : (activeCat?.entries || []).filter((e) => !e.villageType || e.villageType === townType.typeId);
   // Keep the source index for purchases and per-visit tracking even when filtering.
   const offers = entries.map((entry,idx)=>({
     idx, item: openLocationId==='indianTradingPost' ? normalizeINDIAN_TP_Item(entry) : entry,
@@ -3253,7 +3289,7 @@ const foWorldArtifactOffer =
                 uiApi,
                 townStateApi, // ✅ passes everything your event engine needs
               });
-              const payload = await resolveLocEvent(openLocationId, ctx);
+              const payload = await resolveLocEvent(openLocationId, { ...ctx, village: villageInfo });
               await applyEventActions(payload);
               setState(loadTownState());
             }}

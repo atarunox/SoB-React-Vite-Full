@@ -1,7 +1,10 @@
 import CardActions from './CardActions';
 import { useAdventure } from '../../context/AdventureContext';
 import { dailyRules } from '../../utils/dailyEvents';
-import { townRules } from '../../utils/townTypes';
+import { townKind, townRules } from '../../utils/townTypes';
+import { useWorld } from '../../context/WorldContext';
+import { FEUDAL_VILLAGE_IDS, shopDataById } from '../../data/shopDataByID';
+import { villageDailyEvents } from '../../data/townLocations/FeudalVillage/villageDaily';
 import React, { useState } from 'react';
 import { townDailyEvents } from '../../data/townDailyEvents';
 
@@ -32,10 +35,15 @@ const visitId = hero => hero.id || hero.localId || hero.name;
 export default function TownVisitPanel({ posse = [], onEndDay }) {
   const [locations, setLocations] = useState({});
   const [doneForDay, setDoneForDay] = useState({});
-  const [deck, setDeck] = useState(shuffle([...townDailyEvents]));
   // Shared, so every phone in Town uses today's dice and prices.
   const { state, updateAdventure } = useAdventure();
-  const currentEvent = townDailyEvents.find(e => e.name === state.townDaily?.name) || null;
+  const { world } = useWorld() || {}, feudal = townKind(state, world) === 'feudal';
+  const cards = feudal ? villageDailyEvents : townDailyEvents;
+  const [deck, setDeck] = useState(() => shuffle([...cards]));
+  // The other kind of Town has its own deck.
+  React.useEffect(() => { setDeck(shuffle([...cards])); setDiscard([]); }, [feudal]);
+  const places = feudal ? [...FEUDAL_VILLAGE_IDS, 'villageCamp'].map((id) => ({ id, name: shopDataById[id].name })) : TOWN_LOCATIONS.map((name) => ({ id: shopIdOf(name), name }));
+  const currentEvent = cards.find(e => e.name === state.townDaily?.name) || null;
   const town = townRules(state);
   const setCurrentEvent = card => updateAdventure({ townDaily: card ? { name: card.name } : null });
   const [discard, setDiscard] = useState([]);
@@ -88,8 +96,8 @@ export default function TownVisitPanel({ posse = [], onEndDay }) {
             disabled={doneForDay[visitId(hero)]}
           >
             <option value="">Choose location</option>
-            {TOWN_LOCATIONS.map(loc => (
-              <option value={loc} key={loc} disabled={!!town.closed(shopIdOf(loc))}>{loc}{town.closed(shopIdOf(loc)) ? ' (closed)' : ''}</option>
+            {places.map(({ id, name }) => (
+              <option value={name} key={id} disabled={!!town.closed(id)}>{name}{town.closed(id) ? ' (closed)' : ''}</option>
             ))}
           </select>
           <button
@@ -103,7 +111,7 @@ export default function TownVisitPanel({ posse = [], onEndDay }) {
       ))}
 
       <div className="town-daily-actions">
-        <button onClick={drawEvent} className="btn btn-success">Draw Town Daily Event</button>
+        <button onClick={drawEvent} className="btn btn-success">{feudal ? 'Draw Village Daily Event' : 'Draw Town Daily Event'}</button>
         <button onClick={reshuffle} className="btn btn-warning">Reshuffle</button>
         {allDone && (
           <button onClick={onEndDay} className="btn btn-primary">Choose lodging</button>

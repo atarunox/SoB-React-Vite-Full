@@ -7,6 +7,13 @@ const p = (plain, hero) => (hero ? { plain, when: { hero } } : { plain });
 const NOTE = (name, text, extra) => ({ name, text, ...extra });
 
 export const FEUDAL_EVENT_RULES = {
+  villageCamp: {
+    2: { pick: [{ label: 'Lose 2D6 Dark Stone', rules: ['Lose 2D6 Dark Stone.'] }, { label: 'Lose one Item', note: 'Discard one of your Items on the Gear screen.' }] },
+    3: { pick: [{ label: 'Play the Honor Duel', leave: true, note: 'Play the Solo Village Adventure: Honor Duel. It is in the Mission list.' }, { label: 'Flee Town', flee: true }] },
+    4: { pick: [{ label: 'Pay D6 x $20 and Recover 1 Grit', rules: ['Lose D6 x $20.', 'Recover 1 Grit.'], next: NOTE('An Interesting Future', 'You may draw 3 Epic Threat cards and choose 1. The next time an Epic Threat that is not Mission Specific would be drawn, use it instead (Limit 1 for the Hero Party).') }, { label: 'Walk on' }] },
+    9: { pick: [{ label: 'Play (Luck 4+)', rules: ['Luck 4+. For every 4+ rolled, gain $25. For every 1 rolled, lose $50.'] }, { label: 'No thanks' }] },
+    11: { flags: { tentMod: 1 } }, 12: { gear: true },
+  },
   villageMarket: {
     2: { pick: [{ label: 'Back out and run', leave: true }, { label: 'Stand your ground', rules: ['Spirit 6+. If passed, gain 25 XP. If passed, gain D6 x $50.', p('Discard an Artifact of your choice.', 'fail')], leave: 'fail' }] },
     3: { all: true, rules: ['Lore 5+ or Strength 6+. If failed, roll once on the Injury Chart.'], closed: true },

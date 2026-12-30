@@ -4,12 +4,15 @@ import TownEvents from '../TownTab/TownEvents';
 import { useTownPrompt } from '../TownTab/TownPrompt';
 import CardActions from './CardActions';
 import { TOWN_TYPES, plagueResult } from '../../data/townTypes';
-import { noTown, townRules } from '../../utils/townTypes';
-import { FRONTIER_TOWN_IDS, shopDataById } from '../../data/shopDataByID';
+import { VILLAGE_TYPES } from '../../data/townLocations/FeudalVillage/villageTypes';
+import { VILLAGE_SIZES } from '../../data/townLocations/FeudalVillage/expanded';
+import { TOWN_KINDS, buildVillage, noTown, rollVillageType, townKind, townRules } from '../../utils/townTypes';
+import { useWorld } from '../../context/WorldContext';
+import { BLASTED_WASTES_TOWN_IDS, FEUDAL_VILLAGE_IDS, FRONTIER_TOWN_IDS, shopDataById } from '../../data/shopDataByID';
 import { useAdventure } from '../../context/AdventureContext';
 import { useDeckRegistry } from '../../context/DeckRegistryContext';
 import { usePosse } from '../../context/PosseContext';
-import { advanceDarkness, loadTownState, patchStayMods } from '../../utils/townState';
+import { advanceDarkness, loadTownState, patchStayMods, resetDarkness } from '../../utils/townState';
 import { sameSavedValue } from '../../utils/sameSavedValue';
 import { offerPrice, purchaseOffer, sameTown } from '../../utils/inventoryExchange';
 import { newItem } from '../../utils/items';
@@ -34,10 +37,26 @@ export default function TownTypePanel() {
   const { type } = rules;
   const heroes = (posse || []).filter((h) => (h.rosterStatus ?? 'active') === 'active');
   const offers = state.townOffers || [];
-  const standing = FRONTIER_TOWN_IDS.filter((id) => !rules.closed(id));
+  const { world } = useWorld() || {};
+  const kind = townKind(state, world), feudal = kind === 'feudal', TYPES = feudal ? VILLAGE_TYPES : kind === 'wastes' ? {} : TOWN_TYPES;
+  const [size, setSize] = useState('medium');
+  const standing = { frontier: FRONTIER_TOWN_IDS, wastes: BLASTED_WASTES_TOWN_IDS, feudal: FEUDAL_VILLAGE_IDS }[kind].filter((id) => !rules.closed(id));
 
-  const pick = (id) => { setEvent(null); setPlague(null); setLog(''); updateAdventure({ ...noTown, townDaily: state.townDaily ?? null, townType: id || null });
+  const pick = (id) => { setEvent(null); setPlague(null); setLog(''); updateAdventure({ ...noTown, villageSize: state.villageSize ?? null, villageLocations: null, townDaily: state.townDaily ?? null, townType: id || null });
     if (rules.here) editOverland((now) => changeTown(now, rules.here.n, { type: id || null })); };
+  const useKind = (next) => { setEvent(null); setPlague(null); setLog(''); updateAdventure({ ...noTown, townDaily: null, townKind: next || null }); };
+  /** Rolls the type (2D6) unless one is given, then fills the Building Slots at random. */
+  const build = (given) => {
+    const dice = [d6(), d6()], id = given === undefined ? rollVillageType(dice[0] + dice[1]) : given, village = buildVillage(size, id);
+    setEvent(null);
+    updateAdventure({ ...noTown, townDaily: null, townKind: state.townKind ?? null, townType: id, ...village });
+    setLog(`${given === undefined ? `Rolled ${dice.join(' + ')} = ${dice[0] + dice[1]}: ` : ''}${id ? VILLAGE_TYPES[id].name : 'Standard Feudal Village'}, ${VILLAGE_SIZES[village.villageSize].name}.`);
+  };
+  /** "Roll a D6 for each Location. On 1 or 2 it is Destroyed." */
+  const rollEach = (sides) => {
+    const rolls = standing.map((id) => [id, 1 + Math.floor(Math.random() * sides)]);
+    setDestroyed([...rules.destroyed, ...rolls.filter(([, r]) => r <= 2).map(([id]) => id)], rolls.map(([id, r]) => `${label(id)}: ${r}${r <= 2 ? ' Destroyed' : ''}`).join(' · '));
+  };
   const setDestroyed = (ids, text) => { updateAdventure({ townDestroyed: ids }); setLog(text); };
   function destroy(count) {
     const left = [...standing], hit = [];
@@ -64,6 +83,16 @@ export default function TownTypePanel() {
   // Special stock: Fresh Supplies, Black Market Alley and strange Artifacts.
   const gearOffer = (extra) => { const item = registry.drawGear(); return item && { key: Math.random().toString(36).slice(2), item, ...extra }; };
   const artifactOffer = (extra) => { const world = WORLDS[Math.floor(Math.random() * WORLDS.length)], item = registry.drawOtherWorldArtifact(world); return item && { key: Math.random().toString(36).slice(2), item, world, ...extra }; };
+  const worldOffer = (name, extra) => { const item = registry.drawOtherWorldArtifact(name); return item && { key: Math.random().toString(36).slice(2), item, world: name, ...extra }; };
+  /** Village stock: a few cards at once, at the price printed on the event. */
+  function stock(what) {
+    const n = Math.ceil(d6() / 2);
+    const made = what === 'moving' ? Array.from({ length: n }, () => gearOffer({ kind: 'moving' }))
+      : what === 'port' ? ((w) => Array.from({ length: n }, () => worldOffer(w, { kind: 'port', die: d6() })))(WORLDS[Math.floor(Math.random() * WORLDS.length)])
+        : Array.from({ length: n - 1 }, () => worldOffer('Forbidden Fortress', { kind: 'cursed' }));
+    setLog(`${what === 'cursed' ? `D3-1 = ${n - 1}` : `D3 = ${n}`} card${(what === 'cursed' ? n - 1 : n) === 1 ? '' : 's'}.`);
+    setOffers([...offers, ...made.filter(Boolean)]);
+  }
   async function setOffers(list) {
     const saved = await commitInventory([],(_,latest)=>
       sameTown(state,latest) && sameSavedValue(latest.townOffers || [],offers)
@@ -101,16 +130,34 @@ export default function TownTypePanel() {
     {sheet}
     <h3>Town type</h3>
     <div className="flex flex-wrap gap-2">
+      <select aria-label="Which Town" className="min-h-[44px] min-w-0 flex-1 rounded border px-2" value={state.townKind || ''}
+        onChange={async (e) => { const id = e.target.value; if ((!type && !rules.village) || await ask({ title: 'Change Town?', message: 'This clears the current Town type, events, destroyed locations and offers.', action: 'Change Town' })) useKind(id); }}>
+        <option value="">{TOWN_KINDS[townKind({ ...state, townKind: null }, world)]} (follows the Mission)</option>
+        {Object.entries(TOWN_KINDS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+      </select>
+    </div>
+    {feudal && <div className="rounded border p-2 space-y-2">
+      <p className="font-semibold">{rules.village ? `${VILLAGE_SIZES[rules.size].name}: ${rules.village.length} Locations` : 'Build the Village'}</p>
+      {rules.village ? <p className="text-sm">{rules.village.map(label).join(' · ')}</p> : <p className="text-sm">Until you build one, all twelve Locations are open.</p>}
+      <div className="flex flex-wrap gap-2">
+        <select aria-label="Village size" className="min-h-[44px] min-w-0 flex-1 rounded border px-2" value={size} onChange={(e) => setSize(e.target.value)}>
+          {Object.entries(VILLAGE_SIZES).map(([id, v]) => <option key={id} value={id}>{v.name} · {v.locations} Locations</option>)}</select>
+        <button type="button" className={btn + ' btn-primary'} onClick={async () => { if (!rules.village || await ask({ title: 'Build a new Village?', message: 'This replaces the Village you are in.', action: 'Build' })) build(); }}>Roll type and build</button>
+        {type && <button type="button" className={btn} onClick={() => build(rules.typeId)}>Build this type</button>}
+      </div>
+      <p className="text-sm">Travel to a {VILLAGE_SIZES[size].name}: {VILLAGE_SIZES[size].travel}</p>
+    </div>}
+    {kind !== 'wastes' && <div className="flex flex-wrap gap-2">
       <select aria-label="Town type" className="min-h-[44px] min-w-0 flex-1 rounded border px-2" value={rules.typeId || ''}
         onChange={async e=>{
           const id = e.target.value;
           if (!type || await ask({title:'Change Town type?',message:'This clears the current Town events, destroyed locations and offers.',action:'Change Town'})) pick(id);
         }}>
-        <option value="">Ordinary Frontier Town</option>
-        {Object.entries(TOWN_TYPES).map(([id, t]) => <option key={id} value={id}>{t.name}</option>)}
+        <option value="">{feudal ? 'Standard Feudal Village' : 'Ordinary Frontier Town'}</option>
+        {Object.entries(TYPES).map(([id, t]) => <option key={id} value={id}>{t.name}</option>)}
       </select>
-      {!type && <button type="button" className={btn} onClick={() => { const ids = Object.keys(TOWN_TYPES); pick(ids[Math.floor(Math.random() * ids.length)]); }}>Random</button>}
-    </div>
+      {!type && <button type="button" className={btn} onClick={() => { const ids = Object.keys(TYPES); pick(ids[Math.floor(Math.random() * ids.length)]); }}>Random</button>}
+    </div>}
     {type && <>
       <details><summary className="min-h-[44px] cursor-pointer py-2 font-semibold">{type.name}: special rules</summary>
         <p className="italic mb-2">{type.flavor}</p>
@@ -130,8 +177,9 @@ export default function TownTypePanel() {
         }}>Enter event roll</button>
         {type.plague && !rules.noPlague && <button type="button" className={btn} onClick={rollPlague}>Rolled a 7: The Plague</button>}
         {type.ruined && !rules.destroyed.length && <button type="button" className={btn} onClick={ruin}>Rubble and Ruin</button>}
+        {type.night && <button type="button" className={btn} onClick={() => { const v = type.daily.find((d) => d.night && rules.has(d.name)); setLog(''); setEvent({ ...(v?.night || type.night), roll: 'End of Day', key: Date.now() }); }}>End of Day: {type.night.name}</button>}
         {type.supplies && <button type="button" className={btn} onClick={supplies}>Draw Fresh Supplies</button>}
-        {type.blackMarket && <button type="button" className={btn} onClick={market}>Stock Black Market Alley</button>}
+        {type.blackMarket && <button type="button" className={btn} onClick={market}>Stock the Black Market</button>}
       </div>
       <p className="text-sm">Roll the event chart when a Daily Event card says “If in a Specialty Town”.</p>
 
@@ -140,9 +188,15 @@ export default function TownTypePanel() {
         <CardActions key={event.key} card={event} />
         <div className="flex flex-wrap gap-2">
           {(event.destroy || event.rubble || event.strange) && <button type="button" className={btn} onClick={() => destroy(event.destroy === 'D3' ? Math.ceil(d6() / 2) : 1)}>Destroy {event.destroy === 'D3' ? 'D3 random Buildings' : 'a random Building'}</button>}
+          {event.each && <button type="button" className={btn} onClick={() => { rollEach(event.each); setEvent({ ...event, each: 0 }); }}>Roll a D{event.each} for each Location</button>}
+          {event.closes && <button type="button" className={btn} onClick={() => { setDestroyed([...new Set([...rules.destroyed, event.closes])], `${label(event.closes)} is closed. Tap it below to open it again.`); setEvent({ ...event, closes: null }); }}>Close the {label(event.closes)}</button>}
+          {event.trackReset && <button type="button" className={btn} onClick={() => { resetDarkness(loadTownState()); setLog('Town Event Track is back at the start.'); setEvent({ ...event, trackReset: false }); }}>Reset the Town Event Track</button>}
+          {event.moving && <button type="button" className={btn} onClick={() => { stock('moving'); setEvent({ ...event, moving: false }); }}>Draw D3 Gear cards</button>}
+          {event.offerings && <button type="button" className={btn} onClick={() => { stock('port'); setEvent({ ...event, offerings: false }); }}>Draw D3 Artifacts</button>}
+          {event.strangeFree && <button type="button" className={btn} onClick={() => { const o = artifactOffer({ kind: 'strange' }); if (o) setLog(`${o.item.name} (${o.world}). Give it to the Hero who passes, in Tools, Give Item.`); setEvent({ ...event, strangeFree: false }); }}>Draw the Artifact</button>}
           {event.kraken && <button type="button" className={btn} onClick={() => { const r = d6(); r <= 2 ? setDestroyed([...new Set([...rules.destroyed, 'gamblingHall'])], `Rolled ${r}: the Gambling Hall is Destroyed.`) : setLog(`Rolled ${r}: the Gambling Hall stands.`); }}>Roll for the Gambling Hall</button>}
           {event.strange && <button type="button" className={btn} onClick={() => { const o = artifactOffer({ kind: 'strange' }); if (o) setOffers([...offers, o]); }}>Draw the Artifact</button>}
-          {event.track && <button type="button" className={btn} onClick={() => { advanceDarkness(loadTownState(), 1, type.name); setLog('Town Event Track moved 1 forward.'); setEvent({ ...event, track: 0 }); }}>Move the Town Event Track</button>}
+          {event.track && <button type="button" className={btn} onClick={() => { const n = event.track === 'D3' ? Math.ceil(d6() / 2) : 1; advanceDarkness(loadTownState(), n, type.name); setLog(`Town Event Track moved ${n} forward.`); setEvent({ ...event, track: 0 }); }}>Move the Town Event Track</button>}
           {event.skipEvent && <button type="button" className={btn} onClick={() => { patchStayMods({ skipNextTownEvent: true }); setLog('No Town Event roll at the end of today.'); setEvent({ ...event, skipEvent: false }); }}>Skip today’s Town Event roll</button>}
         </div>
         {event.protect && <><p>Tap each Building that burned down:</p><div className="flex flex-wrap gap-2">{standing.map((id) => <button key={id} type="button" className={btn} onClick={() => setDestroyed([...rules.destroyed, id], `${label(id)} burned down.`)}>{label(id)}</button>)}</div></>}
@@ -159,7 +213,7 @@ export default function TownTypePanel() {
         {offers.map((o) => {
           const buyers = o.hero ? heroes.filter((h) => idOf(h) === o.hero) : heroes, price = priceOf(o);
           return <div key={o.key} className="town-offer">
-            <p><strong>{o.item.name}</strong> · ${price}{o.world ? ` · ${o.world}` : ''}{o.kind === 'market' ? ' · Street Market' : ''}</p>
+            <p><strong>{o.item.name}</strong> · ${price}{o.world ? ` · ${o.world}` : ''}{o.kind === 'market' ? (feudal ? ' · Samurai Lord' : ' · Street Market') : ''}</p>
             <p className="text-sm">{[].concat(o.item.effects || []).filter((t) => typeof t === 'string').join(' ')}</p>
             <div className="town-buyers">{buyers.map((h) => <button key={idOf(h)} type="button" className={btn} disabled={(Number(h.gold) || 0) < price} onClick={() => sell(o, idOf(h))}>{h.name} · ${Number(h.gold)||0}{Number(h.gold||0)<price ? " · Short $"+(price-Number(h.gold||0)) : " · Buy"}</button>)}
               <button type="button" className={btn} onClick={() => { setOffers(offers.filter((x) => x.key !== o.key)); }}>Discard</button></div>
@@ -172,7 +226,7 @@ export default function TownTypePanel() {
         <div className="flex flex-wrap gap-2">{rules.destroyed.map((id) => <button key={id} type="button" className={btn} onClick={() => setDestroyed(rules.destroyed.filter((x) => x !== id), `${label(id)} is rebuilt.`)}>{label(id)}</button>)}</div></div>}
 
       {type.options.map((o) => <details key={o.name}><summary className="min-h-[44px] cursor-pointer py-2 font-semibold">{o.name}</summary>
-        {o.blockedBy && rules.has(o.blockedBy) ? <p>Not possible: {o.blockedBy}.</p> : <><p>{o.text}</p><CardActions key={day} card={o} /></>}
+        {o.blockedBy && rules.has(o.blockedBy) ? <p>Not possible: {o.blockedBy}.</p> : <><p>{o.text}</p>{o.cursed && <button type="button" className={btn} onClick={() => stock('cursed')}>Draw D3-1 Fortress Artifacts</button>}<CardActions key={day} card={o} /></>}
       </details>)}
       {type.goods && <p className="text-sm">Special items are sold on each Hero’s Town screen, at the {label(type.goodsAt)}.{type.darkStone ? ` Dark Stone costs $${rules.darkStone} there too.` : ''}</p>}
     </>}

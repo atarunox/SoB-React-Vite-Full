@@ -25,8 +25,11 @@ import temple            from '../data/townLocations/temple.js';
 import gladiatorArena    from '../data/townLocations/gladiatorArena.js';
 import scavengerDoc      from '../data/townLocations/scavengerDoc.js';
 
+import { FEUDAL_LOCATIONS, VILLAGE_CAMP } from '../data/townLocations/FeudalVillage/index.js';
+
 // Map by id so getEventDisplay(shopId, roll) can find events easily
 const DATA = {
+  ...Object.fromEntries([...FEUDAL_LOCATIONS, VILLAGE_CAMP].map((l) => [l.id, l])),
   [campSite.id]: campSite,
   [frontierOutpost.id]: frontierOutpost,
   [gamblingHall.id]: gamblingHall,     // data id is 'gambling'

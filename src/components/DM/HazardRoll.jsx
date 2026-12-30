@@ -19,7 +19,7 @@ export default function HazardRoll({ chart, label, mod = 0, modText = '', childr
     {mod !== 0 && <p>{modText}: {mod > 0 ? '+' : ''}{mod} to the roll.</p>}
     {result && <section className="rounded border-2 border-amber-700 bg-amber-50 p-3 space-y-2 text-stone-900" aria-label={label}>
       <h4 className="font-bold">{roll.dice ? `[${roll.dice.join(', ')}]${mod ? (mod > 0 ? ' +' : ' ') + mod : ''} = ` : ''}{roll.total} · {result.name}</h4>
-      <p className="italic">{result.flavor}</p>
+      {result.flavor && <p className="italic">{result.flavor}</p>}
       <p>{result.effect}</p>
       {!result.none && <CardActions key={roll.stamp} card={result} />}
       {children?.(result, roll.stamp)}

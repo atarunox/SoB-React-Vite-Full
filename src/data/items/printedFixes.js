@@ -1,3 +1,4 @@
+import { VILLAGE_GOODS } from '../townLocations/FeudalVillage/villageTypes.js';
 import { DEC28_GEAR, DEC28_MINE, DEC28_WORLDS, TARGA_ARTIFACTS } from './dec28Cards.js';
 import { DEC29_GEAR, FEUDAL_GEAR } from './feudalGear.js';
 import { FORTRESS_ARTIFACTS } from './fortressArtifacts.js';
@@ -164,6 +165,6 @@ export function fixGear(list) {
   for (const it of list) if (GEAR_FIXES[it.name] && it.source !== 'Hexcrawl') correct(it, GEAR_FIXES[it.name]);
   // Pack cards are not part of the normal Gear deck (see DeckRegistryContext).
   for (const it of list) if (PACK_OF[it.id]) Object.assign(it, { noDraw: true, pack: PACK_NAME[PACK_OF[it.id]], packId: PACK_OF[it.id] });
-  for (const n of [...NEW_GEAR, ...DEC27_GEAR, ...DEC28_GEAR, ...DEC29_GEAR, ...FEUDAL_GEAR]) if (!list.some((it) => it.id === n.id)) list.push({ ...n, ...(n.townOnly ? { noDraw: true } : {}) });
+  for (const n of [...VILLAGE_GOODS, ...NEW_GEAR, ...DEC27_GEAR, ...DEC28_GEAR, ...DEC29_GEAR, ...FEUDAL_GEAR]) if (!list.some((it) => it.id === n.id)) list.push({ ...n, ...(n.townOnly ? { noDraw: true } : {}) });
   return list;
 }

@@ -1,9 +1,10 @@
 import React from 'react';
 import { townDailyEvents } from '../../data/townDailyEvents';
+import { villageDailyEvents } from '../../data/townLocations/FeudalVillage/villageDaily';
 
 // Only the names of drawn events are shared. Never list the remaining deck.
 export default function TownEvents({ adventure, type, showDaily = true }) {
-  const daily = showDaily && townDailyEvents.find(e=>e.name===adventure?.townDaily?.name);
+  const daily = showDaily && [...townDailyEvents, ...villageDailyEvents].find(e=>e.name===adventure?.townDaily?.name);
   const today = adventure?.townToday || [];
   const lasting = adventure?.townLasting || [];
   if (!daily && !today.length && !lasting.length) return null;

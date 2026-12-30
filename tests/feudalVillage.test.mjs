@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FEUDAL_ENTRIES, FEUDAL_LOCATIONS, FEUDAL_VILLAGE_IDS, feudalEntry } from '../src/data/townLocations/FeudalVillage/index.js';
+import { FEUDAL_ENTRIES, FEUDAL_LOCATIONS, FEUDAL_VILLAGE_IDS, VILLAGE_CAMP, feudalEntry } from '../src/data/townLocations/FeudalVillage/index.js';
 import { VILLAGE_TYPES, VILLAGE_GOODS } from '../src/data/townLocations/FeudalVillage/villageTypes.js';
 import { villageDailyEvents } from '../src/data/townLocations/FeudalVillage/villageDaily.js';
 import { PACHINKO, VILLAGE_CAMP_HAZARDS, VILLAGE_TOWN_EVENTS, VILLAGE_TYPE_ROLL } from '../src/data/townLocations/FeudalVillage/expanded.js';
@@ -32,14 +32,15 @@ test('all twelve Locations are complete', () => {
 
 test('every event and service runs, whatever is rolled or chosen', async () => {
   for (const face of [0, 1, 4, 6]) for (const choose of [0, 1, 2]) {
-    for (const l of FEUDAL_LOCATIONS) for (let r = 2; r <= 12; r++) {
+    for (const l of [...FEUDAL_LOCATIONS, VILLAGE_CAMP]) for (let r = 2; r <= 12; r++) {
       const v = visit(l.id, { face, choose }), log = await runVillageEvent(v.ctx, r);
       assert.ok(log.length && log.every((t) => typeof t === 'string' && !/undefined|NaN|\[object/.test(t)), `${l.id} ${r}: ${log}`);
       for (const h of Object.values(v.heroes)) for (const k of ['gold', 'darkStone', 'currentHealth', 'xp', 'currentSanity']) assert.ok(Number(h[k]) >= 0, `${l.id} ${r} ${k} ${h[k]}`);
     }
     for (const e of FEUDAL_ENTRIES.filter((x) => x.type === 'Service')) {
       const hero = HERO(); if (e.only?.includes('Holy')) hero.keywords.push('Holy');
-      const v = visit(e.shopId, { face, choose, hero }), res = await performVillageService(e.id, v.ctx);
+      const v = visit(e.shopId, { face, choose, hero }); if (e.villageType) v.ctx.typeId = e.villageType;
+      const res = await performVillageService(e.id, v.ctx);
       assert.ok(res.log.length && res.log.every((t) => typeof t === 'string' && !/undefined|NaN|\[object/.test(t)), `${e.id}: ${res.log}`);
       for (const k of ['gold', 'darkStone', 'currentHealth']) assert.ok(Number(v.heroes.a[k]) >= 0, `${e.id} ${k}`);
     }

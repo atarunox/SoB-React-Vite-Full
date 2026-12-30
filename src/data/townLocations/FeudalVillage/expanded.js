@@ -62,6 +62,7 @@ export const gamblingParlor = {
     ]),
     tab('tokens', 'Side Bag Tokens', [token('gp_sake', 'Sake', 50), token('gp_strong_sake', 'Strong Sake', 125), token('gp_fire_sake', 'Fire Sake', 100), token('gp_hellfire_sake', 'Hellfire Sake', 300), token('gp_void_sake', 'Void Sake', 150)]),
     tab('items', 'Purchase Items', [
+      svc('stone_tattoo', 'Dark Stone Tattoo', '$500 and X Dark Stone', '', '+1 Max Grit, and +X Health, where X is the Dark Stone spent (maximum 10). Limit 1 per Hero.', { villageType: 'outlawHaven' }),
       good('poor_losers_blade', "Poor Loser's Blade", 'None', [], 600, 'Once per Fight, for each Combat die miss you have for your Melee Attack, you may add +1 Damage to one of your Hits for that Attack.', { weight: 1, max: 1, stone: true }),
       good('gp_tansu_chest', 'Tansu Chest', 'Container', ['Container'], 600, 'Holds up to 8 Dark Stone. Any Dark Stone inside is Hidden and does not cause Corruption Hits.', W1),
     ]),
@@ -200,16 +201,30 @@ export const VILLAGE_TOWN_EVENTS = [
   { from: 10, to: 11, name: '“The End is Near!”', text: 'All prices in Town are +$50.' },
   { from: 12, to: 12, name: 'Rotten From Within', text: 'One Random Hero must hand over Peril Die Dark Stone or one Item with a Dark Stone icon. If they have neither, they take 2D6 Wounds, ignoring Defense, and their Town Stay is over.' },
 ];
-/** Visit the Camp Site: its own Location Event Chart. */
-export const VILLAGE_CAMP_EVENTS = [
-  ev(2, 'Just My Luck', 'A band of Wokou Pirates robs everyone in the Camp Site.', 'Lose one Item or 2D6 Dark Stone.'),
-  ev(3, '“You Have No Honor!”', '“…But I will take your head as a trophy anyway!”', 'Your Location Visit is over, and you must play the Solo Village Adventure ‘Honor Duel’ or immediately flee Town.'),
-  ev([4, 5], '“You Have an Interesting Future.”', 'A traveling witch sees great and terrible things on the path before you.', 'Pay D6 x $20 and Recover 1 Grit. You may also draw 3 Epic Threat cards and choose 1. The next time a non-‘Mission Specific’ Epic Threat card would be drawn, use this one instead (Limit 1 for the entire Hero Party).'),
-  ev([6, 8], 'A Camp of Wounded and Broken Men', 'The sights are not pretty, but the smells are worse!'),
-  ev([9, 10], 'Dirty Karuta', 'Drinking, laughing, and games of chance with the soldiers.', 'You may make a Luck 4+ test. For every 4+ rolled, gain $25. For every 1 rolled, lose $50.'),
-  ev(11, 'Sober Morning', 'A good time to get things done!', 'All Heroes at the Camp Site today may add +1 to their rolls at the Healer’s Tent or Shrine Tent.'),
-  ev(12, '“What Have We Here?”', 'You find something half buried in the mud!', 'You may draw a Gear card.'),
-];
+/** Heroes who stay at the Camp Site can only visit this. */
+const TENT = (dead, lost) => ({ 0: `Dead! ${dead}`, 1: `Not Healed, and lose D6 ${lost} permanently.`, '2-3': 'Failed.', '4-6+': 'Success! It is Healed.' });
+export const villageCamp = {
+  id: 'villageCamp', name: 'Village Camp Site', description: "The Healer's Tent and the Shrine Tent, even when the village has no House of Healing or Shrine.",
+  events: [
+    ev(2, 'Just My Luck', 'A band of Wokou Pirates robs everyone in the Camp Site.', 'Lose one Item or 2D6 Dark Stone.'),
+    ev(3, '“You Have No Honor!”', '“…But I will take your head as a trophy anyway!”', 'Your Location Visit is over, and you must play the Solo Village Adventure ‘Honor Duel’ or immediately flee Town.'),
+    ev([4, 5], '“You Have an Interesting Future.”', 'A traveling witch sees great and terrible things on the path before you.', 'Pay D6 x $20 and Recover 1 Grit. You may also draw 3 Epic Threat cards and choose 1. The next time a non-‘Mission Specific’ Epic Threat card would be drawn, use this one instead (Limit 1 for the entire Hero Party).'),
+    ev([6, 8], 'A Camp of Wounded and Broken Men', 'The sights are not pretty, but the smells are worse!'),
+    ev([9, 10], 'Dirty Karuta', 'Drinking, laughing, and games of chance with the soldiers.', 'You may make a Luck 4+ test. For every 4+ rolled, gain $25. For every 1 rolled, lose $50.'),
+    ev(11, 'Sober Morning', 'A good time to get things done!', 'All Heroes at the Camp Site today may add +1 to their rolls at the Healer’s Tent or Shrine Tent.'),
+    ev(12, '“What Have We Here?”', 'You find something half buried in the mud!', 'You may draw a Gear card.'),
+  ],
+  tabs: [
+    tab('healer', "Healer's Tent", [
+      svc('camp_surgery', 'Surgery', 250, '', 'Choose an Injury, Mutation, or Parasite to remove, and roll on the chart (-1 for a Parasite).', { resultTable: TENT('Your Hero dies on the table.', 'Health') }),
+      token('cs_bandages', 'Bandages', 50), token('cs_sake', 'Sake', 50),
+    ]),
+    tab('shrine', 'Shrine Tent', [
+      svc('camp_exorcism', 'Exorcism', 250, '', 'Choose a Madness or Curse to remove, and roll on the chart (-1 for a Curse).', { resultTable: TENT('A demon consumes your Hero.', 'Sanity') }),
+      svc('resurrection_camp', 'Resurrection', '$500 x Hero Level', '', 'Bring any Dead Hero back to life. That Hero is now -1 Max Grit (minimum 1).'),
+    ]),
+  ],
+};
 /** Doubles on Hold Back the Darkness during a Village Adventure. */
 export const VILLAGE_DEPTH_EVENTS = [
   { roll: 1, name: 'Heavy Hitters', text: 'Add D3 Feudal Bandits to the board, each with The Big One Elite ability, each placed at a Random Entry Area. For any that cannot be placed, move the Darkness forward 1 space on the Depth Track.' },

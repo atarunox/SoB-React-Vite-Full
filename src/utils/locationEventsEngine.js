@@ -69,6 +69,9 @@ import { handleScavengerDocEvent } from './locationHandlers/scavengerDocHandler'
 import { handleMiningOperationEvent } from './locationHandlers/miningOperationHandler';
 import { handleWastelandWorkshopEvent } from './locationHandlers/wastelandWorkshopHandler';
 
+import { FEUDAL_LOCATIONS, VILLAGE_CAMP } from '../data/townLocations/FeudalVillage/index.js';
+import { handleFeudalVillageEvent } from './locationHandlers/feudalVillageHandler';
+
 import { calculateCurrentStats } from './calculateStats';
 import { withConditionAppended } from './mergeConditions';
 
@@ -152,6 +155,7 @@ const store = new Map();
 
 // Map location ids → data + handler
 const REGISTRY = {
+  ...Object.fromEntries([...FEUDAL_LOCATIONS, VILLAGE_CAMP].map((l) => [l.id, { data: l, handler: handleFeudalVillageEvent(l.id) }])),
   [campSite.id]:        { data: campSite,                  handler: handleCampSiteVisit },
   [frontierOutpost.id]: { data: frontierOutpost,           handler: handleFrontierOutpostEvent },
   [gamblingHall.id]:    { data: gamblingHall,              handler: handleGamblingHallEvent },
@@ -196,6 +200,7 @@ function addAlias(id, ...aliases) {
   });
 }
 
+for (const l of [...FEUDAL_LOCATIONS, VILLAGE_CAMP]) addAlias(l.id, l.name);
 // Base locations (we include more aliases than strictly needed for safety)
 addAlias(campSite.id, 'campSite', 'camp site', 'camp');
 addAlias(frontierOutpost.id, 'frontierOutpost', 'frontier outpost', 'outpost');

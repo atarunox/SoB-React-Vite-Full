@@ -1,4 +1,5 @@
 // src/data/shopDataByID.js
+import { FEUDAL_LOCATIONS, FEUDAL_VILLAGE_IDS, VILLAGE_CAMP } from './townLocations/FeudalVillage/index.js';
 // Canonical registry of Town locations used by TownTab.
 // If a shop is missing here, it won't show in the location list!
 
@@ -17,7 +18,12 @@ export const BLASTED_WASTES_TOWN_IDS = [
   'gladiatorArena', 'scavengerDoc', 'wastelandWorkshop',
 ];
 
+// Forbidden Fortress: the Feudal Village.
+export { FEUDAL_VILLAGE_IDS };
+
 export const shopDataById = {
+  ...Object.fromEntries([...FEUDAL_LOCATIONS, VILLAGE_CAMP].map(({ id, name, town, type, description }) => [id, { id, name, town, type, description }])),
+
   /* ---------------- Camp Site (for Camp lodging) ---------------- */
   // NOTE: TownTab uses CAMP_SHOPS = ['campSiteTents'],
   // so the key AND id must both be "campSiteTents".
