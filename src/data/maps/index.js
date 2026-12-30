@@ -24,6 +24,7 @@ export const MAP_DECKS = {
     {"id":"cynder_icon_platform","name":"Icon Platform","image":"/assets/images/maps/other/cynder_icon_platform.jpg","advancedEncounter":{"name":"Sign of the Shadow King"}},
   ],
   'Jargono': [
+    {"id":"jargono_broken_t_junction_passage","name":"Broken T-Junction Passage","image":"/assets/images/maps/other/jargono_broken_t_junction_passage.jpg","note":"Roll a D6 for which way it turns. At the end of this turn, draw 2 Encounters."},
     {"id":"jargono_t_junction_passage","name":"T-Junction Passage","image":"/assets/images/maps/other/jargono_t_junction_passage.jpg"},
     {"id":"jargono_a_murky_clearing","name":"A Murky Clearing","image":"/assets/images/maps/other/jargono_a_murky_clearing.jpg"},
     {"id":"jargono_deep_swamp","name":"Deep Swamp","image":"/assets/images/maps/other/jargono_deep_swamp.jpg","advancedEncounter":{"name":"Spined Glow Vines"}},

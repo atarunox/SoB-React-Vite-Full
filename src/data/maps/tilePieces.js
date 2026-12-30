@@ -94,6 +94,9 @@ export const TILE_PIECES = {
   cynder_corner_passage_left: { w: 3.5, h: 3.3, entry: [2.41, 3.12], spot: [2.09, 1.38], exits: [{ side: 'W', x: 0.26, y: 1.08, roll: '' }] },
   cynder_corner_passage_right: { w: 3.33, h: 3.46, entry: [1.03, 3.3], spot: [1.37, 1.5], exits: [{ side: 'E', x: 3.2, y: 1.04, roll: '' }] },
   jargono_cross_passage: { w: 4.29, h: 4.14, entry: [2.11, 4.03], spot: [2.2, 1.9], exits: [{ side: 'W', x: 0.23, y: 2.31, roll: '' }, { side: 'N', x: 1.9, y: 0.15, roll: '' }, { side: 'E', x: 4.14, y: 1.91, roll: '' }] },
+  jargono_broken_t_junction_passage_side: { w: 4.69, h: 3.51, entry: [2.37, 3.32], spot: [2.32, 1.49], exits: [{ side: 'W', x: 0.21, y: 1.21, roll: '' }, { side: 'E', x: 4.57, y: 1.11, roll: '' }] },
+  jargono_broken_t_junction_passage_right: { w: 3.51, h: 4.69, entry: [1.21, 4.48], spot: [1.49, 2.37], exits: [{ side: 'N', x: 1.11, y: 0.12, roll: '' }, { side: 'E', x: 3.32, y: 2.32, roll: '' }] },
+  jargono_broken_t_junction_passage_left: { w: 3.51, h: 4.69, entry: [2.4, 4.57], spot: [2.02, 2.32], exits: [{ side: 'W', x: 0.19, y: 2.37, roll: '' }, { side: 'N', x: 2.3, y: 0.21, roll: '' }] },
   jargono_t_junction_passage: { w: 4.69, h: 3.51, entry: [2.37, 3.32], spot: [2.32, 1.49], exits: [{ side: 'W', x: 0.21, y: 1.21, roll: '' }, { side: 'E', x: 4.57, y: 1.11, roll: '' }] },
   jargono_long_passage: { w: 2.17, h: 4.55, entry: [1.13, 4.38], spot: [1.02, 1.74], exits: [{ side: 'N', x: 1.02, y: 0.1, roll: '' }] },
   jargono_mid_passage: { w: 2.23, h: 3.66, entry: [1.13, 3.5], spot: [1.13, 1.67], exits: [{ side: 'N', x: 1.02, y: 0.13, roll: '' }] },
@@ -202,6 +205,8 @@ export const TILE_TURNS = {
   corner_passage: ['corner_passage_left', 'corner_passage_right'],
   bw_corner_passage: ['bw_corner_passage_left', 'bw_corner_passage_right'],
   cynder_corner_passage: ['cynder_corner_passage_left', 'cynder_corner_passage_right'],
+  // Three ways round: 1-2, 3-4 and 5-6 on the card.
+  jargono_broken_t_junction_passage: ['jargono_broken_t_junction_passage_side', 'jargono_broken_t_junction_passage_left', 'jargono_broken_t_junction_passage_right'],
   jargono_corner_passage: ['jargono_corner_passage_left', 'jargono_corner_passage_right'],
   canyon_corner_passage: ['canyon_corner_passage_left', 'canyon_corner_passage_right'],
   ship_corner_passage: ['ship_corner_passage_left', 'ship_corner_passage_right'],

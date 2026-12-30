@@ -27,11 +27,15 @@ function sharedDice(seed, count) {
 const PERIL = [3, 3, 4, 4, 5, 6];
 
 /** Enemies whose sheet rolls for Initiative: [{ value, heals }], highest first, or null. */
-export function rolledInitiative(group, round = 1) {
+export function rolledInitiative(group, round = 1, level = 1) {
   if (group.baseStats?.initiative != null) return null;
   const text = [...(group.baseStats?.abilities || []), ...(group.eliteAbilityList || []).map(a => a?.text ?? a)].join(' ');
   const bonus = Number(group.modifiedStats?.initiative) || 0;
   const seed = group.id + ':' + round;
+  if (/Initiative is equal to the Hero Party Level/.test(text)) return [{ value: level + bonus }];
+  // The Dragon King: 1 to 3 Peril Dice added up. An Elite ability replaces the number.
+  const dragon = /Initiative is now (\d) Peril Dice/.exec(text) || /Initiative – (\d) Peril Dice/.exec(text);
+  if (dragon) return [{ value: sharedDice(seed, Number(dragon[1])).reduce((n, d) => n + PERIL[d - 1], 0) + bonus }];
   if (/Initiative – Peril Die/.test(text)) return [{ value: PERIL[sharedDice(seed, 1)[0] - 1] + bonus }];
   if (/Initiative – D6/.test(text)) return [{ value: sharedDice(seed, 1)[0] + bonus }];
   const several = /roll (\d) dice for Initiative/i.exec(text);
@@ -41,7 +45,7 @@ export function rolledInitiative(group, round = 1) {
 }
 
 export function buildTurnOrder(posse, combatGroups, excluded, round) {
-  const entries = [];
+  const entries = [], level = Math.max(1, ...posse.map((h) => Number(h.level) || 1));
 
   for (const hero of posse) {
     const id = hero.id || hero.localId;
@@ -58,7 +62,7 @@ export function buildTurnOrder(posse, combatGroups, excluded, round) {
   for (const group of combatGroups) {
     const living = survivors(group).length;
     if (!living || excluded[group.id]) continue;
-    const rolled = rolledInitiative(group, round);
+    const rolled = rolledInitiative(group, round, level);
     if (rolled) {
       const healed = rolled.reduce((n, r) => n + (r.heals || 0), 0);
       rolled.forEach((r, i) => entries.push({

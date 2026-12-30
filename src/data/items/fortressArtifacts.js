@@ -1,4 +1,4 @@
-// Forbidden Fortress Artifacts, read off Bryan's scans of 29 December 2026 (87 cards, 64 different).
+// Forbidden Fortress Artifacts, read off Bryan's scans of 29 December 2026 (88 cards, 65 different).
 // How many of each he owns is in itemCopies.js.
 const fort = (id, name, slot, tags, value, effects, rest = {}) => ({
   id: 'fort_' + id, name, world: 'Forbidden Fortress', type: ['Artifact', ...tags].join(' - '), slot, value, weight: 1, upgradeSlots: 0, darkStone: false, effects,
@@ -73,5 +73,6 @@ export const FORTRESS_ARTIFACTS = [
   fort('blade_of_tokuga', 'Blade of Tokuga', 'Hand Weapon', blade, 425, ['Once per turn, you may add +1 to all of your Defense rolls just rolled (natural rolls of 1 do not gain this bonus).'], slots(2)),
   fort('taskmasters_whip', "Taskmaster's Whip", 'Hand Weapon', hand, 675, ['Your Combat Hits are +1 Damage against Medium Size models (or +2 against Small Size).'], slots(3, needs('Strength 3'))),
   fort('takobake_armor', 'Takobake Armor', 'Torso', ['Clothing', 'Torso'], 850, ['Armor 4+', 'Any time this Armor prevents 3 or more Wounds from a single source, take 1 Corruption Hit.'], { darkStone: 2, ...needs('Lore 3') }),
+  fort('storm_hat', 'Storm Hat', 'Hat', ['Clothing', 'Hat'], 450, ['+2 Health', 'You are Immune to Weather effects.'], slots(2, { darkStone: true })),
   fort('komuso_hat', 'Komuso Hat', 'Hat', ['Clothing', 'Face', 'Hat'], 725, ['+1 Spirit', 'You may ignore the Fear and Terror abilities of all Demon and Ghost Enemies.', 'Also takes the place of a Face Item.']),
 ];

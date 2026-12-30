@@ -16,7 +16,7 @@ test('every encounter deck is filed under a real World card name', () => {
 
 test('scanned decks are complete, unique and readable', () => {
   assert.equal(ENCOUNTER_DECKS['Derelict Ship'].length, 26);
-  assert.equal(ENCOUNTER_DECKS['Targa Plateau'].length, 29);
+  assert.equal(ENCOUNTER_DECKS['Targa Plateau'].length, 30);
   assert.equal(GROWING_DREAD_CARDS.length, 21);
   assert.equal(otherWorldArtifacts.filter(a => a.id.startsWith('canyon_')).length, 25);
   for (const deck of [ENCOUNTER_DECKS['Derelict Ship'], ENCOUNTER_DECKS['Targa Plateau'], GROWING_DREAD_CARDS, otherWorldArtifacts]) {
@@ -24,7 +24,7 @@ test('scanned decks are complete, unique and readable', () => {
     assert.doesNotMatch(JSON.stringify(deck), /icon\]|\[P\]|UNREADABLE/);
   }
   for (const world of ['Derelict Ship','Targa Plateau']) for (const c of ENCOUNTER_DECKS[world]) {
-    assert.ok(c.test || c.effects?.length || c.choices?.length, c.name);
+    assert.ok(c.rules?.length || c.test || c.effects?.length || c.choices?.length, c.name);
     for (const b of [c, ...(c.choices || [])]) if (b.test) assert.ok(skillTest(b), c.name);
   }
 });

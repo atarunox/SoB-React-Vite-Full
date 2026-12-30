@@ -22,8 +22,8 @@ export function pieceOf(row, turn = 0) {
   // Mines and Blasted Wastes both have a "cross_passage".
   const key = card && (MAP_DECKS['Blasted Wastes'].includes(card) ? 'bw_' : '') + card.id;
   const turns = TILE_TURNS[key];
-  const id = turns ? turns[turn ? 1 : 0] : TILE_PIECES[key] ? key : null;
-  return { id, piece: id ? TILE_PIECES[id] : PLAIN, turns: !!turns };
+  const id = turns ? turns[Number(turn) % turns.length || 0] : TILE_PIECES[key] ? key : null;
+  return { id, piece: id ? TILE_PIECES[id] : PLAIN, turns: turns?.length || 0 };
 }
 const FOLDER = { bw: 'blasted_wastes', cynder: 'cynder', jargono: 'jargono', canyon: 'canyon', ship: 'ship', targa: 'targa', fort: 'fortress' };
 export const pieceImage = (id) => `/assets/images/tiles/${id === 'cynder_ritual_room' ? 'mine' : FOLDER[id.split('_')[0]] || 'mine'}/${id}.webp`;

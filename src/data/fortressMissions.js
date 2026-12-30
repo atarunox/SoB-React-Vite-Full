@@ -1,6 +1,7 @@
 // Forbidden Fortress Missions, from Bryan's scans of 29 December 2026: the Adventure Book, the Shogun
 // Pledge book and the Sumo Pledge book. Shortened to what the table needs. The fields are explained in missions.js.
-// Fortress Enemies have no sheets in the app yet, so their extra Attacks are written out, not rolled.
+// Common Enemies are rolled by the app (`common`). The Fortress Threat cards are not scanned yet, so an Epic
+// Threat that includes a villain (`epicWith`) starts with just him: add the rest of the card yourself.
 const FORT = 'Standard set up. All Heroes start on the Fortress Entrance.';
 const ANY = 'Standard set up. All Heroes start on the Entrance Map Tile.';
 const LAST = 'Ignore Attacks, Encounters, Doors and Gates on this last Exploration Token. The Objective Room has no exits. Reveal all Growing Dread cards in the stack, then fight ';
@@ -15,6 +16,9 @@ const DANGEROUS = ['Dangerous Escape', 'At the end of the first turn with a Hero
 const NO_VILLAGE = 'The nearby villages are destroyed. Go straight to the next Adventure without visiting a Feudal Village.';
 const COMMON = (enemy, amounts, from = 4) => [`Common Enemies: ${enemy}`, `Whenever a Threat card would be drawn, roll a D6. On ${from}+, ${enemy} attack instead: ${amounts}. This Fight gives Loot as normal.`];
 const SWARM = '1-2 Heroes D3+1, 3-4 Heroes a Peril Die, 5-6 Heroes 6';
+/** Common Enemies the app rolls for: the number for 1-2, 3-4 and 5-6 Heroes. */
+const common = (name, amounts, from = 4) => ({ from, name, world: 'Forbidden Fortress', enemies: ['1-2', '3-4', '5-6'].map((heroes, i) => [heroes, name, amounts[i]]) });
+const SWARMS = ['D3+1', 'Peril', '6'];
 const p = (plain) => ({ plain });
 const act = (action, text) => ({ action, text });
 
@@ -57,7 +61,7 @@ export const fortressMissions = {
   ],
 
   'Forbidden Fortress': [
-    { name: 'Castle of the Dead', roll: '1', clues: 2, setup: FORT + ' Remove any 2 Exploration Tokens you choose. Pick a difficulty: The Witch (2 Clues), The Twins (2) or The Three Sisters (3).', goal: 'Hunt down the Harionagos that haunt the castle.',
+    { name: 'Castle of the Dead', epicWith: 'Harionago', roll: '1', clues: 2, setup: FORT + ' Remove any 2 Exploration Tokens you choose. Pick a difficulty: The Witch (2 Clues), The Twins (2) or The Three Sisters (3).', goal: 'Hunt down the Harionagos that haunt the castle.',
       rules: [NO_GATES, ['Death Dwells Here', 'Every new Room (not a Passage) gets D3+1 Corpse Tokens, placed like Enemies.'], ['No Rest for the Dead', 'When the Hold Back the Darkness roll fails, roll Rise Up at once for every Corpse Token on a tile with a Hero. A Fight with only 1 or 2 Dishonored Dead gives no Loot, but you may still Catch Your Breath.']],
       steps: [['The Witch', 'First Clue: draw D3 Growing Dread cards. Second Clue: her lair.'], ['The Twins', 'First Clue: ignore the Token\'s Attacks and Encounters and fight 1 Harionago with a Trait card and -10 Health. Second Clue: the lair.'], ['The Three Sisters', 'First Clue: fight 1 Harionago with a Trait card and -15 Health. Second Clue: another, with -10 Health. Third Clue: the lair.'], ['The Lair', LAST + 'an Epic Threat that includes a Harionago.']],
       onFail: 'Roll Rise Up for every Corpse Token on a tile with a Hero.', clueCard: [act('The Witch, first Clue', 'Draw D3 Growing Dread cards.')],
@@ -95,7 +99,7 @@ export const fortressMissions = {
       rules: [['Corrupted Dead', 'All Enemies are Undead. Those that were not already also get +1 Defense (at most 5) and -1 Health (at least 1).'], ['Spreading Plagues', 'At the start of each Fight, draw a Vile Plague card if none is in play.'], ['Decayed Bodies', 'When you Scavenge a Map Tile, you may draw 1 extra Scavenge card for each Clue Icon found so far.']],
       steps: [['The Path of Decay', 'Each Nothing Here Scavenge card gives that Hero 10 extra XP and puts a Sanity marker next to the Depth Track.'], ['Finding the Source', 'At 2 markers for each Hero, plus 1, put a Gate on the open Doorway closest to the Hero who placed the last one.'], ['Stopping the Plague', 'The first Room past that Gate is the Objective Room: no Token and no Doors. At the end of the first turn with a Hero inside, reveal all Growing Dread cards, then fight an Epic Threat.']],
       win: ['Each Hero gains 50 XP.', p('Each Hero may remove one Mutation, Madness or Curse.')], lose: ['Each Hero takes D6 Corruption Hits.'] },
-    { name: 'The Burning Beast', setup: ANY + ' Shuffle Number Counters 1 to 6 into a face-down stack.', goal: "Find the Onmorake's Burial Mound and destroy the beast.",
+    { name: 'The Burning Beast', epicWith: 'Onmorake', setup: ANY + ' Shuffle Number Counters 1 to 6 into a face-down stack.', goal: "Find the Onmorake's Burial Mound and destroy the beast.",
       rules: [['Burning Bodies', 'All Corpse Tokens Rise Up as Scourge Dead.'], ['Mounds of Gore', 'On every Clue Icon, each Hero on that tile draws 2 Scavenge cards.']],
       steps: [['The First Clue', 'Each Hero makes a Spirit 5+ test. If passed, gain 20 XP. If failed, draw a Growing Dread card. From now on, put a Number Counter with every Exploration Token.'], ['Locating the Burial Mound', 'Reveal the Counter with the Token. 1 to 5: place that many Corpse Tokens, then resolve the Token. 6: you found it. ' + LAST + 'an Epic Threat that includes the Onmorake.']],
       clueCard: [act('First Clue only: every Hero', 'Spirit 5+. If passed, gain 20 XP. If failed, draw a Growing Dread card.'), p('Each Hero on this tile draws 2 Scavenge cards.')],
@@ -117,10 +121,10 @@ export const fortressMissions = {
   ],
 
   'Legendary Villains': [
-    showdown('the Undead Daimyo', [COMMON('Dishonored Dead', SWARM), ['Fields of the Dead', 'Corpse Tokens have Fear (1): a Hero who starts their Activation next to one takes 1 Horror Hit.']], ['Each Hero rolls once on the Madness chart.']),
-    showdown('the Red Ronin', [['Common Enemies: The Red Ronin', 'Whenever a Threat card would be drawn, roll a D6. On 4+, "The Red Ronin - On the Hunt" attacks instead. At half Health or less he retreats, fully Healed. This still gives Loot.'], ['Hunter or Hunted?', "When the Posse marker moves onto a Blood Spatter or Growing Dread space, put D3 Fury on the Red Ronin's sheet. He gains it at the start of the next round you fight him."]], ['Each Hero rolls once on the Injury chart.']),
-    showdown('the Tengu Blind Master', [COMMON('Tengu', SWARM), ['Towering Perch', 'Whenever a Darkness card would be drawn, roll a D6. On 4+ add a Growing Dread card to the stack instead.']], [p('Each Hero discards 1 Artifact or Gear card of their choice.')]),
-    showdown('the Nobu Taskmaster', [COMMON('Oni', '1-2 Heroes 1, 3-4 Heroes D3, 5-6 Heroes 3'), ['Slave Mines', 'A Hero who rolls a 1 for Move also takes D6 Horror Hits.']], ['Each Hero takes D6 Corruption Points, ignoring Willpower.']),
+    showdown('the Undead Daimyo', [COMMON('Dishonored Dead', SWARM), ['Fields of the Dead', 'Corpse Tokens have Fear (1): a Hero who starts their Activation next to one takes 1 Horror Hit.']], ['Each Hero rolls once on the Madness chart.'], { epicWith: 'Undead Daimyo', common: common('Dishonored Dead', SWARMS) }),
+    showdown('the Red Ronin', [['Common Enemies: The Red Ronin', 'Whenever a Threat card would be drawn, roll a D6. On 4+, "The Red Ronin - On the Hunt" attacks instead. At half Health or less he retreats, fully Healed. This still gives Loot.'], ['Hunter or Hunted?', "When the Posse marker moves onto a Blood Spatter or Growing Dread space, put D3 Fury on the Red Ronin's sheet. He gains it at the start of the next round you fight him."]], ['Each Hero rolls once on the Injury chart.'], { epicWith: 'The Red Ronin', common: { ...common('The Red Ronin', ['1', '1', '1']), name: 'The Red Ronin - On the Hunt' } }),
+    showdown('the Tengu Blind Master', [COMMON('Tengu', SWARM), ['Towering Perch', 'Whenever a Darkness card would be drawn, roll a D6. On 4+ add a Growing Dread card to the stack instead.']], [p('Each Hero discards 1 Artifact or Gear card of their choice.')], { epicWith: 'Tengu Blind Master', common: common('Tengu', SWARMS) }),
+    showdown('the Nobu Taskmaster', [COMMON('Oni', '1-2 Heroes 1, 3-4 Heroes D3, 5-6 Heroes 3'), ['Slave Mines', 'A Hero who rolls a 1 for Move also takes D6 Horror Hits.']], ['Each Hero takes D6 Corruption Points, ignoring Willpower.'], { epicWith: 'Nobu Taskmaster', common: common('Oni', ['1', 'D3', '3']) }),
   ],
 
   'Raijin Thunder Warriors': [{ name: 'Riders of the Storm', setup: FORT, goal: 'Find 6 Door Icons on Exploration Tokens to reach the Lost Relic.',
@@ -136,7 +140,7 @@ export const fortressMissions = {
     win: ['Each Hero gains 50 XP.', act('Choose Health', 'Gain +1 Health.'), act('Or choose Sanity', 'Gain +1 Sanity.')], lose: ['Each Hero rolls once on the Injury chart.'] }],
 
   'Ninja Shadow Clans': [
-    { name: 'Shadow War', setup: ANY + ' Remove any 2 Exploration Tokens you choose. Draw a Shadow Clan card. It stays for the whole Mission. Choose a length: A Simple Plan (2 Deadly Missions), Planting Doubt (3) or Master Stroke (4).', goal: "Find Clues and stop the Shadow Clan's Deadly Missions.",
+    { name: 'Shadow War', common: common('Clan Ninja', SWARMS, 3), setup: ANY + ' Remove any 2 Exploration Tokens you choose. Draw a Shadow Clan card. It stays for the whole Mission. Choose a length: A Simple Plan (2 Deadly Missions), Planting Doubt (3) or Master Stroke (4).', goal: "Find Clues and stop the Shadow Clan's Deadly Missions.",
       rules: [COMMON('Clan Ninja', SWARM, 3), DREAD], steps: [['Deadly Missions', 'Every Clue Icon adds an Attack: 1 Kosugi Ninja Master on a Deadly Mission.'], ["Foiling the Plot", 'After the number of Deadly Missions you chose, the Adventure is over. If Ninja Masters Withdrew from 2 of them, you fail. Otherwise you win.'], ['Clan Leader', 'If a Shadow Clan Leader is needed, use the one that matches the Shadow Clan in play.']],
       onClue: 'A Kosugi Ninja Master on a Deadly Mission attacks too.', win: [act('For each Deadly Mission you stopped', 'Each Hero gains 25 XP. Each Hero gains D6 x $50.'), act('Master Stroke only', 'Each Hero may draw an Artifact.')],
       lose: ['Each Hero takes 2 Corruption Hits.', p('Start the next Adventure with 2 extra Growing Dread cards in the stack.'), p('Master Stroke only, for good: Enemies of this Shadow Clan are +1 Combat and +5 XP.')] },
@@ -147,7 +151,7 @@ export const fortressMissions = {
       win: [act('Gold: for each Hero Party Level', 'Gain $150.'), act('Or an Artifact (2 at Hero Party Level 5 or higher)', 'Draw an Artifact.')], lose: [p('Each Hero starts the next Adventure with a Death Mark.')] },
   ],
 
-  'Jorogumo Spider Queen': [{ name: 'A Tangled Web', hold: 'hard', setup: ANY, goal: "Complete at least 8 Encounters to find the Spider Queen's Lair, and destroy it.",
+  'Jorogumo Spider Queen': [{ name: 'A Tangled Web', epicWith: 'Jorogumo', hold: 'hard', setup: ANY, goal: "Complete at least 8 Encounters to find the Spider Queen's Lair, and destroy it.",
     rules: [['Spider Queen Adventure', 'Use the Spider Queen Adventure card.'], HARD, TREACHEROUS, ['Caught in the Webs', 'Every Clue Icon adds D3 extra Encounters to the Token.']],
     steps: [['Finding the Lair', 'Encounters that still Remain in Play do not count. Once 8 are done: ' + LAST + 'an Epic Threat that includes the Jorogumo.']], onClue: 'Add D3 extra Encounters.',
     win: ['Each Hero gains 25 XP.', 'Each Hero may draw an Artifact.'], lose: [p('Each Hero is -2 Corruption Resistance until the end of the next Adventure.')] }],
@@ -158,7 +162,7 @@ export const fortressMissions = {
       steps: [["Finding the Dragon's Lair", 'When the Posse marker reaches space 11, that Room is the Objective Room. If it was a Passage, the next Room is. It has no exits and no Exploration Token.'], ['The Dragon', 'At the end of the first turn with a Hero inside, reveal all Growing Dread cards, then fight the Epic Threat "1 Elemental Dragon".']],
       clueCard: [act("1 It Knows You're Here", 'Draw D3 Growing Dread cards.'), act('2 Sweeping Shadow', 'Each Hero: Spirit 5+. If passed, gain 20 XP. If failed, draw a Darkness card.'), act('3 Terrifying Roar', 'Each Hero takes D8 Horror Hits.'), act('3 Took 3 or more Sanity Damage', 'Lose 1 Grit.'), act('4 Crumbling Stone', 'Each Hero takes D8 Hits.'), act('6 Broken Scale: one Random Hero', 'Lore 6+. If passed, gain 25 XP.')],
       win: [p('Each Hero draws 2 Artifacts and keeps one. A Holy Hero draws 3 and keeps one.')], lose: [p('Each Hero rolls a D6 for each Artifact card they have. On 1 it is discarded.')] },
-    { name: 'Fury and Flame', setup: FORT + ' Use Threat decks with only Dragon Army Enemies (Tengu, Temple Dogs, Thunder Warriors, Clan Ninja of the Dragon\'s Claws and so on), plus up to 3 other Enemy types you choose, which join the Dragon Army.', goal: 'Fight through his guard to Sho-Riu, the Dragon King, and defeat him.',
+    { name: 'Fury and Flame', epicWith: 'Sho-Riu, the Dragon King', setup: FORT + ' Use Threat decks with only Dragon Army Enemies (Tengu, Temple Dogs, Thunder Warriors, Clan Ninja of the Dragon\'s Claws and so on), plus up to 3 other Enemy types you choose, which join the Dragon Army.', goal: 'Fight through his guard to Sho-Riu, the Dragon King, and defeat him.',
       rules: [NO_GATES, ["Dragon's Guard", 'Every Enemy has 1 extra Elite ability (and the +5 XP for it).'], ['End Game', 'At the start of every turn each Hero may Recover 1 Grit. The Heroes also have 1 extra Revive Token.'], ['Castle Ruins', 'Use face-down Number Counters 1 to 6 instead of Exploration Tokens. Even (2, 4 or 6): an Attack with D3 Threat cards. Odd (1, 3 or 5): draw and play that many Darkness cards. All exits on every Map Tile are open Doorways.']],
       steps: [['Finding Sho-Riu', 'When the Counters you have found add up to 10 or more, resolve all Growing Dread cards. Then fight Sho-Riu as well as any Enemies from that Counter. You win the moment he is defeated.']],
       win: [act('Peril Die points, split any way: each point of Health', 'Gain +1 Health.'), act('Each point of Sanity', 'Gain +1 Sanity.'), p('Each Hero may also draw an Artifact from a Random World.')], lose: ['Each Hero rolls once on the Injury chart.', p('Roll only a single D6 for this Injury.')] },
