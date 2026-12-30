@@ -1,3 +1,5 @@
+import { TAKOBAKE_EPIC, TAKOBAKE_THREATS } from './enemies/fortressThreats.js';
+import { TAKOBAKE_TRAITS } from './enemies/fortressCards.js';
 // Challenge Packs, read off Bryan's scans. Their cards belong to their own Mission and are never mixed
 // into the normal decks: nothing here is imported by the world decks. While the
 // Mission is on, utils/challenge.js draws from these plus a few normal cards.
@@ -43,9 +45,15 @@ export const CHALLENGES = {
     traits: [{ name: 'Bound by Darkness', text: 'Tainted Blood - For each Wound a Hero does to this Enemy (after Defense, Armor, etc.), that Hero takes 1 basic Hit back. Those Hits are +1 Damage if this Enemy has any Elite abilities, and an extra +2 Damage if it is Brutal.', stats: { initiative: 2, combat: 1, shots: 1, keywords: ['Unholy'], xp: 5 } }],
   },
   takobake_assault: {
-    // Only the leaflet and the Blade Master's sheet are scanned. His Threat, Darkness, Trait and Tactics cards are not.
-    pack: 'Challenge Pack 3', name: 'Challenge', ownThreats: 3, ownDarkness: 7, boss: 'Takobake Blade Master',
-    threats: [], epic: [{ ...cp1('Takobake Blade Master', 'epic', [['1', 'Takobake Blade Master']], ''), id: 'cp3_takobake_blade_master_epic' }], darkness: [], encounters: [], traits: [],
+    // Scanned 29 December 2026: 15 Threats, the Epic, 3 Darkness cards and 5 Traits.
+    pack: 'Challenge Pack 3', name: 'Challenge', ownThreats: 3, ownDarkness: 7, boss: 'Takobake Blade Master', traitFor: 'Takobake', traitNote: 'Army of the Takobake',
+    threats: TAKOBAKE_THREATS, epic: TAKOBAKE_EPIC,
+    darkness: [
+      { id: 'cp3_terrifying_assault', name: 'Terrifying Assault', tags: ['Darkness', 'Challenge'], remainsInPlay: true, effect: 'All Horror Hits do 1 extra Sanity Damage each. All Large Size or bigger Enemies gain an additional Fear (2).' },
+      { id: 'cp3_volley_of_gunfire', name: 'Volley of Gunfire', copies: 2, tags: ['Darkness', 'Challenge'], effect: 'Roll a 6 dice Ranged Attack against each Hero, hitting on rolls of 4+. These Hits do 3 Damage each (or 6 Damage on each To Hit roll of 6+).',
+        rules: [p('Roll 6 dice against each Hero. Every 4+ is a Hit.'), { action: 'For each 4 or 5', text: 'Take 1 Hit that does 3 Damage.' }, { action: 'For each 6', text: 'Take 1 Hit that does 6 Damage.' }] },
+    ],
+    encounters: [], traits: TAKOBAKE_TRAITS,
   },
   rampage_at_black_rock: {
     pack: 'Challenge Pack 2', name: 'Challenge', ownThreats: 3, ownDarkness: 5,

@@ -25,5 +25,6 @@ export function unleash(groups, challenge, random = Math.random) {
   if (!challenge?.traits.length) return groups;
   if (challenge.traitForAll) return groups.map((g) => (g.name === challenge.boss ? g : addTrait(g, challenge.traits[0], challenge.traits[0].name)));
   const card = challenge.traits[Math.floor(random() * challenge.traits.length)];
-  return groups.map((g) => ((g.baseStats?.keywords || []).some((k) => /^beast$/i.test(k)) && g.name !== challenge.boss ? addTrait(g, card, 'Beast Unleashed') : g));
+  const keyword = (challenge.traitFor || 'Beast').toLowerCase();
+  return groups.map((g) => ((g.baseStats?.keywords || []).some((k) => String(k).toLowerCase() === keyword) && g.name !== challenge.boss ? addTrait(g, card, challenge.traitNote || 'Beast Unleashed') : g));
 }

@@ -1,3 +1,4 @@
+import { WORLD_CARDS } from '../worldCards.js';
 import { mineCards } from './mineCards.js';
 import { blastedWastesCards } from './blastedWastesCards.js';
 
@@ -148,3 +149,6 @@ for (const c of MAP_DECKS.Mines) if (MINES_COPIES[c.name]) c.copies = MINES_COPI
 
 const DEAD_END = 'If there are no other open Doors on the board, this comes into play with a Cross Path Passage before it.';
 for (const [world, name] of [['Mines', 'Vampire Nest'], ['Mines', 'Void Dance Chamber'], ['Blasted Wastes', 'Altar Of The Beast']]) for (const c of MAP_DECKS[world]) if (c.name === name) c.note = DEAD_END;
+
+// Fire Caves, Deep Forest and the like use another World's Map cards. Found by name, not listed twice.
+for (const { name, as } of WORLD_CARDS) if (as && MAP_DECKS[as]) Object.defineProperty(MAP_DECKS, name, { value: MAP_DECKS[as] });

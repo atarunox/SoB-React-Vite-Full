@@ -9,6 +9,7 @@ import { useHouseRules } from '../../utils/houseRules';
 import { journeyChange } from '../../utils/mission.mjs';
 import { lanternOf } from '../../utils/positions';
 import { missionById, missionWorld } from '../../data/missions';
+import { homeOf } from '../../utils/threatDraw';
 import { startModes } from '../../utils/adventureModes';
 import { resizeTrack, trackForLength, spaceName, darknessWon, holdTarget, missionStart, shortSpace } from '../../utils/depthTrack';
 import { closed, leaveMine, overlandOf, siteAt, visitResult } from '../../utils/overland';
@@ -161,8 +162,13 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
   async function handleStartAdventure() {
     if (starting || invalidLength || tooShort || mineClosed) return;
     setStarting(true);
+    // The last Adventure may have ended past a Gate. A Mine starts in the Mines.
+    const printed = missionById(configDraft.card);
+    const begins = missionWorld(printed) || (world === 'Forbidden Fortress' && /Mine Entrance/.test(printed?.setup) ? 'Mines'
+      : mine && (!printed || /Mine Entrance/.test(printed.setup)) ? 'Mines' : world);
     const config = {
       start,
+      home: homeOf(begins),
       ...configDraft,
       revives: startingRevives(posse.length),
       mine: mine || null, saved: !!mine && configDraft.saved !== false,
@@ -178,11 +184,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
     }), saveAwards);
     setStarting(false);
     if (!updates) return;
-    // The last Adventure may have ended past a Gate. A Mine starts in the Mines.
-    const printed = missionById(configDraft.card);
-    if (missionWorld(printed)) setWorld?.(missionWorld(printed));
-    else if (world === 'Forbidden Fortress' && /Mine Entrance/.test(printed?.setup)) setWorld?.('Mines');
-    else if (mine && (!printed || /Mine Entrance/.test(printed.setup))) setWorld?.('Mines');
+    if (begins !== world) setWorld?.(begins);
     setStartNotes(updates.map(({name,patch,log,remind})=>({name,grit:patch.currentGrit,log,remind})));
     setDrawnNightmares([]);
     setConfigDraft(p => ({...p,mine:undefined,saved:undefined}));

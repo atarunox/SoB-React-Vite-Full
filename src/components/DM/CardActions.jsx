@@ -2,6 +2,7 @@ import { manualRoll } from '../IncomingHits';
 import { useAdventure } from '../../context/AdventureContext';
 import { ONE_SHOT_LOOT } from '../../data/oneShot';
 import { oneShotOn } from '../../utils/oneShot';
+import { freshDread, homeDeck } from '../../utils/homeDecks';
 import { fewerDice } from '../../utils/adventureModes';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useCombatState } from '../../hooks/useCombatState';
@@ -308,8 +309,9 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
         }
       }
       if (result.dread) {
-        const drawn = growingDreadDeck.slice(0, result.dread).map((c) => ({ ...c, hidden: true }));
-        setGrowingDreadDeck(growingDreadDeck.slice(drawn.length));
+        const pile = freshDread(growingDreadDeck, homeDeck(here, state));
+        const drawn = pile.slice(0, result.dread).map((c) => ({ ...c, hidden: true }));
+        setGrowingDreadDeck(pile.slice(drawn.length));
         setGrowingDreadHand((prev) => [...prev, ...drawn]);
         drawn.forEach((c) => addToHand({ type: 'growingDread', ...c }));
         if (drawn.length < result.dread) record.notes.push('The Growing Dread deck ran out. Reshuffle it for the rest.');

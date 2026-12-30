@@ -4,7 +4,7 @@ import CardActions from './CardActions';
 import { useAdventure } from '../../context/AdventureContext';
 import { challengeDarkness, challengeOf } from '../../utils/challenge';
 import React, { useState } from "react";
-import { DARKNESS_CARDS } from "../../data/darknessCards";
+import { FORTRESS, darknessDeckFor, homeDeck, rightPile } from "../../utils/homeDecks";
 import { useScannedCards } from "../../hooks/useScannedCards";
 import { useCombatState } from "../../hooks/useCombatState";
 
@@ -59,6 +59,13 @@ export default function DMDarknessDrawer({ world = "Mines" }) {
   // A Challenge Mission's own Darkness cards come up only while it is being played.
   const { state } = useAdventure() || {};
   const challenge = state?.active ? challengeOf(state.mission) : null;
+
+  // A Mission that starts in the Fortress uses the Fortress Darkness deck.
+  const home = homeDeck(world, state);
+  const freshPile = () => shuffleFY(fullDeck(withScans(darknessDeckFor(home), scanned)));
+  React.useEffect(() => {
+    if (rightPile(darknessDeck, home, () => null) === null) setDarknessDeck(freshPile());
+  }, [home]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Queue for drawing multiple cards and resolving them 1 by 1
   const [drawQueue, setDrawQueue] = useState([]);
@@ -139,7 +146,7 @@ export default function DMDarknessDrawer({ world = "Mines" }) {
   };
 
   const reshuffle = () => {
-    setDarknessDeck(shuffleFY(fullDeck(withScans(DARKNESS_CARDS, scanned))));
+    setDarknessDeck(freshPile());
     setCurrent(null);
     setDrawQueue([]);
   };
@@ -157,7 +164,7 @@ export default function DMDarknessDrawer({ world = "Mines" }) {
 
   return (
     <div className="p-4 bg-white rounded shadow-md space-y-4">
-      <h2 className="text-xl font-bold">Darkness Deck</h2>
+      <h2 className="text-xl font-bold">{home === FORTRESS && "Fortress "}Darkness Deck</h2>
       <div className="flex flex-wrap gap-2 items-center">
         <button onClick={drawCard} className="btn btn-primary">Draw Darkness Card</button>
         <button onClick={() => drawMultiple(2)} className="btn btn-primary btn-sm">Draw 2</button>

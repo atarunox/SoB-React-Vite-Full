@@ -1,5 +1,6 @@
 // Puts a Trait card on an Enemy group in the fight, and takes it off again.
 import { OTHER_TRAITS, traitDeckFor } from '../data/enemies/enemyTraits.js';
+import { ENEMY_DECKS } from '../data/enemies/fortressCards.js';
 import { traitReward } from '../data/enemies/traitStats.js';
 
 const signed = (n) => (n > 0 ? `+${n}` : String(n));
@@ -50,13 +51,18 @@ export function traitChange(stats, card) {
   swap('melee', 'toHit', to.meleeToHit, 'Melee To Hit'); swap('ranged', 'toHit', to.rangedToHit, 'Ranged To Hit');
   swap('melee', 'damage', to.meleeDamage, 'Melee Damage'); if (to.meleeDamage !== undefined) next.damage = to.meleeDamage;
   swap('ranged', 'range', to.range, 'Range'); swap('ranged', 'shots', to.shots, 'Shots'); swap('ranged', 'damage', to.rangedDamage, 'Ranged Damage');
+  if (s.perHero) { const n = s.perHero * Math.max(1, Number(stats.heroes) || 1); add('health', n, 'Health'); }
+  if (card.ranged) { next.ranged = { toHit: next.toHit?.ranged ?? next.ranged?.toHit, ...card.ranged }; done.push(`Ranged Attack: Range ${card.ranged.range}, Shots ${card.ranged.shots}, Damage ${card.ranged.damage}`); }
   if (s.keywords) { next.keywords = [...new Set([...(next.keywords || []), ...s.keywords])]; done.push(...s.keywords.map((k) => `Keyword ${k}`)); }
   if (s.ambush) { next.ambush = true; done.push('Ambush'); }
   if (s.xp) {
     const m = String(next.xp ?? '').trim().match(/^(\d+)(.*)$/);
     if (m) { next.xp = typeof next.xp === 'number' ? next.xp + s.xp : `${Number(m[1]) + s.xp}${m[2]}`; done.push(`+${s.xp} XP`); } else todo.push(`+${s.xp} XP`);
   }
-  next.abilities = [...[].concat(stats.abilities || []), ...traitLines(card)];
+  // `loses`: abilities on the sheet that this card takes away.
+  const gone = (a) => (card.loses || []).some((n) => String(a?.text ?? a).startsWith(n));
+  next.abilities = [...[].concat(stats.abilities || []).filter((a) => !gone(a)), ...traitLines(card)];
+  if (card.loses) done.push('Loses ' + card.loses.join(' and '));
   return { stats: next, done, todo };
 }
 
@@ -73,7 +79,7 @@ export function addTrait(group, card, note = '') {
   const { stats, done, todo } = traitChange(group.modifiedStats || group.baseStats, card);
   const printed = traitChange(group.baseStats || {}, card).stats;
   return { ...group, baseStats: printed, modifiedStats: stats, keywords: [...(stats.keywords || group.keywords || [])],
-    traits: [...named(group), { name: card.name, text: card.text, reward: traitReward(card), bounty: bountyOf(card, stats), stats: card.stats || null, done, todo, note }],
+    traits: [...named(group), { name: card.name, text: card.text, reward: traitReward(card), bounty: bountyOf(card, stats), stats: card.stats || null, ...(card.loses && { loses: card.loses }), ...(card.ranged && { ranged: card.ranged }), done, todo, note }],
     beforeTraits: group.beforeTraits || { baseStats: group.baseStats, modifiedStats: group.modifiedStats || null } };
 }
 
@@ -103,4 +109,27 @@ export function rollTrait(name, die, random = Math.random) {
   if (!deck) return { die, card: null, deck: null };
   const cards = deck.cards.flatMap((c) => Array(c.copies || 1).fill(c));
   return { die, card: cards[Math.floor(random() * cards.length)], deck: deck === pack ? pack.label : 'Trait' };
+}
+
+/** Cards a Threat card or the sheet itself tells you to draw, such as a Raijin Storm Lord or a Wraith Relic. */
+export function drawEnemyCards(group, wanted = [], random = Math.random) {
+  let next = group;
+  const notes = [], draw = (list) => list[Math.floor(random() * list.length)];
+  const give = (deck, card) => {
+    if (!card || named(next).some((t) => t.name === card.name)) return;
+    next = addTrait(next, card, deck);
+    for (const more of card.with || []) (typeof more === 'string' ? give(ENEMY_DECKS[more].name, draw(ENEMY_DECKS[more].cards)) : give(card.name, more));
+  };
+  for (const w of wanted) {
+    const [key, name] = w.replace('?', '').split(':'), deck = ENEMY_DECKS[key];
+    if (w.includes('?')) { // Death Memory: only on a D6 roll of 4+
+      const die = 1 + Math.floor(random() * 6);
+      notes.push(`${deck.name} roll: ${die}${die >= 4 ? '.' : ', no card.'}`);
+      if (die < 4) continue;
+    }
+    give(deck.name, name ? deck.cards.find((c) => c.name === name) : draw(deck.cards));
+  }
+  // The sheet's own rule. Legendary Spectres lose it, and a Minor Wraith never had it.
+  for (const deck of Object.values(ENEMY_DECKS)) if (deck.auto && [].concat((next.modifiedStats || next.baseStats)?.abilities || []).some((a) => deck.auto.test(a?.text ?? a))) give(deck.name, draw(deck.cards));
+  return notes.length ? { ...next, threatNotes: [...(next.threatNotes || []), ...notes] } : next;
 }

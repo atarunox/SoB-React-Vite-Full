@@ -1,6 +1,7 @@
 // Depth Event charts from Bryan's scans. Doubles on the Hold Back the Darkness roll
 // cause the event with that number instead of moving the Darkness.
 import { VOID_STORM } from '../missions.js';
+import { playsAs } from '../worldCards.js';
 const RECOVER = "KO'd Heroes may immediately Recover, rolling for their Injury/Madness and Healing 2D6 Wounds/Sanity (any mix) as normal for Recovering.";
 const same = [
   { name: 'Ambush Attack!', flavor: 'There are fiendish creatures and demons in the dark places of the world!', effect: 'Ambush Attack! Draw a Threat card.' },
@@ -10,6 +11,17 @@ const same = [
 const RESOLVE = { name: 'Stubborn Resolve', flavor: "This place is horrible and unforgiving, but you're not about to give up without a fight!", rules: ['Each Hero may heal D6 Health/Sanity (any mix) or recover 1 Grit.', { plain: RECOVER }], effect: 'Each Hero may immediately Heal D6 Wounds/Sanity (any mix) or Recover 1 Grit. ' + RECOVER };
 const number = (list) => list.map((e, i) => ({ roll: i + 1, ...e }));
 export const DEPTH_EVENTS = {
+  'Forbidden Fortress': number([...same,
+    { name: 'Splintered Collapse', flavor: 'The broken ceiling of the fortress gives way above you.', effect: 'Each Hero in the Fortress immediately takes 3 Hits that do 2 Damage each.', rules: ['Each Hero takes 3 Hits that do 2 Damage each.'] },
+    { name: 'Echoing Laughter', flavor: 'Booming laughter echoes through the fortress and chills you to the bone.', effect: 'Each Hero in the Fortress immediately takes 3 Horror Hits that do 2 Sanity Damage each.', rules: ['Each Hero takes 3 Horror Hits that do 2 Sanity Damage each.'] },
+    RESOLVE,
+  ]),
+  'Belly of the Beast': number([...same,
+    { name: 'Bursting Pustules', flavor: 'Pustules on the walls swell up and burst, showering you in burning fluids.', effect: 'Every Hero must roll a D6. On the roll of 1, 2, or 3, gain a Bleeding marker.', rules: [{ plain: 'Every Hero rolls a D6.' }, { action: 'Rolled 1, 2, or 3', text: 'Gain 1 Bleeding marker.' }] },
+    { name: 'Raining Mucus', flavor: 'The hot, wet air turns into a rain of sticky, itching mucus.', effect: 'Weather. While in the Belly of the Beast, a Hero takes 1 automatic Horror Hit at the start of each turn (stacks if rolled multiple times).',
+      rules: [{ plain: 'Stays in play: while in the Belly of the Beast, a Hero takes 1 automatic Horror Hit at the start of each turn. It stacks.' }, { action: 'Start of a turn: every Hero in the Belly of the Beast', text: 'Take 1 Horror Hit.' }] },
+    { name: 'Fight for Survival', flavor: 'Every step in this living world is a struggle, but you push on.', effect: 'Each Hero may Recover Grit up to their Max. ' + RECOVER, rules: ['Each Hero may recover all Grit.', { plain: RECOVER }] },
+  ]),
   Mines: number([...same,
     { name: 'Falling Rubble', flavor: 'The rocky ceiling of the mine shaft is unstable and prone to collapse.', effect: 'Each Hero immediately takes D6 Hits.' },
     { name: 'Terrifying Shriek', flavor: 'A shriek of pain and suffering echoes through the mine, chilling you to the bone.', effect: 'Each Hero immediately takes D6 Horror Hits.' },
@@ -73,4 +85,5 @@ export const DEPTH_EVENTS = {
   ]),
 };
 /** The chart for a World, or null while it has not been scanned. */
-export const depthChart = (world) => DEPTH_EVENTS[/^(?:Swamps of )?Jargono$/.test(world) ? 'Jargono' : !world || world === 'City of the Ancients' ? 'Mines' : world] || null;
+// The Haunted and Island Castles, Fire Caves and the like borrow another World's chart.
+export const depthChart = (at) => { const world = playsAs(at); return DEPTH_EVENTS[/^(?:Swamps of )?Jargono$/.test(world) ? 'Jargono' : !world || world === 'City of the Ancients' ? 'Mines' : world] || null; };

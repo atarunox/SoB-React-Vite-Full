@@ -21,6 +21,12 @@ function inBand(line, heroes) {
   return heroes >= min && heroes <= max;
 }
 
+export const FORTRESS = 'Forbidden Fortress';
+const FORTRESS_WORLDS = [FORTRESS, 'Forest of the Dead', 'Belly of the Beast', 'Haunted Castle', 'Fire Caves', 'Deep Forest', 'Island Castle', 'Dark Swamp'];
+const OTHER_WORLDS = ['Blasted Wastes','Derelict Ship','Caverns of Cynder','Swamps of Jargono','Targa Plateau'];
+/** Which standard decks are on the table: the Mines ones, or the Forbidden Fortress ones. `home` is where the Mission began. */
+export const homeOf = (world, home) => home || (FORTRESS_WORLDS.includes(world) ? FORTRESS : 'Mines');
+
 const variants = {
   'Dune Stinger': 'Swamp Stingers', 'Desert Strangler': 'Stranglers',
   'Corrosive Tentacle': 'Tentacles', 'Void Runner': 'Ghost Warriors',
@@ -54,7 +60,7 @@ export function sheetStats(cards, world, sheet, brutal, heroes) {
 
 // Each draw uses exactly one source. Scaled OtherWorld cards replace standard
 // draws there, but an explicit Epic draw uses the world's Epic deck.
-export function threatPool(world, level) {
+export function threatPool(world, level, start) {
   const key = world?.replace(/^OtherWorld: /, '');
   const region = ({Jargono:'Swamps of Jargono', Cynder:'Caverns of Cynder'})[key] || key;
   const local = printedThreats.filter(c => c.world === region);
@@ -63,11 +69,13 @@ export function threatPool(world, level) {
   if (level === 'epic' && epic.length) return {world:region, cards:epic};
   if (scaled.some(c => !c.partial)) return {world:region, cards:scaled};
   if (region === 'Hexcrawl') return {world:region, cards:THREAT_DECKS.Hexcrawl[level] || []};
-  const cards = printedThreats.filter(c => c.world === 'Mines' && c.level === level);
-  return {world:'Mines', cards:level === 'epic' ? cards : [...cards, ...scaled]};
+  const home = homeOf(region, start);
+  const cards = printedThreats.filter(c => c.world === home && c.level === level);
+  return {world:home, cards:level === 'epic' ? cards : [...cards, ...scaled]};
 }
 
-export function drawThreat(world, level, sheets, heroes, brutal, random = Math.random, initial) {
+export function drawThreat(world, level, sheets, heroes, brutal, random = Math.random, initial, start) {
+  const home = homeOf(world, start);
   const size = Math.max(1, heroes);
   const standard = size <= 2 ? 'low' : size <= 4 ? 'medium' : 'high';
   const active = line => inBand(line, size);
@@ -86,7 +94,7 @@ export function drawThreat(world, level, sheets, heroes, brutal, random = Math.r
         const sheet = sheetName(line, card.rules);
         const count = quantity(line.quantity ?? line.count, random);
         if (!count || !sheetStats(sheets, pool.world, sheet, brutal, size)) return null;
-        return {name:line.sheet === null || line.keepName ? line.name : sheet, sheet, count, elite:elite + (line.elite || 0), ...(line.wounds && {wounds:line.wounds}),
+        return {name:line.sheet === null || line.keepName ? line.name : sheet, sheet, count, elite:elite + (line.elite || 0), ...(line.wounds && {wounds:line.wounds}), ...(line.mod && {mod:line.mod}), ...(line.cards && {cards:line.cards}), ...(line.split && {split:line.split}),
           world:pool.world, rules:card.rules || '', source:card.name};
       });
       if (enemies.some(e => !e)) continue;
@@ -99,7 +107,14 @@ export function drawThreat(world, level, sheets, heroes, brutal, random = Math.r
       const extras = (card.extras || []).filter(active);
       if (card.rules?.startsWith('Draw a standard')) extras.push({name:'Threat Card',quantity:1});
       if (card.rules?.startsWith('Draw a World')) extras.push({name:'OtherWorld Threat Card',quantity:1});
+      if (card.rules?.startsWith('Draw a Forest of the Dead')) extras.push({name:'Forest Threat Card',quantity:1});
       const names = [card.name], notes = [];
+      const cursed = /Cursed Dead/.test(card.rules || '') && (/Rotting Bodies/.test(card.rules) ? 'rotting' : true);
+      if (/Ghostly Host - Roll/.test(card.rules || '')) {
+        const roll = quantity('D6', random), who = roll <= 3 ? 'Spectral Horde' : 'Goryu', count = quantity('D3', random);
+        enemies.push({ ...enemies[0], name:who, sheet:who, count, cards:undefined });
+        notes.push(`Ghostly Host roll: ${roll}, ${count} ${who}.`);
+      }
       if (card.rules?.includes('War Shaman - Roll')) {
         const roll = quantity('D6', random);
         const faces = (/War Shaman - Roll a D6\. On (?:the roll of )?([\d, or]+)/.exec(card.rules)?.[1].match(/\d/g) || [1]).map(Number);
@@ -123,13 +138,15 @@ export function drawThreat(world, level, sheets, heroes, brutal, random = Math.r
           continue;
         }
         const tier = /^Low/.test(extra.name) ? 'low' : /^Med/.test(extra.name) ? 'medium' : standard;
+        const fromWorld = /^World/.test(extra.name) && pick(home === FORTRESS ? [...OTHER_WORLDS, 'Belly of the Beast'] : OTHER_WORLDS, random);
         for (let i = 0; i < n; i++) {
-          const region = /^OtherWorld/.test(extra.name) ? pick(['Blasted Wastes','Derelict Ship','Caverns of Cynder','Swamps of Jargono','Targa Plateau'], random)
-            : /^Cynder/.test(extra.name) ? 'Caverns of Cynder' : 'Mines';
-          const child = draw(threatPool(region, tier), elite + Number(/^Elite/.test(extra.name)), depth + 1);
+          const region = /^OtherWorld/.test(extra.name) ? pick(OTHER_WORLDS, random)
+            : fromWorld || /^Forest/.test(extra.name) ? fromWorld || 'Forest of the Dead'
+            : /^Cynder/.test(extra.name) ? 'Caverns of Cynder' : home;
+          const child = draw(threatPool(region, tier, home), elite + Number(/^Elite/.test(extra.name)), depth + 1);
           if (!child) { valid = false; break; }
           names.push(child.name);
-          enemies.push(...child.enemies);
+          enemies.push(...(cursed ? child.enemies.map(e => ({...e, cursed})) : child.enemies));
         }
         if (!valid) break;
       }
@@ -141,5 +158,5 @@ export function drawThreat(world, level, sheets, heroes, brutal, random = Math.r
     }
     return null;
   }
-  return draw(initial || threatPool(world, level));
+  return draw(initial || threatPool(world, level, home));
 }
