@@ -29,7 +29,7 @@ export function sideOf(ally) {
 }
 export const specialtyOf = (a) => ALLY_SPECIALTIES.find((s) => s.id === a?.specialty && s.card === a.card) || null;
 export const specialtiesFor = (card) => ALLY_SPECIALTIES.filter((s) => s.card === card);
-const START = { weak: { name: 'Hideous Mutations', text: 'He is -5 Health.', health: -5 }, sharp: { name: 'Master Craftsman', text: 'He is Melee To Hit 4+.', set: { 'Melee To-Hit': '4+' } } };
+const START = { weak: { name: 'Hideous Mutations', text: 'He is -5 Health.', health: -5 }, ronin: { name: 'Hideous Mutations', text: 'He is Defense 4+, with +3 Health.', health: 3, set: { Defense: '4+' } }, sharp: { name: 'Master Craftsman', text: 'He is Melee To Hit 4+.', set: { 'Melee To-Hit': '4+' } } };
 const ownedUpgrades = (a) => (a.upgrades || []).map((n) => ALLY_CARDS[a.card]?.upgrades?.chart[n - 1]).filter(Boolean);
 const ownedMutations = (a) => (a.mutations || []).map((n) => ALLY_CARDS[a.card]?.mutations?.chart[n - 1]).filter(Boolean);
 export const traitsOf = (a) => [...(specialtyOf(a) ? [{ ...specialtyOf(a), from: 'Specialty' }] : []), ...(START[a.startRoll] ? [{ ...START[a.startRoll], from: 'Specialty' }] : []), ...ownedUpgrades(a).map((t) => ({ ...t, from: 'Upgrade' })), ...ownedMutations(a).map((t) => ({ ...t, from: 'Mutation' }))];
@@ -43,12 +43,13 @@ export function allyNumbers(ally, posse = []) {
   for (const t of traits) Object.assign(stats, t.set);
   for (const t of traits) for (const [k, v] of Object.entries(t.stats || {})) stats[k] = num(stats[k]) + v;
   for (const t of traits) for (const [k, v] of Object.entries(t.perMutation || {})) stats[k] = num(stats[k]) + v * (ally.mutations || []).length;
+  const twisted = traits.reduce((s, t) => s + num(t.healthPerMutation), 0) * (ally.mutations || []).length;
   if (stats.Move != null) stats.Move = Math.max(0, stats.Move);
   const plus = (k) => traits.reduce((s, t) => s + num(t[k]), 0), load = { weight: 0, darkStone: 0, tokens: 0, ...side.carry };
   for (const t of traits) for (const [k, v] of Object.entries(t.carry || {})) load[k] += v;
-  const special = traits.find((t) => t.from === 'Specialty' && t.weapons), weapons = traits.some((t) => t.noWeapon) ? [] : special ? special.weapons : side.weapons || [side.weapon].filter(Boolean);
-  return { stats, health: Math.max(1, num(side.health) * times + n * num(up.health) + plus('health') + aura), sanity: Math.max(1, num(side.sanity) * times + n * num(up.sanity) + plus('sanity') + aura),
-    resistance: num(side.resistance), grit: traits.reduce((s, t) => s + num(t.grit), 0), crits: traits.some((t) => t.crits),
+  const special = traits.find((t) => t.from === 'Specialty' && t.weapons), weapons = traits.some((t) => t.noWeapon) ? [] : special ? special.weapons : side.weapons || [ally.swapped && side.swap ? side.swap : side.weapon].filter(Boolean);
+  return { stats, health: Math.max(1, num(side.health) * times + n * num(up.health) + plus('health') + twisted + aura), sanity: Math.max(1, num(side.sanity) * times + n * num(up.sanity) + plus('sanity') + aura),
+    resistance: Math.max(num(side.resistance) && 1, num(side.resistance) + plus('resistance')), grit: traits.reduce((s, t) => s + num(t.grit), 0), crits: traits.some((t) => t.crits),
     rangedCrits: traits.some((t) => t.rangedCrits), weapons, weapon: weapons[0] || null, keywords: [...new Set([...side.keywords, ...traits.flatMap((t) => t.keywords || [])])],
     scavenge: Math.max(num(side.scavenge), ...traits.map((t) => num(t.scavenge))), kick: traits.some((t) => t.noKick) ? 0 : Math.max(num(side.kick), ...traits.map((t) => num(t.kick))), kicks: Math.max(1, ...traits.map((t) => num(t.kicks))), lazy: plus('lazy'),
     checks: !!side.checks && !traits.some((t) => t.noCheck),
@@ -100,17 +101,17 @@ function grown(before, after) {
   const was = allyNumbers(before), now = allyNumbers(after), pool = (k) => { const top = now[k], more = top - was[k]; return Math.min(top, num(after[k]) + Math.max(0, more)); };
   return { ...after, health: pool('health'), sanity: pool('sanity') };
 }
-/** The first roll of a Mutant Blacksmith (D6-2) or Dark Stone Artisan (D6+2). */
+/** The first roll of a Mutant Blacksmith or Mutant Ronin (D6-2), or Dark Stone Artisan (D6+2). */
 export function startRoll(ally, die) {
   const kind = specialtyOf(ally)?.start;
   if (!kind || ally.started) return null;
   const at = kind === 'mutation' ? die - 2 : die + 2, base = { ...ally, started: true };
-  if (kind === 'mutation') return at < 1 ? grown(ally, { ...base, startRoll: 'weak' }) : { ...mutate(base, at), corruption: num(ally.corruption) };
+  if (kind === 'mutation') return at < 1 ? grown(ally, { ...base, startRoll: ally.card === 'ronin' ? 'ronin' : 'weak' }) : { ...mutate(base, at), corruption: num(ally.corruption) };
   if (at > 6) return { ...base, startRoll: 'sharp' };
   const next = { ...base, upgrades: [...(ally.upgrades || []), at], freeUpgrades: num(ally.freeUpgrades) + 1 };
   return { ...next, grit: num(ally.grit) + allyNumbers(next).grit - allyNumbers(ally).grit };
 }
-/** A Stray Dog spends 1 Ally XP and is a normal Faithful Dog. */
+/** A Stray Dog or Wild Monkey spends Ally XP and is a normal one. */
 export function growUp(ally) {
   const cost = specialtyOf(ally)?.grows;
   if (!cost || ally.dead || num(ally.xp) < cost) return null;
@@ -247,6 +248,8 @@ export function scavengeHelp(posse = []) {
   const best = dogs.sort((a, b) => allyNumbers(b).scavenge - allyNumbers(a).scavenge)[0], dice = allyNumbers(best).scavenge;
   return { dice, text: `${allyNamed(best)}: roll ${dice} extra ${dice === 1 ? 'die' : 'dice'} to Scavenge${best.kind !== ADVANCED ? '' : dice > 1 ? ' on the same Map Tile, or 1 on an adjacent one' : ' on the same or an adjacent Map Tile'}.` };
 }
+/** An Ashigaru Conscript may trade his Spear for a Rifle, and back. */
+export const swapWeapon = (ally) => (sideOf(ally).swap ? { ...ally, swapped: !ally.swapped } : null);
 /** Henchmen who can Check it Out, for the DM. */
 export const scouts = (posse) => posseAllies(posse).filter(({ ally }) => here(ally) && allyNumbers(ally).checks);
 /** His Exploration Chart roll: a Second Head rolls 3 dice and drops the lowest, Caution adds 1. */

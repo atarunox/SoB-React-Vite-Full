@@ -1,4 +1,5 @@
 // src/utils/calculateStats.js
+import { HERO_DECKS } from '../data/heroDecks.js';
 import { activeConditions, mutationsOf } from './conditionList.js';
 import { progressionEffects } from './progression.js';
 import { getConditionRules } from './conditionRules.js';
@@ -304,6 +305,9 @@ function collectSkillMods(hero = {}) {
       }
     }
   }
+
+  // A Ninja Clan card gives a Skill point.
+  for (const e of hero.deckCards || []) if (e?.deck === 'clan') for (const [k, v] of Object.entries(HERO_DECKS.clan.cards.find((c) => c.id === e.id)?.mods || {})) addMod(bucket, k, v);
 
   return bucket;
 }

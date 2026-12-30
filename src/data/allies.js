@@ -13,10 +13,37 @@ export const ALLY_WEAPONS = [
   { id: 'ally_deputys_shotgun', name: "Deputy's Shotgun", slot: 'Gun', tags: ['Gun', 'Shotgun'], effects: ['Range 4, Shots 2.', 'Uses the D8 To Hit and for Damage.'] },
   { id: 'ally_braves_hatchet', name: "Brave's Hatchet", slot: 'Hand Weapon', tags: ['Hand Weapon'], allyCrit: true, effects: ['Combat Hits are +1 Damage and may get Critical Hits.'] },
   { id: 'ally_ashigaru_spear', name: 'Spear', slot: 'Hand Weapon', twoHanded: true, tags: ['Hand Weapon'], effects: ['Combat Hits may go to Enemies up to 2 spaces away, with +1 Damage against models that are not adjacent.'] },
+  { id: 'ally_ashigaru_rifle', name: 'Rifle', slot: 'Gun', twoHanded: true, tags: ['Gun', 'Rifle'], effects: ['Range 8, Shots 1.', '+2 Damage.', 'If he moves, he cannot fire.'] },
+  { id: 'ally_banner_pole', name: 'Banner Pole', slot: 'Hand Weapon', twoHanded: true, tags: ['Hand Weapon'], effects: ['Once per turn, cancel a single Hit on himself.'] },
+  { id: 'ally_ronins_katana', name: "Ronin's Katana", slot: 'Hand Weapon', tags: ['Hand Weapon', 'Blade'], effects: ['+1 Damage against models that have more than half their Health remaining.'] },
+  { id: 'ally_honorable_katana', name: 'Honorable Katana', slot: 'Hand Weapon', tags: ['Hand Weapon', 'Blade'], effects: ['One more Combat die for each adjacent Enemy.'] },
+  { id: 'ally_hired_to', name: 'Hired Tō', slot: 'Hand Weapon', tags: ['Hand Weapon', 'Blade'], effects: ['Combat Hits are +1 Damage and ignore Armor.'] },
+  { id: 'ally_silent_shuriken', name: 'Silent Shuriken', slot: 'Shuriken', tags: ['Shuriken'], effects: ['Free Attack (Once per Turn): Range 4, Shots 2.', 'Not while adjacent to an Enemy.'] },
+  { id: 'ally_geisha_fan', name: 'Geisha Fan', slot: 'Hand Weapon', tags: ['Hand Weapon', 'Fan'], effects: ['Once per turn, Re-roll one Defense roll, or force an adjacent Enemy to Re-roll one To Hit roll.'] },
+  { id: 'ally_savage_sword', name: 'Savage Sword', slot: 'Hand Weapon', tags: ['Hand Weapon', 'Blade'], effects: ['Once per turn, count one Melee To Hit roll of 6+ as a Critical Hit, even against an Enemy that is Immune to Critical Hits.'] },
 ];
 
 const STRONGMAN = ['Strongman', 'Each Hero on the same Map Tile may, once per turn, Re-roll all of their To Hit rolls of 1 for an Attack.'];
 const ENHANCE = ['Dark Stone Enhancement', 'Each Hero may spend 1 Dark Stone, once per turn, to add +2 Damage to one of their Hits.'];
+
+const ASHIGARU_CHARTS = {
+  upgrades: { image: pic('conscript-upgrades'), xp: 1, health: 0, sanity: 0, chart: [
+    { name: 'Caution', text: 'When this Ashigaru rolls on the Ashigaru Exploration Chart, he gains +1 to the roll.', checkBonus: 1 },
+    { name: 'For the Honor of my House!', text: 'When this Ashigaru rolls for a Gruesome Fate, you may roll twice on the chart and choose which result to use.', fateTwice: true },
+    { name: 'Hearty', text: 'The Ashigaru now has +4 Health.', health: 4 },
+    { name: 'Ignorance is Bliss', text: 'The Ashigaru now has +4 Sanity.', sanity: 4 },
+    { name: 'Of Luck and Loyalty', text: 'Once per Adventure, this Ashigaru may Re-roll his roll on the Ashigaru Exploration Chart.', reroll: true },
+    { name: 'Sidekick', text: 'This Ashigaru has a Revive Token that only he can use, once per Adventure, to fully Heal Health and Sanity and/or cancel a Gruesome Fate roll.', sidekick: true },
+  ] },
+  mutations: { image: pic('conscript-mutations'), chart: [
+    { name: 'Tentacle Arms', text: 'The Ashigaru is +2 Combat, but can no longer use his Weapons or any Items.', stats: { Combat: 2 }, noWeapon: true, noItems: true },
+    { name: 'Disgusting Demon Body', text: 'The Ashigaru may now move through other models.' },
+    { name: 'Ghostly Apparition', text: 'Any Hero ending their move adjacent to the Ashigaru takes 1 Horror Hit. The Ashigaru is also +2 Health.', health: 2 },
+    { name: 'Faceless', text: 'The Ashigaru is now Range and Melee To Hit 5+. He is also +2 Health.', health: 2, set: { 'Melee To-Hit': '5+', 'Ranged To-Hit': '5+' } },
+    { name: 'Bloated Form', text: 'The Ashigaru is now -1 Move but +4 Health.', health: 4, stats: { Move: -1 } },
+    { name: 'Second Head', text: 'When rolling on the Ashigaru Exploration Chart, the Ashigaru now rolls an extra die and discards the lowest roll.', extraDie: true },
+  ] },
+};
 
 export const ALLY_CARDS = {
   blacksmith: {
@@ -123,10 +150,99 @@ export const ALLY_CARDS = {
       { name: 'Human Speech', text: 'Whenever a Growing Dread card is drawn, roll a D6. On the roll of 6, cancel it. On the roll of 1, draw another Growing Dread card.' },
     ] },
   },
+  // The Ashigaru Upgrade and Mutation cards are for both kinds of Ashigaru.
   ashigaru: {
     name: 'Armored Ashigaru', type: 'Ally · Feudal · Soldier', keywords: ['Feudal', 'Soldier'],
-    advanced: { cost: 150, each: true, health: 8, sanity: 5, resistance: 2, weapon: 'ally_ashigaru_spear', carry: { weight: 1, darkStone: 0, tokens: 0 },
+    advanced: { cost: 150, each: true, health: 8, sanity: 5, resistance: 2, weapon: 'ally_ashigaru_spear', checks: true, carry: { weight: 1, darkStone: 0, tokens: 0 },
       stats: { Initiative: 2, Move: 4, Combat: 2, 'Melee To-Hit': '4+', 'Ranged To-Hit': '5+', Defense: '4+', Willpower: '4+', Armor: '5+', ...skills(1) } },
+    ...ASHIGARU_CHARTS,
+  },
+  conscript: {
+    name: 'Ashigaru Conscript', type: 'Ally · Feudal', keywords: ['Feudal'],
+    basic: { cost: 250, each: true, limit: 2, per: 'Hero', image: pic('conscript-basic'), uses: ['damage', 'prevent', 'darkness'],
+      rules: [['Check it Out!', 'Discard this Ashigaru to add +D3 Damage to a Hit, or to prevent D6 Wounds or D6 Sanity Damage to a Hero from a single source, or to cancel a Darkness card. If he cancels a Darkness card, roll a D6: on 1, 2, or 3 also roll once on the Ashigaru Gruesome Fate Chart.']] },
+    advanced: { cost: 100, each: true, image: pic('conscript-advanced'), health: 6, sanity: 5, resistance: 2, weapon: 'ally_ashigaru_spear', swap: 'ally_ashigaru_rifle', checks: true,
+      carry: { weight: 1, darkStone: 0, tokens: 0 },
+      stats: { Initiative: 2, Move: 4, Combat: 2, 'Melee To-Hit': '4+', 'Ranged To-Hit': '5+', Defense: '4+', Willpower: '4+', ...skills(1) },
+      rules: [['Skills and Items', 'Has a value of 1 in all Skills and may carry and use up to 1 Weight worth of Items.'],
+        ['Check it Out!', 'Once per turn, a single Ashigaru may attempt to cancel a Depth Event, or a Growing Dread or Darkness card, as it is played. Roll once on the Ashigaru Exploration Chart.'],
+        ['Rifle (Option)', 'At the start of the Adventure, you may replace his Spear with a Rifle: Range 8, Shots 1, +2 Damage. If he moves, he cannot fire.']] },
+    ...ASHIGARU_CHARTS,
+  },
+  banner: {
+    name: 'Banner Bearer', type: 'Ally · Feudal · Soldier', keywords: ['Feudal', 'Soldier'],
+    basic: { cost: 700, each: true, limit: 1, image: pic('banner-basic'), rules: [['Clan Banner', 'Once per Fight, each Hero on your Map Tile may Heal 3 Health/Sanity (any mix) or gain +1 Combat until the end of the turn.']] },
+    advanced: { cost: 650, limit: 2, image: pic('banner-advanced'), health: 6, sanity: 6, resistance: 4, weapon: 'ally_banner_pole', carry: { weight: 2, darkStone: 0, tokens: 0 },
+      stats: { Initiative: 2, Move: 4, Combat: 1, 'Melee To-Hit': '5+', 'Ranged To-Hit': '5+', Defense: '4+', Willpower: '4+', Armor: '6+', ...skills(2) },
+      rules: [['Skills and Items', 'Has a value of 2 in all Skills and may carry and use up to 2 Weight worth of Items.'],
+        ['House Banner', 'May not lose or un-equip his Banner Pole. At the start of each turn, all other Heroes on the same Map Tile may Heal 1 Health or 1 Sanity.'], ['Banner Pole', 'Once per turn, cancel a single Hit on himself.'], ['Armored Soldier', 'Armor 6+.']] },
+    upgrades: { image: pic('banner-upgrades'), xp: 3, health: 2, sanity: 2, chart: [
+      { name: 'Heavy Armor', text: 'The Banner Bearer is now Armor 5+ and +2 Health.', health: 2, set: { Armor: '5+' } },
+      { name: 'To the Last', text: '+1 Combat. If he is killed, every Hero within Line of Sight of him may Recover a Grit and Heal D6 Health/Sanity (any mix).', stats: { Combat: 1 } },
+      { name: 'The Greatest Honor', text: 'The Banner Bearer now has 1 Grit to spend per Adventure.', grit: 1 },
+      { name: 'Battle Cry', text: 'Once per Adventure, give every Hero on his Map Tile +1 Combat.' },
+      { name: 'Rally', text: 'Once per Adventure, Heal D6 Health/Sanity (any mix) from every Hero.' },
+      { name: 'The Line Must Be Drawn Here!', text: 'Once per Fight, do 1 Wound, ignoring Defense, to every Enemy adjacent to the Banner Bearer.' },
+    ] },
+    mutations: { image: pic('banner-mutations'), chart: [
+      { name: 'Living Banner', text: 'If the Banner Bearer is killed, every Hero on his Map Tile takes D6 Horror Hits.' },
+      { name: 'Wooden Body', text: 'The Banner Bearer is -1 Health and -1 Sanity.', health: -1, sanity: -1 },
+      { name: 'Tentacle Arms', text: 'The Banner Bearer is +1 Combat, but may no longer carry any Weight worth of Items.', stats: { Combat: 1 }, noItems: true },
+      { name: 'Jelly Face', text: 'The Banner Bearer is -1 Move and -1 on all of his To Hit rolls, but is now Willpower 3+.', stats: { Move: -1 }, set: { 'Melee To-Hit': '6+', 'Ranged To-Hit': '6+', Willpower: '3+' } },
+      { name: 'Shambling Standard', text: 'The Banner Bearer is now Keyword Undead and may Heal 1 Wound at the start of his Activation.', keywords: ['Undead'] },
+      { name: 'Void Bearer', text: 'The House Banner ability now Heals both Health and Sanity for the Heroes affected.' },
+    ] },
+  },
+  ronin: {
+    name: 'Ronin Bodyguard', type: 'Ally · Feudal · Samurai · Soldier', keywords: ['Feudal', 'Samurai', 'Soldier'],
+    basic: { cost: 400, each: true, limit: 1, image: pic('ronin-basic'), rules: [['Bodyguard', 'Once per turn, a Hero on your Map Tile may prevent D6 Wounds that they are about to take.']] },
+    advanced: { cost: 800, limit: 2, image: pic('ronin-advanced'), health: 8, sanity: 6, resistance: 3, weapon: 'ally_ronins_katana', carry: { weight: 2, darkStone: 0, tokens: 0 },
+      stats: { Initiative: 3, Move: 4, Combat: 2, 'Melee To-Hit': '4+', 'Ranged To-Hit': '5+', Defense: '3+', Willpower: '4+', Armor: '5+', ...skills(2) },
+      rules: [['Skills and Items', 'Has a value of 2 in all Skills and may carry and use up to 2 Weight worth of Items.'], ['Armored Samurai', 'Armor 5+.'],
+        ['Bodyguard', 'While adjacent to a Hero, the Ronin Bodyguard may transfer any number of Hits that Hero would take onto himself instead (before Defense rolls are made).']] },
+    upgrades: { image: pic('ronin-upgrades'), xp: 3, health: 2, sanity: 1, chart: [
+      { name: 'Guard You With His Life', text: 'The Ronin Bodyguard may now use his Bodyguard ability on any Hero within 2 spaces of him.' },
+      { name: 'Bushido Code', text: 'Draw a Samurai Warrior Battle Tactic for him. Once per Adventure, he may use that card for free (he does not use Fury).' },
+      { name: 'Scars of Honor', text: 'The Ronin Bodyguard now has 1 Grit to spend per Adventure.', grit: 1 },
+      { name: 'Steel Wall', text: 'The Ronin Bodyguard now has Endurance (3): no more than 3 Wounds per Hit, ignore any extra.' },
+      { name: 'Dark Stone Katana', text: 'Ronin Bodyguard Melee To Hit rolls of 6+ now count as Critical Hits.', crits: true },
+      { name: 'Unkillable', text: 'The Ronin Bodyguard is now Armor 4+.', set: { Armor: '4+' } },
+    ] },
+    mutations: { image: pic('ronin-mutations'), chart: [
+      { name: 'Hideous Oni Face', text: 'At the end of each turn, every Hero on the same Map Tile as the Ronin Bodyguard takes 1 Horror Hit.' },
+      { name: 'The Madness', text: 'At the end of each turn, every Hero adjacent to the Ronin Bodyguard takes 1 Sanity Damage, ignoring Willpower.' },
+      { name: 'Tentacle Legs', text: 'The Ronin Bodyguard is +2 Move and +1 Initiative, but now has -1 Corruption Resistance.', stats: { Move: 2, Initiative: 1 }, resistance: -1 },
+      { name: 'Fused with Armor', text: 'The Ronin Bodyguard may no longer carry any Weight worth of Items.', noItems: true },
+      { name: 'Honorable Dead', text: 'The Ronin Bodyguard is now Keyword Undead and may Heal 1 Wound at the start of his Activation.', keywords: ['Undead'] },
+      { name: 'Fleshy Mustachios', text: 'The Ronin Bodyguard now has 1 Grit to spend per Adventure.', grit: 1 },
+    ] },
+  },
+  monkey: {
+    name: 'Curious Monkey', type: 'Ally · Animal', keywords: ['Animal'], it: true,
+    basic: { cost: 800, each: true, limit: 1, image: pic('monkey-basic'), rules: [['Curiosity', 'All Heroes successfully Scavenge on rolls of 5 or 6 (instead of only on 6).'],
+      ['Scream', 'May be assigned to a Large Size or smaller Enemy model at the start of each turn. That Enemy is -1 on all of its To Hit rolls (natural rolls of 6+ still trigger abilities).']] },
+    advanced: { cost: 1500, image: pic('monkey-advanced'), health: 9, sanity: 6, resistance: 3, onlyCarries: true, size: 'Small', carry: { weight: 99, darkStone: 0, tokens: 1, one: true },
+      stats: { Initiative: 6, Move: 10, Combat: 1, 'Melee To-Hit': '3+', 'Ranged To-Hit': '5+', Defense: '3+', Willpower: '4+', ...skills(0) },
+      rules: [['Curiosity', 'All Heroes on the same Map Tile successfully Scavenge on rolls of 5 or 6 (instead of only on 6).'],
+        ['Climb and Leap', 'May move through other models. Once per Adventure, you may discard and re-draw a Darkness or Threat card just drawn.'],
+        ['Scream', 'At the end of its move, choose one adjacent Large Size or smaller Enemy model to be -1 on all of its To Hit rolls during its next Activation (natural rolls of 6+ still Hit and trigger special abilities).'],
+        ['Item', 'May carry (but not use) any one Item or Side Bag Token.']] },
+    upgrades: { image: pic('monkey-upgrades'), xp: 3, health: 1, sanity: 1, chart: [
+      { name: 'Ooo, ooo, ooo', text: 'Now all Heroes on the same Map Tile as the Curious Monkey roll an extra die for Scavenge tests.', scavenge: 1 },
+      { name: 'Attack Monkey', text: 'The Curious Monkey is now +1 Combat.', stats: { Combat: 1 } },
+      { name: 'Battle Hunger', text: 'The Curious Monkey is now +2 Damage on all of its Combat Hits against a Beast or Mutant Enemy.', effects: [{ on: 'melee', damage: 2, vs: ['Beast', 'Mutant'] }] },
+      { name: 'Well Trained', text: 'The Curious Monkey Heals 1 Health or Sanity at the start of each of its Activations.' },
+      { name: 'Gripping Hands', text: 'The Curious Monkey may now use the Item or Side Bag Token it is carrying.' },
+      { name: 'Vicious Shriek', text: "The target of the Curious Monkey's Scream ability is now also -1 Defense." },
+    ] },
+    mutations: { image: pic('monkey-mutations'), chart: [
+      { name: 'Giant Growth', text: 'The Curious Monkey is now Large Size, +6 Health, and +2 Damage on its Combat Hits. It is also -3 Initiative.', health: 6, stats: { Initiative: -3 }, effects: [{ on: 'melee', damage: 2 }] },
+      { name: 'Primate Rage', text: 'Any time an 11 or 12 is rolled to Hold Back the Darkness, every other model within 2 spaces of the Curious Monkey takes 1 Wound, ignoring Defense.' },
+      { name: 'Dripping Fangs', text: 'Curious Monkey Combat Hits are +1 Damage, but it may no longer make Catch Your Breath rolls.', effects: [{ on: 'melee', damage: 1 }] },
+      { name: 'Void Fleas', text: 'Adjacent Heroes may not Recover Grit.' },
+      { name: 'Skull Face', text: 'The Curious Monkey is now Terror (1): any other Hero starting their Activation on the same Map Tile takes 1 Horror Hit.' },
+      { name: 'Human Speech', text: 'Whenever a Growing Dread card is drawn, roll a D6. On the roll of 6, cancel it. On the roll of 1, draw another Growing Dread card.' },
+    ] },
   },
 };
 
@@ -154,4 +270,19 @@ export const ALLY_SPECIALTIES = [
   special('dark_stone_artisan', 'blacksmith', 'Dark Stone Artisan', 1000, [['Veteran', 'Starts with one roll on the Blacksmith Upgrade Chart, using D6+2. If 7 or 8 is rolled, he is instead increased to Melee To Hit 4+.'], ['Dark Stone Mastery', "The Dark Stone Artisan's Combat Hits are +1 Damage for every Dark Stone he is currently carrying (Limit +3)."]], { start: 'upgrade', effects: [{ on: 'melee', damage: (c) => Math.min(3, Number(c.hero.darkStone) || 0) }] }),
   special('old_donkey', 'mule', 'Old Donkey', -400, [['Tired', 'The Old Donkey is -4 Health and -2 Sanity, and has lost the will to kick. Whenever it would use its Kick ability, it must first roll a 4+ on a D6, otherwise ignore it.'], ['Broke Ass', 'May only carry 5 Weight of Items and only 3 Side Bag Tokens.']], { health: -4, sanity: -2, carry: { weight: -5, tokens: -2 }, lazy: 4 }),
   special('iron_mule', 'mule', 'Iron Mule', 1800, [['Tough as Nails', 'Has +8 Health and +4 Sanity, and may now end its move adjacent to Enemies.'], ['Iron Back', 'May carry an extra 10 Weight of Items and an extra 5 Side Bag Tokens.']], { health: 8, sanity: 4, carry: { weight: 10, tokens: 5 } }),
+  // Forbidden Fortress Specialties.
+  special('brotherhood_monk', 'conscript', 'Brotherhood Monk', 50, [['Non-Combatant', 'Loses all Basic Weapons. Gains Keyword Holy.'], ['Sacred Gardens', 'Starts each Adventure with a Healing Herbs Token (may not be exchanged).'], ['Blessing of the Traveler', 'Adds +1 to his rolls on the Ashigaru Exploration Chart.']], { keywords: ['Holy'], weapons: [], tokens: ['Healing Herbs'], checkBonus: 1 }),
+  special('honorable_warrior', 'conscript', 'Honorable Warrior', 100, [['For Honor', 'Basic Weapons are replaced with an Honorable Katana (gains +1 Combat for each adjacent Enemy). Gains Keyword Samurai.'], ['Battle Ready', 'At the start of each Fight, every Hero that uses Fury gains 1 Fury Token.']], { keywords: ['Samurai'], weapons: ['ally_honorable_katana'] }),
+  special('occult_apprentice', 'conscript', 'Occult Apprentice', 200, [['Non-Combatant', 'Loses all Basic Weapons. Gains Keyword Magik.'], ['Trained Spell', 'At the start of each Adventure, choose a Magik Element and draw a Random Spell for him (do not draw 2 and choose). Once during that Adventure, discard the Spell to cast it for free, automatically succeeding.'], ['Assistant', 'Once per turn, add +1 to the Casting Total of a Spell or Sermon being cast by an adjacent Hero.']], { keywords: ['Magik'], weapons: [] }),
+  special('silent_killer', 'conscript', 'Silent Killer', 150, [['Ninja', 'Initiative 5, Move 6. Moves through other models and passes all Escape tests. Gains Keyword Stealth.'], ["Assassin's Weapons", 'Basic Weapons are replaced with a Hired Tō (Combat Hits are +1 Damage and ignore Armor) and Silent Shuriken. Free Attack (Once per Turn): Range 4, Shots 2. May be thrown at any time during his move, but not while adjacent to an Enemy.']], { keywords: ['Stealth'], set: { Initiative: 5, Move: 6 }, weapons: ['ally_hired_to', 'ally_silent_shuriken'] }),
+  special('foot_soldier', 'conscript', 'Foot Soldier', 75, [['Armor 5+', 'He is Armor 5+. Gains Keyword Soldier.'], ['Hand Gunner', 'Always takes the Rifle Option to replace the Spear. Ranged To Hit is 4+, and he may now move and fire the Rifle.']], { keywords: ['Soldier'], set: { 'Ranged To-Hit': '4+', Armor: '5+' }, weapons: ['ally_ashigaru_rifle'] }),
+  special('courtesan', 'conscript', 'Courtesan', 50, [['Geisha Dancer', 'Initiative 4, Move 5, but only Health 5. Gains Keyword Performer.'], ['Comfort', 'At the end of each turn, may Heal 1 Wound/Sanity from a single adjacent Hero.'], ["Geisha's Fan", 'Basic Weapons are replaced with a Geisha Fan (may Re-roll one Defense roll per turn, or force an adjacent Enemy to Re-roll one To Hit roll per turn).']], { keywords: ['Performer'], set: { Initiative: 4, Move: 5 }, health: -1, weapons: ['ally_geisha_fan'] }),
+  special('thug', 'conscript', 'Thug', 50, [['Enforcer', 'Basic Weapons are replaced with a Savage Sword (once per turn, may count one of his Melee To Hit rolls of 6+ as a Critical Hit, even against an Enemy that is Immune to Critical Hits). Gains Keyword Outlaw.'], ['Endurance (3)', 'Takes no more than 3 Damage from any single Hit. Extra Damage is wasted.']], { needs: 'Outlaw', keywords: ['Outlaw'], weapons: ['ally_savage_sword'] }),
+  special('wrestler', 'conscript', 'Wrestler', 150, [['Sumo', 'Strength 3, Large Size, +2 Combat, and doubles his base Health. Loses Basic Weapons and may not use Hand Weapons or Ranged Weapons. Gains Keyword Showman.']], { keywords: ['Showman'], set: { Strength: 3 }, stats: { Combat: 2 }, health: 6, weapons: [], noGuns: true }),
+  special('tattered_colors', 'banner', 'Tattered Colors', -400, [['Shredded Banner', 'Any time a Hero wants to use the House Banner to Heal, they may only do so on the D6 roll of 4+.'], ['Wounded', '-1 Health.']], { health: -1 }),
+  special('glorious_banner', 'banner', 'Glorious Banner', 850, [['Inspirational Standard', 'At the start of each Fight, every Hero may Recover a Grit on the D6 roll of 5+ (or one roll of 3+ if there are two Glorious Banners in play).'], ['Ceremonial Armor', 'The Banner Bearer is now Armor 5+ instead.']], { set: { Armor: '5+' } }),
+  special('wild_monkey', 'monkey', 'Wild Monkey', -1000, [['Malnourished', 'The Wild Monkey is -3 Health and -2 Sanity. It may spend 2 Ally XP to become a normal Curious Monkey.'], ['Throws Poop', 'At the start of its Activation each turn, roll a D6. On the roll of 1, it loses its Activation and instead throws poop at a Random Hero within 3 spaces, causing 1 Corruption Hit on that Hero.']], { health: -3, sanity: -2, grows: 2 }),
+  special('simian_sidekick', 'monkey', 'Simian Sidekick', 1250, [['Battle Trained', '+1 Combat, and the Simian Sidekick now has Armor 5+.'], ['Guardian', "May drag KO'd Heroes, and help them to Recover, just as though it was a Hero. Also, the Heroes may collectively pay 3 Grit to immediately Revive this Ally if it is killed (just like a Revive Token)."]], { stats: { Combat: 1 }, set: { Armor: '5+' }, gritRevive: 3 }),
+  special('mutant_ronin', 'ronin', 'Mutant Ronin', -250, [['Mutation', 'Starts with one roll on the Ronin Bodyguard Mutation Chart, using D6-2. If 0 is rolled, he is instead reduced to Defense 4+, but has an extra +3 Health.'], ['Twisted', 'Any time an adjacent Hero takes a Corruption Hit, the Mutant Ronin takes one as well. He is +2 Health for each Mutation he has.']], { start: 'mutation', healthPerMutation: 2 }),
+  special('grizzled_guard', 'ronin', 'Grizzled Guard', 2500, [['Veteran Warrior', 'Ranged To Hit 4+ and Melee To Hit 3+. He is also +1 Combat and +4 Health.'], ['Samurai Instinct', 'At the start of every Fight, the Grizzled Guard may make a free Move up to 3 spaces, ignoring Escape tests.']], { stats: { Combat: 1 }, set: { 'Ranged To-Hit': '4+', 'Melee To-Hit': '3+' }, health: 4 }),
 ];

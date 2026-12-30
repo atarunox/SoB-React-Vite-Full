@@ -68,11 +68,77 @@ export const HERO_DECKS = {
     spell('Cougar Strike', 6, 1, 'Use this Spell only during your Activation. Immediately do a number of basic Hits (no modifiers to Damage, etc) equal to your Hero Level, to one adjacent model.', { xp: 10 }),
     spell('Eagle Flight', 10, 2, "Use this Spell only during your Activation. It replaces the caster's Move this turn. Immediately move up to 2D6 spaces, ignoring Escape tests and moving through other models and obstacles (such as Pits or Cover Terrain).", { xp: 5 }),
   ] }),
-  fire: { name: 'Fire Magik', one: 'Fire Spell', cards: [] },
-  wind: { name: 'Wind Magik', one: 'Wind Spell', cards: [] },
-  water: { name: 'Water Magik', one: 'Water Spell', cards: [] },
-  earth: { name: 'Earth Magik', one: 'Earth Spell', cards: [] },
-  warrior: { name: 'Warrior Battle Tactics', one: 'Warrior Battle Tactic', cards: [] },
+  fire: withArt({ name: 'Fire Magik', one: 'Fire Spell', cards: [
+    card('Burning Storm', 3, 'Use as a Ranged Attack. Range 8. Choose a space in Range and Line of Sight. Every model in it and adjacent to it takes Hits equal to your Hero Level, at +1 Damage (Heroes take 2 Wounds per Hit, Enemies D6+1). May only be successfully cast once per Adventure.', cast(11, 25, true)),
+    card('Dragon Fire', 3, 'Use as a Ranged Attack. Place the Flame Template. Every model it touches takes 1 Hit that does D8 Damage, ignoring Armor and Cover. Any Corpse Tokens touched are destroyed on the D6 roll of 3+ each. D8+1 Damage at level 3, 2 Hits at level 5.', { id: 'fire-dragon-fire', ...cast(6) }),
+    card('Fire Ball', 2, 'Use as a Ranged Attack. Range 8. Choose a space in Range and Line of Sight and roll once To Hit. If missed, it Bounces D3 times like a Bomb. Any model in the final space takes D6 Wounds and every model adjacent to it D3 Wounds, ignoring Defense. Corpse Tokens in those spaces are destroyed.', cast(9)),
+    card('Detonate', 1, 'Range 10. Choose an Enemy model. When it is killed, it explodes as though a Bomb had gone off in its space (Extra Large or bigger: every model adjacent to its base).', { ...cast(10, 15), first: 'fight' }),
+    card('Frenzy', 2, 'Target all Heroes on your Map Tile, including you, or one Enemy Group on the board. Until the end of their next Activation they are +2 Combat, but -1 on their To Hit rolls. An Enemy Group is also -1 Defense.', { ...cast(8, 20, true), first: true }),
+    card('Melt', 1, 'Range 5. One model takes Wounds equal to its own Defense, ignoring Defense and Armor. If it has Armor, it takes 3 more. No XP for models wounded or killed with this.', cast(11, 25, true)),
+    card('Disintegrate', 2, 'Range 5. One model in Line of Sight takes Peril Die Damage, ignoring Defense. May target a Corpse Token instead with a Casting Value of 7+, to destroy it.', cast(10, undefined, true)),
+    card('Ignite', 1, 'One of your Equipped Hand Weapons bursts into flames. Until the end of the turn your Combat Hits with it are +1 Damage (+2 against Undead) and have the Keyword Fire.', cast(9, 5)),
+  ] }),
+  wind: withArt({ name: 'Wind Magik', one: 'Wind Spell', cards: [
+    card('Typhoon', 3, 'Weather. Until the end of the turn, all non-Myth Enemies on your Map Tile are -2 Move and -1 on all of their To Hit rolls. At the start of each following turn, you may spend 2 Mana to keep it going instead of casting it again.', { ...cast(11, 30, true), first: true }),
+    card('Thunder', 3, 'Cancel a Darkness card just played. At level 3, you may cancel a Darkness just played or a Growing Dread in the stack. At level 5, it only costs 2 Mana.', { id: 'thunder', ...cast(10, 20, true) }),
+    card('Lightning Strike', 2, 'Weather. As a Ranged Attack, Range 10. One model in Line of Sight takes 3 Hits that do D8 Damage each, and every model adjacent to it 1 Hit that does D8 Damage. Ignores Armor. D8+3 Damage at level 5.', cast(10, undefined, true)),
+    card('Heavenly Flight', 2, 'You fly until the end of the turn: +1 Move, and you may move through other models. Enemies that cannot move through other models are -1 To Hit against you, and you pass Escape tests from them. At the start of each following turn, you may spend 2 Mana to keep it going.', cast(9)),
+    card('Winds of Wisdom', 2, 'One Hero, including yourself, gains 2 extra dice on a Skill test just rolled.', cast(9, 10)),
+    card('Shifting Form', 3, 'Until the end of the turn, every Hit you take does 1 less Wound than normal. At level 3, 1 less Sanity Damage on Horror Hits as well. At level 5, it only costs 2 Mana. At level 7, you may pay double to also be +1 on your Defense rolls.', cast(7, 5, true)),
+    card('Roaring Wind', 2, 'Weather. Choose a Map Tile within 8 spaces. Every model on it takes a Bleeding marker on the D6 roll of 4+ each.', { ...cast(7, 10, true), first: true }),
+    card('Divine Focus', 1, 'Until the end of the turn, you are +1 on all of your To Hit rolls.', cast(10, undefined, true)),
+  ] }),
+  water: withArt({ name: 'Water Magik', one: 'Water Spell', cards: [
+    card('Drown', 2, 'Range 4. One model in Line of Sight loses its next Activation (unless Large or bigger) and takes D6 Damage, ignoring Defense, Armor, and Cover. May only be successfully cast once per Fight.', cast(11, undefined, true)),
+    card('Cleanse', 1, 'Every Hero on your Map Tile may roll a D6 for each Status Effect marker they have. On 5+, remove it. Once per Adventure, you may cast this at 10+ instead to roll for each Corruption Point in place of the markers.', { ...cast(6, 5), per: 'marker or Corruption Point removed' }),
+    card('Flowing River', 2, 'Use in place of your normal Move. Immediately move up to D6+3 spaces in one general direction: each space must be one of the three in front of you. Ignores Escape tests.', cast(7)),
+    card('Tsunami', 3, 'Use as a Ranged Attack. Choose a direction: a wave 3 spaces wide and a Peril Die of spaces long. Every model in it takes 2 Hits and, unless Large or bigger, is moved 2 spaces away in that direction. At level 5, 3 Hits and 3 spaces.', cast(10, 15, true)),
+    card('Water Burst', 2, 'Use when you take 1 or more Hits, before Defense rolls. You gain a Cover 2+ save against each of them, then move your Hero to any other empty space on the same Map Tile. Until the end of the turn, you are -1 on all of your To Hit rolls.', cast(8, 10)),
+    card('Water Shield', 2, 'Shield. One Hero, including yourself, has Cover 4+ against all Attacks until the end of the turn, or until they make an Attack. At level 3, also removes their Burning markers. At level 5, they also pass all Escape tests. Limit 1 Shield at a time.', { ...cast(8, 15), first: true }),
+    card('Water Spirits', 2, 'Range 6. Choose a Medium Size or smaller Enemy with a starting Health of 12 or less. It is removed from the board, and no XP is gained for killing it. Double any Corruption Hits from casting this.', cast(11, 25, true)),
+    card('Reflection', 1, 'Cancel one Hit you just took. If an Enemy caused it, roll a D6: on 5+ it takes that Hit instead, with the same Damage, ignoring Defense. Casting 9+ at level 2, 8+ at level 5, 7+ at level 8. The Enemy takes the Hit on 4+ at level 3, and always at level 6.', cast(10, 10)),
+  ] }),
+  earth: withArt({ name: 'Earth Magik', one: 'Earth Spell', cards: [
+    card('Lotus Blossom', 1, 'One Hero, including yourself, immediately Heals D3 Wounds or D3 Sanity Damage.', cast(8, undefined, true)),
+    card('Resist', 1, 'Every Hero on your Map Tile may remove one Status Effect marker (Poison, Bleeding and so on). The Casting Value is 10+ at level 3 and 9+ at level 6.', { ...cast(11, 5, true), per: 'marker removed' }),
+    card('Wooden Blade', 2, 'Creates a Wooden Blade (Hand Weapon, one hand) for you until the start of the next turn: +1 Combat, and you are increased to Melee To Hit 4+. At the start of each following turn, you may spend 2 Mana to keep it going.', cast(8, undefined, true)),
+    card('Tangling Vines', 3, 'One model within 8 spaces may not move on its next Activation and takes 2 Hits. At the start of each further Activation it rolls a D6: on 5+ it breaks free, otherwise it takes 2 Hits and may not move. Large breaks free on 4+, Extra Large on 3+, bigger ones always. Limit 1 in play.', { ...cast(9, 25), first: true }),
+    card('Earthquake', 2, 'Choose your Map Tile or an adjacent one. Every model on it takes 2 Hits. +1 Damage at level 3, 3 Hits at level 5.', { ...cast(10, 20), first: true }),
+    card('Stone Shield', 2, 'Shield. One Hero, including yourself, has Cover 5+ against all Attacks until the end of the turn, or until they move. Cover 4+ at level 3. At level 5, all Enemies adjacent to them also take 1 Hit when cast. Limit 1 Shield at a time.', { ...cast(7, 20), first: true }),
+    card('Regrowth', 2, 'One Hero, including yourself, Heals D3+2 Wounds, or chooses an Injury or Mutation and removes it on the D6 roll of 5 or 6. Only 1 Injury or Mutation may be removed like this per Adventure, for the whole Hero Party.', { ...cast(10, 15, true), first: true }),
+    card('Fists of Stone', 2, 'Cast at any time except during an Attack. One Hero within 5 spaces, including yourself, gains +1 Combat for each open hand until the end of the turn. Any time they roll a 1 To Hit this turn, they also take a Corruption Hit.', { ...cast(9, 10), first: true }),
+  ] }),
+  warrior: withArt({ name: 'Warrior Battle Tactics', one: 'Warrior Battle Tactic', cards: [
+    card('Lunging Thrust', 3, 'Strike. Immediately move up to 2 spaces, ignoring Escape tests, then do a single free Combat Hit to an adjacent Enemy that was not adjacent to you before this move. No Fury from this free Hit.'),
+    card('Furious Slash', 4, 'Strike. Gain +2 Combat for one Attack. No Fury from these extra Combat dice.'),
+    card('Shoulder to Shoulder', 4, 'Formation. You and each adjacent Hero are +1 on Defense rolls until the end of the turn. A natural 1 does not gain the +1.'),
+    card('Collecting Heads', 2, 'Honor. Use when you kill an Enemy to collect its head (keep count). At the end of the Adventure, gain 10 XP and $25 for each Head.', { multi: 1 }),
+    card('Challenge', 2, 'Honor. Use at the start of a turn. The Enemy model with the highest remaining Health is Challenged. Until the end of the Fight it always targets you first, and you both do +2 Damage against one another. If you kill it, gain 20 extra XP (40 if Large or bigger) and Recover 1 Grit.', { scope: 'fight' }),
+    card('Parry', 1, 'Defense. Use when one or more adjacent Enemies roll a 1 To Hit against you. For each 1, cancel one other successful Hit. If no Hits are left, each remaining 1 does the Damage of that Enemy’s Hit +2 to an Enemy adjacent to you. Multiple times per turn, but once per Enemy Group’s Activation.', { multi: 1 }),
+    card('Stalwart Advance', 2, 'Strike. Use when you kill an adjacent Enemy: move into the space it had, ignoring Escape tests, and gain +1 Combat for your current Attack. You may assign your remaining Hits from there. Multiple times per turn.', { multi: 1 }),
+    card('Sweeping Slice', 4, 'Strike. Choose a direction. Each model in the 3 spaces adjacent to you there takes 1 Combat Hit at +1 Damage. No Fury from these. At level 3, 2 Hits each. At level 5, +2 Damage. At level 7, 3 Hits each.'),
+    card('Stand Your Ground', 5, 'Healing. Heal 1 Wound/Sanity (any mix) for each Enemy adjacent to you, or 2 for each Large or bigger. At level 3, if you Heal 4 or more, you are +1 Combat on your next Activation. At level 7, Heal 2 each, or 3 for Large or bigger.'),
+    card('Spearhead', 3, 'Formation. Only while you are more spaces from the Entry Door of your Map Tile than every other Hero on it. Add Damage to one of your Combat Hits equal to the number of other Heroes on the Map Tile (max +5).'),
+  ] }),
+  daimyo: withArt({ name: 'Daimyo Battle Tactics', one: 'Daimyo Battle Tactic', cards: [
+    card('Order to Charge', 3, 'Command. An Ally model within 8 spaces that just completed its Activation may immediately Activate again. Ally models only.'),
+    card('Commanding Presence', 2, 'Command. Every Ally model on your Map Tile immediately Heals 2 Wounds and 2 Sanity.'),
+    card('Execution', 5, 'Strike. Choose an adjacent Enemy and roll a single die for Melee or Ranged To Hit. If successful, it takes D6 Wounds, ignoring Defense and Armor. If it is not killed, it is +2 Combat/Shots on its next Activation. Peril Die Damage at level 3, two Peril Dice at level 6.'),
+    card('Rally to Me!', 1, 'Healing. Immediately Heal 1 Wound or 1 Sanity from every Hero and Ally on your Map Tile. Gain XP for this as normal.', { id: 'rally-to-me' }),
+    card('Reinforcements', 5, 'Command. Use once per Adventure, at the start of a turn. Place up to D3 new Armored Ashigaru Allies in empty spaces adjacent to you (limit 3 on the board at once). They Activate normally this turn.', { scope: 'adventure' }),
+    card('Warlord Slash', 3, 'Strike. Use at the end of your Move. Roll an extra 1 Combat Attack against each Enemy adjacent to you. These may use your Hand Weapon bonuses, but never more than Combat 1. No Fury from these.'),
+    card('Overwhelm', 4, 'Formation. Add +2 Damage to one of your Hits for each other Hero and Ally model adjacent to the target. At level 3, that Hit ignores Defense if at least +4 Damage. At level 5, +3 Damage for each.'),
+    card('Order to Stand Firm', 2, 'Command. Every Ally model on your Map Tile that has Combat 1 or higher and did not move this turn gains +2 Combat until the end of the turn.'),
+  ] }),
+  clan: withArt({ name: 'Ninja Clans', one: 'Ninja Clan', cards: [
+    card('Sobara Masters', 0, '+1 Lore. Once per Adventure, add +1 Damage to all of your Hits until the end of the turn (or +2 if equipped with a two-handed Hand Weapon).', { scope: 'adventure', mods: { Lore: 1 } }),
+    card('Lotus Clan', 0, '+1 Spirit. Once per Adventure, Heal 2 Wounds/Sanity (any mix) from each Hero on your Map Tile, including yourself.', { scope: 'adventure', mods: { Spirit: 1 } }),
+    card('Okasa Brotherhood', 0, '+1 Strength. Free Attack (Once per Adventure): every Enemy on your Map Tile immediately takes 1 Hit that does D6 Damage.', { scope: 'adventure', mods: { Strength: 1 } }),
+    card('The Hidden Dragon', 0, '+1 Luck. Once per Adventure, Recover Grit up to your Max Grit.', { scope: 'adventure', mods: { Luck: 1 } }),
+  ] }),
+  blast: withArt({ name: 'Elemental Blast', one: 'Elemental Blast', cards: [
+    card('Elemental Blast', 2, 'Free Starting Upgrade. Use 2 Mana to fire this as your Ranged Attack: Range 8, Shots 1. It counts as a Spell of your Magik Focus Element, but needs no Casting Roll. Each Hit rolled counts as D3 Hits on the target (a Critical Hit as D3 Critical Hits).', { starting: true }),
+  ] }),
   wanderer: withArt({ name: 'Wanderer Battle Tactics', one: 'Wanderer Battle Tactic', cards: [
     card('Meditation', 0, 'Healing. Spend Fury up to your Hero Level. Use only at the start of a turn (before any other abilities). You are reduced to Initiative 1 this turn. For each Fury spent, Heal 2 Health/Sanity (any mix). At Level 2, only reduced to Initiative 2. At Level 4, if at least 3 Fury are spent, also Recover 1 Grit. At Level 6, only reduced by -2 Initiative instead.', { any: true, upToLevel: true }),
     card('Sword Block', 2, 'Defense. Roll a D3 + your Hero Level and prevent up to that much Damage that you, or an adjacent model, are about to take from a single Hit. May be used at any time, but only while you have a Blade Hand Weapon equipped. At Level 3, D6 + Hero Level instead. At Level 5, if an Enemy caused the Hit, it also takes 1 Combat Hit from you.'),
@@ -88,7 +154,7 @@ export const HERO_DECKS = {
     card('Whirlwind Strike', 5, 'Strike. Every adjacent Enemy model immediately takes 1 Hit that does Damage equal to a Peril Die + your Hero Level.'),
   ] }),
 };
-const SPIRIT = ['battle', 'protection', 'shapeshifting'], ELEMENTS = ['fire', 'wind', 'water', 'earth'], TACTICS = ['warrior', 'wanderer'], SERMONS = ['blessing', 'judgement'];
+const SPIRIT = ['battle', 'protection', 'shapeshifting'], ELEMENTS = ['fire', 'wind', 'water', 'earth'], TACTICS = ['warrior', 'wanderer', 'daimyo'], SERMONS = ['blessing', 'judgement'];
 const start = (from, draw = 2, keep = 1) => ({ from, draw, keep });
 
 /** What each class starts with. `fixed` cards are always theirs: [deck, name]. */
@@ -96,9 +162,10 @@ export const DECK_CLASSES = {
   gambler: { title: 'Gambling Tricks', decks: ['tricks'], fixed: [['tricks', "Fortune's Favor"]], start: [start(['tricks'])] },
   preacher: { title: 'Sermons', decks: SERMONS, fixed: [['blessing', 'Faith Healing']], start: [start(['blessing']), start(['judgement'])], roll: 'after' },
   darkstoneshaman: { title: 'Spirit Magik', decks: SPIRIT, fixed: [], start: [start(SPIRIT)], roll: 'spirit' },
-  sorcerer: { title: 'Elemental Magik', decks: ELEMENTS, fixed: [['', 'Elemental Blast']], start: [start(ELEMENTS), start(ELEMENTS)], roll: 'before' },
+  sorcerer: { title: 'Elemental Magik', decks: ELEMENTS, fixed: [['blast', 'Elemental Blast']], start: [start(ELEMENTS), start(ELEMENTS)], roll: 'before' },
   samuraiwarrior: { title: 'Battle Tactics', decks: TACTICS, fixed: [], start: [start(['warrior'], 3, 2)] },
   wanderingsamurai: { title: 'Battle Tactics', decks: TACTICS, fixed: [], start: [start(['wanderer'], 3, 2)] },
+  assassin: { title: 'Ninja Clan', decks: ['clan'], fixed: [], start: [start(['clan'], 4, 1)] },
   daimyo: { title: 'Battle Tactics', decks: TACTICS, fixed: [], start: [start(TACTICS), start(TACTICS)] },
 };
 /** Starting Upgrades that add a card, or a deck to a class without one. */

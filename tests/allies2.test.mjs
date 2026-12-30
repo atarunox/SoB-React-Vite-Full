@@ -18,11 +18,11 @@ const num = (h) => A.allyNumbers(ally(h));
 const act = (h, f) => ({ ...h, ...A.changeAlly(h, 'x', f) });
 const opts = (h) => getAttackOptions(A.fighter(ally(h)).hero);
 
-test('all four West Allies and 14 Specialties have pictures and full charts', () => {
+test('all four West Allies and 28 Specialties have pictures and full charts', () => {
   for (const c of ['blacksmith', 'henchman', 'mule', 'dog']) { const a = ALLY_CARDS[c];
     for (const s of [a.basic, a.advanced, a.upgrades, a.mutations]) assert.ok(existsSync('public' + s.image), s.image);
     assert.deepEqual([a.upgrades.chart.length, a.mutations.chart.length], [6, 6]); }
-  assert.equal(ALLY_SPECIALTIES.length, 14);
+  assert.equal(ALLY_SPECIALTIES.length, 28);
   for (const s of ALLY_SPECIALTIES) { assert.ok(existsSync('public' + s.image), s.image); assert.ok(num(get(s.card, s.id)).health > 0); opts(get(s.card, s.id)); }
 });
 test('prices and limits', () => {

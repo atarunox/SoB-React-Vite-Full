@@ -19,12 +19,12 @@ test('each class starts with its printed cards and is owed its printed draws', (
   assert.deepEqual([names(mk('Gambler')), owed(mk('Gambler'))], [["Fortune's Favor"], [[1, 2, 1]]]);
   assert.deepEqual([names(mk('Preacher')), owed(mk('Preacher'))], [['Faith Healing'], [[1, 2, 1], [1, 2, 1]]]);
   assert.deepEqual(names(mk('DarkStoneShaman', { selectedClassCard: { name: 'Spirit Shaper' } })), ['Bear Form']);
-  assert.deepEqual([owed(mk('Sorcerer')), owed(mk('SamuraiWarrior')), owed(mk('Daimyo'))], [[[4, 2, 1], [4, 2, 1]], [[1, 3, 2]], [[2, 2, 1], [2, 2, 1]]]);
+  assert.deepEqual([owed(mk('Sorcerer')), owed(mk('SamuraiWarrior')), owed(mk('Daimyo'))], [[[4, 2, 1], [4, 2, 1]], [[1, 3, 2]], [[3, 2, 1], [3, 2, 1]]]);
   assert.deepEqual([owed(mk('Kitsune', { classCard: { name: 'Elemental Spirit' } })), owed(mk('Outlaw')), names(mk('Outlaw'))], [[[4, 2, 1]], [], []]);
 });
 test('"New" cards on Upgrades name the right decks', () => {
   assert.deepEqual(['New Blessing Sermon.', 'New Sermon. You may now hold 5 more', 'New Spirit Magik Battle or Protection Spell.', 'New Samurai Battle Tactic.', 'New Wanderer Samurai Battle Tactic.', 'New Gambling Trick.', 'Draw 2 new Samurai Battle Tactics'].map((t) => newCardDecks(t)?.join()),
-    ['blessing', 'blessing,judgement', 'battle,protection', 'warrior,wanderer', 'wanderer', 'tricks', undefined]);
+    ['blessing', 'blessing,judgement', 'battle,protection', 'warrior,wanderer,daimyo', 'wanderer', 'tricks', undefined]);
   assert.equal(owedDraws(mk('Preacher', { upgradeTree: [{ name: 'Belief', description: 'New Blessing Sermon.' }] })).at(-1).why, 'Belief');
 });
 test('a draw is 2 cards nobody has, saved until 1 is kept', () => {
@@ -42,7 +42,7 @@ test('real cards can be added by name when a deck is not scanned', () => {
   let sam = mk('SamuraiWarrior'); const own = ownCard({ name: ' Shoulder to Shoulder ', cost: '2', cast: '', xp: 'x', text: '' });
   assert.deepEqual([own, ownCard({ name: ' ' })], [{ name: 'Shoulder to Shoulder', cost: 2 }, null]);
   sam = { ...sam, ...addCard(sam, 'start:0', 'warrior', { own }, 'u') };
-  assert.deepEqual([owedDraws(sam)[0].left, addCard(sam, 'start:0', 'wanderer', { own }), startDraw(sam, 'start:0', 'warrior', [sam])], [1, null, null]);
+  assert.deepEqual([owedDraws(sam)[0].left, addCard(sam, 'start:0', 'wanderer', { own }), startDraw(sam, 'start:0', 'warrior', [sam]).deckDraw.keep], [1, null, 1]);
   sam = { ...sam, ...editCard(sam, 'u', ownCard({ ...own, cost: 3 })) };
   assert.equal(deckOf(sam)[0].cost, 3);
   const shaman = mk('DarkStoneShaman', { classCard: { name: 'Spirit Shaper' } });
