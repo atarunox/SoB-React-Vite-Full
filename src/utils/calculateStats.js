@@ -1,4 +1,5 @@
 // src/utils/calculateStats.js
+import { HERO_DECKS } from '../data/heroDecks.js';
 import { activeConditions, mutationsOf } from './conditionList.js';
 import { progressionEffects } from './progression.js';
 import { getConditionRules } from './conditionRules.js';
@@ -28,6 +29,7 @@ const canonStatKey = (raw = '') => {
   if (compact === 'ranged' || compact === 'rangedtohit') return 'Ranged To-Hit';
   if (compact === 'spiritarmor') return 'Spirit Armor';
   if (compact === 'maxcorruption') return 'Max Corruption';
+  if (compact === 'maxgrit') return 'Grit';
 
   // Fallback: title-case words
   return s
@@ -303,6 +305,9 @@ function collectSkillMods(hero = {}) {
       }
     }
   }
+
+  // A Ninja Clan card gives a Skill point.
+  for (const e of hero.deckCards || []) if (e?.deck === 'clan') for (const [k, v] of Object.entries(HERO_DECKS.clan.cards.find((c) => c.id === e.id)?.mods || {})) addMod(bucket, k, v);
 
   return bucket;
 }

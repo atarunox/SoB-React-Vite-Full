@@ -9,6 +9,7 @@
 // extras: other things the card adds, such as more Threat cards.
 
 import { otherWorldThreats } from './otherWorldThreats.js';
+import { fortressThreats } from './fortressThreats.js';
 export const printedThreats = [
   {"name":"1 Serpentmen Shaman and Peril Die Serpentmen Warriors","world":"Mines","level":"high","enemies":[{"heroes":"all","name":"Serpentmen Shaman","quantity":"1","sheet":"Serpentmen Shaman"},{"heroes":"all","name":"Serpentmen Warriors","quantity":"Peril","sheet":"Serpentmen Warriors"}]},
   {"name":"6 Infamous Bandits","world":"Mines","level":"high","enemies":[{"heroes":"all","name":"Infamous Bandits","quantity":"6","sheet":"Bandits","keepName":true}],"rules":"Draw an Infamous Bandit Gangs card to determine which gang this is."},
@@ -286,6 +287,7 @@ export const printedThreats = [
   {"name":"1 Night Terror and 1 Low Threat Card","world":"Mines","level":"medium","enemies":[{"heroes":"all","name":"Night Terror","quantity":"1","sheet":"Night Terrors"}],"extras":[{"heroes":"all","name":"Low Threat Card","quantity":"1"}],"copies":1},
   {"name":"2 Peril Dice Void Spiders","world":"Mines","level":"medium","enemies":[{"heroes":"all","name":"Void Spiders","quantity":"2 Peril","sheet":"Void Spiders"}],"copies":2},
   {"name":"D3 Night Terrors","world":"Mines","level":"medium","enemies":[{"heroes":"all","name":"Night Terrors","quantity":"D3","sheet":"Night Terrors"}],"copies":1},
+  ...fortressThreats,
   ...otherWorldThreats,
 ];
 
@@ -330,6 +332,9 @@ const COPIES = {
     "Death Cult": 2,
     "1 Harbinger and 1 Threat Card": 2,
     "1 Hell Cannon and 2 Threat Cards": 2
+  },
+  "Belly of the Beast/epic": {
+    "1 Bile Giant": 2
   },
   "Caverns of Cynder/epic": {
     "1 Magma Giant and 1 Threat Card": 2,

@@ -4,16 +4,42 @@
 //   townDestroyed [shop ids], townOffers, townBought, townPriceUp (Gold added to every price)
 import { LOCATIONS, mapTown } from './overlandTowns.js';
 import { TOWN_TYPES } from '../data/townTypes.js';
+import { VILLAGE_TYPES } from '../data/townLocations/FeudalVillage/villageTypes.js';
+import { FEUDAL_VILLAGE_IDS } from '../data/townLocations/FeudalVillage/index.js';
+import { VILLAGE_SIZES, VILLAGE_TYPE_ROLL } from '../data/townLocations/FeudalVillage/expanded.js';
+import { FORTRESS, homeDeck } from './homeDecks.js';
+
+/** Which Town the Heroes are in: 'frontier', 'wastes' or 'feudal'. The DM can pick one, or it follows the World and the Mission. */
+export function townKind(adventure, world) {
+  if (['frontier', 'wastes', 'feudal'].includes(adventure?.townKind)) return adventure.townKind;
+  if (['Blasted Wastes', 'Canyons', 'The Canyons'].includes(world)) return 'wastes';
+  return homeDeck(world, adventure) === FORTRESS ? 'feudal' : 'frontier';
+}
+export const TOWN_KINDS = { frontier: 'Frontier Town', wastes: 'Blasted Wastes Town', feudal: 'Feudal Village' };
+
+/** Puts a Village together: Random Locations for its size, with what its type always or never has. */
+export function buildVillage(size, typeId, random = Math.random) {
+  const type = VILLAGE_TYPES[typeId], sizes = ['small', 'medium', 'large'];
+  // A Fishing Village is one size smaller. A Trading Port has the tall ship as an extra Location.
+  const real = type?.smaller ? sizes[Math.max(0, sizes.indexOf(size) - 1)] : size;
+  const count = VILLAGE_SIZES[real].locations - (type?.smaller && size === 'small' ? 1 : 0);
+  const extra = typeId === 'tradingPort' ? ['westernTradingPost'] : [], out = (type?.always || []).filter((id) => !extra.includes(id));
+  const left = FEUDAL_VILLAGE_IDS.filter((id) => !out.includes(id) && !extra.includes(id) && !(type?.never || []).includes(id));
+  while (out.length < count && left.length) out.push(...left.splice(Math.floor(random() * left.length), 1));
+  return { villageSize: real, villageLocations: [...out, ...extra] };
+}
+export const rollVillageType = (total) => VILLAGE_TYPE_ROLL[total] || null;
 
 /** Clears the day, or the whole Town Stay. */
 export const newTownDay = { townDaily: null, townToday: [] };
-export const noTown = { ...newTownDay, townType: null, townLasting: [], townDestroyed: [], townOffers: [], townBought: [], townVisitCounts: {}, townPriceUp: 0 };
+export const noTown = { ...newTownDay, townType: null, townLasting: [], townDestroyed: [], townOffers: [], townBought: [], townVisitCounts: {}, townPriceUp: 0, villageSize: null, villageLocations: null };
 
 export function townRules(adventure) {
   // Hexcrawl: a Town on the Overland Map keeps its type and its own Locations.
   const here = mapTown(adventure), own = here?.town.locations || null, ours = here ? [...here.town.built, ...here.town.builds.map((b) => b.id)] : [];
   const typeId = adventure?.townType || here?.town.type || null;
-  const type = TOWN_TYPES[typeId] || null;
+  const type = TOWN_TYPES[typeId] || VILLAGE_TYPES[typeId] || null;
+  const village = Array.isArray(adventure?.villageLocations) ? adventure.villageLocations : null, notHere = (id) => !!village && FEUDAL_VILLAGE_IDS.includes(id) && !village.includes(id);
   const inPlay = new Set([...(adventure?.townToday || []), ...(adventure?.townLasting || [])]);
   const has = (name) => !!type && inPlay.has(name);
   const destroyed = adventure?.townDestroyed || [];
@@ -21,11 +47,19 @@ export function townRules(adventure) {
   return {
     type, typeId, has, destroyed, here,
     /** Hexcrawl: this Town never had it, or it is gone for good. */
-    absent: (shopId) => !!own && LOCATIONS.includes(shopId) && !own.includes(shopId),
+    absent: (shopId) => notHere(shopId) || !!own && LOCATIONS.includes(shopId) && !own.includes(shopId),
     /** Why a Location cannot be visited in this Town, or null. */
-    closed: (shopId) => (type?.never?.includes(shopId) ? `${type.name} never has this Location.` : destroyed.includes(shopId) ? 'This Location is closed or destroyed.'
+    closed: (shopId) => (type?.never?.includes(shopId) ? `${type.name} never has this Location.` : notHere(shopId) ? 'This Village does not have that Location.' : destroyed.includes(shopId) ? 'This Location is closed or destroyed.'
       : own && LOCATIONS.includes(shopId) && !own.includes(shopId) ? `${here.name} does not have this Location.` : null),
-    price(shopId, cost) {
+    price(shopId, cost, item = null) {
+      // Villages: cheaper Side Bag Tokens, Outlaw Warlord prices, and 2 less Dark Stone.
+      if (type?.feudal && cost && typeof cost !== 'string') {
+        const c = typeof cost === 'object' ? { ...cost } : { gold: cost };
+        if (typeId === 'mountain' && item?.grantsToken && c.gold) c.gold = Math.max(0, c.gold - 10);
+        if (typeId === 'outlawHaven' && shopId === 'samuraiLord' && c.gold) c.gold = Math.max(0, c.gold - 100);
+        if (type.stoneDiscount && Number(c.darkStone) > 0) c.darkStone = Math.max(1, c.darkStone - type.stoneDiscount);
+        cost = typeof cost === 'object' ? c : c.gold;
+      }
       const delta = discount && shopId === 'generalStore' ? -25 : type?.name === 'River Town' ? 10 : 0, up = Number(adventure?.townPriceUp) || 0;
       const built = ours.includes(shopId);
       if ((!delta && !up && !built) || cost == null || typeof cost === 'string') return cost;
@@ -43,6 +77,7 @@ export function townRules(adventure) {
     supplyExtra: has('“Oh, They’ll Pay!”') ? 200 : 100,
     plagueDelta: has('Dire Strain') ? -1 : 0,
     noPlague: has('Seen the Worst of It'),
+    size: adventure?.villageSize || 'medium', village,
     printedPrice: has('“I’ve Got Just What You Need.”'),
   };
 }

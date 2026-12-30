@@ -16,7 +16,9 @@ export const normalizeWorldKey = (world) => {
   if (w.includes("trederra")) return "Trederra";
   if (w.includes("derelict")) return "Derelict Ship";
   if (w.includes("blasted") && w.includes("waste")) return "Blasted Wastes";
-  if (w.includes("fortress")) return "Forbidden Fortress";
+  if (w.includes("fortress") || /haunted castle|fire caves|deep forest|island castle|dark swamp/.test(w)) return "Forbidden Fortress";
+  if (w.includes("forest of the dead")) return "Forest of the Dead";
+  if (w.includes("belly of the beast")) return "Belly of the Beast";
   if (w.includes("canyon")) return "The Canyons";
   if (w.includes("canyons")) return "The Canyons";
   return world;
@@ -34,6 +36,8 @@ const getOWTagForWorld = (world) => {
     case "Blasted Wastes":  return "Blasted Wastes";
     case "The Canyons":     return "The Canyons";
     case "Forbidden Fortress": return "Forbidden Fortress";
+    case "Forest of the Dead": return "Forest of the Dead";
+    case "Belly of the Beast": return "Belly of the Beast";
     default:                return null;
   }
 };

@@ -22,6 +22,24 @@ export const THREAT_LEADERS = {
     abilities: [tough, 'Hellfire Witch – Male Heroes on the same Map Tile may not use Grit.', 'Shadow Magik – At the start of her Activation each turn, casts a Random Spell from the Shadow Magik deck.'] },
   'Grand Shaman': { sheet: 'Serpentmen Shaman', health: 12,
     abilities: ['Grand Shaman – All of its Serpent Magik Spells are cast with Mastery.'] },
+  // Forbidden Fortress, scanned 29 December 2026.
+  'Master of the Court': { sheet: 'Fallen Sorcerers', health: 8, setDefense: 4, xpUp: 5, shots: 1,
+    abilities: ['Master of the Court – All of his Void Magik Spells are cast starting at Spell Level 3.'] },
+  'Spirit Warden': { sheet: 'Komuso Summoners', health: 12, xpUp: 5,
+    abilities: ['Spirit Warden – In addition to rolling for Spirit Conjuring normally, draws an extra Conjured Spirit card at the end of his Move. This extra Spirit is always Enhanced.', 'Warden Armor – All Summoner Enemies gain Armor 6+.'] },
+  'Blood Mistress': { sheet: 'Nure-Onna Vampires', double: 'health', toHit: '3+',
+    abilities: [tough, 'Feeding – Heals 1 Wound from herself for each additional Damage done to a Hero from her Drain Hits.'] },
+  'Minor Wraith': { sheet: 'Shadow Wraith', loses: ['Relics of Death'], abilities: [] },
+  'Harionago Apparition': { sheet: 'Harionago', abilities: [] },
+  'Elemental Dragon': { sheet: 'Sho-Riu, the Dragon King', dropKeywords: ['Legendary'], loses: ['Master of Dragons', 'Taunt', 'Ancient Claws', "Dragon's Destiny", 'Tough'], abilities: [] },
+  'Stone Lions': { sheet: 'Temple Dogs', keywords: ['Construct'], abilities: ['Stone Skin – Immune to Burning Markers, and any Damage from an Attack using a Fire Item, Spell, or Ability.'] },
+  'Shadow Wolves': { sheet: 'Fenris Wolves', xpUp: 5, abilities: ['Wreathed in Shadow – Unless adjacent, Heroes may only assign Hits to this Enemy that are Critical Hits.', 'Savage Bite – Shadow Wolf To Hit rolls of 6+ do +1 Damage for each level of Initiative they are higher than the Target.'] },
+  'Parasitic Tentacles': { sheet: 'Acidic Tentacles', xpUp: 5, abilities: ['Infection – For each Smash Hit done to a Hero (Melee To Hit roll of 6+), that Hero also takes 1 Corruption Hit.'] },
+  'Devoured Dead': { sheet: 'Dishonored Dead', abilities: ['Black Hunger – Gains +1 Combat for every 2 Dark Stone (including Icons on Items) that their target currently has.', 'Corroded Armor – Reduced to only Armor 6+.'] },
+  LungBats: { sheet: 'HellBats', xpUp: 5, abilities: ['Hell Swarm – LungBats gain +1 Combat for each other Enemy model adjacent to their target.'] },
+  'Bile Spiders': { sheet: 'Void Spiders', xpUp: 5, abilities: ['Spits Void Venom – At the start of their Activation, each Bile Spider spits venom at a Random Hero within Range 4 using To Hit 4+. If not defended, this Hit does no Damage, but gives the Hero a Void Venom marker (-1 To Hit during their next Activation. Limit 1 per Hero).'] },
+  'Burst Blobs': { sheet: 'Acid Blobs', loses: ['Endurance'], abilities: ['Death Burst – When killed, explodes in a burst of acid! Every Hero within 2 spaces must pass an Agility 6+ test or gain a Bleeding marker.'] },
+  'Mucus Gliders': { sheet: 'Swamp Stingers', xpUp: 5, abilities: ['Acid Stingers – The Poison Stinger ability now causes Bleeding markers instead of Potent Poison.', 'Alien Virus – While adjacent to a Mucus Glider, a Hero may not remove Status Effect markers in any way.'] },
   'Void Magus': { sheet: 'Void Sorcerers', initiative: 2, combat: 1, health: 10,
     abilities: ['Void Magus – All Void Magik Spells are cast starting at Spell Level 3.'] },
 };
@@ -58,11 +76,15 @@ export function applyLeader(stats, name, heroes = 1) {
     stats.combat = combat * (l.double === 'both' ? 2 : 1) + (l.combat || 0);
     if (stats.melee?.combat != null) stats.melee = { ...stats.melee, combat: stats.combat };
   }
-  stats.defense = Number(stats.defense) + (l.defense || 0);
-  stats.initiative = Number(stats.initiative) + (l.initiative || 0);
+  stats.defense = l.setDefense ?? Number(stats.defense) + (l.defense || 0);
+  if (l.initiative) stats.initiative = Number(stats.initiative) + l.initiative;
   if (l.killXp) [stats.xp, stats.xpEach] = l.killXp;
   if (l.xpMore) stats.xp = Number(stats.xp) + l.xpMore;
+  if (l.xpUp) stats.xp = typeof stats.xp === 'number' ? stats.xp + l.xpUp : String(stats.xp ?? '').replace(/^\d+/, (n) => Number(n) + l.xpUp);
+  if (l.shots && stats.ranged) stats.ranged = { ...stats.ranged, shots: Number(stats.ranged.shots) + l.shots };
+  if (l.toHit) for (const mode of ['melee', 'ranged']) if (stats[mode]) stats[mode] = { ...stats[mode], toHit: l.toHit };
+  if (l.keywords || l.dropKeywords) stats.keywords = [...new Set([...(stats.keywords || []).filter((k) => !l.dropKeywords?.includes(k)), ...(l.keywords || [])])];
   if (l.ranged) stats.ranged = { ...stats.ranged, ...l.ranged };
-  stats.abilities = [...(stats.abilities || []).filter((a) => !l.loses || !String(a).startsWith(l.loses)), ...l.abilities, ...(l.xp ? [`XP – ${l.xp} on the leader's card. Check it when you award XP.`] : [])];
+  stats.abilities = [...(stats.abilities || []).filter((a) => ![].concat(l.loses || []).some((n) => String(a).startsWith(n))), ...l.abilities, ...(l.xp ? [`XP – ${l.xp} on the leader's card. Check it when you award XP.`] : [])];
   return stats;
 }

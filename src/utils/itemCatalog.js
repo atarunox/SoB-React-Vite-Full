@@ -1,7 +1,7 @@
 // Every item card the app knows, as one searchable list, and how the DM gives one to a
 // Hero or takes one away. Entry: { key, name, kind, from, slot, text, card, token }.
 // `token` ({ type, amount }) goes in the Side Bag instead of the inventory.
-import { DEC28_FOREST, VOID_SECRETS } from '../data/items/dec28Cards.js';
+import { VOID_SECRETS } from '../data/items/dec28Cards.js';
 import { gearCards } from '../data/items/gearCards.js';
 import { mineArtifacts } from '../data/items/mineArtifacts.js';
 import { otherWorldArtifacts } from '../data/items/otherWorldArtifacts.js';
@@ -50,7 +50,7 @@ export function itemCatalog({ shops = [], scanned = {}, hexcrawl = false } = {})
     const grant = tokenGrant(c);
     list.push(entry(c, kind, from(c), grant && oneUse(c) ? inBag(grant) : null));
   } };
-  add(gearCards.filter((c) => !c.unscanned && (hexcrawl || c.source !== 'Hexcrawl')), 'Gear', (c) => (c.source === 'Hexcrawl' ? 'Hexcrawl' : c.packId ? 'Optional pack' : 'Gear deck'));
+  add(gearCards.filter((c) => !c.unscanned && (hexcrawl || c.source !== 'Hexcrawl')), 'Gear', (c) => (c.source === 'Hexcrawl' ? 'Hexcrawl' : c.packId ? 'Optional pack' : c.feudal ? 'Fortress Gear deck' : 'Gear deck'));
   add(additionalCards(gearCards, scanned.gear || []), 'Gear', () => 'Scanned');
   add(mineArtifacts, 'Artifact', () => 'Mines');
   add(otherWorldArtifacts, 'Artifact', (c) => c.world || 'Other World');
@@ -63,7 +63,6 @@ export function itemCatalog({ shops = [], scanned = {}, hexcrawl = false } = {})
     else { const same = norm(c.name) + '|' + cardText(c).map(norm).join('|'); if (!sold.has(same)) sold.set(same, entry(c, 'Town item', name)); }
   }
   list.push(...sold.values(), ...tokens.values());
-  add(DEC28_FOREST, 'Artifact', (c) => c.world);
   add(VOID_SECRETS, 'Void Secret', () => 'Void Secret');
   add(personalItems, 'Personal Item', () => 'Personal Items');
   add(STARTING_CARDS, 'Starting gear', () => 'Starting gear');

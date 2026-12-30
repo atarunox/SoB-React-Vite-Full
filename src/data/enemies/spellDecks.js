@@ -2,6 +2,7 @@
 //   rules    carried out by CardActions (see encounters/encounterRules.js)
 //   mastery  the red box at the foot of a Serpent Magik card, and its own rules
 //   text     cards that are only read out
+import { BLADE_MASTER_TACTICS, CONJURED_SPIRITS, COURT_VOID_MAGIK, DRAGON_MAGIK, ONI_SHADOW_MAGIK, RED_RONIN_TACTICS, SPIDER_MAGIK, TAKOBAKE_TACTICS, TASKMASTER_COMMANDS, VILE_PLAGUES } from './fortressCards.js';
 const p = (plain) => ({ plain });
 const act = (action, text) => ({ action, text });
 
@@ -12,6 +13,7 @@ export const SHADOW_MAGIK = [
   { id: 'shadow_wave_of_death', name: 'Wave of Death', rules: [p("Pick a Random Hero within 5 spaces of the Spellcaster. Place a Hellfire marker in every space on the shortest path to that Hero, including the Hero's own space."), act('Heroes in or next to a space with one of these markers', 'Gain 1 Burning marker.')] },
   { id: 'shadow_flames_of_temptation', name: 'Flames of Temptation', rules: [p('Every Hero places Hellfire markers next to them, one for each Corruption Point they have (1 per space). Then each marker Bounces once, like Dynamite, and erupts.')] },
   { id: 'shadow_dark_betrayal', name: 'Dark Betrayal', rules: [act("Heroes on the Spellcaster's Map Tile or an adjacent one", 'Lore 5+. If passed, remove 1 Corruption Point. If failed, take 1 Corruption Point, ignoring Willpower.')] },
+  ...ONI_SHADOW_MAGIK, // from the Oni Warlord box
 ];
 
 const hexBolt = (mastery) => [act('Random Hero in Line of Sight', `Hex Hits equal to ${mastery ? 'double ' : ''}their current Luck. Each one does D6 Wounds. Save with Willpower, not Defense.`)];
@@ -45,6 +47,7 @@ export const VOID_MAGIK = [
   {"id": "void_torment", "name": "Torment", "text": "Level 1: All Heroes immediately take D6 Horror Hits.\nLevel 2: D8 Horror Hits instead.\nLevel 3: One Random Hero takes 2D6 Horror Hits instead.\nLevel 4: All Heroes take 2D6 Horror Hits instead."},
   {"id": "void_shimmering_aura", "name": "Shimmering Aura", "text": "Level 1: All Enemies are +1 Defense for the rest of this turn, and until the end of next turn.\nLevel 2: +2 Defense instead.\nLevel 3: +3 Defense instead.\nLevel 4: +4 Defense instead."},
   {"id": "void_voice_of_hate", "name": "Voice of Hate", "text": "Level 1: All Enemy Ranged and Melee Attacks are +1 Damage during their next Activation.\nLevel 2: +2 Damage instead.\nLevel 3: +3 Damage instead.\nLevel 4: +4 Damage instead."},
+  ...COURT_VOID_MAGIK, // from the Court of the Fallen Shogun box
 ];
 
 export const WAR_CHANTS = [
@@ -62,13 +65,22 @@ export const SPELL_DECKS = [
   { id: 'shots', name: "Deadman's Shots", draw: "Draw a Deadman's Shot", cards: DEADMANS_SHOTS, uses: /deadman's shot card/i },
   { id: 'void', name: 'Void Magik', draw: 'Cast a Void Magik Spell', cards: VOID_MAGIK, uses: /void magik (?:deck|spells)/i },
   { id: 'chants', name: 'War Chants', draw: 'Cast a War Chant', cards: WAR_CHANTS, uses: /random war chant/i },
+  // Forbidden Fortress. `brutal`: the Brutal Enemy line at the foot of the card counts for a Brutal group.
+  { id: 'spirits', name: 'Conjured Spirits', draw: 'Draw a Conjured Spirit', cards: CONJURED_SPIRITS, uses: /conjured spirit card/i, word: 'If Enhanced' },
+  { id: 'spider', name: 'Spider Magik', draw: 'Cast a Spider Magik Spell', cards: SPIDER_MAGIK, uses: /spider magik deck/i, masters: /gain any enhanced effects/i, word: 'Enhanced' },
+  { id: 'dragon', name: 'Dragon Magik', draw: 'Cast a Dragon Magik Spell', cards: DRAGON_MAGIK, uses: /dragon magik deck/i },
+  { id: 'ronin', name: 'Red Ronin Battle Tactics', draw: 'Random Battle Tactic', cards: RED_RONIN_TACTICS, uses: /battle tactic card with that fury cost/i, brutal: true, word: 'Brutal Enemy' },
+  { id: 'samurai', name: 'Takobake Samurai Battle Tactics', draw: 'Draw a Battle Tactic', cards: TAKOBAKE_TACTICS, uses: /takobake samurai battle tactic card/i, brutal: true, word: 'Brutal Enemy' },
+  { id: 'taskmaster', name: 'Taskmaster Commands', draw: 'Draw a Taskmaster Command', cards: TASKMASTER_COMMANDS, uses: /taskmaster command card/i },
+  { id: 'plague', name: 'Vile Plagues', draw: 'Draw a Vile Plague', cards: VILE_PLAGUES, uses: /vile plague card/i },
+  { id: 'blade', name: 'Blade Master Tactics', draw: 'Draw a Blade Master Tactic', cards: BLADE_MASTER_TACTICS, uses: /blade master tactics cards?/i },
 ];
 
 /** The decks this group draws from, going by its own abilities, Elites and Traits. */
 export function spellDecksFor(group) {
   const stats = group?.modifiedStats || group?.baseStats || {};
   const text = [...[].concat(stats.abilities || []), ...(group?.eliteAbilityList || [])].map((a) => a?.text ?? a).join('\n');
-  return SPELL_DECKS.filter((d) => d.uses.test(text)).map((d) => ({ ...d, mastery: !!d.masters?.test(text) }));
+  return SPELL_DECKS.filter((d) => d.uses.test(text)).map((d) => ({ ...d, mastery: d.brutal ? !!stats.brutal : !!d.masters?.test(text) }));
 }
 export function drawSpell(deck, random = Math.random) {
   const cards = deck.cards.flatMap((c) => Array(c.copies || 1).fill(c));

@@ -48,7 +48,7 @@ test('Enemies find their own spell decks', () => {
   assert.deepEqual(ids(sheet('Serpentmen Shaman')), ['serpent']);
   assert.deepEqual(ids(sheet('The Undead Gunslinger')), ['shots']);
   assert.deepEqual(ids(sheet('Slashers')), []);
-  assert.deepEqual(SPELL_DECKS.map((d) => count(d.cards)), [6, 8, 6, 10, 6]);
+  assert.deepEqual(SPELL_DECKS.map((d) => count(d.cards)), [10, 8, 6, 18, 6, 8, 8, 6, 5, 8, 5, 5, 5]);
   assert.ok(drawSpell(SPELL_DECKS[1]).name);
 });
 

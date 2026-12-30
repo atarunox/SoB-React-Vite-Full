@@ -19,6 +19,11 @@ export function sameTown(view, latest) {
 }
 
 export function offerPrice(o, rules) {
+  const listed = Number(o.item.value) || 0;
+  // Villages: Rare Offerings, the Moving Sale and Cursed Artifacts.
+  if (o.kind==='port') return listed + o.die*100;
+  if (o.kind==='moving') return listed || 50;
+  if (o.kind==='cursed') return Math.ceil(listed/10)*5;
   return (Number(o.item.value)||0) + (o.kind==='supplies' ? rules.supplyExtra :
     o.kind==='market' ? (rules.printedPrice ? 0 : o.die*25) : 100);
 }

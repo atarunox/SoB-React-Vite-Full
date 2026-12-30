@@ -92,6 +92,7 @@ const useKey = (uid) => 'deck:' + uid;
 export function useStamp(card, { field, adventure }) {
   const fight = field?.groups?.length ? field.fightId : null;
   if (card.scope === 'fight') return fight != null ? `fight ${fight}` : 'now';
+  if (card.scope === 'adventure') return adventure?.active ? 'mission ' + (adventure.mission?.id || '') : 'now';
   return fight != null ? `fight ${fight} turn ${field.turn?.round}` : adventure?.active ? `turn ${adventure.turn}` : 'now';
 }
 export const cardUsed = (hero, card, stamp) => hero.usedOnce?.[useKey(card.uid)] === stamp;
@@ -105,9 +106,9 @@ export function spendMore(hero, amount) {
   const pool = heroPool(hero);
   return amount > 0 && pool?.value >= amount ? { [pool.field]: pool.value - amount } : null;
 }
-/** A new turn: every card is ready, and Faith, Mana and Magik come back. "Once per Fight" cards stay used. */
+/** A new turn: every card is ready, and Faith, Mana and Magik come back. "Once per Fight" and "Once per Adventure" cards stay used. */
 export function readyCards(hero) {
-  const pool = heroPool(hero), fight = new Set(deckOf(hero).filter((c) => c.scope === 'fight').map((c) => useKey(c.uid)));
+  const pool = heroPool(hero), fight = new Set(deckOf(hero).filter((c) => c.scope).map((c) => useKey(c.uid)));
   const usedOnce = Object.fromEntries(Object.entries(hero.usedOnce || {}).filter(([k, v]) => !k.startsWith('deck:') || (fight.has(k) && v !== 'now')));
   return { usedOnce, ...(pool?.refills ? { [pool.field]: pool.max } : {}) };
 }

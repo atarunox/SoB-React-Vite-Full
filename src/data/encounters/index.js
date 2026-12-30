@@ -1,4 +1,5 @@
 // One list of Encounter decks, keyed by world name as the World cards print it.
+import { WORLD_CARDS } from '../worldCards.js';
 import { withCopies } from '../deckCopies.js';
 import { mineEncounters } from './mineEncounters.js';
 import { blastedWastesEncounters } from './wastesEncounters.js';
@@ -12,6 +13,8 @@ import { withFlavor } from './encounterFlavor.js';
 import { cynderEncounters } from './cynderEncounters.js';
 import { trederraEncounters } from './trederraEncounters.js';
 import { fortressEncounters } from './fortressEncounters.js';
+import { forestEncounters } from './forestEncounters.js';
+import { bellyEncounters } from './bellyEncounters.js';
 import { jargonoEncounters } from './jargonoEncounters.js';
 
 const MINES = withPrinted('Mines', mineEncounters);
@@ -26,6 +29,8 @@ const PRINTED = {
   'Derelict Ship': withFlavor('Derelict Ship', derelictShipEncounters),
   Trederra: trederraEncounters,
   'Forbidden Fortress': fortressEncounters,
+  'Forest of the Dead': forestEncounters,
+  'Belly of the Beast': bellyEncounters,
 };
 // A 2023 promo card, printed once for each of these Worlds. Bryan also has one for the Spanish Fort.
 const CRUMBLING = { Mines: '', 'Targa Plateau': 'Targa', Jargono: 'Jargono', 'Caverns of Cynder': 'Cynder' };
@@ -35,6 +40,7 @@ for (const [world, tag] of Object.entries(CRUMBLING)) PRINTED[world] = [...PRINT
   rules: ['Each Hero: Agility 5+. If passed, gain 15 XP. If failed, take D6 Hits that do 2 Damage each.', { plain: 'Then place Rubble markers in empty spaces next to D3 Random Heroes. They block movement and Line of Sight. Never fully block the path: use the closest space that does not.' }],
 }];
 export const ENCOUNTER_DECKS = Object.fromEntries(Object.entries(PRINTED).map(([world, cards]) => [world, withCopies(world, cards)]));
+for (const { name, as } of WORLD_CARDS) if (as && ENCOUNTER_DECKS[as]) Object.defineProperty(ENCOUNTER_DECKS, name, { value: ENCOUNTER_DECKS[as] }); // found by name, not listed twice
 
 // Some OtherWorld tiles explicitly reference an encounter from the Mine deck.
 export function advancedEncounter(name, deck) {

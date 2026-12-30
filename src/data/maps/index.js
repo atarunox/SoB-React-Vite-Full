@@ -1,3 +1,4 @@
+import { WORLD_CARDS } from '../worldCards.js';
 import { mineCards } from './mineCards.js';
 import { blastedWastesCards } from './blastedWastesCards.js';
 
@@ -129,6 +130,46 @@ export const MAP_DECKS = {
     {"id": "targa_t_junction_passage", "name": "T-Junction Passage", "image": "/assets/images/maps/other/targa_t_junction_passage.jpg"},
     {"id": "targa_cross_passage", "name": "Cross Passage", "image": "/assets/images/maps/other/targa_cross_passage.jpg"},
   ],
+  'Forest of the Dead': [
+    {"id": "forest_long_passage", "name": "Long Passage", "image": "/assets/images/maps/other/forest_long_passage.jpg"},
+    {"id": "forest_short_passage", "name": "Short Passage", "image": "/assets/images/maps/other/forest_short_passage.jpg"},
+    {"id": "forest_a_wooded_path", "name": "A Wooded Path", "image": "/assets/images/maps/other/forest_a_wooded_path.jpg", "note": "Add D3 Decayed Trees. Each is Cover 6+ for models next to it."},
+    {"id": "forest_mid_passage", "name": "Mid Passage", "image": "/assets/images/maps/other/forest_mid_passage.jpg"},
+    {"id": "forest_a_dark_hollow", "name": "A Dark Hollow", "image": "/assets/images/maps/other/forest_a_dark_hollow.jpg", "note": "Add D3 Decayed Trees. Each is Cover 6+ for models next to it."},
+    {"id": "forest_cross_passage", "name": "Cross Passage", "image": "/assets/images/maps/other/forest_cross_passage.jpg"},
+    {"id": "forest_broken_arch", "name": "Broken Arch", "image": "/assets/images/maps/other/forest_broken_arch.jpg", "advancedEncounter": {"name": "The Fate of All Worlds"}},
+    {"id": "forest_t_junction_passage", "name": "T-Junction Passage", "image": "/assets/images/maps/other/forest_t_junction_passage.jpg"},
+    {"id": "forest_well_of_the_damned", "name": "Well of the Damned", "image": "/assets/images/maps/other/forest_well_of_the_damned.jpg", "advancedEncounter": {"name": "Death Pit"}, "note": "Add D3 Decayed Trees. Each is Cover 6+ for models next to it."},
+    {"id": "forest_corner_passage", "name": "Corner Passage", "image": "/assets/images/maps/other/forest_corner_passage.jpg"},
+    {"id": "forest_torchlight_path", "name": "Torchlight Path", "image": "/assets/images/maps/other/forest_torchlight_path.jpg", "advancedEncounter": {"name": "Shadowy Hole"}},
+    {"id": "forest_river_of_lost_souls", "name": "River of Lost Souls", "image": "/assets/images/maps/other/forest_river_of_lost_souls.jpg", "advancedEncounter": {"name": "Undying Screams"}},
+    {"id": "forest_runic_stones", "name": "Runic Stones", "image": "/assets/images/maps/other/forest_runic_stones.jpg", "advancedEncounter": {"name": "Dancing Lights"}},
+    {"id": "forest_ancient_statues", "name": "Ancient Statues", "image": "/assets/images/maps/other/forest_ancient_statues.jpg", "advancedEncounter": {"name": "Decay of Time"}, "note": "Add D3 Decayed Trees. Each is Cover 6+ for models next to it."},
+    {"id": "forest_stairs_of_ruin", "name": "Stairs of Ruin", "image": "/assets/images/maps/other/forest_stairs_of_ruin.jpg", "advancedEncounter": {"name": "Thorned Brambles"}},
+    {"id": "forest_tree_of_decay", "name": "Tree of Decay", "image": "/assets/images/maps/other/forest_tree_of_decay.jpg", "advancedEncounter": {"name": "The Blood Tree"}, "note": "Add D3 Decayed Trees. Each is Cover 6+ for models next to it."},
+  ],
+  'Belly of the Beast': [
+    {"id": "belly_a_moist_airway", "name": "A Moist Airway", "image": "/assets/images/maps/other/belly_a_moist_airway.jpg"},
+    {"id": "belly_tasting_room", "name": "Tasting Room", "image": "/assets/images/maps/other/belly_tasting_room.jpg", "advancedEncounter": {"name": "A Million Tongues"}},
+    {"id": "belly_neural_pool", "name": "Neural Pool", "image": "/assets/images/maps/other/belly_neural_pool.jpg", "advancedEncounter": {"name": "Brain Coral"}},
+    {"id": "belly_ribbed_catacombs", "name": "Ribbed Catacombs", "image": "/assets/images/maps/other/belly_ribbed_catacombs.jpg", "advancedEncounter": {"name": "Feeders in the Dark"}},
+    {"id": "belly_cocoon_chamber", "name": "Cocoon Chamber", "image": "/assets/images/maps/other/belly_cocoon_chamber.jpg", "advancedEncounter": {"name": "Cocooned Bodies"}},
+    {"id": "belly_cartilage_tunnels", "name": "Cartilage Tunnels", "image": "/assets/images/maps/other/belly_cartilage_tunnels.jpg", "advancedEncounter": {"name": "Vapor Pustules"}},
+    {"id": "belly_digestive_pit", "name": "Digestive Pit", "image": "/assets/images/maps/other/belly_digestive_pit.jpg", "advancedEncounter": {"name": "Bubbling Acid"}},
+    {"id": "belly_massive_sphincter", "name": "Massive Sphincter", "image": "/assets/images/maps/other/belly_massive_sphincter.jpg", "advancedEncounter": {"name": "Pulled In"}},
+    {"id": "belly_synapse_chamber", "name": "Synapse Chamber", "image": "/assets/images/maps/other/belly_synapse_chamber.jpg", "advancedEncounter": {"name": "Nerve Bundles"}},
+    {"id": "belly_long_passage", "name": "Long Passage", "image": "/assets/images/maps/other/belly_long_passage.jpg"},
+    {"id": "belly_short_passage", "name": "Short Passage", "image": "/assets/images/maps/other/belly_short_passage.jpg"},
+    {"id": "belly_corner_passage", "name": "Corner Passage", "image": "/assets/images/maps/other/belly_corner_passage.jpg"},
+    {"id": "belly_mid_passage", "name": "Mid Passage", "image": "/assets/images/maps/other/belly_mid_passage.jpg"},
+    {"id": "belly_a_fleshy_chamber", "name": "A Fleshy Chamber", "image": "/assets/images/maps/other/belly_a_fleshy_chamber.jpg"},
+    {"id": "belly_spore_folds", "name": "Spore Folds", "image": "/assets/images/maps/other/belly_spore_folds.jpg", "advancedEncounter": {"name": "Hallucinatory Spores"}},
+    {"id": "belly_breathing_nexus", "name": "Breathing Nexus", "image": "/assets/images/maps/other/belly_breathing_nexus.jpg", "advancedEncounter": {"name": "Foul Smell"}},
+    {"id": "belly_thermal_pouch", "name": "Thermal Pouch", "image": "/assets/images/maps/other/belly_thermal_pouch.jpg", "advancedEncounter": {"name": "Wet Heat"}},
+    {"id": "belly_viral_outbreak", "name": "Viral Outbreak", "image": "/assets/images/maps/other/belly_viral_outbreak.jpg", "advancedEncounter": {"name": "Infected Lesions"}},
+    {"id": "belly_t_junction_passage", "name": "T-Junction Passage", "image": "/assets/images/maps/other/belly_t_junction_passage.jpg"},
+    {"id": "belly_cross_passage", "name": "Cross Passage", "image": "/assets/images/maps/other/belly_cross_passage.jpg"},
+  ],
 };
 
 // Cards the printed decks hold twice, counted from Bryan's scans.
@@ -140,6 +181,8 @@ const TWICE = {
   'Targa Plateau': ['A Frozen Path', 'An Ancient Street'],
   'Forbidden Fortress': ['Mid Passage', 'Short Passage', 'T-Junction Passage', 'Corner Passage', 'Long Passage', 'Cross Passage', 'A Courtyard Path', 'A Dojo', 'A Castle Wall', 'A Window Room'],
   'Derelict Ship': ['A Hydroponic Garden', 'A Habitat Ring'],
+  'Forest of the Dead': ['A Wooded Path', 'A Dark Hollow'],
+  'Belly of the Beast': ['A Moist Airway', 'A Fleshy Chamber', 'Mid Passage', 'Corner Passage', 'T-Junction Passage'],
 };
 // Both Mines sets together: these come 3 or 4 times.
 const MINES_COPIES = { 'A Rail Tunnel': 4, 'A Mining Room': 4, 'A Rail Split': 3, 'Short Passage': 3, 'Mid Passage': 3, 'Long Passage': 3, 'Cross Passage': 3, 'T-Junction Passage': 3, 'Corner Passage': 3 };
@@ -148,3 +191,6 @@ for (const c of MAP_DECKS.Mines) if (MINES_COPIES[c.name]) c.copies = MINES_COPI
 
 const DEAD_END = 'If there are no other open Doors on the board, this comes into play with a Cross Path Passage before it.';
 for (const [world, name] of [['Mines', 'Vampire Nest'], ['Mines', 'Void Dance Chamber'], ['Blasted Wastes', 'Altar Of The Beast']]) for (const c of MAP_DECKS[world]) if (c.name === name) c.note = DEAD_END;
+
+// Fire Caves, Deep Forest and the like use another World's Map cards. Found by name, not listed twice.
+for (const { name, as } of WORLD_CARDS) if (as && MAP_DECKS[as]) Object.defineProperty(MAP_DECKS, name, { value: MAP_DECKS[as] });

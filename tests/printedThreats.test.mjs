@@ -67,8 +67,8 @@ test('targeted health and attacks use the correct sheet side without mutating th
   assert.equal(attackProfile(jeb.baseStats,'ranged').shots,4);
 });
 
-test('all 310 scans resolve atomically or skip, for each band and side', () => {
-  assert.equal(printedThreats.length,310);
+test('all printed cards resolve atomically or skip, for each band and side', () => {
+  assert.equal(printedThreats.length,508);
   const before = JSON.stringify(officialEnemies);
   for (const card of printedThreats) for (const size of [1,3,5]) for (const brutal of [true,false]) {
     for (const group of spawn(card,size,brutal)) {
@@ -144,6 +144,7 @@ test('Threat leaders use their base sheet with the changes on their card', () =>
     if (leader.leads) continue; // Warmasters are drawn from their own deck: see moreMissions.test.mjs.
     const card = printedThreats.find(c => c.enemies.some(e => e.name === name || (/Banner/.test(name) && /Banner/.test(e.name))));
     assert.ok(card, name);
+    if (!/^(?:Mines|Caverns|Swamps|Targa|Blasted|Derelict)/.test(card.world)) continue; // Forbidden Fortress variants: see scans1229b.test.mjs.
     for (const brutal of [false, true]) {
       const g = spawn(card, 5, brutal).find(x => x.name === name);
       assert.ok(g, name + ' ' + brutal);

@@ -35,9 +35,9 @@ export default function EnemySpells({ group, world, manual }) {
         <option value="">Or pick the card</option>{d.cards.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
     </div>)}
     {card && <article className="rounded border border-amber-700 p-2 space-y-2">
-      <p><b>{card.name}</b> · {deck.name}{deck.mastery && ' · Mastery'}</p>
+      <p><b>{card.name}</b> · {deck.name}{deck.mastery && ' · ' + (deck.word || 'Mastery')}</p>
       {card.text && <p className="whitespace-pre-line">{card.text}</p>}
-      {deck.mastery && card.mastery && <p><b>Mastery.</b> {card.mastery}</p>}
+      {(deck.mastery || deck.word) && card.mastery && <p><b>{deck.word || 'Mastery'}.</b> {card.mastery}</p>}
       {rules && <CardActions key={drawn.id} world={world} manual={manual} card={{ name: card.name, effect: '', rules }}
         applied={drawn.applied} saveCard={result => save({...drawn,applied:result.record},result)} />}
       <button type="button" className={btn} onClick={() => save(null)}>Done</button>

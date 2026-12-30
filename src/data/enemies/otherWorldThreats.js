@@ -68,9 +68,7 @@ const big = ['Peril+3','Peril+6','Peril+9'], sacks = ['2','D3+1','D3+3'];
 targa.push(nest('Ancient Spiders',['2 Peril','3 Peril','4 Peril'],['1','D3','D3+2']));
 const partial = {
   Trederra: [nest('Trench Spiders',big,sacks)],
-  'Forest of the Dead': [nest('Nightshade Spiders',big,sacks), card('Nightshade Spiders',['Peril','6','2 Peril'])],
   Pharrox: [nest('Crab Spiders',['2 Peril','3 Peril','4 Peril'],sacks), card('Crab Spiders',['Peril','6','2 Peril'])],
-  // Belly of the Beast: Bile Spiders and Egg Sacks waits for the Bile Spider sheet. Its text is in the card library.
 };
 export const otherWorldThreats = [
   ...Object.entries(partial).flatMap(([world,cards]) => cards.map(c=>({...c,world,level:null,partial:true}))),

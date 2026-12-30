@@ -44,7 +44,7 @@ function WorldDeck({ setWorld, onChange, value, compact, worlds }) {
     : (value ? worlds.find((c) => c.name === value) ?? current : current);
 
   if (compact) {
-    return (
+    return (<>
       <div className="flex items-center gap-2">
         <button onClick={drawWorld} className="btn btn-sm btn-primary">
           Draw World
@@ -55,7 +55,10 @@ function WorldDeck({ setWorld, onChange, value, compact, worlds }) {
           {worlds.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
         </select>
       </div>
-    );
+      {displayCard?.name === value && displayCard.rules !== 'No special effects.' && <details className="text-sm">
+        <summary className="min-h-[44px] cursor-pointer py-2">World rules · {displayCard.name}</summary>
+        <p>{displayCard.rules}</p>{displayCard.earth && <p>{displayCard.earth}</p>}</details>}
+    </>);
   }
 
   return (

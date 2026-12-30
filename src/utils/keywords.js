@@ -15,7 +15,7 @@ export function wornKeywords(hero) {
   for (const { item } of equippedItems(hero?.gear)) for (const line of [item, ...(item.upgrades || []).map((u) => u?.card)].flatMap((c) => c?.effects || [])) {
     if (typeof line !== 'string') continue;
     for (const part of line.split(/[.;\n]\s*/)) {
-      const m = /^(?:you )?gains? (?:the )?(?:Keyword )?(Tribal|Holy|Law|Outlaw|Traveler|Frontier|Scout|Magik|Occult|Performer|Showman|Science|Soldier|Medical)$/i.exec(part.trim());
+      const m = /^(?:you )?gains? (?:the )?(?:Keyword )?(Tribal|Holy|Law|Outlaw|Traveler|Frontier|Scout|Magik|Occult|Performer|Showman|Science|Soldier|Medical|Samurai|Stealth|Myth)$/i.exec(part.trim());
       if (m) found.push(m[1][0].toUpperCase() + m[1].slice(1).toLowerCase());
     }
   }
@@ -23,7 +23,8 @@ export function wornKeywords(hero) {
 }
 
 /** From a Trederran Faction card, or from being a Vampire, Zombie or Werewolf Hero. */
-const cardKeywords = (hero) => [...(factionOf(hero)?.keywords || []), ...(Array.isArray(hero?.conditions?.curse) ? hero.conditions.curse : []).flatMap((c) => (c && !c.removed && c.keywords) || [])];
+const cardKeywords = (hero) => [...(factionOf(hero)?.keywords || []), ...(Array.isArray(hero?.conditions?.curse) ? hero.conditions.curse : []).flatMap((c) => (c && !c.removed && c.keywords) || []),
+  ...(Array.isArray(hero?.conditions?.permanent) ? hero.conditions.permanent : []).flatMap((c) => (c?.honor && !c.removed && c.keywords) || [])];
 
 /** The Hero's own keywords plus those from worn items. Save only getKeywords(). */
 export const activeKeywords = (hero) => [...new Set([...getKeywords(hero), ...wornKeywords(hero), ...cardKeywords(hero)])];

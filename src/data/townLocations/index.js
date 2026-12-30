@@ -21,7 +21,11 @@ import gladiatorArena from './gladiatorArena';
 import scavengerDoc from './scavengerDoc';
 import wastelandWorkshop from './wastelandWorkshop';
 
+// ---- Feudal Village ----
+import { FEUDAL_LOCATIONS, VILLAGE_CAMP } from './FeudalVillage/index.js';
+
 export const townLocations = [
+  ...FEUDAL_LOCATIONS, VILLAGE_CAMP,
   // Frontier Town
   blacksmith,
   church,

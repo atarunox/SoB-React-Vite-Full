@@ -71,6 +71,24 @@ export function applyThreatEffects(stats, line, heroes) {
     if (stats.melee) stats.melee = {...stats.melee, damage:stats.damage};
     stats.keywords = [...keywords];
   }
+  // Changes printed for one line of the card: "The Onmorake is -12 Health", "with +2 Health each".
+  if (line.mod) {
+    const { baseHealth, ...by } = line.mod;
+    if (baseHealth) stats.health = stats.baseHealth ?? stats.health;
+    for (const [key, n] of Object.entries(by)) if (Number.isFinite(Number(stats[key]))) stats[key] = Math.max(key === 'health' ? 1 : 0, Number(stats[key]) + n);
+    if (by.combat && stats.melee?.combat != null) stats.melee = {...stats.melee, combat:stats.combat};
+  }
+  // Forest of the Dead: the Enemies of another World, back from the dead.
+  if (line.cursed) {
+    stats.keywords = [...new Set([...(stats.keywords || []), 'Undead'])];
+    stats.abilities = [...(stats.abilities || []), 'Fear (1) – A Hero starting their Activation adjacent takes 1 Horror Hit.'];
+    if (line.cursed === 'rotting') {
+      stats.xp = typeof stats.xp === 'number' ? stats.xp + 5 : String(stats.xp ?? '').replace(/^\d+/, n => Number(n) + 5);
+      stats.defense = Math.max(Number(stats.defense), Math.min(5, Number(stats.defense) + 1));
+      if (Number.isFinite(Number(stats.move))) stats.move = Math.max(0, Number(stats.move) - 2);
+    }
+  }
+  stats.heroes = heroes;
   return (line.elite || 0) + Number(/free Elite Ability/i.test(rules) &&
     (!rules.includes('5-6 Heroes') || heroes >= 5));
 }

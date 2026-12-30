@@ -61,7 +61,7 @@ export const DEC28_WORLDS = [
   wastes('bw_dune_rifle', 'Dune Rifle', 'Gun', ['Gun', 'Rifle'], 650, ['Range 9, Shots 4.', 'Critical Hits only ignore 1 point of Defense.'], { upgradeSlots: 3, twoHanded: true }),
 ];
 
-/** Cards of a World the app has no deck for. The DM can give them, but they are never drawn. */
+/** The first Forest of the Dead Artifacts. The rest are in forestBellyArtifacts.js. */
 export const DEC28_FOREST = [
   forest('forest_grave_shovel', 'Grave Shovel', 'None', ['Tool'], 200, ['You roll 1 extra die when Scavenging.', 'Once per Turn, you may cancel and re-draw a Scavenge card you just drew. If the new card is Nothing Here, discard this Item on the D6 roll of 1 or 2.'], { weight: 0 }),
   forest('forest_the_book_of_names', 'The Book of Names', 'None', ['Book', 'Death'], 650, ['Once per Fight, choose an Enemy model to look up its true name in the book. Until the end of the Fight, it is -1 on its To Hit rolls against you (6+ may still trigger special effects), and you are +1 Damage on all of your Attacks against it (or +2 if it is a Demon).'], { restrictions: ['Requires Lore 4 or higher to use'] }),

@@ -176,6 +176,7 @@ export function getAttackOptions(hero, target = null, help = []) {
           : { label: w.item.name, change: ['Spirit', 'Agility'].includes(p.shots) ? `${Number(stats[p.shots]) || 0} shots (your ${p.shots})` : `${p.shots} shots` }],
       };
       if (part.damage) part.why.push({ label: part.name, change: `${signed(part.damage)} Damage` });
+      if (p.hitPenalty) { part.toHit = Math.min(6, part.toHit + p.hitPenalty); part.why.push({ label: part.name, change: `needs ${p.hitPenalty} higher to hit` }); }
       if (type === 'ranged' && p.bothHands && !gear.some((g) => g !== w && g.slot !== w.slot && HANDS.includes(g.slot))) {
         part.dice += p.bothHands.shots || 0; part.damage += p.bothHands.damage || 0; part.ignoresArmor ||= !!p.bothHands.ignoresArmor;
         part.why.push({ label: `${part.name} in both hands`, change: `${signed(p.bothHands.shots)} shot, ${signed(p.bothHands.damage)} Damage` });

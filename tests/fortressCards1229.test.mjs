@@ -39,9 +39,9 @@ test('every Fortress Encounter has something to do or to read', () => {
   assert.deepEqual(plan.steps.at(-1).times, { of: 'sanityLost', per: 2 });
 });
 
-test('the Fortress is a place to start, not a World card to draw', () => {
+test('the Fortress is a place to start and one of the World cards', () => {
   assert.ok(WORLD_CARDS.some((w) => w.name === F));
-  assert.ok(!drawableWorlds().some((w) => w.name === F));
+  assert.ok(drawableWorlds().some((w) => w.name === F) && !drawableWorlds().some((w) => w.name === 'Hexcrawl'));
   assert.equal(missionWorld(missionById('riders_of_the_storm')), F);
   assert.equal(missionWorld(missionById('if_it_bleeds')), null);
 });

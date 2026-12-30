@@ -162,7 +162,12 @@ import templeEntries from './BlastedWastesTown/Temple/templeItems.js';
 // ============================================================================
 // MAKE TABS BY SHOP (ctx aware)
 // ============================================================================
+import { FEUDAL_LOCATIONS, VILLAGE_CAMP } from './FeudalVillage/index.js';
+
 export const makeTabsByShop = (ctx) => ({
+  // ====================== FEUDAL VILLAGE ======================
+  ...Object.fromEntries([...FEUDAL_LOCATIONS, VILLAGE_CAMP].map((l) => [l.id, catList(...l.tabs.map((t) => cat(t.id, t.label, t.entries, ctx)))])),
+
   church: catList(
     cat('rituals', 'Holy Rituals', churchRituals, ctx),
     cat('auras', 'Blessed Auras', churchBlessedAuras, ctx),

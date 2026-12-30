@@ -10,11 +10,13 @@ import { sameTown } from '../../utils/inventoryExchange';
 // - End Town Stay / Leave Town
 // - Debug mode for testing locations
 
-import { newTownDay, noTown, townRules } from '../../utils/townTypes';
+import { FEUDAL_EVENTS, FEUDAL_HAZARDS } from '../../data/charts/feudalTownHazards';
+import { useWorld } from '../../context/WorldContext';
+import { newTownDay, noTown, townKind, townRules } from '../../utils/townTypes';
 import TownVisitPanel from './TownVisitPanel';
 import HazardRoll from './HazardRoll';
 import { CAMP_HAZARDS, TOWN_EVENTS } from '../../data/charts/townHazards';
-import { FRONTIER_TOWN_IDS, shopDataById } from '../../data/shopDataByID';
+import { BLASTED_WASTES_TOWN_IDS, FEUDAL_VILLAGE_IDS, FRONTIER_TOWN_IDS, shopDataById } from '../../data/shopDataByID';
 import { useAdventure } from '../../context/AdventureContext';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
@@ -44,6 +46,7 @@ import {
 } from '../../utils/locationEventsEngine';
 
 // Registered location IDs for the debug reset panel
+const FEUDAL_IDS = [...FEUDAL_VILLAGE_IDS, 'villageCamp'].map((id) => ({ id, label: shopDataById[id].name }));
 const LOCATION_IDS = [
   { id: 'blacksmith', label: 'Blacksmith' },
   { id: 'church', label: 'Church' },
@@ -89,15 +92,17 @@ export default function TownStayManager({ posse = [], updateHero, travel, childr
     if (!saved) window.alert('Town stock changed or could not sync. Check the current day before trying again.');
     return saved;
   };
+  const { world } = useWorld() || {}, kind = townKind(adventure, world), feudal = kind === 'feudal';
+  const townIds = { frontier: FRONTIER_TOWN_IDS, wastes: BLASTED_WASTES_TOWN_IDS, feudal: FEUDAL_VILLAGE_IDS }[kind];
   const eventDice = townRules(adventure).eventDice;
   const shut = adventure.townDestroyed || [];
   const [shutLog, setShutLog] = useState(null);
   const closeRandom = (result, stamp) => {
-    const open = FRONTIER_TOWN_IDS.filter(id => id !== 'campSite' && !townRules(adventure).closed(id)), hit = [];
+    const open = townIds.filter(id => id !== 'campSite' && !townRules(adventure).closed(id)), hit = [];
     const roll = 1 + Math.floor(Math.random() * 6), count = result.destroy === 'D3' ? Math.ceil(roll / 2) : 1;
     for (let i = 0; i < count && open.length; i++) hit.push(...open.splice(Math.floor(Math.random() * open.length), 1));
-    updateAdventure({ townDestroyed: [...new Set([...shut, ...hit, ...(result.camp ? ['campSite'] : [])])] });
-    setShutLog({ stamp, text: `${result.closes ? 'Closed' : 'Burned down'}: ${[...hit, ...(result.camp ? ['campSite'] : [])].map(id => (id === 'campSite' ? 'Camp Site' : shopDataById[id]?.name || id)).join(', ') || 'nothing left'}.` });
+    updateAdventure({ townDestroyed: [...new Set([...shut, ...hit, ...(result.camp ? [feudal ? 'villageCamp' : 'campSite'] : [])])] });
+    setShutLog({ stamp, text: `${result.closes ? 'Closed' : 'Burned down'}: ${[...hit, ...(result.camp ? [feudal ? 'villageCamp' : 'campSite'] : [])].map(id => (id === 'campSite' ? 'Camp Site' : shopDataById[id]?.name || id)).join(', ') || 'nothing left'}.` });
   };
   const chartMod = Number(loadTownState().stayMods?.hazardRollMod) || 0;
   const [ts, setTs] = useState(loadTownState);
@@ -390,7 +395,7 @@ export default function TownStayManager({ posse = [], updateHero, travel, childr
         )}
 
         {active && <div className="mt-3"><h4 className="font-bold">Town Event Chart</h4>
-          <HazardRoll chart={TOWN_EVENTS} label="Town Event" mod={chartMod} modText="Ambushed Caravan">
+          <HazardRoll chart={feudal ? FEUDAL_EVENTS : TOWN_EVENTS} label="Town Event" mod={chartMod} modText="Ambushed Caravan">
             {(result, stamp) => <>
               {result.destroy && (shutLog?.stamp === stamp ? <p role="status">{shutLog.text}</p> :
                 <button type="button" className="btn min-h-[44px]" onClick={() => closeRandom(result, stamp)}>{result.closes ? 'Close a Random Location' : 'Burn down D3 Random Locations'}</button>)}
@@ -413,7 +418,7 @@ export default function TownStayManager({ posse = [], updateHero, travel, childr
       {active && <div className="town-box">
         <h3>Camp Site Hazard</h3>
         <p className="text-sm">Every Hero that sleeps at the Camp Site rolls once before their Day in Town. A Hero with a Tent adds 1.</p>
-        <HazardRoll chart={CAMP_HAZARDS} label="Camp Hazard" mod={chartMod} modText="Ambushed Caravan" />
+        <HazardRoll chart={feudal ? FEUDAL_HAZARDS : CAMP_HAZARDS} label="Camp Hazard" mod={chartMod} modText="Ambushed Caravan" />
       </div>}
 
       {/* ====== DAY CONTROLS ====== */}
@@ -563,7 +568,7 @@ export default function TownStayManager({ posse = [], updateHero, travel, childr
             <div>
               <h4 className="text-sm font-semibold mb-1">Reset Individual Locations</h4>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-1">
-                {LOCATION_IDS.map(loc => {
+                {(feudal ? FEUDAL_IDS : LOCATION_IDS).map(loc => {
                   const hasEvent = ts.locationEvents?.[loc.id]?.rolled;
                   return (
                     <button
@@ -587,7 +592,7 @@ export default function TownStayManager({ posse = [], updateHero, travel, childr
                 <strong>Rolled events:</strong>{' '}
                 {rolledEvents.map(k => {
                   const ev = ts.locationEvents[k];
-                  const label = LOCATION_IDS.find(l => l.id === k)?.label || k;
+                  const label = [...LOCATION_IDS, ...FEUDAL_IDS].find(l => l.id === k)?.label || k;
                   return `${label} (roll: ${ev.result?.roll ?? '?'})`;
                 }).join(', ')}
               </div>

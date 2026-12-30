@@ -3,7 +3,8 @@ import { withScans } from '../../utils/printedDecks.js';
 // src/components/DM/DMGrowingDreadDrawer.jsx
 import CardActions from './CardActions';
 import React, { useState } from "react";
-import { GROWING_DREAD_CARDS } from "../../data/growingDreadCards";
+import { useAdventure } from "../../context/AdventureContext";
+import { FORTRESS, dreadDeckFor, homeDeck, rightPile } from "../../utils/homeDecks";
 import { useScannedCards } from "../../hooks/useScannedCards";
 import { useCombatState } from "../../hooks/useCombatState";
 
@@ -14,17 +15,6 @@ function shuffleFY(arr) {
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
-}
-
-// Optional: if your cards include tags like ["Western","Jargono"] etc.
-function filterByWorld(cards, world) {
-  if (!cards?.length) return [];
-  // Accept if no tags OR tags include this world
-  return cards.filter(c => {
-    const tags = Array.isArray(c.tags) ? c.tags.map(t => t.toLowerCase()) : [];
-    if (tags.length === 0) return true;
-    return tags.includes(String(world).toLowerCase());
-  });
 }
 
 export default function DMGrowingDreadDrawer({ world = "Mines" }) {
@@ -40,18 +30,12 @@ export default function DMGrowingDreadDrawer({ world = "Mines" }) {
   // Index for cycling through hand cards
   const [handIndex, setHandIndex] = useState(0);
 
-  // Seed / reseed deck on world change
-  // Opening this drawer again must not throw away the stack: cards add to it from other screens.
-  const seededFor = React.useRef(growingDreadHand.length || growingDreadActive.length ? world : null);
+  // The Fortress has its own Growing Dread deck. Changing World through a Gate keeps the deck and the stack.
+  const home = homeDeck(world, (useAdventure() || {}).state);
+  const freshPile = () => shuffleFY(fullDeck(withScans(dreadDeckFor(home), scanned)));
   React.useEffect(() => {
-    if (seededFor.current === world) return;
-    seededFor.current = world;
-    const pool = fullDeck(withScans(filterByWorld(GROWING_DREAD_CARDS, world), scanned));
-    const seeded = shuffleFY(pool);
-    setGrowingDreadDeck(seeded);
-    setGrowingDreadHand([]);
-    setGrowingDreadActive([]);
-  }, [world, scanned, setGrowingDreadDeck, setGrowingDreadHand, setGrowingDreadActive]);
+    if (rightPile(growingDreadDeck, home, () => null) === null) setGrowingDreadDeck(freshPile());
+  }, [home]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Draw card and add directly to hand (held until played or end of mission)
   const drawCard = () => {
@@ -86,13 +70,11 @@ export default function DMGrowingDreadDrawer({ world = "Mines" }) {
   };
 
   const reshuffle = () => {
-    const pool = fullDeck(withScans(filterByWorld(GROWING_DREAD_CARDS, world), scanned));
-    setGrowingDreadDeck(shuffleFY(pool));
+    setGrowingDreadDeck(freshPile());
   };
 
   const resetAll = () => {
-    const pool = fullDeck(withScans(filterByWorld(GROWING_DREAD_CARDS, world), scanned));
-    setGrowingDreadDeck(shuffleFY(pool));
+    setGrowingDreadDeck(freshPile());
     setGrowingDreadHand([]);
     setGrowingDreadActive([]);
     setHandIndex(0);
@@ -103,7 +85,7 @@ export default function DMGrowingDreadDrawer({ world = "Mines" }) {
 
   return (
     <div className="p-4 bg-white rounded shadow-md space-y-4">
-      <h2 className="text-xl font-bold">Growing Dread Deck</h2>
+      <h2 className="text-xl font-bold">{home === FORTRESS && "Fortress "}Growing Dread Deck</h2>
       <p className="text-xs text-gray-500">
         Drawn cards are held face-down in your hand until played or the mission ends. Reveal to peek at any time.
       </p>
@@ -112,7 +94,7 @@ export default function DMGrowingDreadDrawer({ world = "Mines" }) {
           Draw Growing Dread
         </button>
         <button onClick={reshuffle} className="btn btn-secondary">Reshuffle Deck</button>
-        <button onClick={resetAll} className="btn btn-warning">Reset (World: {world})</button>
+        <button onClick={resetAll} className="btn btn-warning">Reset</button>
         <span className="text-sm text-gray-600">Deck: {growingDreadDeck.length}</span>
       </div>
 

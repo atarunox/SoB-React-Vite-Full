@@ -1,4 +1,4 @@
-import { fullDeck } from '../../data/deckCopies';
+import { useAdventure } from '../../context/AdventureContext';
 import EliteRolls from './EliteRolls';
 import EnemyAbilities from './EnemyAbilities';
 import EnemyTraits from './EnemyTraits';
@@ -6,8 +6,7 @@ import EnemySpells from './EnemySpells';
 import React, { useState } from "react";
 import EnemyHealth from './EnemyHealth';
 import { getAllStatsWithBreakdown } from "../../utils/enemyModifiers";
-import { DARKNESS_CARDS } from "../../data/darknessCards";
-import { GROWING_DREAD_CARDS } from "../../data/growingDreadCards";
+import { darknessDeckFor, drawAny, dreadDeckFor, homeDeck } from "../../utils/homeDecks";
 import StatBreakdownModal from "./StatBreakdownModal";
 import { getEnemyDifficulty } from "../../utils/enemyUtils";
 
@@ -20,6 +19,7 @@ export default function EnemyGroupCard({
   posse = [],
   globalModifiers = [],
 }) {
+  const adventure = useAdventure();
   const [breakdownModal, setBreakdownModal] = useState({ show: false, stat: "", breakdown: null });
   const [manualOverrides, setManualOverrides] = useState(group.manualOverrides || {});
 
@@ -42,8 +42,9 @@ export default function EnemyGroupCard({
   // Use brutal flag from enemy data OR from posse level
   const isBrutal = group.baseStats?.brutal ?? brutal;
 
+  const home = homeDeck(group.baseStats?.world, adventure?.state);
   const drawDarkness = () => {
-    const deck = fullDeck(DARKNESS_CARDS), card = deck[Math.floor(Math.random() * deck.length)];
+    const card = drawAny(darknessDeckFor(home));
     const newGroups = structuredClone(allGroups);
     newGroups[groupIdx].modifiers.push({
       type: "darkness", name: card.name, effect: card.effect || {},
@@ -52,7 +53,7 @@ export default function EnemyGroupCard({
     setCombatGroups(newGroups);
   };
   const drawGrowingDread = () => {
-    const deck = fullDeck(GROWING_DREAD_CARDS), card = deck[Math.floor(Math.random() * deck.length)];
+    const card = drawAny(dreadDeckFor(home));
     const newGroups = structuredClone(allGroups);
     newGroups[groupIdx].modifiers.push({
       type: "growingDread", name: card.name, effect: card.effect || {},

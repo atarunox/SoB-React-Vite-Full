@@ -1,3 +1,4 @@
+import { passageEncounters } from '../../data/encounters/bellyEncounters.js';
 import VotePanel from './VotePanel';
 import { promptOf, tally } from '../../utils/encounterVote';
 import { isDead } from '../../utils/heroConditions';
@@ -189,7 +190,9 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     const next = {...placed,...fit,depth};
     // Vampire Nest and Altar of the Beast bring a Cross Passage when nothing else is open.
     const extra = needsPassage(next) && passageBefore(next);
-    save({tiles:extra ? extra.tiles : next.mission.tiles,pending:{world:to}}, {depth:extra ? extra.depth : depth, ...places, ...fit, ...(extra && extra.patch)});
+    // Every Passage in the Belly of the Beast brings a Passage Encounter.
+    const passage = to === 'Belly of the Beast' && / Passage$/.test(tile.name) && {...place(passageEncounters,'Belly Passage'),drawId:newId(),rolls:[]};
+    save({tiles:extra ? extra.tiles : next.mission.tiles,pending:{world:to,...passage}}, {depth:extra ? extra.depth : depth, ...places, ...fit, ...(extra && extra.patch)});
   }
   const challenge = challengeOf(m);
   const newId = () => globalThis.crypto?.randomUUID?.() || String(Date.now());
@@ -345,7 +348,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
             </>}
           </div>
           {challenge?.encounters.length > 0 && <p>Trail of Gore: a Token with no Clue Icon has 1 extra Challenge encounter.</p>}
-          {modesOf(m).filter(x => x.deck).map(x => <p key={x.id}>{x.chance ? `Also rolls a D6: on 1-${x.chance} it adds` : 'Also draws'} 1 {x.deckName} encounter.</p>)}
+          {modesOf(m).filter(x => x.deck).map(x => <p key={x.id}>{x.chance ? `Also rolls a D6: on ${x.from ? x.from + '+' : '1-' + x.chance} it adds` : 'Also draws'} 1 {x.deckName} encounter.</p>)}
         </div>}
         {card && <>
           {p.also?.length > 0 && <p>After this one: {p.also.length} more encounter{p.also.length === 1 ? '' : 's'} ({p.also.map(x => x.entry.world).join(', ')}).</p>}

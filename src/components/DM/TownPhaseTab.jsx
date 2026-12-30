@@ -3,6 +3,9 @@ import React, { useState } from 'react';
 import { travelHazardChart } from '../../data/charts/travelHazardChart';
 import { wastelandTravelHazardChart } from '../../data/charts/wastelandTravelHazardChart';
 import { fortressTravelHazardChart } from '../../data/charts/fortressTravelHazardChart';
+import { expandedTravelHazardChart } from '../../data/charts/expandedTravelHazardChart';
+import { useAdventure } from '../../context/AdventureContext';
+import { townKind } from '../../utils/townTypes';
 import { useWorld } from '../../context/WorldContext';
 import { townTraitsChart } from '../../data/charts/townTraitsChart';
 import '../TownTab/Town.css';
@@ -17,9 +20,10 @@ export default function TownPhaseTab({ posse = [], updateHero }) {
 
   const { world } = useWorld() || {};
   const [picked, setPicked] = useState(null);
-  const kind = picked ?? (/wastes|canyons/i.test(world || '') ? 'wastes' : /fortress/i.test(world || '') ? 'fortress' : 'frontier');
+  const { state } = useAdventure();
+  const kind = picked ?? { wastes: 'wastes', feudal: 'expanded', frontier: 'frontier' }[townKind(state, world)];
   const rollHazard = () => {
-    const chart = { wastes: wastelandTravelHazardChart, fortress: fortressTravelHazardChart, frontier: travelHazardChart }[kind];
+    const chart = { wastes: wastelandTravelHazardChart, fortress: fortressTravelHazardChart, expanded: expandedTravelHazardChart, frontier: travelHazardChart }[kind];
     const die = () => 1 + Math.floor(Math.random() * 6);
     // The Fortress chart is rolled with 3D6, the others with a D36.
     const card = kind === 'fortress' ? chart[die() + die() + die() - 3] : chart[Math.floor(Math.random() * chart.length)];
@@ -39,7 +43,7 @@ export default function TownPhaseTab({ posse = [], updateHero }) {
       <section className="town-box town-travel" ref={travel} tabIndex={-1}>
       <h3>Travel &amp; town traits</h3>
       <div className="flex gap-2 flex-wrap" role="group" aria-label="Travel Hazard chart">
-        {[['frontier', 'Frontier chart'], ['wastes', 'Wasteland chart'], ['fortress', 'Fortress chart']].map(([v, label]) => <button key={label} aria-pressed={kind === v}
+        {[['frontier', 'Frontier chart'], ['wastes', 'Wasteland chart'], ['expanded', 'Feudal Village chart'], ['fortress', 'Fortress core chart (3D6)']].map(([v, label]) => <button key={label} aria-pressed={kind === v}
           className={'btn min-h-[44px]' + (kind === v ? ' btn-primary' : '')} onClick={() => setPicked(v)}>{kind === v ? '✓ ' : ''}{label}</button>)}
       </div>
       <div className="town-pair">

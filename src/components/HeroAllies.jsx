@@ -6,7 +6,7 @@ import { usePosse } from '../context/PosseContext';
 import { ALLY_CARDS } from '../data/allies';
 import { bagOf } from '../utils/itemCatalog';
 import { isRealItem } from '../utils/items';
-import { ADVANCED, active, alliesOf, allyNamed, allyNumbers, canCarry, carried, changeAlly, checkDice, dismiss, fighter, fixedToken, fuse, growUp, loadCount, reviveSelf, specialtiesFor, specialtyOf, startRoll, handItem, handToken, hire, hirePrice, hireProblem, keepOn, keepPrice, levelUp, moveStone, mutate, mutationDue, sideOf, takeItem, takeToken, traitsOf, wear } from '../utils/allies';
+import { ADVANCED, active, alliesOf, allyNamed, allyNumbers, canCarry, carried, changeAlly, checkDice, dismiss, fighter, fixedToken, fuse, growUp, loadCount, reviveSelf, specialtiesFor, specialtyOf, swapWeapon, startRoll, handItem, handToken, hire, hirePrice, hireProblem, keepOn, keepPrice, levelUp, moveStone, mutate, mutationDue, sideOf, takeItem, takeToken, traitsOf, wear } from '../utils/allies';
 import './HeroAllies.css';
 
 const money = (n) => '$' + n;
@@ -73,7 +73,7 @@ function Sheet({ hero, ally, posse, busy, act, manual, close, tell }) {
   }
   async function send(what) {
     let d, fate; try { d = what === 'skill' ? 0 : die('Check it Out!'); fate = what === 'darkness' && d < 4; } catch { return; }
-    const text = { skill: 'Add 2 dice to that Skill test.', prevent: `Prevent ${d} Wounds or ${d} Sanity Damage to one Hero, from a single source.`, darkness: `The Darkness card is canceled. Rolled ${d}: ${fate ? 'the DM also rolls once for his Gruesome Fate. He counts as being in your space.' : 'he gets away.'}` }[what];
+    const text = { skill: 'Add 2 dice to that Skill test.', damage: `Add ${Math.ceil(d / 2)} Damage to one Hit.`, prevent: `Prevent ${d} Wounds or ${d} Sanity Damage to one Hero, from a single source.`, darkness: `The Darkness card is canceled. Rolled ${d}: ${fate ? 'the DM also rolls once for his Gruesome Fate. He counts as being in your space.' : 'he gets away.'}` }[what];
     if (window.confirm(`Discard ${name} for this?`) && await act((h) => dismiss(h, id))) { tell(`${name}: ${text}`); close(); }
   }
   const change = (patch) => act((h) => changeAlly(h, id, (a) => wear(a, patch)));
@@ -99,12 +99,13 @@ function Sheet({ hero, ally, posse, busy, act, manual, close, tell }) {
       <button className="btn" disabled={busy || (ally.dead && state.active) || (Number(hero.gold) || 0) < price} onClick={() => act((h) => keepOn(h, id, posse))}>{ally.dead && state.active ? 'Bring him back in Town' : (Number(hero.gold) || 0) < price ? `Needs ${money(price)}` : `${ally.dead ? 'Bring him back' : 'Keep him'} for ${money(price)}`}</button>
       {ally.dead && <button className="btn" disabled={busy} onClick={() => set((a) => { const { dead, ...rest } = a; return { ...rest, health: Math.max(1, a.health), sanity: Math.max(1, a.sanity) }; })}>Not dead: that was a mistake</button>}</section>}
     {!big && side.uses && !out && <section className="ally-way"><h3>Check it Out!</h3><p>Discard {name} to do one of these.</p>
-      {[['skill', '+2 dice on a Skill test'], ['prevent', 'Prevent D6 Wounds or Sanity Damage'], ['darkness', 'Cancel a Darkness card']].map(([k, label]) => <button key={k} className="btn" disabled={busy} onClick={() => send(k)}>{label}</button>)}</section>}
+      {[['skill', '+2 dice on a Skill test'], ['damage', '+D3 Damage to one Hit'], ['prevent', 'Prevent D6 Wounds or Sanity Damage'], ['darkness', 'Cancel a Darkness card']].filter(([k]) => side.uses.includes(k)).map(([k, label]) => <button key={k} className="btn" disabled={busy} onClick={() => send(k)}>{label}</button>)}</section>}
     {extra?.start && !ally.started && !ally.dead && <button className="btn btn-primary ally-wide" disabled={busy} onClick={begin}>Roll his starting {extra.start === 'mutation' ? 'Mutation (D6-2)' : 'Upgrade (D6+2)'}</button>}
     {ally.dead && traits.some((t) => t.sidekick) && !ally.once?.sidekick && <button className="btn btn-primary ally-wide" disabled={busy} onClick={() => set(reviveSelf)}>Sidekick: use his Revive Token</button>}
-    {ally.dead && extra?.gritRevive && <p className="ally-note">Man&apos;s Best Friend: the Heroes may pay {extra.gritRevive} Grit together to Revive it. Take the Grit off, then tap “Not dead” above.</p>}
+    {ally.dead && extra?.gritRevive && <p className="ally-note">{extra.name}: the Heroes may pay {extra.gritRevive} Grit together to Revive it. Take the Grit off, then tap “Not dead” above.</p>}
     {ally.dead && extra?.id === 'stray_dog' && <p className="ally-note">Unknown Past: roll a D6 now. {extra.rules[1][1]}</p>}
     {ally.dead && extra?.id === 'loco' && (ally.tokens || []).includes('Dynamite') && <p className="ally-note">Roll a D6 for each Dynamite he still has. On 4+ it explodes in his space.</p>}
+    {big && !out && side.swap && !extra?.weapons && <button className="btn ally-wide" disabled={busy} onClick={() => set(swapWeapon)}>{ally.swapped ? 'Rifle · change back to the Spear' : 'Spear · take the Rifle instead'} (start of the Adventure)</button>}
     {big && mutationDue(ally, n) && <button className="btn btn-primary ally-wide" disabled={busy} onClick={mutation}>Corruption is at {n.resistance}. Roll a Mutation</button>}
     {big && !out && n.kick > 0 && <button className="btn ally-wide" onClick={kick}>Kick · D{n.kick} Wounds{n.kicks > 1 ? ' to each of 2 Enemies' : ''}</button>}
     {big && !out && n.checks && <p>Check it Out! The DM rolls this on Explore, under Henchmen and Allies{checkDice(ally) > 2 ? ' (3 dice, drop the lowest)' : ''}.</p>}
@@ -121,7 +122,7 @@ function Sheet({ hero, ally, posse, busy, act, manual, close, tell }) {
       <dl className="ally-stats">{['Initiative', 'Move', 'Combat', 'Melee To-Hit', 'Ranged To-Hit', 'Defense', 'Willpower', 'Armor'].filter((k) => me.stats[k] != null && me.stats[k] !== '—' && me.stats[k] !== '').map((k) => <div key={k}><dt>{{ 'Melee To-Hit': 'Melee', 'Ranged To-Hit': 'Range' }[k] || k}</dt><dd>{String(me.stats[k])}</dd></div>)}</dl>
       {ally.markers && <p>Markers: {Object.entries(ally.markers).filter(([, v]) => v).map(([k, v]) => `${k} ${v === true ? '' : v}`).join(', ')} <button type="button" className="btn" onClick={() => set((a) => ({ ...a, markers: null }))}>Clear markers</button></p>}
       {side.chart && !ally.dead && <button className="btn ally-wide" disabled={busy || (ally.xp || 0) < side.chart.xp || ally.upgrades.length >= 6} onClick={upgrade}>Level up · {side.chart.xp} Ally XP</button>}
-      {extra?.grows && !ally.dead && <button className="btn ally-wide" disabled={busy || (ally.xp || 0) < extra.grows} onClick={() => set(growUp)}>Become a normal Faithful Dog · {extra.grows} Ally XP</button>}
+      {extra?.grows && !ally.dead && <button className="btn ally-wide" disabled={busy || (ally.xp || 0) < extra.grows} onClick={() => set(growUp)}>Become a normal {ALLY_CARDS[ally.card].name} · {extra.grows} Ally XP</button>}
       {side.warps?.chart.some((c, i) => c.fuse && (ally.mutations || []).includes(i + 1)) && loadCount(ally) > 0 && !ally.dead && <button className="btn ally-wide" disabled={busy} onClick={fuseLoad}>Fused with Load: roll for what it carries</button>}
       {steel && !out && <button className="btn ally-wide" disabled={busy || ally.used} onClick={() => cancel(steel.cancel)}>{ally.used ? 'Steel Will: used this Adventure' : `Steel Will: cancel a Growing Dread card on ${steel.cancel}+`}</button>}
       {traits.map((t) => <p key={t.from + t.name}><b>{t.name}</b> ({t.from}). {t.text}</p>)}

@@ -9,6 +9,8 @@ import { gearCards } from '../../data/items/gearCards';
 import { mineArtifacts } from '../../data/items/mineArtifacts';
 import { otherWorldArtifacts } from '../../data/items/otherWorldArtifacts';
 import { DARKNESS_CARDS } from '../../data/darknessCards';
+import { FORTRESS_DARKNESS, FORTRESS_DREAD } from '../../data/fortressDarkness';
+import { villageDailyEvents } from '../../data/townLocations/FeudalVillage/villageDaily';
 import { MISSIONS, MISSION_RULES } from '../../data/missions';
 import { GROWING_DREAD_CARDS } from '../../data/growingDreadCards';
 import { LOOT_DECKS } from '../../data/lootDecks';
@@ -149,6 +151,8 @@ function CardDetailModal({ card, catId, onClose }) {
 const missionCards = MISSIONS.map((m) => ({ name: m.name, id: m.id, effect: [m.pack, 'Goal: ' + m.goal, 'Set up: ' + m.setup, ...[...m.rules, ...m.steps].map((r) => r.join(': ')),
   'Reward: ' + m.win.map((r) => r.plain || (r.action ? r.action + ': ' + r.text : r)).join(' '), 'Failure: ' + m.lose.map((r) => r.plain || (r.action ? r.action + ': ' + r.text : r)).join(' ')].join('\n') }));
 
+const once = (cards) => cards.filter((c, n) => cards.findIndex((x) => x.name === c.name) === n);
+
 export default function DMCardLibrary() {
   const enemyMap = useEnemyCards();
   const hexOn = useHouseRules().hexEnabled;
@@ -180,6 +184,9 @@ export default function DMCardLibrary() {
         detail: (c) => (c.tags || []).join(', ') || c.__world },
       { id: 'darkness', label: 'Darkness', cards: [...DARKNESS_CARDS, ...sDark], detail: textOf },
       { id: 'growingDread', label: 'Growing Dread', cards: [...GROWING_DREAD_CARDS, ...sDread], detail: textOf },
+      { id: 'fortressDarkness', label: 'Fortress Darkness', cards: once(FORTRESS_DARKNESS), detail: textOf },
+      { id: 'fortressDread', label: 'Fortress Growing Dread', cards: once(FORTRESS_DREAD), detail: textOf },
+      { id: 'villageDaily', label: 'Village Daily Events', cards: once(villageDailyEvents), detail: textOf },
       { id: 'encounter', label: 'Encounters',
         cards: [...Object.entries(ENCOUNTER_DECKS).flatMap(([w, a]) => flatten(a, w)), ...sEnc],
         detail: (c) => [c.__world, textOf(c)].filter(Boolean).join(' · ') },
@@ -190,7 +197,7 @@ export default function DMCardLibrary() {
       { id: 'mission', label: 'Missions', cards: missionCards, detail: textOf },
       { id: 'missionRule', label: 'Mission rules', cards: MISSION_RULES, detail: textOf },
       { id: 'nightmare', label: 'Ruinous Nightmares', cards: [...ruinousNightmares], detail: textOf },
-    ].map(cat => ({ ...cat, cards: cat.cards.filter(c => c._docId || !c.noDraw || c.townOnly || c.pack) }));
+    ].map(cat => ({ ...cat, cards: cat.cards.filter(c => c._docId || !c.noDraw || c.townOnly || c.pack || c.feudal) }));
   }, [enemyMap, sGear, sLoot, sArtifact, sDark, sDread, sEnc, sMap, sDepth, hexOn]);
 
   const [limit,setLimit] = useState(24);

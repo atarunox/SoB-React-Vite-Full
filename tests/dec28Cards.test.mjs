@@ -28,7 +28,7 @@ test("Outlaw's Gun Belt lifts the two gun penalty", () => {
 });
 test('cards with no deck of their own never turn up in a draw', () => {
   const loot = new Set([...gearCards, ...mineArtifacts, ...otherWorldArtifacts].map((c) => c.id));
-  assert.ok([...DEC28_FOREST, ...VOID_SECRETS].every((c) => !loot.has(c.id)));
+  assert.ok(VOID_SECRETS.every((c) => !loot.has(c.id)));
   for (const list of [gearCards, mineArtifacts, otherWorldArtifacts, personalItems]) assert.equal(new Set(list.map((c) => c.id)).size, list.length);
   assert.equal(typedPersonal('medal of the iron spade').id, 'personal_medal_of_the_iron_spade');
 });

@@ -1,4 +1,5 @@
 import { mineEncounters } from './encounters/mineEncounters.js';
+import { fortressEncounters } from './encounters/fortressEncounters.js';
 import { withPrinted } from './encounters/encounterPrinted.js';
 // Optional modes from the Adventure packs "The Next Big Score" and "Long Arm of
 // the Law", read off Bryan's scans of 27 December 2026. Every mode is off unless
@@ -96,6 +97,40 @@ const theme = (id, name, enemy, encounter, counts, extra = {}) => ({
     ['Traits', `Whenever you meet ${enemy}, roll a D6. On 1-3 they get one of their Trait cards.`]],
 });
 
+// Forbidden Fortress Adventure cards, from Bryan's scans of 29 December 2026. The Nobu Mine and Unholy
+// Encounter decks have not been scanned, so the app says when to draw one of yours.
+const placed = (icon) => fortressEncounters.filter((c) => c.icon === icon);
+const table = (name) => [{ id: name.toLowerCase().replace(/ /g, '_') + '_encounter', name: `${name} Encounter`, tags: ['Encounter', name], rules: [p(`Draw one card from your ${name} Encounter deck and play it at the table.`)] }];
+const also = (name) => [`${name} Encounters`, `Whenever you draw one or more Encounters, roll a D6. On 3+ also draw one ${name} Encounter.`];
+// The numbers the Adventure Book prints for "Common Enemies: Oni".
+const ONI = [['1-2', '1'], ['3-4', 'D3'], ['5-6', '3']].map(([heroes, quantity]) => ({ heroes, name: 'Oni', quantity }));
+const FORTRESS_MODES = [
+  { id: 'sacredMountains', name: 'Sacred Mountains Adventure', pack: 'Forbidden Fortress', needs: [], deck: placed('Mountains'), deckName: 'Mountains', chance: 4, from: 3,
+    enemyChanges: [{ any: ['Myth', 'Dragon Army'], card: { name: 'Sacred Mountains', text: '+1 Health for each Hero.', stats: { perHero: 1, xp: 5 } }, big: { name: 'Sacred Mountains', text: '+5 Health for each Hero.', stats: { perHero: 5, xp: 5 } } }],
+    rules: [['Where', 'For any Mission that starts in the Forbidden Fortress.'], also('Mountains'), ['Enemies', 'All Myth and Dragon Army Enemies gain +1 Health per Hero (+5 per Hero if Extra Large or bigger) and are worth +5 XP.'],
+      ['Scavenging', 'Take the Nothing Here cards out of the Scavenge deck. Each Map Tile may be Scavenged 1 extra time.']] },
+  { id: 'fallenTemple', name: 'Fallen Temple Adventure', pack: 'Forbidden Fortress', needs: [], threatWith: 'Takobake', enemyTrait: { name: 'Fallen Temple', text: '+1 Initiative', stats: { initiative: 1 } },
+    rules: [['Start', 'All Heroes start the Adventure with 1 extra Grit.'], ['Enemies', 'All Enemies have +1 Initiative.'], ['Gear', 'Whenever you would draw a Gear card, roll a D6. On 4+ you may draw a Fortress Artifact instead.'],
+      ['Takobake', 'Whenever you draw a Threat card, roll a D6. On 4+ find one of the same Threat Level with a Takobake Enemy on it instead.']] },
+  { id: 'oniCastle', name: 'Oni Castle Adventure', pack: 'Forbidden Fortress', needs: [], deck: placed('Oni Castle'), deckName: 'Oni Castle', chance: 4, from: 3, traitAlways: true,
+    threat: { name: 'Oni', world: 'Forbidden Fortress', level: null, rules: '', enemies: ONI },
+    rules: [also('Oni Castle'), ['Common Enemies', 'Whenever a Threat card would be drawn, roll a D6. On 1-3 Oni attack instead, with a Trait card. 1 Oni with 1-2 Heroes, D3 with 3-4, 3 with 5-6.'],
+      ['Guards', 'An Exploration Token with 2 or more Door Icons also adds an Attack by 2 Oni with the Guards Trait.'], ['Loot', 'Whenever a Hero gains only 1 Dark Stone from a Loot card, they may also draw an Artifact from a Random World (once per Hero per turn).'], ['Failure', 'If the Mission fails, all Heroes also lose 1 Health permanently.']] },
+  { id: 'nobuMine', name: 'Nobu Slave Mine Adventure', pack: 'Forbidden Fortress', needs: [], deck: table('Nobu Mine'), deckName: 'Nobu Mine', chance: 4, from: 3, traitAlways: true,
+    threat: { name: 'Oni', world: 'Forbidden Fortress', level: null, rules: '', enemies: ONI },
+    rules: [['Where', 'For any Mission that starts in the Mines.'], also('Nobu Mine'), ['Common Enemies', 'Whenever a Threat card would be drawn, roll a D6. On 1-3 Oni attack instead, with a Trait card. 1 Oni with 1-2 Heroes, D3 with 3-4, 3 with 5-6.'],
+      ['Dark Stone', 'Whenever a Hero draws a Loot or Scavenge card, they also gain 1 Dark Stone.'], ['Depth Events', 'Whenever a Depth Event is rolled, every Hero gains 10 XP, and add a Growing Dread card to the stack.']] },
+  { id: 'spiderQueen', name: 'Spider Queen Adventure', pack: 'Forbidden Fortress', needs: [], deck: placed('Spider'), deckName: 'Spider', epicWith: 'Jorogumo',
+    enemyChanges: [{ not: ['Jorogumo'], card: { name: 'Spider Queen', text: 'Venomous - The first time each turn that a Hero takes 1 or more Wounds from this Enemy, they also gain D6-3 Poison markers.', stats: { keywords: ['Arachnus'] } } }],
+    rules: [['Spider Encounters', 'Whenever you draw one or more Encounters, also draw one Spider Encounter.'], ['Scavenging', 'Whenever a Hero draws a Scavenge card, they also gain D6 x $10.'], ['Epic Threats', 'Only use Epic Threat cards that include the Jorogumo.'],
+      ['Enemies', 'All other Enemies gain the Keyword Arachnus and Venomous: the first Wounds they do to a Hero each turn also give D6-3 Poison markers.']] },
+  { id: 'holyExpedition', name: 'Holy Expedition', pack: 'Forbidden Fortress', needs: ['Holy'], deck: table('Unholy'), deckName: 'Unholy', chance: 4, from: 3,
+    enemyChanges: [{ any: ['Demon'], card: { name: 'Holy Expedition: Demon', text: '+1 Combat', stats: { combat: 1, xp: 5 } }, varies: (n) => ({ combat: n, xp: 5 }) }, { any: ['Undead'], card: { name: 'Holy Expedition: Undead', text: '+2 Health', stats: { health: 2, xp: 5 } }, varies: (n) => ({ health: 2 * n, xp: 5 }) },
+      { not: ['Demon', 'Undead'], trait: 'Corrupted' }],
+    rules: [also('Unholy'), ['Enemies', 'Demons have +1 Combat. Undead have +2 Health (for each Hero instead, for both, if their XP is variable, such as 10 +5 each). Both are worth +5 XP. All other Enemies get the Corrupted Trait.'],
+      ['Hope', 'Whenever a Threat card is drawn, each Hero may Recover a Grit or remove a Corruption Point.']] },
+];
+
 export const MODES = [
   { id: 'bigScore', name: 'The Next Big Score', pack: 'The Next Big Score', needs: ['Outlaw', 'Performer'], deck: BIG_SCORE_ENCOUNTERS, deckName: 'Big Score',
     rules: [['Extra Encounters', 'Whenever you draw one or more Encounters, also draw one Big Score Encounter.'], ['Roles', 'Each Hero takes a different Role for the Adventure.'],
@@ -118,6 +153,7 @@ export const MODES = [
     rules: [['One-off games only', 'This is not intended for campaign play. Heroes will likely become very overpowered. It can also help new or struggling Heroes for one Adventure.'],
       ['Loot and Scavenge', 'All Loot and Scavenge cards come from the One Shot decks. Your normal decks are not used or changed.'],
       ['Bonus Upgrades', 'At the start of any Turn, Heroes may spend Gold and Dark Stone on Bonus Upgrades. They are discarded at the end of the Adventure.']] },
+  ...FORTRESS_MODES,
 ];
 export const modeById = (id) => MODES.find((m) => m.id === id) || null;
 export const PERSONAL_STAKES = 'Personal Stakes – To Hit rolls of 6+ are -1 Defense for the Hero. Against a Law Hero they are also +2 Damage.';

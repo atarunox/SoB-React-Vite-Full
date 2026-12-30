@@ -17,7 +17,7 @@ export default function HenchmanChart({ world, manual, posse = [] }) {
   const [last, setLast] = useState(null);
   const [fate, setFate] = useState(null);
   const [feudal, setFeudal] = useState(world === 'Forbidden Fortress');
-  const ashigaru = man ? man.ally.card === 'ashigaru' : feudal;
+  const ashigaru = man ? ['ashigaru', 'conscript'].includes(man.ally.card) : feudal;
   const two = (label) => (manual ? exploreDice(2, label) : [die(), die()]);
   const save = (change) => updateHero(man.ownerId, change, { atomic: true, requirePatch: true });
   // The chosen Henchman's own bonuses count, and what happens to him is saved.

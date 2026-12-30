@@ -3,7 +3,7 @@ import { applyThreatEffects } from './threatEffects.js';
 import { outlawGroups, raiseLevel, themeGroups, missionThreat, themeThreat, threatChanges } from './adventureModes.js';
 import { WARMASTERS, missionWarmaster } from '../data/enemies/threatLeaders.js';
 import { WARBANDS } from '../data/enemies/enemyTraits.js';
-import { addTrait } from './enemyTraitCards.js';
+import { addTrait, drawEnemyCards } from './enemyTraitCards.js';
 import { missionById } from '../data/missions.js';
 import { challengeOf, challengeThreats, unleash } from './challenge.js';
 
@@ -67,7 +67,7 @@ export function buildThreatGroups(card,world,ENEMY_CARDS,posse,extraElite = 0,wa
     if (!card) return [];
   }
   const names = Object.keys(WARMASTERS), chosen = warmaster || names[Math.floor(Math.random() * names.length)];
-  const groups = card.enemies.map((line, i) => {
+  const groups = card.enemies.flatMap(splitLine).map((line, i) => {
     const eg = /^(?:Wasteland|Scavenger) Warmaster$/.test(line.name) ? {...line, name:chosen} : line;
     const region = eg.world || world;
     const enemyData = sheetStats(ENEMY_CARDS, region, eg.sheet || eg.name, isBrutal, posse.length);
@@ -76,7 +76,7 @@ export function buildThreatGroups(card,world,ENEMY_CARDS,posse,extraElite = 0,wa
     const chart = enemyData.eliteChart || [];
     const rolled = rollEliteAbilities(chart, eliteCount + bonus + extraElite);
 
-    return {
+    return drawEnemyCards({
       id: `${Date.now()}-${card.name}-grp${i}`,
       name: eg.name,
       count: eg.count,
@@ -92,9 +92,19 @@ export function buildThreatGroups(card,world,ENEMY_CARDS,posse,extraElite = 0,wa
       traits: [],
       keywords: [...(enemyData.keywords || [])],
       threatCard: card
-    };
+    }, eg.cards);
   });
   return groups.every(Boolean) ? joinWarband(groups, warmaster) : [];
+}
+
+/** One model, or each of them, gets a card of its own: it is tracked as its own group. */
+function splitLine(line) {
+  const { split, ...rest } = line;
+  if (!split || !(line.count > 0)) return [rest];
+  const plain = { ...rest, cards: undefined };
+  if (split === 'ifOne') return [line.count === 1 ? rest : plain];
+  if (split === 'one') return [{ ...rest, count: 1 }, ...(line.count > 1 ? [{ ...plain, count: line.count - 1 }] : [])];
+  return Array.from({ length: line.count }, () => ({ ...rest, count: 1 }));
 }
 
 /** Every Wasteland Scavenger and Warlord in a Fight belongs to one Warband: the Warmaster's, or a Random one. */
@@ -118,12 +128,13 @@ export function startThreat(world, level, sheets, posse, mission = null, rollMod
   const theme = boss || own?.done ? { notes: [], card: null } : themeThreat(mission, at, Math.random, rollModeDie);
   if (own) theme.notes = [...own.notes, ...theme.notes];
   if (own?.world) world = own.world;
-  const pool = own?.pool || (theme.card ? { world: 'Mines', cards: [theme.card] } : challengeThreats(challenge, at));
-  let card = drawThreat(world, at, sheets, posse.length, brutal, Math.random, pool || undefined)
-    || (pool && drawThreat(world, at, sheets, posse.length, brutal));
+  const home = mission?.home;
+  const pool = own?.pool || (theme.card ? { world: theme.card.world || 'Mines', cards: [theme.card] } : challengeThreats(challenge, at));
+  let card = drawThreat(world, at, sheets, posse.length, brutal, Math.random, pool || undefined, home)
+    || (pool && drawThreat(world, at, sheets, posse.length, brutal, Math.random, undefined, home));
   // An Epic deck whose Enemies have no sheet yet would leave the DM with nothing.
   const instead = !card && at === 'epic';
-  if (instead) card = drawThreat(world, 'high', sheets, posse.length, brutal);
+  if (instead) card = drawThreat(world, 'high', sheets, posse.length, brutal, Math.random, undefined, home);
   const warmaster = missionById(mission?.card)?.epicWith === 'Wasteland Warmaster' ? missionWarmaster(mission) : null;
   let groups = card && buildThreatGroups(card, world, sheets, posse, elite, warmaster);
   if (instead && groups?.length) groups[0].threatNotes = ['No Epic card for this World has an enemy sheet in the app, so this is a normal Threat.', ...groups[0].threatNotes];
