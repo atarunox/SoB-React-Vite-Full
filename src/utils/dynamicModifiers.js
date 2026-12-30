@@ -1,3 +1,4 @@
+import {campaignStorage} from '../utils/campaignStorage.js';
 const STORAGE_KEY = 'activeModifiers';
 const initialModifiers = {
   keywords: [],
@@ -63,11 +64,11 @@ export function removeKeyword(keyword) {
 }
 
 function saveModifiersToStorage() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(activeModifiers));
+  campaignStorage.setItem(STORAGE_KEY, JSON.stringify(activeModifiers));
 }
 
 function loadModifiersFromStorage() {
-  const saved = localStorage.getItem(STORAGE_KEY);
+  const saved = campaignStorage.getItem(STORAGE_KEY);
   try {
     return saved ? JSON.parse(saved) : null;
   } catch (e) {

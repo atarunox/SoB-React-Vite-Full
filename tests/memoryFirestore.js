@@ -8,8 +8,8 @@ const snapshot = (id, value) => ({
   metadata: { fromCache: false },
 });
 function read(key, docs) {
-  return key.includes('/') ? snapshot(key, docs[key]) : {
-    docs: Object.entries(docs).filter(([path]) => path.startsWith(key + '/')).map(([path, value]) => snapshot(path, value)),
+  return key.split('/').length % 2 === 0 ? snapshot(key, docs[key]) : {
+    docs: Object.entries(docs).filter(([path]) => path.startsWith(key + '/') && path.split('/').length===key.split('/').length+1).map(([path, value]) => snapshot(path, value)),
     metadata: { fromCache: false },
   };
 }

@@ -1,3 +1,4 @@
+import {campaignStorage} from '../../utils/campaignStorage.js';
 import './Rewards.css';
 import { v4 as uuid } from 'uuid';
 // src/components/DM/DMLootPoolPanel.jsx
@@ -312,9 +313,9 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
     if (!await setLootPool(prev => prev.filter((_, i) => i !== idx))) return;
     try {
       const key = 'sob:treasurePool';
-      const pool = JSON.parse(localStorage.getItem(key) || '[]');
+      const pool = JSON.parse(campaignStorage.getItem(key) || '[]');
       pool.push(item);
-      localStorage.setItem(key, JSON.stringify(pool));
+      campaignStorage.setItem(key, JSON.stringify(pool));
     } catch {
       const restored = await commit(f => ({...f, loot:[...f.loot, card]}), [], true);
       alert(restored ? 'Could not save to the Treasure Pool. The card was returned.' :

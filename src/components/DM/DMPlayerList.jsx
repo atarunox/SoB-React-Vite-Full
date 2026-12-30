@@ -1,3 +1,4 @@
+import {campaignStorage} from '../../utils/campaignStorage.js';
 import React, { useState, useEffect } from "react";
 import { usePosse } from "../../context/PosseContext";
 
@@ -52,7 +53,7 @@ const POSSE_ITEMS_KEY = "sob:posseItems";
 
 function loadArrayFromStorage(key) {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = campaignStorage.getItem(key);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -83,7 +84,7 @@ export default function DMPlayerList({ posse = [] }) {
     return out;
   }, [posse]);
 
-  // Read posse buffs & items from localStorage (same source as PosseTab)
+  // Read posse buffs & items from campaignStorage (same source as PosseTab)
   const [posseBuffs, setPosseBuffs] = useState(() => loadArrayFromStorage(POSSE_BUFFS_KEY));
   const [posseItems, setPosseItems] = useState(() => loadArrayFromStorage(POSSE_ITEMS_KEY));
   const [showPosseExtras, setShowPosseExtras] = useState(false);

@@ -1,9 +1,10 @@
+import {campaignStorage} from '../utils/campaignStorage.js';
 import React, { useState } from 'react';
 import { spaceName } from '../utils/depthTrack';
 import { usePosse } from '../context/PosseContext';
 import { useAdventure } from '../context/AdventureContext';
 import { useHero } from '../context/HeroContext';
-import { localMode } from '../firebase/firebaseConfig';
+import { localMode } from '../firebase/campaignDb';
 import { historyFor, readRoster, ROSTER, TRACK } from '../utils/saveHistory.mjs';
 
 export default function RecoveryPanel() {
@@ -28,7 +29,7 @@ export default function RecoveryPanel() {
       const id = crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)),
         byte=>byte.toString(16).padStart(2,'0')).join('');
       const copy = { ...hero, id, localId: id, name: name + ' (recovered)', updatedAt: Date.now() };
-      localStorage.setItem(id, JSON.stringify(copy));
+      campaignStorage.setItem(id, JSON.stringify(copy));
       if (!await addHero(copy, {createOnly:true})) throw new Error('Roster write failed');
       setActiveHeroId(id);
       setMessage('Recovered ' + name + ' as a new hero.');

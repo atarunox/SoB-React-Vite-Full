@@ -1,0 +1,24 @@
+.campaign-entry.btn,.campaign-menu,.slot-choice span {display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}
+.campaign-entry.btn {width:100%;text-align:left;margin-block:6px}
+.campaign-entry small,.campaign-menu small {font:500 .9rem/1.3 system-ui,sans-serif}
+.campaign-menu {gap:10px;line-height:1.4}
+.campaign-menu label:not(.slot-toggle) {display:grid;gap:4px}
+.campaign-menu :is(select,input:not([type=checkbox])) {width:100%;font-size:1rem}
+.campaign-menu .slot-toggle,.slot-choice {display:flex;align-items:center;gap:10px;min-height:44px;text-align:left}
+.campaign-menu .slot-toggle input {min-width:22px;min-height:22px;width:22px;height:22px;accent-color:var(--wine)}
+.slot-choice {justify-content:space-between}
+.slot-choice span {flex:1}
+.slot-current,.slot-art {display:grid;gap:4px;background:var(--espresso);color:#fff9e9;padding:14px;border-radius:8px}
+.slot-current small,.slot-art small {color:#ffdea2}
+.slot-art.fortress {background:#15253b url('./fortress-ridge.svg') center bottom / auto 52% no-repeat;text-shadow:0 1px 3px #091628;min-height:142px;align-content:start}
+.campaign-menu [role=alert] {color:#871e19;font-weight:bold}
+.campaign-menu p {font-size:.94rem}
+.status-line .campaign-chip {min-height:44px;min-width:44px;max-width:9em;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;text-decoration:underline;text-underline-offset:3px}
+
+.campaign-landscape {font:700 1.25rem var(--display);overflow-wrap:anywhere;margin-bottom:14px}
+[data-scenery=fortress] .campaign-landscape {
+ background:#14273b url('./fortress-ridge.svg') center bottom / auto 94px no-repeat;
+ padding:14px 8px 94px;color:#ffdea2;border:2px solid #ad823d;border-radius:5px
+}
+.campaign-menu .slot-current h3,.campaign-menu .slot-current p {color:inherit}
+.campaign-menu .slot-choice {padding:10px;border:1px solid var(--rule);border-radius:6px}

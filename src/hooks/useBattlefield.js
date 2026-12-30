@@ -1,7 +1,8 @@
+import {campaignStorage} from '../utils/campaignStorage.js';
 import {trackTransaction,snapshotStatus} from '../utils/saveStatus';
 import { useEffect, useRef, useState } from 'react';
-import { doc, onSnapshot, runTransaction } from 'firebase/firestore';
-import { db, localMode } from '../firebase/firebaseConfig';
+import { onSnapshot, runTransaction } from 'firebase/firestore';
+import { doc, db, localMode } from '../firebase/campaignDb';
 import { usePosse } from '../context/PosseContext';
 import { survivors } from '../utils/battle.mjs';
 import { useAdventure } from '../context/AdventureContext';
@@ -13,13 +14,13 @@ export const emptyField = () => ({ rev:0, groups:[], turn:freshTurn(), loot:[], 
 const cacheKey = 'sob_field_v1';
 function loadLocal() {
   try {
-    const saved = JSON.parse(localStorage.getItem(cacheKey));
+    const saved = JSON.parse(campaignStorage.getItem(cacheKey));
     if (saved) return saved;
     const field = emptyField();
-    field.groups = JSON.parse(localStorage.getItem('sob_combat_state_v4'))?.combatGroups
-      ?? JSON.parse(localStorage.getItem('combatGroups')) ?? [];
-    field.turn = { ...field.turn, ...JSON.parse(localStorage.getItem('sob_turnTracker')) };
-    field.loot = JSON.parse(localStorage.getItem('sob_lootPool_v1')) || [];
+    field.groups = JSON.parse(campaignStorage.getItem('sob_combat_state_v4'))?.combatGroups
+      ?? JSON.parse(campaignStorage.getItem('combatGroups')) ?? [];
+    field.turn = { ...field.turn, ...JSON.parse(campaignStorage.getItem('sob_turnTracker')) };
+    field.loot = JSON.parse(campaignStorage.getItem('sob_lootPool_v1')) || [];
     return field;
   } catch { return emptyField(); }
 }
@@ -78,7 +79,7 @@ export function useBattlefield() {
       setError('');
       if (mode === 'local') {
         const {next, changes} = apply(latest.current, patches.map(p => posse.find(h => (h.id || h.localId) === p.id)));
-        localStorage.setItem(cacheKey, JSON.stringify(next));
+        campaignStorage.setItem(cacheKey, JSON.stringify(next));
         if (journey && Object.keys(journey.patch).length) journey.updateAdventure(journey.patch);
         accept(next);
         if (changes.length) await saveAwards(changes);

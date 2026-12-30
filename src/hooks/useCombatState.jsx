@@ -1,3 +1,4 @@
+import {campaignStorage} from '../utils/campaignStorage.js';
 import { useBattlefield } from './useBattlefield';
 import React, { useState, createContext, useContext, useEffect } from "react";
 import { GROWING_DREAD_CARDS } from "../data/growingDreadCards";
@@ -20,67 +21,71 @@ export function CombatProvider({ children }) {
   // --- Standard state ---
   const battle = useBattlefield();
   const [legacyGroups] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(LS_KEY))?.combatGroups; }
+    try { return JSON.parse(campaignStorage.getItem(LS_KEY))?.combatGroups; }
     catch { return undefined; }
   });
   const { field: { groups:combatGroups }, setCombatGroups } = battle;
   const [darkness, setDarkness] = useState(() => {
-    try { const data = localStorage.getItem(LS_KEY); return data ? JSON.parse(data).darkness : []; } catch { return []; }
+    try { const data = campaignStorage.getItem(LS_KEY); return data ? JSON.parse(data).darkness : []; } catch { return []; }
   });
   const [growingDread, setGrowingDread] = useState(() => {
-    try { const data = localStorage.getItem(LS_KEY); return data ? JSON.parse(data).growingDread : []; } catch { return []; }
+    try { const data = campaignStorage.getItem(LS_KEY); return data ? JSON.parse(data).growingDread : []; } catch { return []; }
   });
 
   // --- Growing Dread persistent state ---
   const [growingDreadDeck, setGrowingDreadDeck] = useState(() => {
     try {
-      const data = localStorage.getItem(LS_KEY);
+      const data = campaignStorage.getItem(LS_KEY);
       return data ? JSON.parse(data).growingDreadDeck : shuffle(fullDeck(GROWING_DREAD_CARDS));
     } catch { return shuffle(fullDeck(GROWING_DREAD_CARDS)); }
   });
   const [growingDreadHand, setGrowingDreadHand] = useState(() => {
-    try { const data = localStorage.getItem(LS_KEY); return data ? JSON.parse(data).growingDreadHand ?? [] : []; } catch { return []; }
+    try { const data = campaignStorage.getItem(LS_KEY); return data ? JSON.parse(data).growingDreadHand ?? [] : []; } catch { return []; }
   });
   const [growingDreadActive, setGrowingDreadActive] = useState(() => {
-    try { const data = localStorage.getItem(LS_KEY); return data ? JSON.parse(data).growingDreadActive ?? [] : []; } catch { return []; }
+    try { const data = campaignStorage.getItem(LS_KEY); return data ? JSON.parse(data).growingDreadActive ?? [] : []; } catch { return []; }
   });
 
   // --- DM Hand (persistent card tray) ---
   const [dmHand, setDmHand] = useState(() => {
-    try { const data = localStorage.getItem(LS_KEY); return data ? JSON.parse(data).dmHand ?? [] : []; } catch { return []; }
+    try { const data = campaignStorage.getItem(LS_KEY); return data ? JSON.parse(data).dmHand ?? [] : []; } catch { return []; }
   });
 
   // --- Darkness persistent state ---
   const [darknessDeck, setDarknessDeck] = useState(() => {
     try {
-      const data = localStorage.getItem(LS_KEY);
+      const data = campaignStorage.getItem(LS_KEY);
       return data ? JSON.parse(data).darknessDeck : shuffle(fullDeck(DARKNESS_CARDS));
     } catch { return shuffle(fullDeck(DARKNESS_CARDS)); }
   });
   const [darknessHeld, setDarknessHeld] = useState(() => {
-    try { const data = localStorage.getItem(LS_KEY); return data ? JSON.parse(data).darknessHeld ?? [] : []; } catch { return []; }
+    try { const data = campaignStorage.getItem(LS_KEY); return data ? JSON.parse(data).darknessHeld ?? [] : []; } catch { return []; }
   });
   const [darknessActive, setDarknessActive] = useState(() => {
-    try { const data = localStorage.getItem(LS_KEY); return data ? JSON.parse(data).darknessActive ?? [] : []; } catch { return []; }
+    try { const data = campaignStorage.getItem(LS_KEY); return data ? JSON.parse(data).darknessActive ?? [] : []; } catch { return []; }
   });
 
+  const [handError,setHandError]=useState(false);
   // --- Persist all relevant state ---
   useEffect(() => {
-    localStorage.setItem(
-      LS_KEY,
-      JSON.stringify({
-        combatGroups: legacyGroups,
-        darkness,
-        growingDread,
-        growingDreadDeck,
-        growingDreadHand,
-        growingDreadActive,
-        darknessDeck,
-        darknessHeld,
-        darknessActive,
-        dmHand,
-      })
-    );
+    try {
+      campaignStorage.setItem(
+        LS_KEY,
+        JSON.stringify({
+          combatGroups: legacyGroups,
+          darkness,
+          growingDread,
+          growingDreadDeck,
+          growingDreadHand,
+          growingDreadActive,
+          darknessDeck,
+          darknessHeld,
+          darknessActive,
+          dmHand,
+        })
+      );
+      setHandError(false);
+    } catch { setHandError(true); }
   }, [
     darkness, growingDread,
     growingDreadDeck, growingDreadHand, growingDreadActive,
@@ -106,7 +111,7 @@ export function CombatProvider({ children }) {
 
   return (
     <CombatContext.Provider value={{
-      battle,
+      battle, handError,
       combatGroups, setCombatGroups, addGroup, removeGroup, clearCombat,
       darkness, setDarkness, growingDread, setGrowingDread,
       // New: Growing Dread full persistent state
@@ -120,6 +125,7 @@ export function CombatProvider({ children }) {
       // DM Hand
       dmHand, setDmHand, addToHand, removeFromHand, updateHandCard, clearHand,
     }}>
+      {handError && <p role="alert">Could not save the DM hand and decks. Free device storage before switching.</p>}
       {battle.error && <div role="alert" className="bg-red-50 text-red-900 p-3">{battle.error}
         <button className="btn ml-2" onClick={battle.dismiss}>Dismiss</button></div>}
       {children}

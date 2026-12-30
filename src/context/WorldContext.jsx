@@ -1,6 +1,7 @@
+import {campaignStorage} from '../utils/campaignStorage.js';
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { db } from '../firebase/firebaseConfig';
-import { doc, setDoc, onSnapshot } from 'firebase/firestore';
+import { doc, db } from '../firebase/campaignDb';
+import { setDoc, onSnapshot } from 'firebase/firestore';
 
 const WorldContext = createContext();
 
@@ -9,7 +10,7 @@ const DEFAULT_WORLD = 'City of the Ancients';
 
 function loadSavedWorld() {
   try {
-    return localStorage.getItem(STORAGE_KEY) || DEFAULT_WORLD;
+    return campaignStorage.getItem(STORAGE_KEY) || DEFAULT_WORLD;
   } catch {
     return DEFAULT_WORLD;
   }
@@ -39,10 +40,10 @@ export function WorldProvider({ children }) {
     }
   }, []);
 
-  // Save to localStorage when world changes
+  // Save to campaignStorage when world changes
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, world);
+      campaignStorage.setItem(STORAGE_KEY, world);
     } catch { /* quota or private mode */ }
 
   }, [world]);

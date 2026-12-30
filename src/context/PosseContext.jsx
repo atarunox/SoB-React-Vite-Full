@@ -1,3 +1,4 @@
+import {campaignStorage} from '../utils/campaignStorage.js';
 import {trackTransaction,snapshotStatus} from '../utils/saveStatus';
 import { ROSTER, readRoster, saveWithHistory } from '../utils/saveHistory.mjs';
 // src/context/PosseContext.jsx
@@ -10,15 +11,13 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { db } from '../firebase/firebaseConfig';
+import { doc, collection, db } from '../firebase/campaignDb';
 import { applyConditionMax } from '../utils/heroConditions';
 import {
-  doc,
   setDoc,
   updateDoc,
   runTransaction,
   writeBatch,
-  collection,
   onSnapshot,
   deleteDoc,
 } from 'firebase/firestore';
@@ -138,7 +137,7 @@ export function PosseProvider({ children }) {
   const [connection,setConnection] = useState('Connecting');
   const [saveError, setSaveError] = useState('');
   const [activeHeroId, setActiveHeroId] = useState(
-    () => localStorage.getItem('activeHeroId') || ''
+    () => campaignStorage.getItem('activeHeroId') || ''
   );
 
   const unsubRef = useRef(null);
@@ -187,7 +186,7 @@ export function PosseProvider({ children }) {
     };
   }, []);
 
-  // Mirror posse to localStorage (handy in localMode/offline)
+  // Mirror posse to campaignStorage (handy in localMode/offline)
   useEffect(() => {
     if (!ready) return;
     try {
@@ -199,11 +198,11 @@ export function PosseProvider({ children }) {
     }
   }, [posse, ready]);
 
-  // Keep activeHeroId in localStorage
+  // Keep activeHeroId in campaignStorage
   useEffect(() => {
     if (activeHeroId) {
       try {
-        localStorage.setItem('activeHeroId', activeHeroId);
+        campaignStorage.setItem('activeHeroId', activeHeroId);
       } catch {}
     }
   }, [activeHeroId]);
@@ -436,8 +435,8 @@ export function PosseProvider({ children }) {
             : '';
           setActiveHeroId(newActive);
           try {
-            if (newActive) localStorage.setItem('activeHeroId', newActive);
-            else localStorage.removeItem('activeHeroId');
+            if (newActive) campaignStorage.setItem('activeHeroId', newActive);
+            else campaignStorage.removeItem('activeHeroId');
           } catch {}
         }
         return next;

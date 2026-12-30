@@ -1,3 +1,4 @@
+import {campaignStorage} from '../utils/campaignStorage';
 import { DrawPile } from '../utils/drawPile';
 import { copiesOf } from '../data/items/itemCopies';
 import { worldTag, additionalCards } from '../utils/printedDecks.js';
@@ -133,6 +134,18 @@ export function DeckRegistryProvider({ children }) {
     owAvailRef.current = new Map(
       [...sets.owByTag.entries()].map(([k, v]) => [k, owPile(v)])
     );
+    try {
+      const saved = JSON.parse(campaignStorage.getItem('sob:drawPiles'));
+      if (!saved) return;
+      if (saved.feudal) feudalRef.current = feudalPile();
+      for (const [name,pile] of piles()) {
+        for (const [id,count] of saved[name] || []) {
+          if (pile.left.has(id) && Number.isSafeInteger(count) && count>0)
+            pile.left.set(id, Math.max(0,pile.copies(id)-count));
+        }
+      }
+      packDrawn.current=new Set(saved.pack || []);
+    } catch { /* Ignore invalid device cache. */ }
   }, [sets]);
 
   // Drawers (remove from availability and return the item)
@@ -225,15 +238,32 @@ export function DeckRegistryProvider({ children }) {
   };
 
   // You can expose some debug helpers if you want
+  // Remember consumed copies by id so newly scanned cards remain available.
+  function piles(){
+    return [['gear',gearAvailRef.current],['mine',mineAvailRef.current],
+      ...(feudalRef.current ? [['feudal',feudalRef.current]] : []),
+      ...Array.from(owAvailRef.current,([key,pile])=>['ow:'+key,pile])];
+  }
+  const remember=fn=>(...args)=>{
+    const result=fn(...args);
+    try {
+      const saved={pack:[...packDrawn.current]};
+      for (const [name,pile] of piles()) {
+        saved[name]=Array.from(pile.left,([id,n])=>[id,pile.copies(id)-n]).filter(([,n])=>n>0);
+      }
+      campaignStorage.setItem('sob:drawPiles',JSON.stringify(saved));
+    } catch { /* Storage unavailable. Keep the active piles in memory. */ }
+    return result;
+  };
   const value = useMemo(
     () => ({
-      drawGear,
+      drawGear:remember(drawGear),
       setPacks,
       setFeudalHome,
-      drawMineArtifact,
-      drawOtherWorldArtifact,
-      take,
-      release,
+      drawMineArtifact:remember(drawMineArtifact),
+      drawOtherWorldArtifact:remember(drawOtherWorldArtifact),
+      take:remember(take),
+      release:remember(release),
     }),
     [maps]
   );

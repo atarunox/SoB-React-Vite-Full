@@ -1,3 +1,5 @@
+import {useWorld} from '../../context/WorldContext';
+import {themeOf,FORTRESS} from '../../utils/themes';
 import React, { useState } from 'react';
 import { WARMASTERS, missionWarmaster } from '../../data/enemies/threatLeaders';
 import CardActions from './CardActions';
@@ -24,7 +26,12 @@ export function MissionText({ mission: m }) {
 /** Pick a printed Mission. Its objective, target and name are filled in. */
 export function MissionPicker({ draft, setDraft, normalHold = 7 }) {
   const picked = missionById(draft.card);
+  const {world}=useWorld() || {};
   const packs = [...new Set(MISSIONS.map((m) => m.pack))];
+  if (themeOf(world)===FORTRESS) {
+    const priority=pack=>pack==='Forbidden Fortress: Basic Missions'?0:pack==='Forbidden Fortress'?1:2;
+    packs.sort((a,b)=>priority(a)-priority(b));
+  }
   const choose = (id) => {
     const m = missionById(id);
     if (!m) return setDraft({ ...draft, card: null, title: '', goal: 'free', hbtdThreshold: normalHold });

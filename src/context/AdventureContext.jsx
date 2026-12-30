@@ -1,3 +1,4 @@
+import {campaignStorage} from '../utils/campaignStorage.js';
 import {trackTransaction,snapshotStatus} from '../utils/saveStatus';
 import { moveDarkness } from '../utils/depthTrack';
 import { enterMine, overlandOf } from '../utils/overland';
@@ -7,8 +8,8 @@ import { sameSavedValue } from '../utils/sameSavedValue';
 import { newMission } from '../utils/mission.mjs';
 import { saveWithHistory, TRACK, validSave } from '../utils/saveHistory.mjs';
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
-import { db } from '../firebase/firebaseConfig';
-import { doc, setDoc, onSnapshot, runTransaction } from 'firebase/firestore';
+import { doc, db } from '../firebase/campaignDb';
+import { setDoc, onSnapshot, runTransaction } from 'firebase/firestore';
 
 const AdventureContext = createContext(null);
 
@@ -35,7 +36,7 @@ const DEFAULT_STATE = {
 
 function loadLocal() {
   try {
-    const raw = localStorage.getItem(LS_KEY);
+    const raw = campaignStorage.getItem(LS_KEY);
     const saved = JSON.parse(raw);
     return validSave(TRACK, saved) ? { ...DEFAULT_STATE, ...saved } : { ...DEFAULT_STATE };
   } catch {
@@ -69,14 +70,14 @@ export function AdventureProvider({ children }) {
     if (!id || state.active || (!isLocal && !hasRemote.current)) return;
     let cancelled = false;
     async function applyArrival() {
-      if (localStorage.getItem('sob_last_arrival') === id) return;
+      if (campaignStorage.getItem('sob_last_arrival') === id) return;
       // Load first so saving the stay and clearing the previous rolls happen
       // together. Ignore an obsolete arrival if the mission changed meanwhile.
       const { clearEventsForNewStay } = await import('../utils/locationEventsEngine');
       if (cancelled || current.current.active || current.current.mission?.arrival !== id) return;
       arriveFromAdventure(id);
       clearEventsForNewStay(id);
-      localStorage.setItem('sob_last_arrival', id);
+      campaignStorage.setItem('sob_last_arrival', id);
       setArrivalError('');
     }
     applyArrival().catch(() => {
@@ -342,7 +343,7 @@ export function AdventureProvider({ children }) {
 
   return (
     <AdventureContext.Provider value={{
-      state,
+      state, storageError,
       updateAdventure,
       getLatestState: () => current.current,
       editMap,

@@ -1,3 +1,4 @@
+import {campaignStorage} from '../utils/campaignStorage.js';
 // src/utils/houseRules.js
 // DM house-rule settings: persisted locally, read by game logic and the Options
 // panel. Non-React helpers (getHouseRules / setHouseRule) for engine modules;
@@ -32,7 +33,7 @@ export const DEFAULT_HOUSE_RULES = {
 
 export function getHouseRules() {
   try {
-    return { ...DEFAULT_HOUSE_RULES, ...JSON.parse(localStorage.getItem(LS_KEY) || '{}') };
+    return { ...DEFAULT_HOUSE_RULES, ...JSON.parse(campaignStorage.getItem(LS_KEY) || '{}') };
   } catch {
     return { ...DEFAULT_HOUSE_RULES };
   }
@@ -43,7 +44,7 @@ export const chartSet = (rules, adventure) => adventure?.conditionCharts || rule
 
 export function setHouseRule(key, value) {
   const next = { ...getHouseRules(), [key]: value };
-  try { localStorage.setItem(LS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+  try { campaignStorage.setItem(LS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
   try { window.dispatchEvent(new Event(EVT)); } catch { /* ignore */ }
   return next;
 }

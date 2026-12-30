@@ -7,7 +7,7 @@ The default build keeps the existing connection behavior. The proposed rules req
 3. Test a second unapproved browser. Verify it cannot read heroes, add scans, edit the world or grant itself membership. Test hero edits, scans and adventure updates between two approved devices. Remove a membership and verify new requests fail.
 4. Coordinate a maintenance window for production. Publish the gated client and rules together, then enroll each trusted browser. Never create membership records under open write rules. Roll back to a local-only build if needed.
 
-Every member can edit and delete any hero and scanned card in this one shared posse. Removing the membership document revokes future server access. Local copies remain on the device. Clearing browser data loses the UID and local history. A fresh browser needs approval again. The gate requires internet on startup. The existing unauthenticated seed script cannot write protected config.
+Every member can edit and delete any hero and scanned card in all shared campaigns. Removing the membership document revokes future server access. Local copies remain on the device. Clearing browser data loses the UID and local history. A fresh browser needs approval again. The gate requires internet on startup. The existing unauthenticated seed script cannot write protected config.
 
 References [Firebase anonymous sign-in](https://firebase.google.com/docs/auth/web/anonymous-auth) and [Firestore rule conditions](https://firebase.google.com/docs/firestore/security/rules-conditions).
 
@@ -20,3 +20,9 @@ The app uses gameState/battlefield for a single shared posse. The document is cr
 - In DM → Fight results, review kill credit and wound XP, heal, award XP and open the loot pool. Verify a second submission does not grant a second payout. Close the fight and check adventure depth and hero inventories.
 - The live fight shares enemy groups, markers, turn progress, loot ownership, healing and XP settlement. Private hands, remaining decks, the treasure pool and the local history display are device-specific. Everyone enrolled is trusted to act as DM.
 - Transactions need a connection. Review the current shared state before retrying a failed edit. The browser walkthrough uses an in-memory adapter and does not validate deployed rules or Firebase network behavior.
+
+## Campaign saves
+
+Original campaign continues to use the existing heroes, gameState and shared paths. New shared games use campaigns/{slot} and the same three paths beneath that document. All enrolled devices can open and edit every shared campaign. Scans are common to the whole group. Only enable shared saves for people who trust one another.
+
+In staging, create a shared Fortress campaign and join it on a second enrolled device. Confirm a new hero, turn and combat round arrive there. Check the original campaign is unchanged on both devices. Repeat the denied access check for campaign listing, creation and hero writes from an unenrolled browser. The isolated phone trial uses separate playtests paths and is not a test of these production rules.

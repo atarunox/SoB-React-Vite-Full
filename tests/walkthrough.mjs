@@ -420,6 +420,12 @@ try {
   await (await import('./themeWalkthrough.mjs')).checkTheme(western,await client(390),click);
   await Promise.all(pages.splice(0).map(p=>p.close()));
   for (const key of Object.keys(docs)) delete docs[key];
+  docs['shared/world']={name:'Mines'};
+  const slotPlayer=await client(390);
+  await slotPlayer.evaluate(h=>game.posse.addHero(h),splitHero);
+  await (await import('./campaignWalkthrough.mjs')).checkCampaigns(slotPlayer,await client(390),click);
+  await Promise.all(pages.splice(0).map(p=>p.close()));
+  for (const key of Object.keys(docs)) delete docs[key];
   const safety = await import('./syncSafetyWalkthrough.mjs');
   await safety.syncSafety(await client(390),await client(390),click,raceCommits);
   assert.deepEqual(errors, []);

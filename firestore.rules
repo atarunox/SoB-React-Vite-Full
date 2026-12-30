@@ -11,6 +11,37 @@ service cloud.firestore {
     match /members/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;
     }
+    // Separate campaign slots for the same enrolled posse. The original
+    // game keeps its existing paths. Scans and membership remain shared.
+    match /campaigns/{slot} {
+      allow read: if member();
+      allow create: if member() && slot.matches('shared-[a-f0-9]{32}')
+        && request.resource.data.id == slot && request.resource.data.local == false
+        && request.resource.data.name is string && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 48
+        && request.resource.data.keys().hasOnly(['id','name','core','createdAt','local','dice']);
+      match /heroes/{id} {
+        allow read, delete: if member();
+        allow create, update: if member() && request.resource.data.get('id', id) == id;
+      }
+      match /shared/world {
+        allow read, create, update: if member();
+      }
+      match /gameState/adventure {
+        allow read: if member();
+        allow create, update: if member() && request.resource.data.turn is int
+          && request.resource.data.depth is int && request.resource.data.darkness is int;
+      }
+      match /gameState/battlefield {
+        function validFight() {
+          return request.resource.data.keys().hasOnly(['rev','state'])
+            && request.resource.data.state is string && request.resource.data.rev is int;
+        }
+        allow read: if member();
+        allow create: if member() && validFight() && request.resource.data.rev == 1;
+        allow update: if member() && validFight() && request.resource.data.rev == resource.data.rev + 1;
+      }
+    }
     match /heroes/{id} {
       allow read, delete: if member();
       allow create, update: if member() && request.resource.data.get('id', id) == id;

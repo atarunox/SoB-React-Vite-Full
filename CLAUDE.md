@@ -1,5 +1,9 @@
 # Shadows of Brimstone — Hero Tracker App
 
+## Campaign slots after 36c5936
+
+Codex owns the campaign switcher, scoped storage imports, Firestore paths and rules, theme artwork, MissionCard sorting and campaign walkthrough. Please keep card data work separate and flag overlap.
+
 ## Usability pass after 576cf46
 
 Codex is editing HeroScreen, navigation.css, BattleBoard, DMTurnTracker, EnemyAbilities, shared sync indicators and walkthroughs. Please flag overlap before editing these. Encounter content and rules remain separate. No release merge.

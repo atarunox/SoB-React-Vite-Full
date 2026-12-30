@@ -1,3 +1,4 @@
+import {campaignStorage} from '../../utils/campaignStorage.js';
 import { withScans } from '../../utils/printedDecks.js';
 import React, { useState, useEffect } from 'react';
 import DrawerOverlay from './DrawerOverlay';
@@ -53,7 +54,7 @@ export default function DMMapDrawer({ world = 'Mines', posse = [], diceMode }) {
 
   // --- Load from storage on mount/world change
   useEffect(() => {
-    const stored = localStorage.getItem(LS_KEY);
+    const stored = campaignStorage.getItem(LS_KEY);
     if (stored) {
       try {
         const { drawn: d = [], deck: k = [], places: p } = JSON.parse(stored) || {};
@@ -78,7 +79,7 @@ export default function DMMapDrawer({ world = 'Mines', posse = [], diceMode }) {
   // --- Save to storage whenever deck/drawn change
   useEffect(() => {
     if (loaded !== LS_KEY) return; // Never save over a map that has not been read yet.
-    localStorage.setItem(LS_KEY, JSON.stringify({ drawn, deck, places }));
+    campaignStorage.setItem(LS_KEY, JSON.stringify({ drawn, deck, places }));
   }, [drawn, deck, places, loaded, LS_KEY]);
 
   const drawCard = () => {
@@ -128,7 +129,7 @@ export default function DMMapDrawer({ world = 'Mines', posse = [], diceMode }) {
     setDeck(shuffle(everyCopy(all)));
     setEnlarged(null);
     // Only the *clear* action wipes the saved state
-    localStorage.removeItem(LS_KEY);
+    campaignStorage.removeItem(LS_KEY);
   };
 
   // Attach encounter to each tile (derived; not persisted)

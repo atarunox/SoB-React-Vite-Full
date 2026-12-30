@@ -1,3 +1,4 @@
+import Campaigns from '../components/Campaigns';
 import React, {useRef} from 'react';
 import {useUIScale} from '../context/UIScaleContext';
 
@@ -50,7 +51,7 @@ function NavIcon({name}) {
   </svg>;
 }
 
-export function TopBar({mode, setMode, dm, switchSide, setUndoSlot}) {
+export function TopBar({held,mode, setMode, dm, switchSide, setUndoSlot}) {
   const settings = useRef(null);
   const {fontSize,setFontSize} = useUIScale();
   return <header className="topbar">
@@ -71,6 +72,7 @@ export function TopBar({mode, setMode, dm, switchSide, setUndoSlot}) {
         {Object.entries({sm:'Small',md:'Normal',lg:'Large'}).map(([size,label])=>
           <button key={size} aria-pressed={fontSize===size} onClick={()=>setFontSize(size)}>{label}</button>)}
       </fieldset>
+      <Campaigns held={held} beforeOpen={()=>settings.current.close()}/>
       <button className="btn btn-primary w-full" onClick={()=>settings.current.close()}>Done</button>
     </dialog>
     <div className="fortress-landscape" aria-hidden="true"/>

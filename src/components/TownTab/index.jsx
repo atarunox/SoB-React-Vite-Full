@@ -1,3 +1,4 @@
+import {campaignStorage} from '../../utils/campaignStorage.js';
 import './Town.css';
 import { useTownPrompt } from './TownPrompt';
 import TownEvents from './TownEvents';
@@ -643,7 +644,7 @@ export default function TownTab({ heroId, diceMode, changeDice }) {
   const registry = useDeckRegistry();
 
   const readMode = () => {
-    try { return localStorage.getItem('sob_rollMode') || null; } catch { return diceMode; }
+    try { return campaignStorage.getItem('sob_rollMode') || null; } catch { return diceMode; }
   };
 
   const hero = useMemo(

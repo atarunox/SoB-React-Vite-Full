@@ -1,3 +1,4 @@
+import {campaignStorage} from '../../utils/campaignStorage.js';
 import { manualRoll } from '../IncomingHits';
 import { useAdventure } from '../../context/AdventureContext';
 import { ONE_SHOT_LOOT } from '../../data/oneShot';
@@ -154,8 +155,8 @@ function ByHand({ card, journeyTest, journeyRolls = [], receipts = [], saveEffec
 
 // Who takes a test on cards whose Hero icon is not recorded. Asked once for each card.
 const ICONS = 'sob_card_icons_v1';
-const readIcons = () => { try { return JSON.parse(localStorage.getItem(ICONS)) || {}; } catch { return {}; } };
-const saveIcon = (id, who) => { try { localStorage.setItem(ICONS, JSON.stringify({ ...readIcons(), [id]: who })); } catch { /* Asked again next time. */ } };
+const readIcons = () => { try { return JSON.parse(campaignStorage.getItem(ICONS)) || {}; } catch { return {}; } };
+const saveIcon = (id, who) => { try { campaignStorage.setItem(ICONS, JSON.stringify({ ...readIcons(), [id]: who })); } catch { /* Asked again next time. */ } };
 const btn = 'btn min-h-[44px]';
 const tested = (steps) => steps.some((s) => s.test || s.repeat);
 

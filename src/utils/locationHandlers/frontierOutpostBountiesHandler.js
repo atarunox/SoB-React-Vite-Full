@@ -1,3 +1,4 @@
+import {campaignStorage} from '../../utils/campaignStorage.js';
 // src/utils/locationHandlers/frontierOutpostBountiesHandler.js
 import frontierOutpostBounties from '../../data/townLocations/FrontierTown/FrontierOutpost/frontierOutpostBounties.js';
 
@@ -7,7 +8,7 @@ const FO_BOUNTY_FLAG = 'fo_bounty_board_selected';
 // --- small helpers ----------------------------------------------------------
 
 const hasBrowserStorage =
-  typeof window !== 'undefined' && typeof localStorage !== 'undefined';
+  typeof window !== 'undefined' && typeof campaignStorage !== 'undefined';
 
 import { d6 as D6 } from '../../utils/diceHelpers';
 
@@ -19,11 +20,11 @@ const uid = () =>
 function addPosseBuff(entry) {
   if (!hasBrowserStorage) return;
   try {
-    const raw = localStorage.getItem(POSSE_BUFFS_KEY) || '[]';
+    const raw = campaignStorage.getItem(POSSE_BUFFS_KEY) || '[]';
     const prev = JSON.parse(raw);
     const safePrev = Array.isArray(prev) ? prev : [];
     const next = [...safePrev, entry];
-    localStorage.setItem(POSSE_BUFFS_KEY, JSON.stringify(next));
+    campaignStorage.setItem(POSSE_BUFFS_KEY, JSON.stringify(next));
   } catch (err) {
     console.error('[FO Bounty] Failed to save posse buff:', err);
   }

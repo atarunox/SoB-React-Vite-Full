@@ -1,3 +1,5 @@
+import Campaigns from '../components/Campaigns';
+import {campaignStorage,named,campaign} from '../utils/campaignStorage.js';
 // src/screens/HeroScreen.jsx
 import OnceTracker from '../components/OnceTracker';
 import SyncIndicator from '../components/SyncIndicator';
@@ -41,10 +43,10 @@ import {TopBar,BottomBar,phases,phaseFor,heroTabs} from './Navigation';
 import './navigation.css';
 
 function read(key, fallback) {
-  try {return localStorage.getItem(key) || fallback;} catch {return fallback;}
+  try {return campaignStorage.getItem(key) || fallback;} catch {return fallback;}
 }
 function remember(key, value) {
-  try {localStorage.setItem(key,value);} catch {}
+  try {campaignStorage.setItem(key,value);} catch {}
 }
 
 export default function HeroScreen({startDM=false}) {
@@ -199,18 +201,20 @@ export default function HeroScreen({startDM=false}) {
       .replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^USMarshal$/,'US Marshal')}</small>}
   </button>;
   if ((!activeHero || creating) && !dm) return <div className="max-w-lg mx-auto bg-amber-50 p-6 text-center">
+    {!creating && named && <div className="campaign-landscape">{campaign.name}</div>}
     <p className="font-bold mb-4">{posse.length ? 'Choose a hero' : 'Start your posse'}</p>
     <HeroSelector onCreated={created} placeholder="Choose a hero…" creating={creating} onCreatingChange={setCreating} />
+    {!creating && <Campaigns held={!!heldHits.length}/>}
     <RecoveryPanel />
     <button className="btn mt-4" onClick={()=>setMode('DM')}>Open DM mode</button>
   </div>;
 
   return <div className={'tracker'+(fullWidth?' full':'')}>
-    <TopBar {...{mode,setMode,dm,switchSide,setUndoSlot}} />
+    <TopBar held={!!heldHits.length} {...{mode,setMode,dm,switchSide,setUndoSlot}} />
     <div className="status-line" aria-label="Shared status">
       <SyncIndicator roster={rosterStatus} track={trackStatus} battle={battleStatus} mode={battleMode}
         saveError={saveError} battleError={battleMode==='blocked'||battleError?.startsWith('Battlefield save failed')?battleError:''}/>
-      {!state.active && <span>{world}</span>}
+      {!state.active && (named?<Campaigns compact held={!!heldHits.length}/>:<span>{world}</span>)}
       {state.active ? <><span>Depth {shortSpace(state.depth, state.trackLength)}</span><span>Darkness {shortSpace(state.darkness, state.trackLength)}</span>
         <span>{state.mission?.goal==='clues' ? 'Clues '+state.mission.clues+'/'+state.mission.target : 'Turn '+state.turn}</span></>
         : <span>{state.mission?.arrival ? 'In town' : 'Between adventures'}</span>}
@@ -300,7 +304,7 @@ export default function HeroScreen({startDM=false}) {
         {selectedTab === 'Posse' && <PosseTab createHero={()=>setPicker('create')} />}
 
         {selectedTab === 'More' && (
-          <MiscTab onCreated={created} page={morePage} setPage={setMorePage} />
+          <MiscTab held={!!heldHits.length} onCreated={created} page={morePage} setPage={setMorePage} />
         )}
 
 

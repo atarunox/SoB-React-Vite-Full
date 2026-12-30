@@ -1,3 +1,4 @@
+import {campaignStorage} from '../utils/campaignStorage.js';
 export const ROSTER = 'posse';
 export const TRACK = 'sob_adventure_state';
 const historyKey = key => 'sob:history:' + key;
@@ -9,7 +10,7 @@ export function validSave(key, value) {
     Number.isFinite(value.depth) && Number.isFinite(value.darkness);
 }
 
-export function historyFor(key, storage = localStorage) {
+export function historyFor(key, storage = campaignStorage) {
   try {
     const list = JSON.parse(storage.getItem(historyKey(key)));
     return Array.isArray(list) ? list.filter(entry =>
@@ -19,7 +20,7 @@ export function historyFor(key, storage = localStorage) {
 
 export function readRoster() {
   try {
-    const saved = JSON.parse(localStorage.getItem(ROSTER));
+    const saved = JSON.parse(campaignStorage.getItem(ROSTER));
     if (validSave(ROSTER, saved)) return saved;
   } catch { /* Leave invalid saves intact for manual recovery. */ }
   return [];
@@ -27,7 +28,7 @@ export function readRoster() {
 
 // Keep the current save first in the storage budget. A failed history write
 // must never prevent gameplay or evict an existing valid backup.
-export function saveWithHistory(key, value, storage = localStorage) {
+export function saveWithHistory(key, value, storage = campaignStorage) {
   if (!validSave(key, value)) throw new Error('Invalid save');
   const next = JSON.stringify(value);
   const raw = storage.getItem(key);

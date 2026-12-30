@@ -12,7 +12,11 @@ export function scopedRefs(room) {
   const allowed = ['heroes','gameState','shared','scannedCards','scannedEnemies','config'];
   function ref(makeRef,count) {
     return (db,...path)=>{
-      if (db?.type!=='firestore' || path.length!==count || !allowed.includes(path[0]) ||
+      const regular=path.length===count && allowed.includes(path[0]);
+      const slot=path[0]==='campaigns' &&
+        (path.length===1 || /^shared-[a-f0-9]{32}$/.test(path[1])) &&
+        (path.length===count || (path.length===count+2 && ['heroes','gameState','shared'].includes(path[2])));
+      if (db?.type!=='firestore' || !(regular || slot) ||
           path.some(part=>typeof part!=='string' || !part || part.includes('/'))) {
         throw Error('Unexpected playtest path');
       }

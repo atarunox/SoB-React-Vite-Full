@@ -11,7 +11,7 @@ import { readLayout, movement } from '../utils/dashboardLayout.mjs';
 import { ResourceBars, Supplies, HeroNumbers } from './HeroDashboard';
 import IncomingHits from './IncomingHits';
 import { usePosse } from '../context/PosseContext';
-import { localMode } from '../firebase/firebaseConfig';
+import { localMode } from '../firebase/campaignDb';
 import { useHero } from '../context/HeroContext';
 import HeroKeywordsPanel from './HeroKeywordsPanel';
 import { useUIScale } from '../context/UIScaleContext';

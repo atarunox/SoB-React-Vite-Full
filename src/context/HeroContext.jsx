@@ -1,3 +1,4 @@
+import {campaignStorage} from '../utils/campaignStorage.js';
 import React, { createContext, useContext, useMemo, useCallback, useEffect } from 'react';
 import { usePosse } from './PosseContext';
 import { sanitizeHero } from '../utils/sanitizeHero';
@@ -13,7 +14,7 @@ export function HeroProvider({ children }) {
 
   useEffect(() => {
     if (!hero?.id) return;
-    try { localStorage.setItem(hero.id, JSON.stringify(hero)); }
+    try { campaignStorage.setItem(hero.id, JSON.stringify(hero)); }
     catch (err) { console.warn('Hero cache unavailable', err); }
   }, [hero]);
 
