@@ -44,7 +44,11 @@ await build({...base,plugins:[react(),{
 }],define:{__PLAYTEST_ROOM__:JSON.stringify(token)}});
 const index=readFileSync(resolve(dir,'index.html'),'utf8');
 const entry=index.match(/src="\/(assets\/index-[\w-]+\.js)"/)?.[1];
-const bundle=entry && readFileSync(resolve(dir,entry),'utf8');
+// The SDK path guard can be split into a statically imported shared chunk.
+// Inspect only this entry and the JS modules it actually imports.
+const main=entry && readFileSync(resolve(dir,entry),'utf8');
+const imports=main && [...main.matchAll(/(?:from\s*|import\s*)["']\.\/([\w-]+\.js)["']/g)];
+const bundle=main && [main,...imports.map(([,file])=>readFileSync(resolve(dir,'assets',file),'utf8'))].join('\n');
 if(!bundle || !['Trial isolation failed','Unexpected playtest path','sob:trialRoom',token].every(v=>bundle.includes(v))) {
   throw Error('Missing room guard. Refusing to serve this build.');
 }

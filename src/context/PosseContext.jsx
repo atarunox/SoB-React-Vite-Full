@@ -1,3 +1,5 @@
+import {campaignStorage} from '../utils/campaignStorage.js';
+import {trackTransaction,snapshotStatus} from '../utils/saveStatus';
 import { ROSTER, readRoster, saveWithHistory } from '../utils/saveHistory.mjs';
 // src/context/PosseContext.jsx
 import React, {
@@ -10,16 +12,13 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { db } from '../firebase/firebaseConfig';
+import { doc, collection, db } from '../firebase/campaignDb';
 import { applyConditionMax } from '../utils/heroConditions';
-import { fillPools } from '../utils/sanitizeHero';
 import {
-  doc,
   setDoc,
   updateDoc,
   runTransaction,
   writeBatch,
-  collection,
   onSnapshot,
   deleteDoc,
 } from 'firebase/firestore';
@@ -134,12 +133,12 @@ function equalHeroLists(a = [], b = []) {
 // ---------------------- provider -------------------------
 
 export function PosseProvider({ children }) {
-  const [posse, setPosse] = useState(() => db?.localMode ? readRoster().map(fillPools) : []);
+  const [posse, setPosse] = useState(() => db?.localMode ? readRoster() : []);
   const [ready, setReady] = useState(!!db?.localMode);
   const [connection,setConnection] = useState('Connecting');
   const [saveError, setSaveError] = useState('');
   const [activeHeroId, setActiveHeroId] = useState(
-    () => localStorage.getItem('activeHeroId') || ''
+    () => campaignStorage.getItem('activeHeroId') || ''
   );
 
   const unsubRef = useRef(null);
@@ -158,11 +157,11 @@ export function PosseProvider({ children }) {
       colRef,
       { includeMetadataChanges: true },
       (snap) => {
-        setConnection(snap.metadata.fromCache ? 'Waiting for server' : snap.metadata.hasPendingWrites ? 'Saving' : 'Live');
+        setConnection(snapshotStatus(snap.metadata));
         if (!snap.metadata.fromCache) setReady(true);
         const list = snap.docs
           .filter((d) => !String(d.id).startsWith('hero_'))
-          .map((d) => fillPools({ id: d.id, ...d.data() }));
+          .map((d) => ({ id: d.id, ...d.data() }));
 
         // Deterministic order for comparisons
         list.sort((a, b) =>
@@ -181,6 +180,7 @@ export function PosseProvider({ children }) {
         }
       },
       (err) => {
+        setConnection('Check sync');
         setSaveError('Cloud roster unavailable. Check Firebase permissions.');
         console.error('[Posse] Firestore subscription error:', err);
       }
@@ -191,7 +191,7 @@ export function PosseProvider({ children }) {
     };
   }, []);
 
-  // Mirror posse to localStorage (handy in localMode/offline)
+  // Mirror posse to campaignStorage (handy in localMode/offline)
   useEffect(() => {
     if (!ready) return;
     try {
@@ -203,11 +203,11 @@ export function PosseProvider({ children }) {
     }
   }, [posse, ready]);
 
-  // Keep activeHeroId in localStorage
+  // Keep activeHeroId in campaignStorage
   useEffect(() => {
     if (activeHeroId) {
       try {
-        localStorage.setItem('activeHeroId', activeHeroId);
+        campaignStorage.setItem('activeHeroId', activeHeroId);
       } catch {}
     }
   }, [activeHeroId]);
@@ -225,7 +225,7 @@ export function PosseProvider({ children }) {
       const id = normalizeDocId(rawId);
 
       const merged = sanitize({
-        ...(createOnly ? fillPools(heroLike) : heroLike),
+        ...heroLike,
         id,
         localId: heroLike.localId || id,
         updatedAt: Date.now(),
@@ -235,7 +235,7 @@ export function PosseProvider({ children }) {
         // Pure local mode
         if (createOnly && posseRef.current.some(h => normalizeDocId(h.id || h.localId) === id)) return false;
         setActiveHeroId(id);
-        setPosse((prev) => {
+        const insert = prev => {
           const exists = prev.some(
             (h) =>
               normalizeDocId(h.id) === id ||
@@ -251,7 +251,9 @@ export function PosseProvider({ children }) {
             : [...prev, merged];
 
           return next;
-        });
+        };
+        posseRef.current = insert(posseRef.current);
+        setPosse(insert);
         return true;
       }
 
@@ -259,7 +261,7 @@ export function PosseProvider({ children }) {
       try {
         const ref = doc(db, 'heroes', id);
         if (createOnly) {
-          const created = await runTransaction(db, async tx => {
+          const created = await trackTransaction(runTransaction,db, async tx => {
             if ((await tx.get(ref)).exists()) return false;
             tx.set(ref, strip(merged));
             return true;
@@ -269,6 +271,7 @@ export function PosseProvider({ children }) {
         setActiveHeroId(id);
         return true;
       } catch (err) {
+        setSaveError('Hero could not be saved to the shared roster.');
         console.error('[Posse] addHero Firestore setDoc failed:', err);
         return false;
       }
@@ -289,24 +292,23 @@ export function PosseProvider({ children }) {
         // roll dice or trigger UI and must not be replayed by Firestore.
         if (atomic && typeof maybePatch === 'function') {
           if (!db || db.localMode) {
-            if (!posseRef.current.some(h => normalizeDocId(h.id || h.localId) === idNorm)) return false;
-            setPosse(prev => {
-              const index = prev.findIndex(h => normalizeDocId(h.id || h.localId) === idNorm);
-              if (index < 0) return prev;
-              const patch = maybePatch(prev[index]);
-              if (!patch) return prev;
-              const next = [...prev];
-              next[index] = { ...prev[index], ...patch };
-              return next;
-            });
+            // Keep same-tick local actions consistent with transactional writes.
+            const latest = posseRef.current.find(h => normalizeDocId(h.id || h.localId) === idNorm);
+            if (!latest || (expected && Object.keys(expected).some(key =>
+              stableStringify(expected[key]) !== stableStringify(latest[key])))) return false;
+            const patch = maybePatch(latest);
+            if (!patch) return !requirePatch;
+            const merge = rows => rows.map(h => normalizeDocId(h.id || h.localId) === idNorm ? {...h,...patch} : h);
+            posseRef.current = merge(posseRef.current);
+            setPosse(merge);
             return true;
           }
           try {
             const ref = doc(db, 'heroes', idNorm);
-            return await runTransaction(db, async tx => {
+            return await trackTransaction(runTransaction,db, async tx => {
               const snap = await tx.get(ref);
               if (!snap.exists()) return false;
-              const latest = fillPools(snap.data());
+              const latest = snap.data();
               // Refuse stale decisions, even on Firestore transaction retries.
               if (expected && Object.keys(expected).some(key =>
                 stableStringify(expected[key]) !== stableStringify(latest[key]))) return false;
@@ -439,8 +441,8 @@ export function PosseProvider({ children }) {
             : '';
           setActiveHeroId(newActive);
           try {
-            if (newActive) localStorage.setItem('activeHeroId', newActive);
-            else localStorage.removeItem('activeHeroId');
+            if (newActive) campaignStorage.setItem('activeHeroId', newActive);
+            else campaignStorage.removeItem('activeHeroId');
           } catch {}
         }
         return next;
@@ -451,6 +453,7 @@ export function PosseProvider({ children }) {
       try {
         await deleteDoc(doc(db, 'heroes', id));
       } catch (err) {
+        setSaveError('Hero removal could not be confirmed. Check the shared roster.');
         console.error('[Posse] Firestore delete failed for heroes/%s:', id, err);
       }
       // Defensive: clean up any legacy "hero_<id>" docs if they exist
@@ -514,8 +517,8 @@ export function PosseProvider({ children }) {
       }
       const refs = ids.map(id=>doc(db,'heroes',normalizeDocId(id)));
       const track = town && doc(db,'gameState','adventure');
-      return await runTransaction(db,async tx=>{
-        const heroes = await Promise.all(refs.map(async r=>fillPools((await tx.get(r)).data())));
+      return await trackTransaction(runTransaction,db,async tx=>{
+        const heroes = await Promise.all(refs.map(async r=>(await tx.get(r)).data()));
         const snap = track && await tx.get(track);
         const result = plan(heroes,snap?.data() || {});
         if (!result) return false;

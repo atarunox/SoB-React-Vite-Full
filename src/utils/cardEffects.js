@@ -1,3 +1,4 @@
+import {withVitals} from './heroVitals.js';
 // Buttons for card text: "Every Hero takes 3 Horror Hits" → { kind:'horror', amount:'3' }.
 // Nothing is applied until the DM taps it, because who is hit and "for each..."
 // depend on the table.
@@ -75,6 +76,7 @@ export async function rollTest({ hero, test, ui }) {
 
 /** Returns { patch, log } for one hero. `times` covers "for each..." text. */
 export async function applyAction({ hero, action, times = 1, ui }) {
+  hero = withVitals(hero);
   const id = hero.id || hero.localId;
   const { total, rolls } = await rollSpec(ui, /^\d+$/.test(action.amount) ? Number(action.amount) : action.amount, KINDS[action.kind]);
   const n = total * Math.max(1, Math.floor(Number(times) || 1));

@@ -1,3 +1,5 @@
+import {lootReceipts} from '../../utils/fightReport';
+import {campaignStorage} from '../../utils/campaignStorage.js';
 import './Rewards.css';
 import { v4 as uuid } from 'uuid';
 // src/components/DM/DMLootPoolPanel.jsx
@@ -160,7 +162,10 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
     if (pending) return false;
     setPending(true);
     const loot = typeof update === 'function' ? update(lootPool) : update;
-    try { return !!await commit(f => ({...f, loot}), patches); }
+    try { return !!await commit(f => ({...f, loot,
+      ...(!loot.length && f.groups.length && f.loot.length && f.loot.every(c=>c.claimedBy)
+        ? {distributed:[...(f.distributed || []),...lootReceipts(f.loot)]} : {})
+    }), patches); }
     finally { setPending(false); }
   }
   async function assign(idx, card, ...patches) {
@@ -339,9 +344,9 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
     if (!await setLootPool(prev => prev.filter((_, i) => i !== idx))) return;
     try {
       const key = 'sob:treasurePool';
-      const pool = JSON.parse(localStorage.getItem(key) || '[]');
+      const pool = JSON.parse(campaignStorage.getItem(key) || '[]');
       pool.push(item);
-      localStorage.setItem(key, JSON.stringify(pool));
+      campaignStorage.setItem(key, JSON.stringify(pool));
     } catch {
       const restored = await commit(f => ({...f, loot:[...f.loot, card]}), [], true);
       alert(restored ? 'Could not save to the Treasure Pool. The card was returned.' :

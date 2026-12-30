@@ -104,7 +104,15 @@
 .strike-figures small {display:block;color:inherit}
 .strike-warning {display:block;background:#ffdfbf;color:#782315;padding:6px;border-radius:6px}
 
-.battle-hero-pick {min-width:0;position:relative;align-self:center}
-.battle-board .battle-hero-pick:has(small) select {min-height:50px;padding-bottom:17px}
-.battle-hero-pick small {position:absolute;bottom:5px;left:5px;pointer-events:none}
+.battle-hero-pick {min-width:0;align-self:center;text-align:center}
+.battle-hero-pick select {min-height:44px;text-overflow:ellipsis}
 .battle-location small {display:block;font-size:.92em;color:#24554c}
+
+.battle-controls .battle-reminder {background:#ffe3a4;color:#722113;border:1px solid #a65224;white-space:normal;height:auto;line-height:1.2}
+.battle-start label {display:flex;align-items:center;min-height:44px;cursor:pointer}
+.battle-start input {flex:none;width:20px;height:20px}
+.battle-start:focus {outline:2px solid var(--wine);outline-offset:-2px}
+
+.battle-controls .battle-reminder {display:flex;flex:1;min-width:0;gap:4px;justify-content:space-between}
+.battle-reminder span {font-weight:500;font-size:.88em;overflow-wrap:anywhere}
+.tracker:has(.battle-pane[aria-hidden=false] .battle-reminder) .next-step {display:none}

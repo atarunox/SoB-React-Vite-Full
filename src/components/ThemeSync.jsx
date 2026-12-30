@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import './fortress.css';
+import { useEffect, useLayoutEffect } from 'react';
 import { useAdventure } from '../context/AdventureContext';
 import { useDeckRegistry } from '../context/DeckRegistryContext';
 import { useWorld } from '../context/WorldContext';
@@ -13,5 +14,13 @@ export default function ThemeSync() {
   const cross = crossThemesOn(state), feudal = homeDeck(world, state) === FORTRESS;
   useEffect(() => { setCrossing(cross); }, [cross]);
   useEffect(() => { setFeudalHome(feudal); }, [feudal, setFeudalHome]);
+  // A Town override changes the scenery only. Decks follow the Mission.
+  const village = !state.active && state.townKind;
+  const fortress = village ? village === 'feudal' : feudal;
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (fortress) root.dataset.scenery = 'fortress';
+    return () => { delete root.dataset.scenery; };
+  }, [fortress]);
   return null;
 }

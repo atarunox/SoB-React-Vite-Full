@@ -50,3 +50,13 @@ node scripts/phoneTrial.mjs <LAN-IPv4> $room 4192
 ```
 
 Open `http://<LAN-IPv4>:4192/?role=DM` and `http://<LAN-IPv4>:4192/?role=Player`. The role is removed from the address after initial selection. Use Device settings to change it. The normal build does not use the trial adapter. Stop the server after the test. Test documents remain in the identified room until separately cleaned up. Never delete root collections.
+
+## Separate campaign check
+
+1. Finish pending rolls and wait for Live. In device settings open Campaigns and choose Save a copy. This makes a playable local checkpoint. Playing it updates that copy.
+2. On one phone choose Start new campaign, name it, select Forbidden Fortress and This device only. The test badge should say This device only. Create a hero and start a Fortress mission. Verify the other phone is unchanged.
+3. Open Campaigns again and switch to Original campaign. Both phones should agree on the original roster and turn.
+4. Create a new shared campaign on one phone. Reopen Campaigns on the second phone and choose that name. Confirm a new hero and adventure appear on both. Switch only one phone back and verify changes stay in their own games.
+5. Use the same browser and address to reopen local copies. Closing a private session can erase them. A local copy includes this phone's DM hand and decks. Open forms and pending manual hits are excluded.
+
+For an automated live check, run `node tests/liveCampaign.mjs --live-trial` only with the intended Firebase trial configuration. This creates a new random test room with disposable records. It uses two isolated Chrome sessions and writes no normal campaign data. The room remains in Firestore after the run. It checks concurrent Health changes, a face-down Growing Dread card, reload and switching to the original empty trial game.

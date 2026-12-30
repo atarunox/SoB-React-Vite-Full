@@ -101,6 +101,12 @@ export async function battle(page, observer, click) {
   await next();
   await activation(/Marshal.*Activation/);
   await observer.getByRole('heading').filter({hasText:/Marshal.*Activation/}).waitFor();
+  await click(observer,'Battle');
+  const board=observer.locator('.battle-board');
+  await board.locator('.battle-reminder').click();
+  await board.locator('.battle-start').getByText(/Poison/i).waitFor();
+  assert.ok(await board.getByRole('button',{name:'End turn'}).isDisabled());
+  await click(observer,'Initiative');
   await fixed(0,()=>button('Resolve start effects'));
   await observer.waitForFunction(() => game.posse.posse.find(h => h.id === 'marshal')?.currentHealth === 9);
   await strike('marshal', 1);

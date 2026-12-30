@@ -1,3 +1,5 @@
+import {useDrawer} from '../../hooks/useCombatState';
+import {campaignStorage} from '../../utils/campaignStorage.js';
 import { withScans } from '../../utils/printedDecks.js';
 import React, { useState, useEffect } from 'react';
 import DrawerOverlay from './DrawerOverlay';
@@ -35,10 +37,6 @@ function computeRemainingDeck(allCards, drawn) {
 
 export default function DMMapDrawer({ world = 'Mines', posse = [], diceMode }) {
   const adventure = useAdventure();
-  const [places, setPlaces] = useState({}); // Tiles, doors and figures on this map.
-  const [deck, setDeck] = useState([]);
-  const [drawn, setDrawn] = useState([]);
-  const [loaded, setLoaded] = useState('');
   const [enlarged, setEnlarged] = useState(null); // {tile, encounter}
 
   const encounters = withScans(ENCOUNTER_DECKS[world] || ENCOUNTER_DECKS.Mines, useScannedCards('encounter', world));
@@ -46,40 +44,20 @@ export default function DMMapDrawer({ world = 'Mines', posse = [], diceMode }) {
   // Older saves for these worlds contained the Mines fallback deck.
   const LS_KEY = `sob_mapDrawerState_${world}${['Caverns of Cynder','Jargono','The Canyons','Derelict Ship','Targa Plateau'].includes(world)?'_printed':''}`;
 
-  // These draws are kept on this phone, newest first. The map has its own places,
+  const field=useDrawer(LS_KEY,()=>{
+    try{
+      const old=JSON.parse(campaignStorage.getItem(LS_KEY));
+      if(Array.isArray(old?.deck)&&Array.isArray(old.drawn))return {...old,places:old.places||{}};
+    }catch{}
+    return {places:{},drawn:[],deck:shuffle(everyCopy(withScans(WORLD_TO_MAP_CARDS[world]||mineCards,scanned)))};
+  },[scanned]);
+  const [deck,setDeck]=field('deck'),[drawn,setDrawn]=field('drawn'),[places,setPlaces]=field('places');
+  // Newest first. The map has its own places,
   // so moving a figure here never moves it in the mission.
   const board = { lanternBearerId: adventure?.state.lanternBearerId, ...places,
     mission: { id: 'deck', encounters: [], tiles: drawn.slice().reverse().map(tile => ({ ...tile, world })) } };
 
-  // --- Load from storage on mount/world change
-  useEffect(() => {
-    const stored = localStorage.getItem(LS_KEY);
-    if (stored) {
-      try {
-        const { drawn: d = [], deck: k = [], places: p } = JSON.parse(stored) || {};
-        setPlaces(p && typeof p === 'object' ? p : {});
-        setDrawn(Array.isArray(d) ? d : []);
-        setDeck(Array.isArray(k) ? k : []);
-      } catch {
-        // If parse fails, rebuild a fresh deck (keeping drawn empty)
-        const cards = withScans(WORLD_TO_MAP_CARDS[world] || mineCards, scanned);
-        setDeck(shuffle(everyCopy(cards)));
-        setDrawn([]);
-      }
-    } else {
-      const cards = withScans(WORLD_TO_MAP_CARDS[world] || mineCards, scanned);
-      setDeck(shuffle(everyCopy(cards)));
-      setDrawn([]);
-    }
-    setEnlarged(null); // Always close overlay on world/tab switch
-    setLoaded(LS_KEY);
-  }, [world]);
-
-  // --- Save to storage whenever deck/drawn change
-  useEffect(() => {
-    if (loaded !== LS_KEY) return; // Never save over a map that has not been read yet.
-    localStorage.setItem(LS_KEY, JSON.stringify({ drawn, deck, places }));
-  }, [drawn, deck, places, loaded, LS_KEY]);
+  useEffect(()=>setEnlarged(null),[world]);
 
   const drawCard = () => {
     setDeck(prevDeck => {
@@ -128,7 +106,7 @@ export default function DMMapDrawer({ world = 'Mines', posse = [], diceMode }) {
     setDeck(shuffle(everyCopy(all)));
     setEnlarged(null);
     // Only the *clear* action wipes the saved state
-    localStorage.removeItem(LS_KEY);
+    campaignStorage.removeItem(LS_KEY);
   };
 
   // Attach encounter to each tile (derived; not persisted)
@@ -192,7 +170,7 @@ export default function DMMapDrawer({ world = 'Mines', posse = [], diceMode }) {
                 className="w-full max-w-[480px] border-2 border-yellow-300 bg-yellow-100/90 shadow-lg rounded-xl p-4 mb-4"
                 style={{
                   backgroundImage:
-                    "url(/assets/parchment-texture.png), linear-gradient(180deg,#fffbe6 70%,#f8e9b7 100%)",
+                    "url(/assets/Parchment.jpg), linear-gradient(180deg,#fffbe6 70%,#f8e9b7 100%)",
                   backgroundBlendMode: "multiply",
                   backgroundSize: "cover",
                   backgroundRepeat: "repeat",

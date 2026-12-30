@@ -5,7 +5,7 @@ import { ruleLines } from '../../utils/ruleText';
 import React, { useState, useEffect } from 'react';
 import { ENCOUNTER_DECKS } from '../../data/encounters';
 import { useScannedCards } from '../../hooks/useScannedCards';
-import { useCombatState } from '../../hooks/useCombatState';
+import { useDrawer, useCombatState } from '../../hooks/useCombatState';
 
 function shuffle(array) {
   const a = [...array];
@@ -173,7 +173,8 @@ export function EncounterCard({ card, hideOutcomes = false }) {
       ) : (
         <div>
           {card.test && <p><strong>Test:</strong> {card.test}</p>}
-          <p className="text-sm"><strong>Effect:</strong> {card.effect}</p>
+          {card.effect && <p className="text-sm"><strong>Effect:</strong> {card.effect}</p>}
+          {card.rules?.map((r,i)=><p key={i} className="text-sm">{typeof r==='string' ? r : r.plain || [r.action,r.text || r.repeat].filter(Boolean).join(' · ')}</p>)}
         </div>
       )}
 
@@ -185,18 +186,12 @@ export function EncounterCard({ card, hideOutcomes = false }) {
 export default function DMEncounterDrawer({ world = 'Mines' }) {
   const { addToHand } = useCombatState();
   const scanned = useScannedCards('encounter', world);
-  const [deck, setDeck] = useState([]);
-  const [current, setCurrent] = useState(null);
-  const [discard, setDiscard] = useState([]);
-  const [inPlay, setInPlay] = useState([]);
-
-  useEffect(() => {
-    const cards = withScans(ENCOUNTER_DECKS[world] || ENCOUNTER_DECKS.Mines, scanned);
-    setDeck(shuffle(fullDeck(cards)));
-    setCurrent(null);
-    setDiscard([]);
-    setInPlay([]);
-  }, [world, scanned]);
+  const field=useDrawer('encounter:'+world,()=>({
+    deck:shuffle(fullDeck(withScans(ENCOUNTER_DECKS[world]||ENCOUNTER_DECKS.Mines,scanned))),
+    current:null,discard:[],inPlay:[]
+  }),[scanned]);
+  const [deck,setDeck]=field('deck'),[current,setCurrent]=field('current');
+  const [discard,setDiscard]=field('discard'),[inPlay,setInPlay]=field('inPlay');
 
   const drawCard = () => {
     if (deck.length === 0) return;

@@ -1,31 +1,37 @@
+import HeroBattleReport from '../components/HeroBattleReport';
+import Campaigns from '../components/Campaigns';
+import {campaignStorage,named,campaign} from '../utils/campaignStorage.js';
 // src/screens/HeroScreen.jsx
-import OnceTracker from '../components/OnceTracker';
+const OnceTracker=React.lazy(()=>import('../components/OnceTracker'));
+import SyncIndicator from '../components/SyncIndicator';
+import PendingActions from '../components/PendingActions';
 import EncounterPrompt from '../components/EncounterPrompt';
 import KnockedOut from '../components/KnockedOut';
-import HeroDeck from '../components/HeroDeck';
-import HeroFaction from '../components/HeroFaction';
-import HeroAllies from '../components/HeroAllies';
+const HeroDeck=React.lazy(()=>import('../components/HeroDeck'));
+const HeroFaction=React.lazy(()=>import('../components/HeroFaction'));
+const HeroAllies=React.lazy(()=>import('../components/HeroAllies'));
+import { exploreStep } from '../utils/tableGuidance';
 import { shortSpace } from '../utils/depthTrack';
 import { getAllMarkers } from '../utils/statusMarkers';
 import React, { useState, useRef, useLayoutEffect } from 'react';
 import { usePosse } from '../context/PosseContext';
 import { useHero } from '../context/HeroContext';
 
-import StatsTab from '../components/StatsTab';
-import GearTab from '../components/GearTab';
+const StatsTab=React.lazy(()=>import('../components/StatsTab'));
+const GearTab=React.lazy(()=>import('../components/GearTab'));
 const UpgradeTab = React.lazy(() => import('../components/UpgradeTab'));
 const TownTab = React.lazy(() => import('../components/TownTab/index.jsx'));
-import ConditionsTab from '../components/ConditionsTab';
+const ConditionsTab=React.lazy(()=>import('../components/ConditionsTab'));
 const DMTab = React.lazy(() => import('../components/DM/DMTab'));
 const MiscTab = React.lazy(() => import('../components/MiscTab'));
-import PosseTab from '../components/PosseTab';
+const PosseTab=React.lazy(()=>import('../components/PosseTab'));
 import RecoveryPanel from '../components/RecoveryPanel';
 import HeroSheet from '../components/HeroSheet';
-import CreateHero from '../components/CreateHero';
-import HeroSelector from '../components/HeroSelector';
+const CreateHero=React.lazy(()=>import('../components/CreateHero'));
+const HeroSelector=React.lazy(()=>import('../components/HeroSelector'));
 const AdventureTrackView = React.lazy(()=>import('../components/AdventureTrackView'));
-import CardCheck from '../components/CardCheck';
-import HeroMap from '../components/HeroMap';
+const CardCheck=React.lazy(()=>import('../components/CardCheck'));
+const HeroMap=React.lazy(()=>import('../components/HeroMap'));
 import LanternMark from '../components/LanternMark';
 import {lanternHolder} from '../utils/positions';
 
@@ -39,27 +45,24 @@ import {TopBar,BottomBar,phases,phaseFor,heroTabs} from './Navigation';
 import './navigation.css';
 
 function read(key, fallback) {
-  try {return localStorage.getItem(key) || fallback;} catch {return fallback;}
+  try {return campaignStorage.getItem(key) || fallback;} catch {return fallback;}
 }
 function remember(key, value) {
-  try {localStorage.setItem(key,value);} catch {}
+  try {campaignStorage.setItem(key,value);} catch {}
 }
 
 export default function HeroScreen({startDM=false}) {
   const {posse,setActiveHeroId,connection:rosterStatus,saveError} = usePosse();
   const {hero:activeHero,updateHero} = useHero();
   const {state,connection:trackStatus} = useAdventure();
-  const {battle:{field,connection:battleStatus,mode:battleMode}} = useCombatState();
-  const statuses = [trackStatus,rosterStatus,battleStatus];
-  const sync = saveError || battleMode==='blocked' ? 'Check sync' :
-    battleMode==='local' ? 'Local' :
-    ['Check sync','Waiting for server','Connecting','Saving'].find(s=>statuses.includes(s)) || 'Live';
+  const {battle:{field,error:battleError,connection:battleStatus,mode:battleMode}} = useCombatState();
   const {world} = useWorld();
   const {scale,fullWidth} = useUIScale();
   // CSS zoom scales hit areas too. Keep a physical 44px minimum when shrinking.
   const paneStyle = {zoom:scale,'--tap':Math.ceil(44/Math.min(1,scale))+'px'};
   const [diceMode,setDiceMode] = useState(()=>read('sob_rollMode','auto'));
   // Unresolved tabletop hits are transient, independent of synced hero data.
+  const voteButton = useRef(null);
   const [heldHits,setHeldHits] = useState([]);
   const [undoSlot,setUndoSlot] = useState(null);
   const [detailSlot,setDetailSlot] = useState(null);
@@ -165,22 +168,27 @@ export default function HeroScreen({startDM=false}) {
   function suggest() {
     if (!dm && playNotice) return [state.active?'Adventure started · Open the map':'Open town',()=>navigate('Play')];
     if (dm && won && !['results','loot','battle'].includes(drawer)) return ['Victory · Review rewards',()=>setDrawer('results')];
-    if (dm && won && drawer==='results' && field.loot.some(c=>!c.claimedBy))
+    if (dm && won && drawer==='results' && field.rewards && field.loot.some(c=>!c.claimedBy))
       return ['Distribute loot',()=>setDrawer('loot')];
-    if (dm && !groups.length && drawer!=='loot' && field.loot.some(c=>!c.claimedBy)) return ['Loot to hand out',()=>setDrawer('loot')];
+    if (dm && won && drawer==='loot' && !field.rewards)
+      return ['Review fight rewards',()=>setDrawer('results')];
+    if (dm && !groups.length && !state.active && state.mission?.arrival && drawer!=='loot' && field.loot.some(c=>!c.claimedBy)) return ['Loot to hand out',()=>setDrawer('loot')];
     if (actor) {
+      if (dm && field.attacks?.[actor.id] && drawer!=='battle')
+        return [actor.name+' · Assign hits',()=>setDrawer('battle')];
       if (actor.type==='hero' && dm && mode==='Both' && actor.id===resolvedHeroId)
         return [actor.name+' · View hero',()=>{selectTab('Stats');switchSide(false);}];
       if (dm && drawer==='battle') return null;
       if (actor.type==='enemy' && (dm || mode==='Both') && (!dm || drawer!=='enemies'))
-        return [actor.name+' · View enemies',()=>{setDrawer('enemies');switchSide(true);}];
-      if (dm && drawer!=='initiative') return [actor.name+' · View turn',()=>setDrawer('initiative')];
+        return [actor.name+' · View combat',()=>{setDrawer('battle');switchSide(true);}];
+      if (dm && drawer!=='initiative') return [actor.name+' · View turn',()=>setDrawer('battle')];
     }
-    if (dm && !groups.length && state.active && drawer!=='adventure' && !(state.mission && ['map','encounters'].includes(drawer)))
-      return state.mission?.pending?.card ? ['Resume encounter',()=>setDrawer('encounters')] :
-        ['Resume adventure',()=>navigate('Explore')];
-    if (dm && !state.active && state.mission?.arrival && drawer!=='townPhase')
-      return ['Open Town Phase',()=>setDrawer('townPhase')];
+    if (dm && groups.length && !won && !actor && drawer!=='battle')
+      return ['Review turn order',()=>setDrawer('battle')];
+    if (dm && !groups.length) {
+      const step = exploreStep(state,drawer);
+      if (step) return [step[0],()=>setDrawer(step[1])];
+    }
     return null;
   }
   const next = suggest();
@@ -199,29 +207,35 @@ export default function HeroScreen({startDM=false}) {
       .replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^USMarshal$/,'US Marshal')}</small>}
   </button>;
   if ((!activeHero || creating) && !dm) return <div className="max-w-lg mx-auto bg-amber-50 p-6 text-center">
+    {!creating && named && <div className="campaign-landscape">{campaign.name}</div>}
     <p className="font-bold mb-4">{posse.length ? 'Choose a hero' : 'Start your posse'}</p>
     <HeroSelector onCreated={created} placeholder="Choose a hero…" creating={creating} onCreatingChange={setCreating} />
+    {!creating && <Campaigns held={!!heldHits.length}/>}
     <RecoveryPanel />
     <button className="btn mt-4" onClick={()=>setMode('DM')}>Open DM mode</button>
   </div>;
 
   return <div className={'tracker'+(fullWidth?' full':'')}>
-    <TopBar {...{mode,setMode,dm,switchSide,setUndoSlot}} />
+    <TopBar held={!!heldHits.length} {...{mode,setMode,dm,switchSide,setUndoSlot}} />
     <div className="status-line" aria-label="Shared status">
-      <span className="sync-status" data-sync={sync} aria-live="polite">{sync}</span>
-      {!state.active && <span>{world}</span>}
+      <SyncIndicator roster={rosterStatus} track={trackStatus} battle={battleStatus} mode={battleMode}
+        saveError={saveError} battleError={battleMode==='blocked'||battleError?.startsWith('Battlefield save failed')?battleError:''}/>
+      {!state.active && (named?<Campaigns compact held={!!heldHits.length}/>:<span>{world}</span>)}
       {state.active ? <><span>Depth {shortSpace(state.depth, state.trackLength)}</span><span>Darkness {shortSpace(state.darkness, state.trackLength)}</span>
         <span>{state.mission?.goal==='clues' ? 'Clues '+state.mission.clues+'/'+state.mission.target : 'Turn '+state.turn}</span></>
         : <span>{state.mission?.arrival ? 'In town' : 'Between adventures'}</span>}
+      <PendingActions {...{dm,active,state,field,heldHits}} hero={activeHero} go={target=>{
+        if (target==='vote') voteButton.current?.click();
+        else if (dm) setDrawer(target);
+        else selectTab(target);
+      }}/>
     </div>
-    {!dm && mode==='Player' && actor && <button className={'fight-strip'+(actor.id===resolvedHeroId?' mine':'')} aria-live="polite" onClick={()=>selectTab('Stats')}>
-      <span>Fight · Round {turn.round}</span>
-      <b>{actor.id===resolvedHeroId ? 'Your turn'+(burning ? ' · '+burning+' first' : '') : actor.name+(actor.type==='enemy' ? ' attack' : "'s turn")}</b></button>}
-    <EncounterPrompt posse={active} mine={resolvedHeroId} hidden={dm} />
+    <EncounterPrompt buttonRef={voteButton} posse={active} mine={resolvedHeroId} hidden={dm} />
     <KnockedOut posse={active} mine={resolvedHeroId} dm={dm || mode==='Both'} manual={diceMode==='manual'} />
     <div className="tracker-body">
       <main className="tracker-pane" ref={playerPane} aria-hidden={dm} inert={dm?'':undefined}>
         {activeHero && playerVisited && <div style={paneStyle} className={scale<1?'scaled-down':undefined}>
+          <HeroBattleReport hero={activeHero} {...{field,actor,won,state,burning}}/>
           {selectedTab==='Stats' ? <div className="hero-heading">
             <h1>{heroName}
               {state.active && holdsLantern && <LanternMark/>}</h1>
@@ -297,7 +311,7 @@ export default function HeroScreen({startDM=false}) {
         {selectedTab === 'Posse' && <PosseTab createHero={()=>setPicker('create')} />}
 
         {selectedTab === 'More' && (
-          <MiscTab onCreated={created} page={morePage} setPage={setMorePage} />
+          <MiscTab held={!!heldHits.length} onCreated={created} page={morePage} setPage={setMorePage} />
         )}
 
 

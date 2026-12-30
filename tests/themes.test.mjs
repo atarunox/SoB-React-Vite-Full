@@ -41,8 +41,12 @@ test('Fortress Threat cards never bring in Western Enemies', () => {
     for (const e of r?.card.enemies || []) assert.ok(feudal.has(e.name) || feudal.has(e.sheet) || /Banner|Goryu|Spectral/.test(e.name), `${world} ${level}: ${e.name} (${r.card.name})`);
   }
   setCrossing(true);
-  const mines = new Set(printedThreats.filter((c) => c.world === 'Mines').flatMap((c) => c.enemies.map((e) => e.name)));
-  assert.ok(mines.has(startThreat('Mines', 'low', sheets, posse, { home: FORTRESS }).card.enemies[0].name));
+  // Compare the source pool. Printed lines like Crimson Hand resolve to
+  // different sheet names (Order of the Crimson Hand).
+  const enemy=startThreat('Mines','low',sheets,posse,{home:FORTRESS}).card.enemies[0];
+  assert.equal(enemy.world,'Mines');
+  assert.ok(printedThreats.some(c=>c.world==='Mines' && c.name===enemy.source &&
+    c.enemies.some(line=>line.name===enemy.name || line.sheet===enemy.name)),enemy.source);
 });
 
 test('Relic From Another Place stays in the theme', () => {

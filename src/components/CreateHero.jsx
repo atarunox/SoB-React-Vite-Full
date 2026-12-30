@@ -1,3 +1,6 @@
+import {withVitals} from '../utils/heroVitals';
+import {campaign} from '../utils/campaignStorage';
+const starters={city:['Bandida','Gunslinger','Saloon Girl','US Marshal'],swamps:['Indian Scout','Lawman','Preacher','Rancher']};
 // src/components/CreateHero.jsx
 import React, { useState } from 'react';
 import { grantStartingGear, startingGearFor } from '../data/items/startingGear.js';
@@ -29,7 +32,7 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
   const categories = heroCategories(adventure);
   const [picked, setCategory] = useState('');
   // The DM can change the setting while this form is open.
-  const category = categories.includes(picked) ? picked : categories[0] || '';
+  const category = categories.includes(picked) ? picked : categories.find(cat=>cat===heroWorldOf(adventure)) || categories[0] || '';
   const [heroClass, setHeroClass] = useState('');
   const [name, setName] = useState('');
   const [selectedCard, setSelectedCard] = useState('');
@@ -37,6 +40,8 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
   const [personal, setPersonal] = useState([]); // card id, or a typed name, for each draw
 
   const classList = category && HEROES[category] ? Object.keys(HEROES[category]) : [];
+  const first=starters[campaign.core];
+  if(category==='Western' && first)classList.sort((a,b)=>Number(first.includes(b))-Number(first.includes(a)));
   const heroData = category && heroClass ? HEROES[category][heroClass] : null;
 
   const heroClassKey = Object.keys(HERO_CLASS_CARDS).find(
@@ -91,7 +96,7 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
       Object.assign(hero, addPersonal(hero, personalCards()));
       // Starting gear such as a Worn Trench Coat raises Max Health from the start.
       Object.assign(hero, applyConditionMax({}, { ...hero, gearPools: { Health: 0, Sanity: 0 } }));
-      if (!await addHero(hero, {createOnly:true})) throw new Error('Hero save failed');
+      if (!await addHero(withVitals(hero), {createOnly:true})) throw new Error('Hero save failed');
 
       // optional callbacks for parent components
       onCreate?.(hero);

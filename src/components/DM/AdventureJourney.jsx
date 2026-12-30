@@ -24,7 +24,7 @@ import { calculateCurrentStats } from '../../utils/calculateStats';
 import { victory } from '../../utils/battle.mjs';
 import { drawCard, journeyChange, objectives, progress, rollCheck, skillTest, tableResult } from '../../utils/mission.mjs';
 import { endAdventure } from '../../utils/adventureEffects';
-import { explorePatch, placeKey } from '../../utils/positions';
+import { explorePatch, lanternHolder, placeKey } from '../../utils/positions';
 import { darknessWon, moveDarkness, nextDepth } from '../../utils/depthTrack';
 import { needsPassage, newTileFit, passageBefore } from '../../utils/tileLayout';
 import { drawnTiles, hasNewWay, homeWorld, knownFit, knownRow, knownWays, leaveMine, newWay, openGates, visitResult } from '../../utils/overland';
@@ -152,6 +152,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
 
   /** Everything one press of "Apply to heroes" worked out, saved as a single change. */
   function saveCard({patches, rolls:made, xp, record, track, loot:drawn = []}) {
+    if (applied) return false;
     const known = new Set(rolls.map(r => r.id));
     const added = check ? Object.entries(made).filter(([id,r]) => !known.has(id) && r.raw).map(([id,r]) => {
       const h = posse.find(x => idOf(x) === id);
@@ -242,6 +243,8 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     if (die) save({pending:{...p,die}});
   }
   function resolve(spawn) {
+    if (!applied && asked?.retry
+        && !window.confirm('This repeat test has not been applied. Did you already resolve all attempts and XP by hand?')) return;
     // Cards drawn together are played one after the other, on the same tile.
     const [following,...also] = p.also || [];
     const changes = {pending:following ? {world:region,tile:at,...following,also,drawId:newId(),rolls:[]} : null};
@@ -256,7 +259,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     if (spawn && fight === undefined) return;
     if (spawn && !fight) return window.alert('No playable Threat with complete enemy stats.');
     const {card:drawn, groups} = fight || {};
-    const before = last.outcome && last.outcome !== 'Clear' ? last.outcome : null;
+    const before = last?.outcome && last.outcome !== 'Clear' ? last.outcome : null;
     const outcome = [before, card?.name, drawn?.name].filter(Boolean).join(' · ') || 'Clear';
     changes.tiles = m.tiles.map((t,i) => i === at-1 ? {...last,outcome} : t);
     // Enemies appear on the tile of the encounter, not on the newest one.
@@ -335,7 +338,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
       p && (card ? encounterView : mapView) ? <>
         {!card && <div>
 
-          {last.advanced && <details key={last.key + m.tiles.length}><summary>Reveal advanced encounter</summary>
+          {last?.advanced && <details key={last.key + m.tiles.length}><summary>Reveal advanced encounter</summary>
             {advanced ? <>
               {(advanced.flavor || advanced.flavorText) && <p className="italic text-base leading-snug my-2">{advanced.flavor || advanced.flavorText}</p>}
               <button className={button} onClick={() => encounter([advanced])}>Play {last.advanced}</button>
@@ -355,7 +358,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
         </div>}
         {card && <>
           {p.also?.length > 0 && <p>After this one: {p.also.length} more encounter{p.also.length === 1 ? '' : 's'} ({p.also.map(x => x.entry.world).join(', ')}).</p>}
-          <p className="map-playing"><b>Playing on tile {at} · {last.name}</b></p>
+          <p className="map-playing"><b>Playing on tile {at} · {last?.name || 'Unknown tile'}</b></p>
           <EncounterCard key={'card-'+m.tiles.length} card={card} hideOutcomes />
 
           <ConditionReminders heroes={posse} when="explore" />
@@ -382,7 +385,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
           {attack && <p className="font-semibold">Threat required · Resolve &amp; spawn to start the fight.</p>}
           {!attack && <button className={primary} onClick={() => resolve(false)}>Resolve encounter</button>}
           {p.fromMap && !rolls.length && !applied && !receipt.effects?.length && !p.die &&
-            <button className={button} onClick={() => save({pending:last.outcome ? null : {world:region}})}>Not now</button>}
+            <button className={button} onClick={() => save({pending:last?.outcome ? null : {world:region}})}>Not now</button>}
         </>}
         <div className="flex flex-wrap gap-2 items-center">
           <select className="select select-bordered" aria-label="Threat difficulty" value={override} onChange={e=>save({pending:{...p,difficulty:e.target.value}})}>
@@ -394,6 +397,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
           </button>
         </div>
       </> : mapView && !p && <>
+        {!lanternHolder(state,posse) && <p className="strike-warning"><strong>No Lantern bearer.</strong> Equip a Lantern in Gear or assign the bearer under Adventure → Depth track &amp; lantern.</p>}
         <div className="flex flex-wrap gap-2">
           {ways.length > 0 && <section className="explore-box w-full space-y-2" aria-label="Ways you know">
             <p><b>Ways you know in {mineOf(m.mine)?.name}</b></p>

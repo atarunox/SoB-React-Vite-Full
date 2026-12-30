@@ -88,6 +88,9 @@ export async function boardRound(page,click) {
   await dialog.getByText(/1 unassigned/).waitFor();
   await press('Close');
   assert.equal(await board.getByRole('button',{name:'End turn'}).isDisabled(),true);
+  await page.getByRole('button',{name:/Pending actions/}).click();
+  await dialog.getByText(/Assign hits · 1/).waitFor();
+  await press('Close');
   await page.reload();
   await press('Assign hits');
   await dialog.getByRole('button',{name:/^#2 ·/}).first().click();

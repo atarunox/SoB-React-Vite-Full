@@ -1,3 +1,4 @@
+import {campaignStorage} from '../../utils/campaignStorage.js';
 // src/components/DM/DMHexcrawlPanel.jsx
 // Tracker for the fan-made Shadows of Brimstone "Hexcrawl" overland campaign
 // layer. The Overland Map keeps the Posse, the Mines and the day (shared, see
@@ -41,7 +42,7 @@ const DEFAULT_STATE = {
 };
 
 function loadState() {
-  try { return { ...DEFAULT_STATE, ...JSON.parse(localStorage.getItem(LS_KEY) || '{}') }; }
+  try { return { ...DEFAULT_STATE, ...JSON.parse(campaignStorage.getItem(LS_KEY) || '{}') }; }
   catch { return { ...DEFAULT_STATE }; }
 }
 
@@ -73,7 +74,7 @@ export default function DMHexcrawlPanel({ openDrawer }) {
   const [showSeq, setShowSeq] = useState(false);
 
   useEffect(() => {
-    try { localStorage.setItem(LS_KEY, JSON.stringify(st)); } catch { /* ignore */ }
+    try { campaignStorage.setItem(LS_KEY, JSON.stringify(st)); } catch { /* ignore */ }
   }, [st]);
 
   // The day used to be kept on this device only.

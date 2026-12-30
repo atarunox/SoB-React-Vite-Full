@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fillPools } from '../src/utils/sanitizeHero.js';
+import { withVitals } from '../src/utils/heroVitals.js';
 import { fillForAdventure, heroPool } from '../src/utils/heroPools.js';
 import { grantStartingGear } from '../src/data/items/startingGear.js';
 import { ruleLines } from '../src/utils/ruleText.js';
@@ -8,10 +8,10 @@ import { splitStrikes } from '../src/utils/positions.js';
 import { ENCOUNTER_DECKS } from '../src/data/encounters/index.js';
 import { RULES_BY_NAME } from '../src/data/encounters/encounterRules.js';
 
-test('a new Hero is saved at full Health and Sanity, not blank', () => {
-  assert.deepEqual(fillPools({ health: 10, sanity: 12 }), { health: 10, sanity: 12, maxHealth: 10, currentHealth: 10, maxSanity: 12, currentSanity: 12 });
-  const hurt = { health: 10, sanity: 12, maxHealth: 14, currentHealth: 0, maxSanity: 12, currentSanity: 3 };
-  assert.equal(fillPools(hurt), hurt, 'a saved Hero is left alone, even at 0');
+test('a Hero who was never hurt reads as full, not as 0', () => {
+  const { currentHealth, currentSanity } = withVitals({ health: 10, sanity: 12 });
+  assert.deepEqual([currentHealth, currentSanity], [10, 12]);
+  assert.equal(withVitals({ health: 10, currentHealth: 0 }).currentHealth, 0);
 });
 
 test('the Preacher wears the Holy Book, and it gives Faith', () => {

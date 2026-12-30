@@ -1,3 +1,4 @@
+import {campaignStorage} from '../../utils/campaignStorage.js';
 import './Tools.css';
 import { spaceName } from '../../utils/depthTrack';
 import { useAdventure } from '../../context/AdventureContext';
@@ -260,7 +261,7 @@ function OptionsPanel({
           <button className="btn btn-sm btn-ghost" onClick={selectNone}>Clear</button>
         </div>
 
-        <p>Selected campaigns set the available worlds and encounters.</p>
+        <p>Choose the card sources for worlds and encounters.</p>
       </section>
     </div>
   );
@@ -336,7 +337,7 @@ export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot
     }
   }, [currentDrawer, houseRules.hexEnabled, setCurrentDrawer]);
   useEffect(() => {
-    localStorage.setItem('dm_current_drawer', currentDrawer);
+    campaignStorage.setItem('dm_current_drawer', currentDrawer);
   }, [currentDrawer]);
 
   // Keep visited tabs mounted so state persists across tab switches
@@ -356,16 +357,16 @@ export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot
   // Campaign selection (persisted)
   const [selectedCampaigns, setSelectedCampaigns] = useState(() => {
     try {
-      const raw = localStorage.getItem('dm_campaigns');
+      const raw = campaignStorage.getItem('dm_campaigns');
       if (raw) {
         const arr = JSON.parse(raw);
-        if (Array.isArray(arr) && arr.length) return arr;
+        if (Array.isArray(arr) && arr.some(k=>Object.hasOwn(WORLD_CARDS_BY_CAMPAIGN,k))) return arr;
       }
     } catch {}
-    return ['cityOfTheAncients'];
+    return ['Default'];
   });
   useEffect(() => {
-    localStorage.setItem('dm_campaigns', JSON.stringify(selectedCampaigns));
+    campaignStorage.setItem('dm_campaigns', JSON.stringify(selectedCampaigns));
   }, [selectedCampaigns]);
 
   // Merged worlds for the selected campaigns (handy to pass to drawers)
@@ -376,10 +377,10 @@ export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot
 
   // Persist auto-loot toggle (used by Loot Pool)
   const [autoLootEnabledState, setAutoLootEnabledState] = useState(
-    () => localStorage.getItem('dm_auto_loot') === '1'
+    () => campaignStorage.getItem('dm_auto_loot') === '1'
   );
   useEffect(() => {
-    localStorage.setItem('dm_auto_loot', autoLootEnabledState ? '1' : '0');
+    campaignStorage.setItem('dm_auto_loot', autoLootEnabledState ? '1' : '0');
   }, [autoLootEnabledState]);
 
   const { posse, updateHero } = usePosse();

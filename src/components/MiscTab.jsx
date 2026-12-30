@@ -1,3 +1,5 @@
+import Campaigns from './Campaigns';
+import {campaignStorage} from '../utils/campaignStorage.js';
 import React, { useMemo, useRef, useState } from 'react';
 import { spaceName } from '../utils/depthTrack';
 import RecoveryPanel from './RecoveryPanel';
@@ -8,7 +10,7 @@ import ReferenceLibrary from './ReferenceLibrary';
 import CreateHero from './CreateHero';
 import LayoutEditor from './LayoutEditor';
 import { useUIScale, BUTTON_SIZES, FONT_SIZES } from '../context/UIScaleContext';
-import { localMode } from '../firebase/firebaseConfig';
+import { localMode } from '../firebase/campaignDb';
 import { RichText } from '../utils/richText';
 import './More.css';
 
@@ -31,17 +33,17 @@ function localFiles() {
   const files = new Map();
   const unreadable = [];
   try {
-    for (const key of Object.keys(localStorage)) {
+    for (const key of campaignStorage.keys()) {
       if (!key.startsWith('hero_')) continue;
       try {
-        const h = JSON.parse(localStorage.getItem(key));
+        const h = JSON.parse(campaignStorage.getItem(key));
         if (!validFile(h)) throw Error();
         const id = idOf(h) || key.slice(5);
         if (!id) throw Error();
         files.set(id,{key,hero:{...h,id,localId:id}});
       } catch { unreadable.push(key); }
     }
-    for (const h of asList(JSON.parse(localStorage.getItem('posse.heroes.v1')))) {
+    for (const h of asList(JSON.parse(campaignStorage.getItem('posse.heroes.v1')))) {
       const id = idOf(h);
       if (id && validFile(h) && !files.has(id)) files.set(id,{hero:{...h,id,localId:id}});
     }
@@ -134,7 +136,7 @@ const sections = {
   library:['Reference library','Search cards, enemies and rules']
 };
 
-export default function MiscTab({page,setPage,onCreated}) {
+export default function MiscTab({held,page,setPage,onCreated}) {
   const {posse,activeHeroId,setActiveHeroId,getLatestHero,addHero,updateHero,removeHero} = usePosse();
   const [creating,setCreating] = useState(false);
   const [selection,select] = useState(activeHeroId);
@@ -177,8 +179,8 @@ export default function MiscTab({page,setPage,onCreated}) {
         const id = idOf(h);
         if (!validFile(h) || !id.trim() || id!==id.trim() || id.startsWith('hero_') || id.includes('/') ||
             !(h.name || h.heroName || h.heroClass) || existing.has(id) || getLatestHero(id) ||
-            localStorage.getItem(heroKey(id))!==null) continue;
-        localStorage.setItem(heroKey(id),JSON.stringify({...h,id,localId:id}));
+            campaignStorage.getItem(heroKey(id))!==null) continue;
+        campaignStorage.setItem(heroKey(id),JSON.stringify({...h,id,localId:id}));
         if (!added) select(id);
         added++;
       }
@@ -222,7 +224,7 @@ export default function MiscTab({page,setPage,onCreated}) {
     const key = cache.files.get(selection)?.key;
     const where = live && !localMode ? 'the shared roster for everyone and this device' : 'this device';
     if (!window.confirm('Permanently delete '+nameOf(h)+' from '+where+'? Export a copy first. This cannot be undone.')) return;
-    if (key) localStorage.removeItem(key);
+    if (key) campaignStorage.removeItem(key);
     if (live) await removeHero(selection);
     select('');
     refresh();
@@ -240,6 +242,7 @@ export default function MiscTab({page,setPage,onCreated}) {
   return <div className="more-page" ref={top} tabIndex={-1}>
     {!page ? <>
       <h2>More</h2>
+      <Campaigns held={held}/>
       <nav aria-label="More sections">
         {Object.entries(sections).map(([id,[title,desc]])=><button key={id} aria-label={title} onClick={()=>navigate(id)}>
           <span><b>{title}</b><small>{desc}</small></span><span aria-hidden="true">›</span>

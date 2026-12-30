@@ -1,3 +1,4 @@
+import {campaignStorage} from '../utils/campaignStorage.js';
 // src/components/GearTab.jsx
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { usePosse } from '../context/PosseContext';
@@ -504,12 +505,12 @@ export default function GearTab({ hero: heroProp }) {
     const item = (newest().inventory || []).find(i=>String(i.id)===String(id));
     if (!item) return;
     const key = 'sob:treasurePool';
-    const readPool = () => JSON.parse(localStorage.getItem(key) || '[]');
+    const readPool = () => JSON.parse(campaignStorage.getItem(key) || '[]');
     const entry = {...item, _droppedBy:viewHero.name || viewHero.heroName || viewHero.heroClass || 'Hero', _droppedAt:Date.now()};
     dropping.current = true;
     setDropStatus('Saving '+item.name+'…');
     try {
-      localStorage.setItem(key, JSON.stringify([...readPool(),entry]));
+      campaignStorage.setItem(key, JSON.stringify([...readPool(),entry]));
       const ok = await changeStored(h=>{
         const inventory = h.inventory || [];
         if (inventory.filter(i=>String(i?.id)===String(id)).length!==1) return null;
@@ -524,7 +525,7 @@ export default function GearTab({ hero: heroProp }) {
         const index = pool.findIndex(i=>i.id===entry.id && i._droppedAt===entry._droppedAt);
         if (index>=0) {
           pool.splice(index,1);
-          localStorage.setItem(key, JSON.stringify(pool));
+          campaignStorage.setItem(key, JSON.stringify(pool));
         }
         setDropStatus('Drop failed. Check Inventory before trying again.');
       } catch {

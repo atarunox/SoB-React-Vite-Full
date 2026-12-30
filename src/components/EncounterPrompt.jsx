@@ -10,10 +10,10 @@ import './EncounterPrompt.css';
 
 const idOf = (h) => h.id || h.localId;
 const votes = (n) => `${n} vote${n === 1 ? '' : 's'}`;
-const WHO = { each: 'Every Hero takes this test.', random: 'A random Hero takes this test. The DM picks who.', some: 'Decide together who takes part, then tell the DM.', dm: 'The DM says who takes this test.' };
+const WHO = { each: 'Every Hero takes this test.', random: 'One random Hero takes this test.', some: 'Decide together who takes part, then tell the DM.', dm: 'The DM says who takes this test.' };
 
 /** On the Heroes' phones: the story and the test, never the results. */
-export default function EncounterPrompt({ posse, mine, hidden }) {
+export default function EncounterPrompt({ posse, mine, hidden, buttonRef }) {
   const { state, editMap } = useAdventure();
   const { battle: { field } } = useCombatState();
   const [open, setOpen] = useState(null), asked = useRef(null);
@@ -45,14 +45,15 @@ export default function EncounterPrompt({ posse, mine, hidden }) {
   const option = (pick, label, note) => <button key={pick} type="button" className="btn encounter-option" aria-pressed={own === pick} disabled={busy || !can} onClick={() => vote(pick)}>
     <span><b>{own === pick && '✓ '}{label}</b>{note && <small>{note}</small>}</span>{count[pick] > 0 && <em>{votes(count[pick])}</em>}</button>;
   return <>
-    <button type="button" className="ko-banner encounter-banner" onClick={() => { asked.current = key; setOpen(key); }}>
+    <button ref={buttonRef} type="button" className="ko-banner encounter-banner" onClick={() => { asked.current = key; setOpen(key); }}>
       <strong>Encounter: {prompt.name}</strong><span>{can ? (own == null ? 'Vote' : 'Voted') : 'Read'} →</span></button>
     {open === key && <HeroSheet title={prompt.name} close={() => setOpen(null)}>
       {prompt.flavor && <p className="encounter-story">{prompt.flavor}</p>}
       {prompt.picked && <p>You chose: <b>{prompt.picked}</b></p>}
       {prompt.test && <p className="encounter-test">Test: {prompt.test}</p>}
       {prompt.choices.length > 0 ? <h3>What do you do?</h3> : prompt.who === 'one' ? <h3>{heroes.length > 1 ? 'Who does it?' : `${heroes[0]?.name || 'Your Hero'} does it.`}</h3>
-        : <p>{WHO[prompt.who] || 'There is no test to take. The DM tells you what happens.'}</p>}
+        : <p>{WHO[prompt.who] || 'Wait for the DM to resolve this encounter.'}</p>}
+      {prompt.retry && <p>Repeat until success or knockout. The DM records the result.</p>}
       {asks && <div className="encounter-options" role="group" aria-label="Vote">
         {prompt.choices.length > 0 ? prompt.choices.map((c, i) => option(i, c.label, c.test && 'Test: ' + c.test))
           : heroes.map((h) => { const s = calculateCurrentStats(h).stats; return option(idOf(h), h.name, prompt.stats.map((x) => `${x} ${s[x] ?? '?'}`).join(' · ')); })}

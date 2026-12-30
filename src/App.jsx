@@ -1,3 +1,4 @@
+import {AutoCheckpoint} from './components/Campaigns';
 // src/App.jsx
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
@@ -37,7 +38,7 @@ function AppShell() {
 
   const { saveError } = usePosse();
   return (
-    <div className="min-h-dvh bg-[url('/assets/Parchment.jpg')] bg-cover bg-fixed bg-center text-black">
+    <div className="campaign-paper min-h-dvh bg-[url('/assets/Parchment.jpg')] bg-cover bg-fixed bg-center text-black">
       <div>
         {saveError && <p role="alert" className="bg-red-50 text-red-900 p-2">{saveError}</p>}
         <React.Suspense fallback={<p role="status">Loading…</p>}>
@@ -66,6 +67,7 @@ export default function App() {
                 <ThemeSync />
                 <TownSync />
                 <CombatProvider>
+                  <AutoCheckpoint/>
                   <HeroProvider>
                     <UIScaleProvider>
                       <AppShell />

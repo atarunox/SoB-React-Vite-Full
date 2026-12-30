@@ -1,3 +1,8 @@
+import DeckLoading from '../components/DeckLoading';
+import {included} from '../utils/expansions';
+import {useSharedDeck} from '../hooks/useSharedDeck';
+import {mergePiles} from '../utils/deckMerge';
+import {campaignStorage} from '../utils/campaignStorage';
 import { DrawPile } from '../utils/drawPile';
 import { copiesOf } from '../data/items/itemCopies';
 import { worldTag, additionalCards } from '../utils/printedDecks.js';
@@ -102,7 +107,7 @@ export function DeckRegistryProvider({ children }) {
     // By OW tag (each tag gets its own available-id set)
     const owByTag = new Map();
     for (const [id, meta] of idIndex) {
-      if (meta.deck !== "OW" || owMap.get(id)?.noDraw) continue;
+      if (meta.deck !== "OW" || owMap.get(id)?.noDraw || !included(owMap.get(id)?.world||meta.tag)) continue;
       const tag = meta.tag || "__ANY__";
       if (!owByTag.has(tag)) owByTag.set(tag, new Set());
       owByTag.get(tag).add(id);
@@ -127,13 +132,34 @@ export function DeckRegistryProvider({ children }) {
   );
 
   // When scanned cards arrive, refresh availability so new cards are drawable.
-  useEffect(() => {
+  function loadPiles(){
+    try{return JSON.parse(campaignStorage.getItem('sob:drawPiles'))||{};}catch{return {};}
+  }
+  const pileState=useRef(null);
+  if(!pileState.current)pileState.current=loadPiles();
+  function applyPiles(saved){
+    pileState.current=saved;
     gearAvailRef.current = gearPile();
     mineAvailRef.current = minePile();
     owAvailRef.current = new Map(
       [...sets.owByTag.entries()].map(([k, v]) => [k, owPile(v)])
     );
-  }, [sets]);
+    try {
+      feudalRef.current=saved.feudal?feudalPile():null;
+      for (const [name,pile] of piles()) {
+        for (const [id,count] of saved[name] || []) {
+          if (pile.left.has(id) && Number.isSafeInteger(count) && count>0)
+            pile.left.set(id, Math.max(0,pile.copies(id)-count));
+        }
+      }
+      packDrawn.current=new Set(saved.pack || []);
+    } catch { /* Ignore invalid device cache. */ }
+  }
+  useEffect(()=>applyPiles(pileState.current),[sets]);
+  const pileSync=useSharedDeck('piles',pileState.current,data=>{
+    applyPiles(data);
+    try{campaignStorage.setItem('sob:drawPiles',JSON.stringify(data));}catch{}
+  },mergePiles);
 
   // Drawers (remove from availability and return the item)
   // Gear from an optional pack joins the deck only while its mode is on.
@@ -166,6 +192,7 @@ export function DeckRegistryProvider({ children }) {
 
   const drawOtherWorldArtifact = (tag) => {
     const key = worldTag(tag) || "__ANY__";
+    if(!included(key))return null;
     let pool = owAvailRef.current.get(key);
 
     // strict tag first; then fallback to any OW
@@ -185,8 +212,8 @@ export function DeckRegistryProvider({ children }) {
     const meta = idIndex.get(id);
     if (!meta) return false;
     if (meta.deck === "GEAR") {
-      if (maps.gearMap.get(id)?.feudal) feudalRef.current?.put(id);
-      else if (maps.gearMap.get(id)?.packId) {
+      if (maps.gearMap.get(id)?.feudal) return (feudalRef.current ||= feudalPile()).take(id);
+      if (maps.gearMap.get(id)?.packId) {
         if (packDrawn.current.has(id)) return false;
         packDrawn.current.add(id);
         return true;
@@ -203,7 +230,8 @@ export function DeckRegistryProvider({ children }) {
     if (!meta) return false;
 
     if (meta.deck === "GEAR") {
-      if (maps.gearMap.get(id)?.packId) packDrawn.current.delete(id);
+      if (maps.gearMap.get(id)?.feudal) (feudalRef.current ||= feudalPile()).put(id);
+      else if (maps.gearMap.get(id)?.packId) packDrawn.current.delete(id);
       else gearAvailRef.current.put(id);
       return true;
     }
@@ -224,22 +252,42 @@ export function DeckRegistryProvider({ children }) {
   };
 
   // You can expose some debug helpers if you want
+  // Remember consumed copies by id so newly scanned cards remain available.
+  function piles(){
+    return [['gear',gearAvailRef.current],['mine',mineAvailRef.current],
+      ...(feudalRef.current ? [['feudal',feudalRef.current]] : []),
+      ...Array.from(owAvailRef.current,([key,pile])=>['ow:'+key,pile])];
+  }
+  const remember=fn=>(...args)=>{
+    const result=fn(...args);
+    try {
+      const saved={pack:[...packDrawn.current]};
+      for (const [name,pile] of piles()) {
+        saved[name]=Array.from(pile.left,([id,n])=>[id,pile.copies(id)-n]).filter(([,n])=>n>0);
+      }
+      const before=pileState.current;
+      pileState.current=saved;
+      if(JSON.stringify(before)!==JSON.stringify(saved))pileSync.save(before,saved);
+      campaignStorage.setItem('sob:drawPiles',JSON.stringify(saved));
+    } catch { /* Storage unavailable. Keep the active piles in memory. */ }
+    return result;
+  };
   const value = useMemo(
     () => ({
-      drawGear,
+      drawGear:remember(drawGear),
       setPacks,
       setFeudalHome,
-      drawMineArtifact,
-      drawOtherWorldArtifact,
-      take,
-      release,
+      drawMineArtifact:remember(drawMineArtifact),
+      drawOtherWorldArtifact:remember(drawOtherWorldArtifact),
+      take:remember(take),
+      release:remember(release),
     }),
-    [maps]
+    [maps,pileSync.ready]
   );
 
   return (
     <DeckRegistryCtx.Provider value={value}>
-      {children}
+      <DeckLoading sync={pileSync}>{children}</DeckLoading>
     </DeckRegistryCtx.Provider>
   );
 }

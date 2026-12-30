@@ -1,3 +1,4 @@
+import {campaignStorage} from '../utils/campaignStorage.js';
 // src/utils/townState.js
 //
 // Town-wide state for the current "stay in town".
@@ -114,12 +115,12 @@ export const blankTown = newState;
 
 /** Has this phone saved a Town stay yet? */
 export function townSaved() {
-  try { return !!localStorage.getItem(STORAGE_KEY); } catch { return false; }
+  try { return !!campaignStorage.getItem(STORAGE_KEY); } catch { return false; }
 }
 
 export function loadTownState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = campaignStorage.getItem(STORAGE_KEY);
     if (!raw) return newState();
     const parsed = JSON.parse(raw);
 
@@ -156,7 +157,7 @@ export function loadTownState() {
 
 export function saveTownState(state) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    campaignStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     // Broadcast a change so UIs can refresh derived views (prices, badges, etc.)
     try {
       window.dispatchEvent(
@@ -637,7 +638,7 @@ export function resetVisitsForToday() {
 
 export function _debugDump() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    return JSON.parse(campaignStorage.getItem(STORAGE_KEY) || 'null');
   } catch {
     return null;
   }
@@ -645,7 +646,7 @@ export function _debugDump() {
 
 export function _debugSet(rawObject) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(rawObject));
+    campaignStorage.setItem(STORAGE_KEY, JSON.stringify(rawObject));
   } catch (e) {
     console.warn('[townState] _debugSet failed', e);
   }

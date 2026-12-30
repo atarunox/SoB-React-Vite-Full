@@ -15,6 +15,17 @@ test('phone trial isolates every collection and rejects missing or nested IDs wi
       assert.equal(refs.collection(db,name).path,'playtests/'+room+'/'+name);
       assert.equal(refs.doc(db,name,'abc').path,'playtests/'+room+'/'+name+'/abc');
     }
+    const slot='shared-'+'b'.repeat(32);
+    const prefix='playtests/'+room+'/campaigns';
+    assert.equal(refs.collection(db,'campaigns').path,prefix);
+    assert.equal(refs.doc(db,'campaigns',slot).path,prefix+'/'+slot);
+    for(const kind of ['heroes','shared','gameState']){
+      assert.equal(refs.collection(db,'campaigns',slot,kind).path,prefix+'/'+slot+'/'+kind);
+      assert.equal(refs.doc(db,'campaigns',slot,kind,'abc').path,prefix+'/'+slot+'/'+kind+'/abc');
+    }
+    assert.throws(()=>refs.doc(db,'campaigns',slot,'members','abc'));
+    assert.throws(()=>refs.doc(db,'campaigns',slot,'heroes','a/b'));
+    assert.throws(()=>refs.doc(db,'campaigns','local-'+'b'.repeat(32)));
     assert.throws(()=>scopedRefs(''));
     assert.throws(()=>refs.doc(db,'heroes','other/path'));
     assert.throws(()=>refs.doc(db,'members','abc'));

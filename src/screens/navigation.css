@@ -200,6 +200,12 @@
 .action-sheet .hero-create > h2 {display:none}
 .action-sheet .hero-create {border:0;padding:0}
 
-/* Players see whose turn it is on every page during a Fight. */
-.fight-strip {display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:44px;padding:6px 14px;border:0;background:#4a3a2c;color:#fff;font:1rem/1.2 system-ui,sans-serif;text-align:left}
-.fight-strip.mine {background:#1f5a41}
+.status-line:has(.pending-count) {gap:0 3px;padding-block:0;font-size:.77rem}
+.pending-count,.status-line button.sync-status {min-width:44px;min-height:44px}
+.pending-count {color:#831b18;text-decoration:underline;text-underline-offset:3px}
+.action-sheet .task-link {width:100%;margin-bottom:6px;min-height:44px;height:auto;white-space:normal;text-align:left}
+
+.status-line {padding-block:0}
+.sync-status {max-width:100%;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:3px}
+.status-line .sync-status[data-warning="true"] {background:#861f1f;color:white;padding:3px 6px}
+.status-line:has([data-warning="true"]) {background:#ffe2bd}

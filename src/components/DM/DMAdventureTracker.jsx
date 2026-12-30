@@ -211,6 +211,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
         </details>
         {invalidLength ? <p role="alert">Choose a whole track length from 6 to 20.</p> :
           tooShort && <p role="alert">This mission needs a longer track. Choose 16 in Adventure settings.</p>}
+        {!currentBearer && <p className="strike-warning"><strong>No Lantern equipped.</strong> Choose a bearer and equip a Lantern in Gear before exploring.</p>}
         {mineClosed && <p role="alert">That Mine is no longer available. Choose another Mine or None.</p>}
         <button className="btn btn-primary w-full" disabled={starting || invalidLength || tooShort || mineClosed} onClick={handleStartAdventure}>
           Start Adventure

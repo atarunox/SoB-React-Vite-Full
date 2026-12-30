@@ -1,3 +1,4 @@
+import {campaignStorage} from '../utils/campaignStorage.js';
 import './PosseTab.css';
 import { getConditionRules } from '../utils/conditionRules';
 import { shopDataById } from '../data/shopDataByID';
@@ -108,12 +109,12 @@ const POSSE_ITEMS_KEY = "sob:posseItems";
 const TREASURE_POOL_KEY = "sob:treasurePool";
 
 const hasBrowserStorage =
-  typeof window !== "undefined" && typeof localStorage !== "undefined";
+  typeof window !== "undefined" && typeof campaignStorage !== "undefined";
 
 function loadArrayFromStorage(key) {
   if (!hasBrowserStorage) return [];
   try {
-    const raw = localStorage.getItem(key);
+    const raw = campaignStorage.getItem(key);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -152,21 +153,21 @@ export default function PosseTab({createHero}) {
   useEffect(() => {
     if (!hasBrowserStorage) return;
     try {
-      localStorage.setItem(POSSE_BUFFS_KEY, JSON.stringify(posseBuffs));
+      campaignStorage.setItem(POSSE_BUFFS_KEY, JSON.stringify(posseBuffs));
     } catch {}
   }, [posseBuffs]);
 
   useEffect(() => {
     if (!hasBrowserStorage) return;
     try {
-      localStorage.setItem(POSSE_ITEMS_KEY, JSON.stringify(posseItems));
+      campaignStorage.setItem(POSSE_ITEMS_KEY, JSON.stringify(posseItems));
     } catch {}
   }, [posseItems]);
 
   useEffect(() => {
     if (!hasBrowserStorage) return;
     try {
-      localStorage.setItem(TREASURE_POOL_KEY, JSON.stringify(treasurePool));
+      campaignStorage.setItem(TREASURE_POOL_KEY, JSON.stringify(treasurePool));
     } catch {}
   }, [treasurePool]);
 
@@ -240,7 +241,7 @@ export default function PosseTab({createHero}) {
       }
       // A player may leave this page or drop another item during a cloud save.
       const remaining = loadArrayFromStorage(TREASURE_POOL_KEY).filter(it=>it.id!==item.id);
-      localStorage.setItem(TREASURE_POOL_KEY,JSON.stringify(remaining));
+      campaignStorage.setItem(TREASURE_POOL_KEY,JSON.stringify(remaining));
       setTreasurePool(remaining);
       setReceipt(item.name+' given to '+(hero.name || hero.heroName || hero.heroClass || 'hero')+'.');
     } catch {

@@ -1,3 +1,5 @@
+import {campaign,campaignStorage} from '../src/utils/campaignStorage.js';
+import {doc as gameDoc, collection as gameCollection} from '../src/firebase/campaignDb.js';
 import {db,localMode} from '../src/firebase/firebaseConfig';
 import {doc,collection,onSnapshot} from 'firebase/firestore';
 const room=__PLAYTEST_ROOM__;
@@ -31,17 +33,23 @@ if (localStorage.length && localStorage.getItem(key)!==room) {
       import('../src/main.jsx');
     }
   }
-  render();
-  [collection(db,'heroes'),doc(db,'gameState','battlefield'),doc(db,'gameState','adventure')].forEach((ref,i)=>{
-    onSnapshot(ref,{includeMetadataChanges:true},snap=>{
-      // Seed only the isolated trial cache before mounting providers. A
-      // previous session's adventure must not win the first snapshot race.
-      if(i===2 && !started && !snap.metadata.fromCache){
-        if(snap.exists()) localStorage.setItem('sob_adventure_state',JSON.stringify(snap.data()));
-        else localStorage.removeItem('sob_adventure_state');
-      }
-      status[i]=snap.metadata.fromCache?'Waiting for server':snap.metadata.hasPendingWrites?'Saving':'Live';
-      render();
-    },()=>{status[i]='Blocked';render()});
-  });
+  if(campaign.local){
+    badge.textContent='TEST '+room.slice(0,6)+' · This device only';
+    import('../src/main.jsx');
+  }else{
+    render();
+    const refs=[gameCollection(db,'heroes'),gameDoc(db,'gameState','battlefield'),gameDoc(db,'gameState','adventure')];
+    refs.forEach((ref,i)=>{
+      onSnapshot(ref,{includeMetadataChanges:true},snap=>{
+        // Seed only the isolated trial cache before mounting providers. A
+        // previous session's adventure must not win the first snapshot race.
+        if(i===2 && !started && !snap.metadata.fromCache){
+          if(snap.exists()) campaignStorage.setItem('sob_adventure_state',JSON.stringify(snap.data()));
+          else campaignStorage.removeItem('sob_adventure_state');
+        }
+        status[i]=snap.metadata.fromCache?'Waiting for server':snap.metadata.hasPendingWrites?'Saving':'Live';
+        render();
+      },()=>{status[i]='Blocked';render()});
+    });
+  }
 }

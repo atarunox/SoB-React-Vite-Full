@@ -1,3 +1,4 @@
+import {campaignStorage} from '../../utils/campaignStorage.js';
 import { manualRoll } from '../IncomingHits';
 import { useAdventure } from '../../context/AdventureContext';
 import { ONE_SHOT_LOOT } from '../../data/oneShot';
@@ -154,8 +155,8 @@ function ByHand({ card, journeyTest, journeyRolls = [], receipts = [], saveEffec
 
 // Who takes a test on cards whose Hero icon is not recorded. Asked once for each card.
 const ICONS = 'sob_card_icons_v1';
-const readIcons = () => { try { return JSON.parse(localStorage.getItem(ICONS)) || {}; } catch { return {}; } };
-const saveIcon = (id, who) => { try { localStorage.setItem(ICONS, JSON.stringify({ ...readIcons(), [id]: who })); } catch { /* Asked again next time. */ } };
+const readIcons = () => { try { return JSON.parse(campaignStorage.getItem(ICONS)) || {}; } catch { return {}; } };
+const saveIcon = (id, who) => { try { campaignStorage.setItem(ICONS, JSON.stringify({ ...readIcons(), [id]: who })); } catch { /* Asked again next time. */ } };
 const btn = 'btn min-h-[44px]';
 const tested = (steps) => steps.some((s) => s.test || s.repeat);
 
@@ -335,6 +336,7 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
     <fieldset disabled={busy} className="min-w-0 space-y-3">
       {!done && !inPlay && option == null && plan.choices.length > 0 ? null : <>
         {!done && !inPlay && doable && <>
+          {plan.steps.some(s=>s.repeat && (s.single || s.each)) && <p>Repeat until success or knockout. Apply once to resolve all attempts and XP.</p>}
           {plan.asks.map((a) => (alone && a.type !== 'target' ? null : <Ask key={a.id + a.type} ask={a} heroes={heroes} value={picks[a.id] ?? (voted?.ask === a.id ? voted.leader ?? undefined : undefined)} votes={voted?.ask === a.id ? voted.count : undefined}
             onChange={(id, v) => setPicks((prev) => ({ ...prev, [id]: v }))} onTarget={pickIcon} />))}
           {tested(plan.steps) && <TestDice table={byTable} onChange={setTable} />}

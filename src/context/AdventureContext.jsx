@@ -1,4 +1,5 @@
-import { fillPools } from '../utils/sanitizeHero';
+import {campaignStorage} from '../utils/campaignStorage.js';
+import {trackTransaction,snapshotStatus} from '../utils/saveStatus';
 import { moveDarkness } from '../utils/depthTrack';
 import { enterMine, overlandOf } from '../utils/overland';
 import { holdBack } from '../utils/holdBack';
@@ -7,8 +8,8 @@ import { sameSavedValue } from '../utils/sameSavedValue';
 import { newMission } from '../utils/mission.mjs';
 import { saveWithHistory, TRACK, validSave } from '../utils/saveHistory.mjs';
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
-import { db } from '../firebase/firebaseConfig';
-import { doc, setDoc, onSnapshot, runTransaction } from 'firebase/firestore';
+import { doc, db } from '../firebase/campaignDb';
+import { setDoc, onSnapshot, runTransaction } from 'firebase/firestore';
 
 const AdventureContext = createContext(null);
 
@@ -35,7 +36,7 @@ const DEFAULT_STATE = {
 
 function loadLocal() {
   try {
-    const raw = localStorage.getItem(LS_KEY);
+    const raw = campaignStorage.getItem(LS_KEY);
     const saved = JSON.parse(raw);
     return validSave(TRACK, saved) ? { ...DEFAULT_STATE, ...saved } : { ...DEFAULT_STATE };
   } catch {
@@ -69,7 +70,7 @@ export function AdventureProvider({ children }) {
     if (!id || state.active || (!isLocal && !hasRemote.current)) return;
     let cancelled = false;
     async function applyArrival() {
-      if (localStorage.getItem('sob_last_arrival') === id) return;
+      if (campaignStorage.getItem('sob_last_arrival') === id) return;
       // Load first so saving the stay and clearing the previous rolls happen
       // together. Ignore an obsolete arrival if the mission changed meanwhile.
       const { clearEventsForNewStay } = await import('../utils/locationEventsEngine');
@@ -79,7 +80,7 @@ export function AdventureProvider({ children }) {
         arriveFromAdventure(id);
         clearEventsForNewStay(id);
       } else clearEventsForNewStay(id, true);
-      localStorage.setItem('sob_last_arrival', id);
+      campaignStorage.setItem('sob_last_arrival', id);
       setArrivalError('');
     }
     applyArrival().catch(() => {
@@ -93,7 +94,7 @@ export function AdventureProvider({ children }) {
     if (isLocal) return;
     const ref = doc(db, FIRESTORE_DOC, FIRESTORE_ID);
     const unsub = onSnapshot(ref, {includeMetadataChanges:true}, (snap) => {
-      setConnection(snap.metadata?.fromCache ? 'Waiting for server' : snap.metadata?.hasPendingWrites ? 'Saving' : 'Live');
+      setConnection(snapshotStatus(snap.metadata));
       if (snap.metadata?.fromCache && !hasRemote.current) return;
       if (!snap.metadata?.fromCache) hasRemote.current = true;
       if (snap.exists()) {
@@ -149,7 +150,7 @@ export function AdventureProvider({ children }) {
     if (!hasRemote.current) return false;
     const ref = doc(db, FIRESTORE_DOC, FIRESTORE_ID);
     try {
-      return await runTransaction(db, async tx => {
+      return await trackTransaction(runTransaction,db, async tx => {
         const now = {...DEFAULT_STATE, ...(await tx.get(ref)).data()};
         if (!sameSavedValue(now,view)) return false;
         // A backup of the track must not undo what happened on the Overland Map.
@@ -175,7 +176,7 @@ export function AdventureProvider({ children }) {
       else {
         if (!hasRemote.current) throw Error('Loading');
         const ref = doc(db, FIRESTORE_DOC, FIRESTORE_ID);
-        await runTransaction(db, async tx => {
+        await trackTransaction(runTransaction,db, async tx => {
           const patch = patchFor({...DEFAULT_STATE,...(await tx.get(ref)).data()});
           tx.update(ref, patch);
         });
@@ -203,7 +204,7 @@ export function AdventureProvider({ children }) {
       else {
         if (!hasRemote.current) throw Error('Loading');
         const ref = doc(db, FIRESTORE_DOC, FIRESTORE_ID);
-        await runTransaction(db, async tx => {
+        await trackTransaction(runTransaction,db, async tx => {
           const saved = (await tx.get(ref)).data();
           const overland = apply(saved);
           if (saved) tx.update(ref, {overland});
@@ -224,7 +225,7 @@ export function AdventureProvider({ children }) {
     if (isLocal || !hasRemote.current) return false;
     const ref = doc(db, FIRESTORE_DOC, FIRESTORE_ID);
     try {
-      await runTransaction(db, async tx => {
+      await trackTransaction(runTransaction,db, async tx => {
         const saved = (await tx.get(ref)).data();
         const townShared = recipe(saved?.townShared || null);
         if (!townShared) return;
@@ -276,7 +277,7 @@ export function AdventureProvider({ children }) {
       } else {
         if (!hasRemote.current) throw Error('Still connecting');
         const ref = doc(db,FIRESTORE_DOC,FIRESTORE_ID);
-        await runTransaction(db,async tx=>{
+        await trackTransaction(runTransaction,db,async tx=>{
           const now = {...DEFAULT_STATE,...(await tx.get(ref)).data()};
           if (!unchanged(now)) throw Error('Turn changed');
           if (payment) {
@@ -337,12 +338,12 @@ export function AdventureProvider({ children }) {
       }
       const ref = doc(db, FIRESTORE_DOC, FIRESTORE_ID);
       const refs = party.map(h => doc(db,'heroes',h.id || h.localId));
-      const updates = await runTransaction(db, async tx => {
+      const updates = await trackTransaction(runTransaction,db, async tx => {
         const previous = (await tx.get(ref)).data() || {};
         if (previous.active || previous.mission?.id !== initial.mission?.id) throw Error('Adventure changed');
         const map = overland(previous);
         const heroes = await Promise.all(refs.map(async (r,i) => {
-          const h = fillPools((await tx.get(r)).data());
+          const h = (await tx.get(r)).data();
           if (!h || (h.rosterStatus && h.rosterStatus !== 'active')) throw Error('Party changed');
           return {...h, id:party[i].id || party[i].localId};
         }));
@@ -366,7 +367,7 @@ export function AdventureProvider({ children }) {
 
   return (
     <AdventureContext.Provider value={{
-      state,
+      state, storageError,
       updateAdventure,
       getLatestState: () => current.current,
       editMap,

@@ -1,8 +1,10 @@
+import {includedMission} from '../../utils/expansions';
+import {useWorld} from '../../context/WorldContext';
+import {themeOf,FORTRESS} from '../../utils/themes';
 import React, { useState } from 'react';
 import { WARMASTERS, missionWarmaster } from '../../data/enemies/threatLeaders';
 import CardActions from './CardActions';
 import HonorPanel from './HonorPanel';
-import { FORTRESS } from '../../utils/themes';
 import { MISSIONS, missionById, missionHold, missionWorld } from '../../data/missions';
 
 const lines = (rules) => rules.map((r) => (typeof r === 'string' ? r : r.plain || `${r.action}: ${r.text}`));
@@ -25,9 +27,13 @@ export function MissionText({ mission: m }) {
 /** Pick a printed Mission. Its objective, target and name are filled in. */
 export function MissionPicker({ draft, setDraft, normalHold = 7 }) {
   const picked = missionById(draft.card);
-  // Packs that always start in the Fortress go last and say so, so a Western game does not pick one by accident.
+  const {world}=useWorld() || {};
+  const names = [...new Set(MISSIONS.filter(includedMission).map((m) => m.pack))];
+  // Packs that always start in the Fortress say so. They go last in a Western game, and the basic ones first in a Fortress game.
   const inFortress = (pack) => MISSIONS.filter((m) => m.pack === pack).every((m) => missionWorld(m) === FORTRESS);
-  const packs = [...new Set(MISSIONS.map((m) => m.pack))].map((pack) => [pack, inFortress(pack)]).sort((a, b) => a[1] - b[1]);
+  const priority = (pack) => (pack === 'Forbidden Fortress: Basic Missions' ? 0 : pack === 'Forbidden Fortress' ? 1 : 2);
+  const packs = names.map((pack) => [pack, inFortress(pack)])
+    .sort(themeOf(world) === FORTRESS ? (a, b) => priority(a[0]) - priority(b[0]) : (a, b) => a[1] - b[1]);
   const choose = (id) => {
     const m = missionById(id);
     if (!m) return setDraft({ ...draft, card: null, title: '', goal: 'free', hbtdThreshold: normalHold });
