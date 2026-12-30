@@ -526,6 +526,7 @@ export async function navigation(page, click) {
         });
         await find.fill('general store');
         await shops.first().click();
+        await shop.getByRole('button',{name:'Show it now'}).click();
         await shop.getByRole('button',{name:'Set roll…'}).click();
         const rollDialog = page.getByRole('dialog',{name:'Location event roll'});
         await rollDialog.getByRole('button',{name:size==='Normal'?'5':'9',exact:true}).click();

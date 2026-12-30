@@ -31,6 +31,7 @@ import DMItemGenerator from './DMItemGenerator';
 import DMHandPanel from './DMHandPanel';
 import DMScanCards from './DMScanCards';
 import DMTurnTracker from './DMTurnTracker';
+import HoldBackDarkness from './HoldBackDarkness';
 import DMAdventureTracker from './DMAdventureTracker';
 
 import { usePosse } from '../../context/PosseContext';
@@ -67,6 +68,7 @@ function ExploreDeck({ map = false, ...props }) {
     {map && pending && <p><b>{pending.entry?.name || mission.tiles.at(-1)?.name}</b> · Awaiting resolution</p>}
     <AdventureJourney key={mission.id} view={map?'map':'encounters'} adventure={adventure} posse={props.posse}
       world={world} openDrawer={props.openDrawer} manual={props.diceMode === 'manual'} />
+    {map && history.length > 0 && !pending && <HoldBackDarkness posse={props.posse} world={world} manual={props.diceMode === 'manual'} openDrawer={props.openDrawer} />}
     {map && history.length > 0 && <TileMap posse={props.posse} manual={props.diceMode === 'manual'} />}
     {!map && !history.length && <p>No encounters resolved yet.</p>}
     {history.length > 0 && <details className="explore-box"><summary>{map ? 'Route' : 'Encounter'} history · {history.length}</summary>

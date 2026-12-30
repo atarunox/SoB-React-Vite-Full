@@ -22,10 +22,11 @@ import { deleteScannedCard, updateScannedCard } from '../../firebase/scannedCard
 import { deleteScannedEnemy, updateScannedEnemy } from '../../firebase/scannedEnemiesStore';
 import { RichText } from '../../utils/richText.jsx';
 import { useHouseRules } from '../../utils/houseRules';
+import { ruleLines } from '../../utils/ruleText';
 
 const nameOf = (c) => c?.name || c?.title || c?.id || 'Unnamed';
 const textOf = (c) => {
-  const v = c?.effect ?? c?.text ?? c?.description ?? c?.rules?.text ?? c?.flavor ?? '';
+  const v = c?.effect ?? c?.text ?? c?.description ?? c?.rules?.text ?? (ruleLines(c?.rules).join(' ') || c?.flavor || '');
   return Array.isArray(v) ? v.join(' ') : String(v || '');
 };
 const flatten = (val, world) =>

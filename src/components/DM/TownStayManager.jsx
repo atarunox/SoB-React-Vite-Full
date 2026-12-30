@@ -109,6 +109,7 @@ export default function TownStayManager({ posse = [], updateHero, travel, childr
   const [lastDarknessRoll, setLastDarknessRoll] = useState(null);
   const [showLodging, setShowLodging] = useState(false);
   const [lodgingChoices, setLodgingChoices] = useState({});
+  const [payHotel, setPayHotel] = useState(true);
   const [showEndConfirm, setShowEndConfirm] = useState(false);
   const [showNewStayConfirm, setShowNewStayConfirm] = useState(false);
 
@@ -142,12 +143,15 @@ export default function TownStayManager({ posse = [], updateHero, travel, childr
     setLodgingChoices(choices);
   };
 
-  const clearVisits = () => {
+  // `lodging` is where each Hero slept: it carries into the new day, and the Hotel is paid.
+  const clearVisits = (lodging = {}) => {
     for (const hero of posse) {
       const id = hero.id || hero.localId;
-      if (id) updateHero?.({ id, lodging:null, chosenLocation:null, isDone:false });
+      if (id) updateHero?.({ id, lodging: lodging[id] || null, chosenLocation:null, isDone:false,
+        ...(lodging[id] === 'Hotel' && payHotel ? { gold: Math.max(0, (Number(hero.gold) || 0) - 10) } : {}) });
     }
   };
+  const broke = posse.filter(h => lodgingChoices[h.id || h.localId] === 'Hotel' && (Number(h.gold) || 0) < 10);
 
   const confirmEndDay = async () => {
     if (!await clearDaily()) return;
@@ -164,7 +168,7 @@ export default function TownStayManager({ posse = [], updateHero, travel, childr
     resetAllLocationEvents();
     resetAllEngineEvents();
 
-    clearVisits();
+    clearVisits(lodgingChoices);
 
     setShowLodging(false);
     setLodgingChoices({});
@@ -660,6 +664,11 @@ export default function TownStayManager({ posse = [], updateHero, travel, childr
                 );
               })}
             </div>
+            <label className="flex min-h-[44px] items-center gap-2">
+              <input type="checkbox" className="h-6 w-6" checked={payHotel} onChange={e => setPayHotel(e.target.checked)} />
+              <span>Take the $10 from each Hero at the Hotel</span>
+            </label>
+            {payHotel && broke.length > 0 && <p role="alert">{broke.map(h => h.name).join(', ')} {broke.length === 1 ? 'has' : 'have'} less than $10.</p>}
             <div className="town-sheet-actions">
               <strong>Hotel total · ${Object.values(lodgingChoices).filter(v=>v==='Hotel').length*10}</strong>
               <button className="btn btn-sm btn-success" onClick={confirmEndDay}>

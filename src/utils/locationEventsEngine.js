@@ -431,6 +431,8 @@ export function ensureEventRolled(shopKey, opts = {}) {
   };
 
   store.set(key, val);
+  // Rolled while a screen draws, so the other phones hear of it just after.
+  queueMicrotask(broadcastTownStateChanged);
   return val;
 }
 
@@ -550,4 +552,13 @@ export function clearEventsForNewStay(stayId) {
   clearedFor = stayId;
   resetAllEvents();
   return true;
+}
+
+/** The events rolled this day, for the other phones (components/TownSync.jsx). */
+export function exportEvents() {
+  return Object.fromEntries([...store].filter(([, e]) => e.roll != null));
+}
+export function importEvents(events) {
+  store.clear();
+  for (const [key, event] of Object.entries(events || {})) store.set(key, event);
 }

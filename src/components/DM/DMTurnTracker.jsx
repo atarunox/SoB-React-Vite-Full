@@ -16,6 +16,7 @@ import Reinforcements from './Reinforcements';
 import { allergyHits, isDead } from '../../utils/heroConditions';
 import {createPortal} from 'react-dom';
 import HeroSheet from '../HeroSheet';
+import { useAsk } from '../AskSheet';
 import TileMap from './TileMap';
 import {useAdventure} from '../../context/AdventureContext';
 import {horrorReach,tileCount,tileRules,spendMatches,voicesFor} from '../../utils/positions';
@@ -27,6 +28,7 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
   const [showTiles, setShowTiles] = useState(false);
   const {round, done, resolved, excluded} = field.turn;
   const [busy, setBusy] = useState(false);
+  const [ask, question] = useAsk();
   const [inRange, setInRange] = useState({});
   const [showSettings, setShowSettings] = useState(false);
   const [activationLog, setActivationLog] = useState(null);
@@ -116,7 +118,7 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
             const hurt = await resolveDefensePerHitThenArmorPerWound({
               hero: { ...next, ...patch }, heroId: current.id, hits: stones, woundsPerHit: 1,
               getStat: (_, key) => stats[key], ui: { roll, reroll:roll,
-                promptChoice: message => window.confirm(message) ? 0 : 1 },
+                promptChoice: async (message, choices) => await ask({ title: 'Spend Grit?', text: message, options: choices.map(c => c.label) }) === 0 ? 0 : 1 },
               updateHero: (_, change) => Object.assign(patch, change),
             });
             currentHealth = Math.max(0, currentHealth - hurt.wounds);
@@ -143,7 +145,7 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
             const result = await resolveWillpowerPerHitThenSpiritArmorPerWound({
               hero: { ...next, ...patch }, heroId: current.id, hits, woundsPerHit: sanity,
               getStat: (_, key) => stats[key], ui: { roll, reroll:roll,
-                promptChoice: message => window.confirm(message) ? 0 : 1 },
+                promptChoice: async (message, choices) => await ask({ title: 'Spend Grit?', text: message, options: choices.map(c => c.label) }) === 0 ? 0 : 1 },
               updateHero: (_, change) => Object.assign(patch, change),
             });
             patch.currentSanity = Math.max(0, (patch.currentSanity ?? next.currentSanity ?? next.maxSanity ?? 10) - result.wounds);
@@ -210,9 +212,9 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
           {!board && current?.type==='hero' && tileCount(state)>0 && <button type="button" className="btn min-h-[44px]" onClick={()=>setShowTiles(true)}>Tiles: move someone</button>}
           {showTiles && <HeroSheet title="Who is where" close={()=>setShowTiles(false)}><TileMap posse={posse} manual={diceMode==='manual'} /></HeroSheet>}
   </>;
-  if (board) return <BattleBoard {...{current,turnOrder,undoSlot,round,done,prevTurn,finish,busy,alreadyResolved,
+  if (board) return <>{question}<BattleBoard {...{current,turnOrder,undoSlot,round,done,prevTurn,finish,busy,alreadyResolved,
     effectPanel,hasEffects,diceMode,changeDice,openDrawer}} posse={posse.filter(h=>!isDead(h))} key={field.fightId}
-    needsCheck={effects.some(e=>e.type==='tile' || (e.type==='fear' && e.reach==='ask'))} tiles={tileCount(state)>0} nextRound={()=>changeTurn({round:round+1,done:[]})}/>;
+    needsCheck={effects.some(e=>e.type==='tile' || (e.type==='fear' && e.reach==='ask'))} tiles={tileCount(state)>0} nextRound={()=>changeTurn({round:round+1,done:[]})}/></>;
   if (turnOrder.length === 0) {
     return (
       <div className="p-4 bg-white rounded shadow">
@@ -230,6 +232,7 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
 
   return (
     <div className="p-4 bg-white rounded shadow space-y-3">
+      {question}
       <div className="flex items-center justify-between flex-wrap gap-2">
         <h2 className="text-xl font-bold">Initiative Tracker</h2>
         <div className="flex items-center gap-2">

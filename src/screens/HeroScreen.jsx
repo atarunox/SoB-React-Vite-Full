@@ -160,9 +160,10 @@ export default function HeroScreen({startDM=false}) {
     .find(entry=>!turn.done.includes(entry.id)) : null;
   function suggest() {
     if (!dm && playNotice) return [state.active?'Adventure started · Open the map':'Open town',()=>navigate('Play')];
-    if (dm && won && drawer!=='results' && drawer!=='loot') return ['Victory · Review rewards',()=>setDrawer('results')];
+    if (dm && won && !['results','loot','battle'].includes(drawer)) return ['Victory · Review rewards',()=>setDrawer('results')];
     if (dm && won && drawer==='results' && field.loot.some(c=>!c.claimedBy))
       return ['Distribute loot',()=>setDrawer('loot')];
+    if (dm && !groups.length && drawer!=='loot' && field.loot.some(c=>!c.claimedBy)) return ['Loot to hand out',()=>setDrawer('loot')];
     if (actor) {
       if (actor.type==='hero' && dm && mode==='Both' && actor.id===resolvedHeroId)
         return [actor.name+' · View hero',()=>{selectTab('Stats');switchSide(false);}];
@@ -209,6 +210,9 @@ export default function HeroScreen({startDM=false}) {
         <span>{state.mission?.goal==='clues' ? 'Clues '+state.mission.clues+'/'+state.mission.target : 'Turn '+state.turn}</span></>
         : <span>{state.mission?.arrival ? 'In town' : 'Between adventures'}</span>}
     </div>
+    {!dm && mode==='Player' && actor && <button className={'fight-strip'+(actor.id===resolvedHeroId?' mine':'')} aria-live="polite" onClick={()=>selectTab('Stats')}>
+      <span>Fight · Round {turn.round}</span>
+      <b>{actor.id===resolvedHeroId ? 'Your turn' : actor.name+(actor.type==='enemy' ? ' attack' : "'s turn")}</b></button>}
     <EncounterPrompt posse={active} mine={resolvedHeroId} hidden={dm} />
     <KnockedOut posse={active} mine={resolvedHeroId} dm={dm || mode==='Both'} manual={diceMode==='manual'} />
     <div className="tracker-body">

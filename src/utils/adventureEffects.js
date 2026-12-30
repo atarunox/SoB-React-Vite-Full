@@ -6,6 +6,7 @@ import { normalizeConditionsObject } from './mergeConditions.js';
 import { factionOf } from '../data/factions.js';
 import { changeBack, curseOf } from './transformCurses.js';
 import { calculateCurrentStats } from './calculateStats.js';
+import { fillForAdventure } from './heroPools.js';
 import { activeConditions, applyConditionMax } from './heroConditions.js';
 
 const has = (hero, name) => activeConditions(hero).some((c) => c.fromChart && c.name === name);
@@ -52,6 +53,7 @@ export function startAdventure(hero, { gritToMax = false } = {}, id = String(Dat
   const left = {};
   if (debuffs.locationEventMod) left.locationEventMod = debuffs.locationEventMod;
   let patch = withPools(hero, { conditions, adventureBuffs: {}, adventureDebuffs: left });
+  Object.assign(patch, fillForAdventure(hero));
   const next = { ...hero, ...patch };
 
   const max = Math.max(0, Number(calculateCurrentStats(next).stats.Grit) || 0);

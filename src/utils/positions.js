@@ -209,6 +209,20 @@ export function tileRules(state, hero) {
 }
 
 // Tile distance is guidance only. Exact range and line of sight are tabletop decisions.
+/** Enemies split evenly between the closest standing Heroes: { heroId: [figure index] }. `first` gets the odd one. */
+export function splitStrikes(state, group, posse, first, acted = []) {
+  const up = posse.filter((h) => (h.currentHealth ?? 1) > 0 && (h.currentSanity ?? 1) > 0);
+  const heroes = (up.length ? up : posse).slice().sort((a, b) => (idOf(b) === idOf(first)) - (idOf(a) === idOf(first)));
+  const out = {}, choices = new Map();
+  for (const h of heroes) for (const f of strikeOptions(state, group, h, acted)) if (!f.used) choices.set(f.index, [...(choices.get(f.index) || []), { id: idOf(h), distance: f.distance ?? 0 }]);
+  for (const [index, list] of [...choices].sort((a, b) => a[0] - b[0])) {
+    const near = Math.min(...list.map((o) => o.distance));
+    const pick = list.filter((o) => o.distance === near).reduce((a, b) => ((out[b.id]?.length || 0) < (out[a.id]?.length || 0) ? b : a));
+    (out[pick.id] ??= []).push(index);
+  }
+  return out;
+}
+
 export function strikeOptions(state, group, hero, used = []) {
   const here = placeOf(state, idOf(hero));
   return survivors(group).map(({index}) => {

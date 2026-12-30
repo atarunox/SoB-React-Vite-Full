@@ -4,6 +4,7 @@ import {enemyMechanics} from '../utils/enemyMechanics';
 import {isDice} from '../utils/enemyAttack';
 import EnemyAbilities from './DM/EnemyAbilities';
 import React, {useState,useRef,useEffect} from 'react';
+import { useAsk } from './AskSheet';
 import HeroSheet from './HeroSheet';
 import HealingList from './HealingList';
 import {AttackFields,DefenseFields} from './HeroActions';
@@ -115,6 +116,7 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
   const healing = kind === 'Post-combat healing';
   const [log, setLog] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [ask, question] = useAsk();
 
   useEffect(()=>{
     if (queue) resultRef.current?.closest('.sheet-body')?.scrollTo(0,0);
@@ -186,45 +188,28 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
         getStat: (_, key) => stat(key),
         updateHero: (_, change) => Object.assign(patch, change),
         ui: {
-          confirmRule: message=>window.confirm(message),
-          splitDice(first,second,min,max) {
-            for (;;) {
-              const input=window.prompt('8 dice total. How many for '+first.name+' ('+min+'–'+max+')? The rest go to '+second.name+'.',String(max));
-              if (input===null) throw new DOMException('Cancelled','AbortError');
-              if (input.trim() && Number.isInteger(+input) && +input>=min && +input<=max) return +input;
-            }
+          confirmRule: async message=>await ask({title:'Check the board',text:message,options:['Yes','No']})===0,
+          async splitDice(first,second,min,max) {
+            const at=await ask({title:'Split 8 dice',text:'How many dice for '+first.name+'? The rest go to '+second.name+'.',
+              options:Array.from({length:max-min+1},(_,i)=>first.name+' '+(min+i)+' · '+second.name+' '+(8-min-i))});
+            if (at===null) throw new DOMException('Cancelled','AbortError');
+            return min+at;
           },
-          gritDice(label,dice,grit) {
-            const lines=dice.map((d,i)=>(i+1)+'. '+d.label+' rolled '+d.value).join('\n');
-            for (;;) {
-              const input=window.prompt(label+' · '+grit+' Grit available\n'+lines+
-                '\nSpend 1 Grit to reroll. Enter die numbers, e.g. 1,3. Leave blank to keep all.');
-              if (!input?.trim()) return [];
-              const indices=input.trim().split(/[,\s]+/).map(n=>Number(n)-1);
-              if (indices.every(i=>dice[i])) return indices;
-            }
-          },
+          gritDice:(label,dice,grit)=>ask({title:label+' · Spend Grit?',text:'You have '+grit+' Grit.',dice,action:'Spend 1 Grit and reroll'}),
           peril: () => manual ? manualRoll(1,6,'Damage',3)[0] : rollPeril(),
-          chooseHit: (source,choices)=>{
-            const list=choices.map((label,i)=>(i+1)+'. '+label).join('\n');
-            for (;;) {
-              const answer=window.prompt(source+' · Choose one hit\n'+list,'1');
-              if (answer===null) throw new DOMException('Cancelled','AbortError');
-              if (choices[Number(answer)-1]) return Number(answer)-1;
-            }
+          chooseHit: async (source,choices)=>{
+            const at=await ask({title:source,text:'Choose one hit.',options:choices});
+            if (at===null) throw new DOMException('Cancelled','AbortError');
+            return at;
           },
           roll: manual ? manualRoll : rollND,
           reroll: manual ? manualRoll : undefined,
-          promptChoice: (message, choices) => {
-            if (!healing) return window.confirm(message) ? 0 : 1;
-            if (choices.length === 1) return 0;
-            const options = choices.map((c, i) => (i + 1) + '. ' + c.label).join('\n');
-            for (;;) {
-              const answer = window.prompt(message + '\n' + options, '1');
-              if (answer === null) throw new DOMException('Cancelled', 'AbortError');
-              const index = Number(answer) - 1;
-              if (choices[index]) return index;
-            }
+          promptChoice: async (message, choices) => {
+            if (healing && choices.length===1) return 0;
+            const at=await ask({title:healing ? 'Healing' : 'Spend Grit?',text:message,options:choices.map(c=>c.label)});
+            if (at!==null) return at;
+            if (healing) throw new DOMException('Cancelled','AbortError');
+            return 1;
           },
         },
       });
@@ -291,6 +276,7 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
       <button className="btn" onClick={()=>openAction('Manual entry')}>Manual entry</button>
     </div>
     </>}
+    {question}
     {sheet && <HeroSheet title={sheet} close={()=>setSheet('')} busy={busy}
       footer={<>
         {weapon && costText(weapon.cost) && <p>Cost · {costText(weapon.cost)}</p>}

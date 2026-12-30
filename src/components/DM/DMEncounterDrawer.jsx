@@ -1,6 +1,7 @@
 import { fullDeck } from '../../data/deckCopies';
 import { withScans } from '../../utils/printedDecks.js';
 import CardActions from './CardActions';
+import { ruleLines } from '../../utils/ruleText';
 import React, { useState, useEffect } from 'react';
 import { ENCOUNTER_DECKS } from '../../data/encounters';
 import { useScannedCards } from '../../hooks/useScannedCards';
@@ -67,9 +68,9 @@ function ChoicesBlock({ choices }) {
         <div key={i} className="p-2 bg-white/60 rounded border border-gray-200">
           <p className="font-semibold text-sm text-blue-800">{c.label}</p>
           {c.test && <TestBlock test={c.test} />}
-          {c.effects?.length > 0 && (
+          {(c.effects?.length > 0 || c.rules) && (
             <ul className="list-disc list-inside text-sm mt-1">
-              {c.effects.map((e, j) => <li key={j}>{e}</li>)}
+              {[...(c.effects || []), ...ruleLines(c.rules)].map((e, j) => <li key={j}>{e}</li>)}
             </ul>
           )}
         </div>
@@ -124,7 +125,7 @@ function FollowUpBlock({ followUp }) {
 }
 
 export function EncounterCard({ card, hideOutcomes = false }) {
-  const rich = isRichSchema(card) || card.effects || card.choices || card.followUp || card.rollTable;
+  const rich = isRichSchema(card) || card.effects || card.choices || card.followUp || card.rollTable || card.rules;
   const targetType = classifyTarget(card);
 
   const [revealed, setRevealed] = useState(false);
@@ -163,6 +164,7 @@ export function EncounterCard({ card, hideOutcomes = false }) {
               </ul>
             </div>
           )}
+          {card.rules && <ul className="list-disc list-inside text-base">{ruleLines(card.rules).map((r, i) => <li key={i}>{r}</li>)}</ul>}
           <ChoicesBlock choices={card.choices} />
           <RollTableBlock rollTable={card.rollTable} />
           <FollowUpBlock followUp={card.followUp} />

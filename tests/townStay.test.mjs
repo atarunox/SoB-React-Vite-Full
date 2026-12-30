@@ -32,7 +32,7 @@ after(async () => { await browser?.close(); await server?.close(); });
 const nav = (name) => page.getByRole('button', { name, exact: true }).last().click();
 const openTown = async () => { await nav('Town'); await page.getByRole('button', { name: /^Church/ }).first().waitFor(); };
 const saloon = () => page.getByRole('button', { name: /^Saloon/ }).first();
-const eventCard = () => page.getByText(/^(Pending|Resolved)$/).first();
+const eventCard = () => page.getByText(/^(Pending|Resolved|You find out the Location Event when you Visit.)$/).first();
 const town = () => page.evaluate(() => JSON.parse(localStorage.getItem('sob_town_state_v3')));
 const heroes = () => page.evaluate(() => window.roster.posse.map((h) => [h.id, h.lodging, h.chosenLocation, h.isDone]));
 

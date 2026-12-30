@@ -937,7 +937,8 @@ const foWorldArtifactOffer =
       // Ensure the event is rolled
       ensureLocEventRolled(shopId, eventDice(shopId));
       const ev = getLocEventState(shopId);
-      if (typeof window === 'undefined' || !ev) return;
+      // Another Hero already played it today: the shop shows the result.
+      if (typeof window === 'undefined' || !ev || ev.resolved) return;
 
       const entry = ev.entry || ev.result || ev;
       const shopName = shopDataById[shopId]?.name || 'Location';
@@ -973,12 +974,20 @@ const foWorldArtifactOffer =
       }
 
       if (lines.length > 1) {
-        await askTown({kind:'notice',title:lines[0],message:lines.slice(1).join('\n').trim()});
+        const now = await askTown({title:lines[0],message:lines.slice(1).join('\n').trim(),options:['Resolve it now','Not yet, let me set my own roll']});
+        if (now === 0) await resolveShopEvent(shopId);
       }
     } catch (e) {
       console.error('[TownTab] Error showing Location Event popup', e);
     }
   };
+
+  async function resolveShopEvent(shopId) {
+    const ctx = makeLocEventCtx({ posseApi, uiApi, townStateApi });
+    const payload = await resolveLocEvent(shopId, { ...ctx, village: villageInfo });
+    await applyEventActions(payload);
+    setState(loadTownState());
+  }
 
   // Visit purchase counters
   const stockKey = itemId => encodeURIComponent(JSON.stringify([resolvedHeroId,openLocationId,itemId])).replaceAll('.', '%2E');
@@ -3283,16 +3292,8 @@ const foWorldArtifactOffer =
               window.dispatchEvent(new Event('sobTownStateChanged'));
               setEventNonce((x) => x + 1);
             }}
-            onResolve={async () => {
-              const ctx = makeLocEventCtx({
-                posseApi,
-                uiApi,
-                townStateApi, // ✅ passes everything your event engine needs
-              });
-              const payload = await resolveLocEvent(openLocationId, { ...ctx, village: villageInfo });
-              await applyEventActions(payload);
-              setState(loadTownState());
-            }}
+            visiting={hero.chosenLocation === openLocationId}
+            onResolve={() => resolveShopEvent(openLocationId)}
           />
 
 

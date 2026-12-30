@@ -814,9 +814,9 @@ async function _offerGritRerollForSaves(rolls, target, hero, ui, updateHero, her
 
   const successes = rolls.length - failed.length;
   const spendIdx = await ui.promptChoice(
-    `${saveType}: Rolled [${rolls.join(', ')}] → ${successes} success(es), ${failed.length} failure(s).\n` +
-    `Current Grit: ${curGrit}\n\nSpend 1 Grit to reroll ALL ${failed.length} failed dice?`,
-    [{ label: `Yes — reroll ${failed.length} failed dice` }, { label: 'No — keep these rolls' }],
+    `${hero.name ? `${hero.name} · ` : ''}${saveType}: Rolled [${rolls.join(', ')}] → ${successes} saved, ${failed.length} failed.\n` +
+    `Current Grit: ${curGrit}\n\nSpend 1 Grit to reroll the ${failed.length === 1 ? 'failed die' : `${failed.length} failed dice`}?`,
+    [{ label: 'Yes, spend 1 Grit' }, { label: 'No, keep this roll' }],
   );
 
   if (spendIdx !== 0) return { rolls, rerolled: false };

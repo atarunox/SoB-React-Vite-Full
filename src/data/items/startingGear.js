@@ -126,7 +126,8 @@ export function missingStartingGear(hero) {
   });
 }
 
-const WEAR_IN = ['Main Hand', 'Off Hand', 'Head', 'Torso', 'Coat', 'Face', 'Pants', 'Badge', 'Container', 'Misc'];
+const WEAR_IN = ['Main Hand', 'Off Hand', 'Head', 'Torso', 'Coat', 'Face', 'Pants', 'Badge', 'Container',
+  'Shoulders', 'Gloves', 'Hands', 'Feet', 'Belt', 'Necklace', 'Ring', 'Charm', 'Book', 'Ammo', 'Misc'];
 
 /**
  * Add the missing starting cards, wearing each one where there is room and

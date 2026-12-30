@@ -23,6 +23,23 @@ const normStatThresholds = (statsObj = {}) => {
   return out;
 };
 
+/**
+ * A new Hero only has the printed `health` and `sanity`. Rules read current and
+ * max, so fill them in once when a Hero is loaded or saved: a blank current
+ * Health would read as 0 and knock the Hero out on the first Wound.
+ */
+export function fillPools(hero) {
+  if (!hero || typeof hero !== 'object') return hero;
+  const fill = {};
+  for (const [pool, Pool] of [['health', 'Health'], ['sanity', 'Sanity']]) {
+    const old = hero[pool] && typeof hero[pool] === 'object' ? hero[pool] : { max: hero[pool], current: hero[pool] };
+    const max = hero['max' + Pool] ?? old.max ?? 10;
+    if (hero['max' + Pool] == null) fill['max' + Pool] = max;
+    if (hero['current' + Pool] == null) fill['current' + Pool] = old.current ?? max;
+  }
+  return Object.keys(fill).length ? { ...hero, ...fill } : hero;
+}
+
 export function sanitizeHero(inputHero) {
   if (!inputHero) return null;
   const hero = { ...inputHero };

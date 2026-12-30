@@ -1,7 +1,7 @@
 import { moveDarkness } from '../utils/depthTrack';
 import { enterMine, overlandOf } from '../utils/overland';
 import { holdBack } from '../utils/holdBack';
-import { arriveFromAdventure } from '../utils/townState';
+import { arriveFromAdventure, loadTownState } from '../utils/townState';
 import { sameSavedValue } from '../utils/sameSavedValue';
 import { newMission } from '../utils/mission.mjs';
 import { saveWithHistory, TRACK, validSave } from '../utils/saveHistory.mjs';
@@ -73,8 +73,11 @@ export function AdventureProvider({ children }) {
       // together. Ignore an obsolete arrival if the mission changed meanwhile.
       const { clearEventsForNewStay } = await import('../utils/locationEventsEngine');
       if (cancelled || current.current.active || current.current.mission?.arrival !== id) return;
-      arriveFromAdventure(id);
-      clearEventsForNewStay(id);
+      // Another phone may have started this stay, and shops may have been used since.
+      if (loadTownState().arrivalId !== id || isLocal) {
+        arriveFromAdventure(id);
+        clearEventsForNewStay(id);
+      }
       localStorage.setItem('sob_last_arrival', id);
       setArrivalError('');
     }
@@ -149,7 +152,7 @@ export function AdventureProvider({ children }) {
         const now = {...DEFAULT_STATE, ...(await tx.get(ref)).data()};
         if (!sameSavedValue(now,view)) return false;
         // A backup of the track must not undo what happened on the Overland Map.
-        tx.set(ref, {...saved,overland:now.overland || null});
+        tx.set(ref, {...saved,overland:now.overland || null,townShared:now.townShared || null});
         return true;
       });
     } catch { return false; }
@@ -213,6 +216,26 @@ export function AdventureProvider({ children }) {
       return false;
     }
   }, [isLocal, updateAdventure]);
+
+  // The Town stay all phones share (components/TownSync.jsx). Merged with its latest saved state.
+  // True when it is saved, or when there was nothing new to save.
+  const editTown = useCallback(async recipe => {
+    if (isLocal || !hasRemote.current) return false;
+    const ref = doc(db, FIRESTORE_DOC, FIRESTORE_ID);
+    try {
+      await runTransaction(db, async tx => {
+        const saved = (await tx.get(ref)).data();
+        const townShared = recipe(saved?.townShared || null);
+        if (!townShared) return;
+        if (saved) tx.update(ref, {townShared});
+        else tx.set(ref, {...DEFAULT_STATE,townShared});
+      });
+      return true;
+    } catch {
+      setSyncError('Town changes not shared yet. Check the connection.');
+      return false;
+    }
+  }, [isLocal]);
 
   const editMap = (view, recipe) => editTrack(view, recipe, true);
   const shiftDepth = n => editTrack(state, latest => ({
@@ -291,6 +314,7 @@ export function AdventureProvider({ children }) {
       crossWorldHeroes: current.current.crossWorldHeroes !== false,
       heroWorld: current.current.heroWorld || 'Western',
       crossThemes: current.current.crossThemes === true,
+      townShared: current.current.townShared || null,
     };
     // The Overland Map outlasts every Adventure.
     const overland = saved => config.mine ? enterMine(overlandOf(saved), config.mine) : saved.overland || null;
@@ -324,7 +348,7 @@ export function AdventureProvider({ children }) {
         const prepared = changes(heroes);
         prepared.forEach(({patch},i) => tx.update(refs[i], JSON.parse(JSON.stringify({...patch,updatedAt:Date.now()}))));
         tx.set(ref, {...next,playerCharts:previous.playerCharts === true,recordOnly:previous.recordOnly === true,conditionCharts:previous.conditionCharts || null,
-          crossWorldHeroes:previous.crossWorldHeroes !== false,heroWorld:previous.heroWorld || 'Western',crossThemes:previous.crossThemes === true,overland:map});
+          crossWorldHeroes:previous.crossWorldHeroes !== false,heroWorld:previous.heroWorld || 'Western',crossThemes:previous.crossThemes === true,townShared:previous.townShared || null,overland:map});
         return prepared;
       });
       setSyncError('');
@@ -346,6 +370,8 @@ export function AdventureProvider({ children }) {
       getLatestState: () => current.current,
       editMap,
       editOverland,
+      editTown,
+      sharesTown:!isLocal,
       restoreTrack,
       connection:isLocal ? 'Local' : syncError ? 'Check sync' : connection,
       advanceDepth,

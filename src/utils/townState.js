@@ -107,7 +107,15 @@ function newState() {
   };
 }
 
+/** Empty maps and defaults, for a Town state that arrives from another phone. */
+export const blankTown = newState;
+
 // ---- Storage --------------------------------------------------------------
+
+/** Has this phone saved a Town stay yet? */
+export function townSaved() {
+  try { return !!localStorage.getItem(STORAGE_KEY); } catch { return false; }
+}
 
 export function loadTownState() {
   try {

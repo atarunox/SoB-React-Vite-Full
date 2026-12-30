@@ -3,6 +3,7 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 
 import ThemeSync from './components/ThemeSync';
+import TownSync from './components/TownSync';
 import { CombatProvider } from './hooks/useCombatState';
 import { WorldProvider } from './context/WorldContext';
 import { PosseProvider, usePosse } from './context/PosseContext';
@@ -63,6 +64,7 @@ export default function App() {
               <ClassKeywordFill />
               <AdventureProvider>
                 <ThemeSync />
+                <TownSync />
                 <CombatProvider>
                   <HeroProvider>
                     <UIScaleProvider>

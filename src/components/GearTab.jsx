@@ -691,7 +691,7 @@ export default function GearTab({ hero: heroProp }) {
       <div className="gear-load">
         <div className={total>capacity?'gear-alert':''}>Carry Weight <b>{total} / {capacity}</b></div>
         <div>Hands <b>{used} / {available}</b></div>
-        <small>Equipped {eqW} · Inventory {invW}</small>
+        <small>Weight worn {eqW} · in bag {invW}</small>
         <small>Dark Stone carried: <b>{darkStoneCarried(viewHero)}</b></small>
         {total>capacity && <strong className="gear-alert">Over capacity by {total-capacity}</strong>}
       </div>

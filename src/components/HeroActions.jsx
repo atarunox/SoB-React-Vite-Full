@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useEffect,useState} from 'react';
 import {survivors} from '../utils/battle.mjs';
 
 import {limited,usedLimit} from '../utils/equippedAttack';
@@ -27,6 +27,11 @@ function Part({part:p}) {
 export function AttackFields({options,weapon,choose,groups,source,setSource,figure,setFigure,stats,
   picks,pick,uses,reason,resetScopes,reset,bonusGroups,staged,queue,hit,selectHit,discard}) {
   const pending=!!queue;
+  // "No adjacent enemies" stays true for the rest of this attack. "Adjacent" is about one target.
+  const [spot,setSpot]=useState({});
+  const target=source+'/'+figure;
+  const position=pending && (spot.value==='clear' || spot.target===target) ? spot.value : '';
+  useEffect(()=>{if (!pending) setSpot({});},[pending]);
   return <>
     {pending ? <>
       <h3>{queue.label} · {queue.hits.length} unassigned</h3>
@@ -83,7 +88,7 @@ export function AttackFields({options,weapon,choose,groups,source,setSource,figu
       </>}
       {pending && <input type="hidden" name="figure" value={figure}/>}
       {pending && queue.type==='ranged' && <label>Position
-        <select name="position" defaultValue="" required key={source+figure+hit.id}>
+        <select name="position" value={position || ''} required onChange={e=>setSpot({value:e.target.value,target})}>
           <option value="" disabled>Check the board</option>
           <option value="near">Target is adjacent</option>
           <option value="clear">No adjacent enemies · in range and visible</option>

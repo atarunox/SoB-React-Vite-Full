@@ -264,21 +264,48 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
     return patch;
   }
 
+  /** The card with its Gold, Dark Stone and so on rolled for this Hero. */
+  function payout(original, hero, token) {
+    // "You may Recover a Grit."
+    const grit = original.grit && (Number(hero.currentGrit) || 0) < maxGritOf(hero) ? { currentGrit: 1 } : {};
+    const pays = original.pays && { ...original.pays, ...grit };
+    return {
+      ...original, ...(token ? { token } : {}),
+      _instanceId: original._instanceId || uuid(),
+      resolvedResources: original._isExpanded || token ? null : original.resolvedResources || pays ||
+        resolvePayoutFromName(original.name || original.effect || ''),
+    };
+  }
+
+  // Each card goes to the Hero it was drawn for. A card with a choice waits for that Hero.
+  const ownerOf = (card) => {
+    const same = card.claimedBy || card.chooseToken ? [] : posse.filter(h => h.name === card.drawnFor);
+    return same.length === 1 ? same[0] : null;
+  };
+  async function claimAll() {
+    const now = new Map(), patches = new Map(), claimed = [];
+    const loot = lootPool.map((original) => {
+      const owner = ownerOf(original);
+      if (!owner) return original;
+      const id = owner.id || owner.localId, hero = now.get(id) || owner;
+      const card = payout(original, hero), patch = changeOwner(hero, card, 1);
+      if (!patch) return original;
+      now.set(id, { ...hero, ...patch });
+      patches.set(id, { ...patches.get(id), ...patch });
+      claimed.push({ action: 'claim', card, from: 'pool', to: id, time: Date.now(),
+        note: card._isExpanded ? `Claimed ${card.type}: ${card.name}` : card.resolvedResources?.breakdown || undefined });
+      return { ...card, claimedBy: id };
+    });
+    if (claimed.length && await setLootPool(loot, [...patches.values()])) setLootHistory(prev => [...prev, ...claimed]);
+  }
+
   async function claimLoot(idx, heroId, token) {
     const original = lootPool[idx];
     if (!original || original.claimedBy) return;
     const hero = posse.find(h => (h.id || h.localId) === heroId);
     if (!hero || !updateHero) return;
     if (token && bagFull(hero)) return alert(hero.name + "'s Side Bag is full.");
-    // "You may Recover a Grit."
-    const grit = original.grit && (Number(hero.currentGrit) || 0) < maxGritOf(hero) ? { currentGrit: 1 } : {};
-    const pays = original.pays && { ...original.pays, ...grit };
-    const card = {
-      ...original, ...(token ? { token } : {}),
-      _instanceId: original._instanceId || uuid(),
-      resolvedResources: original._isExpanded || token ? null : original.resolvedResources || pays ||
-        resolvePayoutFromName(original.name || original.effect || ''),
-    };
+    const card = payout(original, hero, token);
     if (!await assign(idx, {...card, claimedBy:heroId}, changeOwner(hero, card, 1))) return;
     setLootHistory((prev) => [
       ...prev,
@@ -341,8 +368,9 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
         {lootPool.every(c => c.claimedBy) && <button className="btn ml-2" onClick={() => setLootPool([])}>Finish distribution</button>}
       </p>}
 
+      {lootPool.filter(ownerOf).length > 1 && <button className="btn btn-primary w-full" onClick={claimAll}>Give everyone their own cards</button>}
       <div className="reward-draw">
-      <button className="btn btn-primary" disabled={!posse.length} onClick={drawLoot}>
+      <button className={'btn ' + (lootPool.some(c => !c.claimedBy) ? 'btn-outline' : 'btn-primary')} disabled={!posse.length} onClick={drawLoot}>
         Draw Loot for Each Hero
       </button>
 

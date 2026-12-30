@@ -11,8 +11,9 @@ const readEvent = (shopId) => {
   return _getLocEventState(shopId) || ensureEventRolled(shopId);
 };
 
-export default function TownEventCard({ shopId, askTown, onSetRoll, onResolve, extraContent }) {
+export default function TownEventCard({ shopId, askTown, onSetRoll, onResolve, extraContent, visiting = true }) {
   const [resolving, setResolving] = React.useState(false);
+  const [shown, setShown] = React.useState(false);
   const [tick, setTick] = React.useState(0); // bump when engine announces changes
 
   // keep in sync with engine cache updates (Resolve/Reroll/Set Roll)
@@ -45,6 +46,14 @@ export default function TownEventCard({ shopId, askTown, onSetRoll, onResolve, e
       setResolving(false);
     }
   };
+
+  // Looking around does not give away what waits inside.
+  if (!visiting && !resolved && !shown) return (
+    <div className="shop-event flex flex-wrap items-center justify-between gap-2">
+      <p>You find out the Location Event when you Visit.</p>
+      <button className="btn btn-xs btn-outline" onClick={() => setShown(true)}>Show it now</button>
+    </div>
+  );
 
   return (
     <div className="shop-event">

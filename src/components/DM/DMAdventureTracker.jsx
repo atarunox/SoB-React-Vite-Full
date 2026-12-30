@@ -1,23 +1,17 @@
 import './Explore.css';
-import { exploreDice } from './exploreDice';
 import { maxGritOf } from '../../utils/heroConditions';
-import { TrustyLantern } from '../OneShotShop';
-import { InnerDarkness } from '../TransformCurse';
-import { curseOf } from '../../utils/transformCurses';
 import { startAdventure, endAdventure as settleHero, endPatches } from '../../utils/adventureEffects';
 import { useHouseRules } from '../../utils/houseRules';
 import { journeyChange } from '../../utils/mission.mjs';
-import { lanternOf } from '../../utils/positions';
 import { missionById, missionWorld } from '../../data/missions';
+import { startingRevives } from '../../utils/knockedOut';
 import { homeOf } from '../../utils/threatDraw';
 import { startModes } from '../../utils/adventureModes';
-import { resizeTrack, trackForLength, spaceName, darknessWon, holdTarget, missionStart, shortSpace } from '../../utils/depthTrack';
+import { resizeTrack, trackForLength, spaceName, darknessWon, missionStart, shortSpace } from '../../utils/depthTrack';
 import { closed, leaveMine, overlandOf, siteAt, visitResult } from '../../utils/overland';
-import { cardIdOf } from '../../utils/items';
-import { holdBackDice } from '../../utils/holdBack';
-import DepthEventCard from './DepthEventCard';
+import HoldBackDarkness, { useLanternBearers } from './HoldBackDarkness';
 import AdventureJourney, { MissionSetup } from './AdventureJourney';
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState } from 'react';
 import { ruinousNightmareDeck } from '../../data/ruinousNightmares';
 import { useWorld } from '../../context/WorldContext';
 import { useAdventure } from '../../context/AdventureContext';
@@ -35,13 +29,6 @@ function drawN(deck, n) {
 }
 import { usePosse } from '../../context/PosseContext';
 import { useCombatState } from '../../hooks/useCombatState';
-
-const LANTERN_ABILITIES = {
-  mining_lantern: { label: 'Mining Lantern', desc: 'Once/turn: spend 2 Grit to reroll HBtD', reroll: true, gritCost: 2 },
-  explorers_lantern: { label: "Explorer's Lantern", desc: 'Once/turn: 1 Grit + D6 Horror to re-draw exploration token', reroll: false },
-  lantern_of_shadows: { label: 'Lantern of Shadows', desc: 'Once/adventure: prevent Darkness card draw on failed HBtD; enemies -1 Init on your tile', blockDraw: true },
-  mine_void_lantern: { label: 'Void Lantern', desc: 'Use Peril Die for HBtD; doubles = D6 Horror Hits to bearer + 1 to others', perilDie: true },
-};
 
 function TrackSpace({ index, depth, darkness, trackLength, gdSpaces, bsSpaces }) {
   const isParty = index === depth;
@@ -70,32 +57,6 @@ function TrackSpace({ index, depth, darkness, trackLength, gdSpaces, bsSpaces })
   );
 }
 
-function RollResult({ lastRoll }) {
-  if (!lastRoll) return null;
-  const age = Date.now() - (lastRoll.timestamp || 0);
-  if (age > 60000) return null;
-
-  return (
-    <div className={`rounded-lg p-3 text-sm font-medium ${lastRoll.success ? 'bg-green-100 border border-green-300 text-green-800' : 'bg-red-100 border border-red-300 text-red-800'}`}>
-      <div className="flex items-center justify-between">
-        <span>
-          {lastRoll.double ? `Double ${lastRoll.double}s! Depth Event. Darkness does not move.` : lastRoll.success ? 'Darkness held!' : 'Darkness advances!'}
-          {' '}Rolled <strong>{lastRoll.roll}</strong> vs {lastRoll.threshold}+
-          {lastRoll.diceType === 'peril' && ' (Peril Die)'}
-        </span>
-        <span className="text-xs opacity-70">by {lastRoll.rolledBy}</span>
-      </div>
-      {lastRoll.landedOnGD && (
-        <div className="mt-1 text-purple-700 font-semibold">Darkness landed on Growing Dread space — draw a Growing Dread card!</div>
-      )}
-      {lastRoll.landedOnBS && (
-        <div className="mt-1 text-red-700 font-semibold">Darkness landed on Blood Spatter space — draw a Darkness card!</div>
-      )}
-    </div>
-  );
-}
-
-import { startingRevives } from '../../utils/knockedOut';
 export default function DMAdventureTracker({ posse: posseProp = [], world, openDrawer, diceMode, changeDice }) {
   const formId = React.useId();
   const adventure = useAdventure();
@@ -118,36 +79,11 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
     modifiers: { ...(p.modifiers ?? state.modifiers ?? DEFAULT_MODIFIERS), nightmare: { ...nightmareDraft, ...patch } },
   }));
   const activeNightmare = state.modifiers?.nightmare ?? DEFAULT_MODIFIERS.nightmare;
-  const lanternUsedThisTurn = !!state.lastRoll?.rerolled;
 
   const posse = posseProp;
 
-  const lanternBearers = useMemo(() => {
-    return posse.map(hero => {
-      const lantern = lanternOf(hero);
-      return lantern ? { heroId: hero.id || hero.localId, heroName: hero.name, lantern } : null;
-    }).filter(Boolean);
-  }, [posse]);
-
-  const currentBearer = useMemo(() => {
-    if (!state.lanternBearerId) return lanternBearers[0] || null;
-    return lanternBearers.find(b => b.heroId === state.lanternBearerId) || lanternBearers[0] || null;
-  }, [state.lanternBearerId, lanternBearers]);
-
-  const lanternAbility = LANTERN_ABILITIES[cardIdOf(currentBearer?.lantern)];
-  const usesPerilDie = lanternAbility?.perilDie || false;
-
+  const { lanternBearers, currentBearer } = useLanternBearers(posse, state);
   const manual = diceMode === 'manual';
-  const rollDarkness = useCallback(async (dice, payment = null) => {
-    const rolled = dice || await holdBackDice(usesPerilDie);
-    return adventure.rollHBtD(rolled, {rolledBy:currentBearer?.heroName || 'DM',peril:usesPerilDie,reroll:!!payment},payment,saveAwards);
-  }, [adventure, currentBearer, usesPerilDie, saveAwards]);
-  const handleRoll = useCallback(() => {
-    const dice = manual && exploreDice(2,'Hold Back the Darkness',usesPerilDie);
-    if (manual && !dice) return;
-    rollDarkness(dice);
-  }, [rollDarkness, usesPerilDie, manual]);
-
   const { startingGrit, hexEnabled } = useHouseRules();
   const overland = overlandOf(state);
   // Hexcrawl: the Mine picked, or the one the Posse stands at.
@@ -189,25 +125,6 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
     setDrawnNightmares([]);
     setConfigDraft(p => ({...p,mine:undefined,saved:undefined}));
   }
-
-  const handleRerollHBtD = useCallback(() => {
-    if (!currentBearer || !lanternAbility?.reroll) return;
-    const heroId = currentBearer.heroId;
-    const hero = posse.find(h => (h.id || h.localId) === heroId);
-    if (!hero) return;
-
-    const currentGrit = Number(hero.currentGrit ?? hero.Grit ?? 0);
-    const gritCost = lanternAbility.gritCost || 1;
-
-    if (currentGrit < gritCost) {
-      alert(`Not enough Grit! Need ${gritCost}, have ${currentGrit}.`);
-      return;
-    }
-
-    const dice = manual && exploreDice(2,'Reroll darkness',usesPerilDie);
-    if (manual && !dice) return;
-    rollDarkness(dice, {id:heroId, hero, cost:gritCost});
-  }, [currentBearer, lanternAbility, posse, rollDarkness, usesPerilDie, manual]);
 
   const missionFailed = darknessWon(state) && state.active;
   const dangerZone = state.darkness <= 2 && !darknessWon(state) && !lastMission?.flee && state.active;
@@ -354,23 +271,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
       )}
 
       {state.mission && <AdventureJourney key={state.mission.id} {...{adventure, posse, world, openDrawer, manual, diceControl}} />}
-      <section className="explore-box">
-        <button className="btn w-full" onClick={handleRoll} disabled={missionFailed}>
-          {manual ? 'Enter' : 'Roll'} Hold Back the Darkness
-        </button>
-        <p>{currentBearer?.heroName || 'DM'} · {usesPerilDie ? '2 Peril dice' : '2D6'} · Target {holdTarget(state)}+</p>
-        <RollResult lastRoll={state.lastRoll} />
-        {state.lastRoll?.double && <DepthEventCard world={lastMission?.events || world} number={state.lastRoll.double} stamp={state.lastRoll.timestamp} />}
-        {state.lastRoll?.double && posse.map(h => <InnerDarkness key={(h.id || h.localId)+state.lastRoll.timestamp} hero={h} manual={manual} />)}
-        {state.lastRoll && !state.lastRoll.success && posse.filter(h => curseOf(h)?.name === 'Vampire Hero').map(h => <p key={h.id || h.localId}>
-          <strong>{h.name} · Life Drain.</strong> Other non-Vampire Heroes on the same Map Tile take 1 Sanity Damage, ignoring Willpower. {h.name} Heals that much Sanity.</p>)}
-        {state.lastRoll?.success && <TrustyLantern key={state.lastRoll.timestamp} posse={posse} maxGritOf={maxGritOf} />}
-        {lanternAbility && <p>{lanternAbility.desc}</p>}
-        {lanternAbility?.reroll && state.lastRoll && !lanternUsedThisTurn &&
-          <button className="btn w-full" onClick={handleRerollHBtD} disabled={missionFailed}>
-            {lanternAbility.label} · Reroll for {lanternAbility.gritCost || 1} Grit
-          </button>}
-      </section>
+      <HoldBackDarkness posse={posse} world={world} manual={manual} openDrawer={openDrawer} />
       {startNotes.length > 0 && <section className="rounded border border-amber-600 bg-amber-50 p-3 text-sm text-stone-900" aria-label="Adventure start">
         <strong>Adventure started</strong>
         {startNotes.map(n => <p key={n.name} className="mt-1"><b>{n.name}</b> · {n.grit} Grit{n.log.length ? ' · ' + n.log.join(' · ') : ''}
@@ -517,7 +418,7 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
           </p>
         </div>
       )}
-      <button className="btn" disabled={ending} onClick={endWithoutTown}>End Adventure</button>
+      <button className="btn" disabled={ending} onClick={endWithoutTown}>End without Town</button>
     </div>
   );
 }

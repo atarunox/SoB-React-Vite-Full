@@ -269,12 +269,14 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     m.card && !outcome.end && 'Check the printed Mission reward or failure.',
     tokens > 0 && `Check Loot for ${tokens} Score Tokens.`,
     markers > 0 && `Check the Warrant payout for ${markers} markers.`,
+    field.loot.some(c=>!c.claimedBy) && `Hand out ${field.loot.filter(c=>!c.claimedBy).length} Loot ${field.loot.filter(c=>!c.claimedBy).length===1?'card':'cards'} in Rewards.`,
     ...posse.flatMap(h=>owedRolls(h).map(o=>h.name+' · '+o.type+' roll owed')),
   ].filter(Boolean);
-  function arrive() {
+  async function arrive() {
     const result = failed ? 'Darkness prevailed' : ready ? 'Completed' : 'Withdrew';
     if (!window.confirm(result + '. Start a fresh town stay on day 1? This clears previous visits, lodging and town events. Wounds and conditions stay.')) return;
-    save({arrival:m.id,result},{active:false,...noTown,...(m.mine && {overland:leaveMine(state,visitResult(outcome.end,failed,m.goal !== 'free' && ready))})},posse.map(h => ({id:idOf(h),lodging:null,chosenLocation:null,isDone:false,...endAdventure(h, Math.random, failed ? 'failed' : ready).patch})));
+    const saved = await save({arrival:m.id,result},{active:false,...noTown,...(m.mine && {overland:leaveMine(state,visitResult(outcome.end,failed,m.goal !== 'free' && ready))})},posse.map(h => ({id:idOf(h),lodging:null,chosenLocation:null,isDone:false,...endAdventure(h, Math.random, failed ? 'failed' : ready).patch})));
+    if (saved) openDrawer(field.loot.some(c => !c.claimedBy) ? 'loot' : 'townPhase');
   }
 
   const mapLink = <button className="btn route-link" onClick={()=>openDrawer('map')}>
@@ -300,7 +302,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
           <button className={button} onClick={foundClue}>Add clue</button>
           {m.clues > 0 && <button className={button} onClick={() => save({clues:m.clues-1})}>Remove clue</button>}
         </div>
-        <p className="text-xs">{m.clues} clues · {m.fights} fights · {maps[region] ? region : 'Mines'} deck</p>
+        <p className="text-xs">{m.clues} {m.clues===1?'clue':'clues'} · {m.fights} {m.fights===1?'fight':'fights'} · {(m.encounters || []).length} {(m.encounters || []).length===1?'encounter':'encounters'} · {maps[region] ? region : 'Mines'} deck</p>
         {reminders.length>0 && <details className="explore-box">
           <summary>Before Town · {reminders.length} to review</summary>
           {reminders.map((line,i)=><p key={i}>{line}</p>)}

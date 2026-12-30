@@ -473,7 +473,7 @@ function body(c, { target, when = null, mentionsHeroes }) {
   } else if (c.test && !test && typeof c.test === 'object') {
     lines.push({ text: `${c.test.stat} ${c.test.target} test. ${[c.test.success, c.test.fail].flat().filter(Boolean).join('. ')}` });
   }
-  for (const e of effects) for (const part of e.split('\n')) if (part.trim() && !/^(?:one|each|random) hero makes the test$/i.test(part.trim())) lines.push({ text: part, when });
+  for (const e of effects) for (const part of e.split('\n')) if (part.trim() && !/^(?:(?:one|each|random) hero makes the test$|roll a number of dice equal to your \w+ \(this is considered)/i.test(part.trim())) lines.push({ text: part, when });
   return lines;
 }
 

@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { WARMASTERS, missionWarmaster } from '../../data/enemies/threatLeaders';
 import CardActions from './CardActions';
 import HonorPanel from './HonorPanel';
-import { MISSIONS, missionById, missionHold } from '../../data/missions';
+import { FORTRESS } from '../../utils/themes';
+import { MISSIONS, missionById, missionHold, missionWorld } from '../../data/missions';
 
 const lines = (rules) => rules.map((r) => (typeof r === 'string' ? r : r.plain || `${r.action}: ${r.text}`));
 const Rows = ({ title, rows }) => rows.length > 0 && <div><h4 className="font-bold">{title}</h4>
@@ -24,7 +25,9 @@ export function MissionText({ mission: m }) {
 /** Pick a printed Mission. Its objective, target and name are filled in. */
 export function MissionPicker({ draft, setDraft, normalHold = 7 }) {
   const picked = missionById(draft.card);
-  const packs = [...new Set(MISSIONS.map((m) => m.pack))];
+  // Packs that always start in the Fortress go last and say so, so a Western game does not pick one by accident.
+  const inFortress = (pack) => MISSIONS.filter((m) => m.pack === pack).every((m) => missionWorld(m) === FORTRESS);
+  const packs = [...new Set(MISSIONS.map((m) => m.pack))].map((pack) => [pack, inFortress(pack)]).sort((a, b) => a[1] - b[1]);
   const choose = (id) => {
     const m = missionById(id);
     if (!m) return setDraft({ ...draft, card: null, title: '', goal: 'free', hbtdThreshold: normalHold });
@@ -34,8 +37,9 @@ export function MissionPicker({ draft, setDraft, normalHold = 7 }) {
     <label htmlFor="printed-mission">Printed Mission (optional)</label>
     <select id="printed-mission" className="select select-bordered min-h-[44px] w-full" value={draft.card || ''} onChange={(e) => choose(e.target.value)}>
       <option value="">None, or my own</option>
-      {packs.map((pack) => <optgroup key={pack} label={pack}>{MISSIONS.filter((m) => m.pack === pack).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</optgroup>)}
+      {packs.map(([pack, fortress]) => <optgroup key={pack} label={fortress && !pack.startsWith(FORTRESS) ? `${FORTRESS}: ${pack}` : pack}>{MISSIONS.filter((m) => m.pack === pack).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</optgroup>)}
     </select>
+    {picked && missionWorld(picked) === FORTRESS && <p className="text-sm"><b>{FORTRESS} Mission.</b> It uses the Fortress map, Encounter and Threat decks.</p>}
     {picked && <Fold title="Read this Mission" key={picked.id}><MissionText mission={picked} /></Fold>}
   </div>;
 }

@@ -2,8 +2,9 @@ import CardActions from './CardActions';
 import { useAdventure } from '../../context/AdventureContext';
 import { dailyRules } from '../../utils/dailyEvents';
 import { townKind, townRules } from '../../utils/townTypes';
+import { usePosse } from '../../context/PosseContext';
 import { useWorld } from '../../context/WorldContext';
-import { FEUDAL_VILLAGE_IDS, shopDataById } from '../../data/shopDataByID';
+import { BLASTED_WASTES_TOWN_IDS, FEUDAL_VILLAGE_IDS, shopDataById } from '../../data/shopDataByID';
 import { villageDailyEvents } from '../../data/townLocations/FeudalVillage/villageDaily';
 import React, { useState } from 'react';
 import { townDailyEvents } from '../../data/townDailyEvents';
@@ -33,32 +34,24 @@ const shopIdOf = (loc) => { const [first, ...rest] = loc.replace(/’/g, '').spl
 const visitId = hero => hero.id || hero.localId || hero.name;
 
 export default function TownVisitPanel({ posse = [], onEndDay }) {
-  const [locations, setLocations] = useState({});
-  const [doneForDay, setDoneForDay] = useState({});
+  // Visits are saved with each Hero, so the DM and the players see the same thing.
+  const { updateHero } = usePosse();
   // Shared, so every phone in Town uses today's dice and prices.
   const { state, updateAdventure } = useAdventure();
-  const { world } = useWorld() || {}, feudal = townKind(state, world) === 'feudal';
+  const { world } = useWorld() || {}, kind = townKind(state, world), feudal = kind === 'feudal';
   const cards = feudal ? villageDailyEvents : townDailyEvents;
   const [deck, setDeck] = useState(() => shuffle([...cards]));
   // The other kind of Town has its own deck.
   React.useEffect(() => { setDeck(shuffle([...cards])); setDiscard([]); }, [feudal]);
-  const places = feudal ? [...FEUDAL_VILLAGE_IDS, 'villageCamp'].map((id) => ({ id, name: shopDataById[id].name })) : TOWN_LOCATIONS.map((name) => ({ id: shopIdOf(name), name }));
+  const named = { feudal: [...FEUDAL_VILLAGE_IDS, 'villageCamp'], wastes: BLASTED_WASTES_TOWN_IDS }[kind];
+  const places = named ? named.map((id) => ({ id, name: shopDataById[id]?.name || id })) : TOWN_LOCATIONS.map((name) => ({ id: shopIdOf(name), name }));
   const currentEvent = cards.find(e => e.name === state.townDaily?.name) || null;
   const town = townRules(state);
   const setCurrentEvent = card => updateAdventure({ townDaily: card ? { name: card.name } : null });
   const [discard, setDiscard] = useState([]);
 
-  // Update selected location for a hero, auto-mark done
-  const handleLocationChange = (heroId, location) => {
-    setLocations(prev => ({ ...prev, [heroId]: location }));
-
-    // Auto-mark as done
-    setDoneForDay(prev => ({ ...prev, [heroId]: true }));
-  };
-
-  const toggleDone = heroId => {
-    setDoneForDay(prev => ({ ...prev, [heroId]: !prev[heroId] }));
-  };
+  const visit = (hero, chosenLocation) => updateHero(visitId(hero), { chosenLocation, isDone: true });
+  const toggleDone = (hero) => updateHero(visitId(hero), hero.isDone ? { chosenLocation: null, isDone: false } : { isDone: true });
 
   const drawEvent = () => {
     if (deck.length === 0) {
@@ -77,35 +70,35 @@ export default function TownVisitPanel({ posse = [], onEndDay }) {
     setCurrentEvent(null);
   };
 
-  const allDone = posse.length > 0 && posse.every(h => doneForDay[visitId(h)]);
+  const allDone = posse.length > 0 && posse.every(h => h.isDone);
   return (
     <div className="town-visits space-y-2">
       <div className="town-row">
         <h2>Hero visits</h2>
-        <strong role="status">{posse.filter(h=>doneForDay[visitId(h)]).length} / {posse.length} done</strong>
+        <strong role="status">{posse.filter(h=>h.isDone).length} / {posse.length} done</strong>
       </div>
       {!posse.length && <p>No heroes in the posse.</p>}
-      {!!posse.length && <p className="town-hint">Choosing a location marks the visit done on this device.</p>}
+      {!!posse.length && <p className="town-hint">Players choose on their own phones. Or choose here for them.</p>}
       {posse.map(hero => (
         <div key={visitId(hero)} className="town-visit border">
           <span className="font-semibold">{hero.name}</span>
           <select aria-label={'Location for '+hero.name}
-            value={locations[visitId(hero)] || ''}
-            onChange={e => handleLocationChange(visitId(hero), e.target.value)}
+            value={hero.chosenLocation || ''}
+            onChange={e => visit(hero, e.target.value)}
             className="border p-1 rounded ml-2"
-            disabled={doneForDay[visitId(hero)]}
+            disabled={hero.isDone}
           >
             <option value="">Choose location</option>
             {places.map(({ id, name }) => (
-              <option value={name} key={id} disabled={!!town.closed(id)}>{name}{town.closed(id) ? ' (closed)' : ''}</option>
+              <option value={id} key={id} disabled={!!town.closed(id)}>{name}{town.closed(id) ? ' (closed)' : ''}</option>
             ))}
           </select>
           <button
-            className={`btn btn-sm ml-2 ${doneForDay[visitId(hero)] ? 'btn-success' : 'btn-outline'}`}
-            aria-label={(doneForDay[visitId(hero)] ? 'Reopen visit for ' : 'Mark done for ')+hero.name}
-            onClick={() => toggleDone(visitId(hero))}
+            className={`btn btn-sm ml-2 ${hero.isDone ? 'btn-success' : 'btn-outline'}`}
+            aria-label={(hero.isDone ? 'Reopen visit for ' : 'Mark done for ')+hero.name}
+            onClick={() => toggleDone(hero)}
           >
-            {doneForDay[visitId(hero)] ? '✓ Reopen' : 'Mark done'}
+            {hero.isDone ? '✓ Reopen' : 'Mark done'}
           </button>
         </div>
       ))}

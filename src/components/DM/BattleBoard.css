@@ -105,6 +105,6 @@
 .strike-warning {display:block;background:#ffdfbf;color:#782315;padding:6px;border-radius:6px}
 
 .battle-hero-pick {min-width:0;position:relative;align-self:center}
-.battle-hero-pick:has(small) select {min-height:50px;padding-bottom:17px}
+.battle-board .battle-hero-pick:has(small) select {min-height:50px;padding-bottom:17px}
 .battle-hero-pick small {position:absolute;bottom:5px;left:5px;pointer-events:none}
 .battle-location small {display:block;font-size:.92em;color:#24554c}

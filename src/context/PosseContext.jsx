@@ -11,6 +11,7 @@ import React, {
 } from 'react';
 import { db } from '../firebase/firebaseConfig';
 import { applyConditionMax } from '../utils/heroConditions';
+import { fillPools } from '../utils/sanitizeHero';
 import {
   doc,
   setDoc,
@@ -132,7 +133,7 @@ function equalHeroLists(a = [], b = []) {
 // ---------------------- provider -------------------------
 
 export function PosseProvider({ children }) {
-  const [posse, setPosse] = useState(() => db?.localMode ? readRoster() : []);
+  const [posse, setPosse] = useState(() => db?.localMode ? readRoster().map(fillPools) : []);
   const [ready, setReady] = useState(!!db?.localMode);
   const [connection,setConnection] = useState('Connecting');
   const [saveError, setSaveError] = useState('');
@@ -159,7 +160,7 @@ export function PosseProvider({ children }) {
         if (!snap.metadata.fromCache) setReady(true);
         const list = snap.docs
           .filter((d) => !String(d.id).startsWith('hero_'))
-          .map((d) => ({ id: d.id, ...d.data() }));
+          .map((d) => fillPools({ id: d.id, ...d.data() }));
 
         // Deterministic order for comparisons
         list.sort((a, b) =>
@@ -171,6 +172,9 @@ export function PosseProvider({ children }) {
           String(a.id ?? a.localId).localeCompare(String(b.id ?? b.localId))
         );
         if (!equalHeroLists(currentSorted, list)) {
+          // Compare the next snapshot with this one, even if it lands before the
+          // screen redraws. Otherwise the second of two quick saves stays hidden.
+          posseRef.current = list;
           setPosse(list);
         }
       },
@@ -219,7 +223,7 @@ export function PosseProvider({ children }) {
       const id = normalizeDocId(rawId);
 
       const merged = sanitize({
-        ...heroLike,
+        ...(createOnly ? fillPools(heroLike) : heroLike),
         id,
         localId: heroLike.localId || id,
         updatedAt: Date.now(),

@@ -199,3 +199,7 @@
 
 .action-sheet .hero-create > h2 {display:none}
 .action-sheet .hero-create {border:0;padding:0}
+
+/* Players see whose turn it is on every page during a Fight. */
+.fight-strip {display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:44px;padding:6px 14px;border:0;background:#4a3a2c;color:#fff;font:1rem/1.2 system-ui,sans-serif;text-align:left}
+.fight-strip.mine {background:#1f5a41}

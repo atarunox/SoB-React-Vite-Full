@@ -1,0 +1,7 @@
+.sheet-body .ask-text { white-space: pre-line; margin-bottom: 12px; }
+.ask-options { display: grid; gap: 8px; }
+.action-sheet .ask-options button { min-height: 52px; width: 100%; }
+.ask-dice { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.action-sheet .ask-dice button { display: grid; justify-items: center; min-height: 72px; }
+.ask-dice b { font-size: 1.6rem; line-height: 1.2; }
+.ask-dice small { font-size: .875rem; font-weight: 400; }

@@ -101,7 +101,7 @@ export async function journey(a,b,click,raceCommits) {
   await a.getByText(/25 XP pending/).waitFor();
   // The dialog handler declines manual termination with pending XP.
   await click(a,'Adventure');
-  await click(a,'End Adventure');
+  await click(a,'End without Town');
   await click(a,'Encounters');
   assert.equal(await a.evaluate(() => game.adventure.state.active),true);
   await Promise.all([a,b].map(page => page.getByRole('button',{name:'Resolve encounter',exact:true,disabled:false}).waitFor()));
@@ -209,7 +209,8 @@ export async function journey(a,b,click,raceCommits) {
   assert.equal(await a.evaluate(() => JSON.parse(localStorage.getItem('sob_town_state_v3')).day),2);
   await a.getByRole('group',{name:'Switch view'}).getByRole('button',{name:'Hero'}).click();
   await click(a,'Town');
-  await a.getByRole('button',{name:'Stay at Hotel'}).first().waitFor();
+  await a.waitForFunction(()=>game.posse.posse.every(h=>h.lodging==='Hotel'));
+  await a.getByRole('button',{name:'General Store'}).first().waitFor();
   const reopened=await a.evaluate(()=>JSON.parse(localStorage.getItem('sob_town_state_v3')));
   assert.equal(reopened.day,2);
   assert.equal(reopened.heroFlags.marshal.dsPokerChip,true);

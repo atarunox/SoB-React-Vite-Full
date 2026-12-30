@@ -1,7 +1,8 @@
-import {placeOf,strikeOptions,tileCount} from '../../utils/positions';
+import {placeOf,strikeOptions,splitStrikes,tileCount} from '../../utils/positions';
 import {enemyMechanics} from '../../utils/enemyMechanics';
 import {isDice} from '../../utils/enemyAttack';
 import React,{useState} from 'react';
+import {useAsk} from '../AskSheet';
 import HeroSheet from '../HeroSheet';
 import {manualRoll} from '../IncomingHits';
 import {rollND} from '../../utils/diceHelpers';
@@ -18,7 +19,8 @@ export default function EnemyStrike({group,posse,hero,diceMode,commit,close,stat
   const [error,setError]=useState('');
   const idOf=h=>h.id || h.localId;
   const tiles=tileCount(state)>0;
-  const [targets,setTargets]=useState(()=>({[idOf(hero)]:strikeOptions(state,group,hero,acted).slice(0,1).map(f=>f.index)}));
+  const [ask,question]=useAsk();
+  const [targets,setTargets]=useState(()=>splitStrikes(state,group,posse,hero,acted));
   const attackers=posse.flatMap(h=>targets[idOf(h)] || []);
   const repeated=attackers.some((i,n)=>acted.includes(i) || attackers.indexOf(i)!==n);
   const available=survivors(group);
@@ -49,7 +51,7 @@ export default function EnemyStrike({group,posse,hero,diceMode,commit,close,stat
         const values=calculateCurrentStats(h).stats;
         const result=await resolveFullEnemyAttack({
           ui:{roll:(n,s,label)=>roll(n,s,h.name+' · '+label),reroll:roll,
-            promptChoice:message=>window.confirm(h.name+' · '+message)?0:1},
+            promptChoice:async (message,choices)=>await ask({title:h.name+' · Spend Grit?',text:message,options:choices.map(c=>c.label)})===0?0:1},
           hero:{...h,currentGrit:values.CurrentGrit},heroId:id,count:targets[id].length,
           getStat:(_,key)=>values[key],updateHero:(_,change)=>Object.assign(patch,change),
           attack:{type:mode,name:group.name,brutal:stats.brutal,mechanics,combat:Number(fields.get('pool')),die:Number(fields.get('die')),
@@ -59,7 +61,11 @@ export default function EnemyStrike({group,posse,hero,diceMode,commit,close,stat
         if (result.physicalWounds) patch.currentHealth=Math.max(0,(h.currentHealth ?? values.Health)-result.physicalWounds);
         if (result.sanityWounds) patch.currentSanity=Math.max(0,(h.currentSanity ?? values.Sanity)-result.sanityWounds);
         if (Object.keys(patch).length>1) patches.push(patch);
-        lines.push(h.name+' · '+targets[id].map(i=>'#'+(i+1)).join(', '),...result.log);
+        const after=[patch.currentHealth ?? h.currentHealth ?? values.Health,patch.currentSanity ?? h.currentSanity ?? values.Sanity];
+        const took=[result.physicalWounds && result.physicalWounds+' Wound'+(result.physicalWounds===1?'':'s'),
+          result.sanityWounds && result.sanityWounds+' Sanity Damage'].filter(Boolean).join(' and ');
+        lines.push({name:h.name,took:took?'takes '+took:'takes no damage',ko:after.some(n=>n<=0),
+          detail:[targets[id].map(i=>'#'+(i+1)).join(', ')+' attacked',...result.log]});
       }
       // Save the activation marks in the same revision as the resulting damage.
       if (await commit(f=>({...f,turn:{...f.turn,strikes:{
@@ -72,10 +78,13 @@ export default function EnemyStrike({group,posse,hero,diceMode,commit,close,stat
   }
   return <HeroSheet title={group.name} close={close} busy={busy} footer={log?null:
     <button className="btn btn-primary" disabled={busy || missing || !chosen.length} form="strike">Roll against {chosen.length} {chosen.length===1?'hero':'heroes'}</button>}>
-    {log ? <div role="status">{log.map((line,i)=><p key={i}>{line}</p>)}</div> :
+    {question}
+    {log ? <div role="status">{log.map((r,i)=><section key={i} className="strike-result">
+      <p><b>{r.name}</b> {r.took}.{r.ko && <b> Knocked out!</b>}</p>
+      <details><summary>Show the dice</summary>{r.detail.map((line,n)=><p key={n}>{line}</p>)}</details></section>)}</div> :
     <form id="strike" onSubmit={resolve}>
       <EnemyAbilities group={group} compact/>
-      <p>Each hero rolls separately. Tap figures to change attackers. Check range and line of sight on the board.</p>
+      <p>Split evenly between the closest heroes. Tap figures to change attackers, and check range on the board.</p>
       {acted.length>0 && <p>✓ Already attacked this activation</p>}
       {missing && <p role="alert">An attacker was defeated. Choose attackers again.</p>}
       {repeated && <p className="strike-warning" role="alert">{attackers.length>available.length?'More attacks than living figures. ':''}A figure is attacking again. Check its ability before rolling.</p>}
