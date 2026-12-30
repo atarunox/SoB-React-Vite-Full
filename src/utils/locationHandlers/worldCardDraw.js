@@ -2,7 +2,7 @@
 // Shared utility for drawing a World Card and an Artifact from that World,
 // then optionally offering it for sale to the hero.
 
-import { WORLD_CARDS } from '../../data/worldCards';
+import { WORLD_CARDS, drawableWorlds } from '../../data/worldCards';
 import { filterHexWorlds } from '../hexContent';
 import { mineArtifacts } from '../../data/items/mineArtifacts';
 import { otherWorldArtifacts } from '../../data/items/otherWorldArtifacts.js';
@@ -29,7 +29,7 @@ export function drawWorldCardAndArtifact() {
   const worldArtifactMap = buildWorldArtifactMap();
 
   const availableWorlds = Array.isArray(WORLD_CARDS) && WORLD_CARDS.length > 0
-    ? filterHexWorlds(WORLD_CARDS)
+    ? filterHexWorlds(drawableWorlds())
     : Object.keys(worldArtifactMap).map(w => ({ name: w }));
 
   if (!availableWorlds.length) {

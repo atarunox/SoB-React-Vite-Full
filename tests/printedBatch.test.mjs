@@ -35,10 +35,10 @@ test('scanned guns use printed costs, bonus choices and manual exceptions',()=>{
   hero.gear={'Main Hand':printedArtifacts.find(c=>c.name==='Rift Gun')};
   assert.match(getAttackOptions(hero).find(o=>o.type==='ranged').blocked,/World/);
 });
-for (const [world,count,threats] of [['Jargono',32,7],['Caverns of Cynder',28,15]]) {
+for (const [world,count,threats,tiles] of [['Jargono',33,7,18],['Caverns of Cynder',29,15,17]]) {
   test(world+' has separate printed maps, encounters and scaled Threats',()=>{
     const maps=MAP_DECKS[world], encounters=ENCOUNTER_DECKS[world];
-    assert.equal(maps.length,17);
+    assert.equal(maps.length,tiles);
     assert.equal(encounters.length,count);
     unique(maps); unique(encounters);
     for(const tile of maps) {
@@ -79,7 +79,7 @@ test('physical copies do not multiply definitions or mix worlds and prices',()=>
   assert.equal(added.length,2);
   assert.deepEqual(MAP_DECKS['Targa Plateau'].filter(c=>c.copies===2).map(c=>c.name),['A Frozen Path','An Ancient Street']);
   assert.deepEqual(MAP_DECKS['Derelict Ship'].filter(c=>c.copies===2).map(c=>c.name),['A Hydroponic Garden','A Habitat Ring']);
-  assert.equal(withScans(MAP_DECKS.Jargono,[{name:'t junction passage'}]).length,17);
+  assert.equal(withScans(MAP_DECKS.Jargono,[{name:'t junction passage'}]).length,18);
   assert.ok(printedReference.some(d=>d.entries.some(e=>e.item==='Cleansing Fire')));
 });
 test('Jargono Bow replaces the shield and keeps its printed attack profile',()=>{

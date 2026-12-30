@@ -51,8 +51,10 @@ test('every counted card is a real Gear card', async () => {
   const text = readFileSync(new URL('../src/data/items/itemCopies.js', import.meta.url), 'utf8');
   const { mineArtifacts } = await import('../src/data/items/mineArtifacts.js');
   const gear = new Set(gearCards.map((g) => g.name)), all = new Set([...mineArtifacts, ...otherWorldArtifacts].filter((a) => !a.noDraw).map((a) => a.name));
-  for (const [, n] of text.matchAll(/"([^"]+)": \d/g)) assert.ok(gear.has(n), n);
-  const doubles = [...text.slice(text.indexOf('const MINE')).matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  const fort = text.indexOf('const FORTRESS');
+  for (const [, n] of text.slice(0, fort).matchAll(/"([^"]+)": \d/g)) assert.ok(gear.has(n), n);
+  for (const [, n] of text.slice(fort).matchAll(/"([^"]+)": \d/g)) assert.ok(all.has(n), n);
+  const doubles = [...text.slice(text.indexOf('const MINE'), fort).matchAll(/"([^"]+)"/g)].map((m) => m[1]);
   assert.equal(doubles.length, 40);
   for (const n of doubles) assert.ok(all.has(n), n);
   assert.equal(copiesOf(gearCards.find((g) => g.name === 'Dynamite')), 4);

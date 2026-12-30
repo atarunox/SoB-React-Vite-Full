@@ -24,6 +24,7 @@ export const DEC28_GEAR = [
   gear('tomb_chest', 'Tomb Chest', 'Container', ['Container'], 500, ['Holds up to 8 Dark Stone. Any Dark Stone inside is Hidden and does not cause Corruption Hits.']),
   gear('cult_rifle', 'Cult Rifle', 'Gun', ['Gun', 'Rifle', 'Cult'], 400, ['Range 8', 'Shots 2', '+1 Damage.', 'Once per turn, you may add +1 Damage for each Corruption Point you currently have to one of your Hits with this Gun.'], { twoHanded: true, upgradeSlots: 2 }),
   gear('rawhide_chaps', 'Rawhide Chaps', 'Pants', ['Clothing', 'Pants'], 250, ['+1 Health', '+1 Move'], { upgradeSlots: 1, restrictions: ['Frontier Heroes Only'] }),
+  gear('fashionable_top_hat', 'Fashionable Top Hat', 'Hat', ['Charm', 'Clothing', 'Hat'], 500, ['+1 Luck'], { upgradeSlots: 2 }),
   // The Gear pages scanned in the evening.
   gear('trusty_axe', 'Trusty Axe', 'Hand Weapon', ['Hand Weapon'], 350, ['Your Combat Hits are +1 Damage.', 'Once per turn, you may Re-roll a Melee To Hit roll.'], { upgradeSlots: 1 }),
   gear('repeating_hold_out_pistol', 'Repeating Hold-Out Pistol', 'Gun', ['Gun', 'Pistol', 'Light'], 350, ['Free Attack (Once per Fight)', 'Range 3', 'Shots 2', 'Critical Hit on 5 or 6'], { upgradeSlots: 2, restrictions: ['Performer Only'] }),
@@ -39,6 +40,7 @@ export const DEC28_GEAR = [
 ];
 
 export const DEC28_MINE = [
+  mine('skull_of_artesh', 'Skull of Artesh', 'None', ['Aztec', 'Skull', 'Magik'], 725, ['Once per Turn, use 1 Grit to make all Enemies -1 Defense until the end of the Turn.'], { weight: 0, restrictions: ['Requires Spirit 3 or higher to use'] }),
   mine('san_pedros_lantern', "San Pedro's Lantern", 'Light Source', ['Light Source', 'Holy'], 450, ['Whenever a Darkness card is drawn, the Hero with this Lantern may use 1 Grit to cancel that card on the D6 roll of 5+.'], { weight: 0, restrictions: [LIGHT] }),
   mine('trophy_necklace', 'Trophy Necklace', 'Charm', ['Charm', 'Void'], 450, ['You take 1 less Damage from any Hit done to you by a Void Enemy (minimum 1).', 'If you are Keyword Tribal, your Attacks are also +1 Damage against Void Enemies.']),
   mine('flag_of_the_fallen', 'Flag of the Fallen', 'None', ['Flag', 'Relic'], 1250, ['Once per Adventure, you may cancel D3 Growing Dread or Darkness cards in play (any mix).', 'Until used each Adventure, all Heroes may Heal 1 Health or 1 Sanity at the end of every turn.'], { weight: 2 }),

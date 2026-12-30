@@ -16,6 +16,7 @@ export const normalizeWorldKey = (world) => {
   if (w.includes("trederra")) return "Trederra";
   if (w.includes("derelict")) return "Derelict Ship";
   if (w.includes("blasted") && w.includes("waste")) return "Blasted Wastes";
+  if (w.includes("fortress")) return "Forbidden Fortress";
   if (w.includes("canyon")) return "The Canyons";
   if (w.includes("canyons")) return "The Canyons";
   return world;
@@ -32,6 +33,7 @@ const getOWTagForWorld = (world) => {
     case "Derelict Ship":   return "Derelict Ship";
     case "Blasted Wastes":  return "Blasted Wastes";
     case "The Canyons":     return "The Canyons";
+    case "Forbidden Fortress": return "Forbidden Fortress";
     default:                return null;
   }
 };
@@ -73,7 +75,10 @@ export function dealer(cards, random = Math.random) {
 
 // Expand a drawn loot card into a concrete item when appropriate
 export function expandLoot(deck, baseCard, drawnFor, worldName, random = Math.random) {
-  const inMines = isMinesWorld(worldName);
+  // The Fortress is a home, like the Mines: Gear stays Gear, and an Artifact is a Fortress Artifact.
+  const fortress = normalizeWorldKey(worldName) === "Forbidden Fortress";
+  const inMines = isMinesWorld(worldName) || fortress;
+  const home = fortress ? "Fortress" : "Mines";
 
   // "Something in the Sand": the card names the Artifact deck, wherever it is drawn.
   if (/draw\s+a\s+blasted wastes artifact/.test(textOf(baseCard))) {
@@ -96,7 +101,7 @@ export function expandLoot(deck, baseCard, drawnFor, worldName, random = Math.ra
       return makeExpandedItemEntry(
         item,
         inMines ? "Gear" : "Artifact",
-        `${baseCard.name} (${inMines ? "Mines" : normalizeWorldKey(worldName)})`,
+        `${baseCard.name} (${inMines ? home : normalizeWorldKey(worldName)})`,
         drawnFor,
         baseCard.xp
       );
@@ -106,13 +111,13 @@ export function expandLoot(deck, baseCard, drawnFor, worldName, random = Math.ra
   // Artifact draw card (may swap to Gear if NOT Mines)
   if (isArtifactDrawCard(baseCard)) {
     const item = inMines
-      ? deck.drawMineArtifact()
+      ? fortress ? deck.drawOtherWorldArtifact("Forbidden Fortress") : deck.drawMineArtifact()
       : deck.drawGear();
     if (item) {
       return makeExpandedItemEntry(
         item,
         inMines ? "Artifact" : "Gear",
-        `${baseCard.name} (${inMines ? "Mines" : "Other World"})`,
+        `${baseCard.name} (${inMines ? home : "Other World"})`,
         drawnFor,
         baseCard.xp
       );

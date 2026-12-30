@@ -67,6 +67,15 @@ export const WORLD_CARDS = [
     lootNote: 'Use Wasteland Loot for Blasted Wastes and Canyon.',
   },
   {
+    id: 'world_forbidden_fortress',
+    name: 'Forbidden Fortress',
+    noDraw: true, // a place to start, not one of the World cards
+    worldType: 'Feudal Japan',
+    weather: null,
+    effect: 'Use Fortress Map cards, Encounters and Travel Hazards.',
+    lootNote: 'Standard Loot deck.',
+  },
+  {
     id: 'world_hexcrawl',
     name: 'Hexcrawl',
     worldType: 'Western (Overland)',
@@ -75,6 +84,9 @@ export const WORLD_CARDS = [
     lootNote: 'Standard Loot deck.',
   },
 ];
+
+/** The Worlds a random World card can lead to. */
+export const drawableWorlds = (cards = WORLD_CARDS) => cards.filter((c) => !c.noDraw);
 
 export default WORLD_CARDS;
 

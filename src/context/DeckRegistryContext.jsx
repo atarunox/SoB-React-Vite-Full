@@ -19,6 +19,7 @@ const OW_TAGS = new Set([
   "Derelict Ship",
   "Blasted Wastes",
   "The Canyons",
+  "Forbidden Fortress",
 ]);
 
 const DeckRegistryCtx = createContext(null);

@@ -28,7 +28,7 @@ test('Mines drawer and saved route both resolve the printed card and board piece
 
 test('every Map card in every world has its cut-out tile and picture', () => {
   const seen = new Set();
-  for (const [world, deck] of Object.entries(MAP_DECKS)) for (const c of deck) for (const turn of [0, 1]) {
+  for (const [world, deck] of Object.entries(MAP_DECKS)) for (const c of deck) for (const turn of [0, 1, 2]) {
     const { id } = pieceOf({ key: c.id, world, image: c.image }, turn);
     assert.ok(id, world + ' ' + c.name);
     assert.ok(fs.existsSync('public' + pieceImage(id)), pieceImage(id));

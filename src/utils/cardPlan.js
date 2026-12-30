@@ -39,7 +39,7 @@ const CONDITIONS = [
   [new RegExp(`^if (?:all heroes failed|no hero(?:es)? pass(?:ed|es))${TESTED}`, 'i'), () => ({ posse: 'allFail' })],
   [new RegExp(`^if (?:more than half(?: of)?(?: the)? heroes(?: in the posse)? fail(?:ed)?|fewer than half(?: the heroes)? pass)${TESTED}`, 'i'), () => ({ posse: 'mostFail' })],
   [new RegExp(`^if half or more(?: of)?(?: the)? heroes fail(?:ed)?${TESTED}`, 'i'), () => ({ posse: 'halfFail' })],
-  [new RegExp(`^if half or more(?: of the)? heroes fail(?:ed)?${TESTED}`, 'i'), () => ({ posse: 'halfFail' })],
+  [new RegExp(`^if more than half(?: of)?(?: the)? heroes pass(?:ed)?${TESTED}`, 'i'), () => ({ posse: 'mostPass' })],
   [/^if the total number of successes is (\d) or more/i, (m) => ({ posse: 'sum', at: +m[1] })],
   [/^if the total number of successes is less than (\d)/i, (m) => ({ posse: 'sum', under: +m[1] })],
   [/^if the total is less than the number of heroes in the posse/i, () => ({ posse: 'notTotal' })],
@@ -68,7 +68,8 @@ const TIMES = [
   [/\bfor (?:each|every) failed save\b/i, () => ({ fails: 1 })],
   [/\b(?:per|for (?:each|every)) wound healed(?: this way)?/i, () => ({ of: 'healed' })],
   [/\bfor (?:each|every) willpower save failed/i, () => ({ of: 'unsaved' })],
-  [/\bfor (?:each|every) sanity damage taken from these horror hits/i, () => ({ of: 'sanityLost' })],
+  [/\bfor (?:each|every)(?: (\d))? dark stone they are carrying(?: \(including dark stone items\))?/i, (m) => ({ of: 'darkStone', ...(m[1] ? { per: +m[1] } : {}) })],
+  [/\bfor (?:each|every)(?: (\d))? sanity damage taken from these horror hits/i, (m) => ({ of: 'sanityLost', ...(m[1] ? { per: +m[1] } : {}) })],
   [/\bfor (?:each|every) wound they (?:currently )?have/i, () => ({ of: 'wounds' })],
   [/\bfor (?:each|every) sanity damage they (?:currently )?have/i, () => ({ of: 'sanityDamage' })],
   [/\bfor (?:each|every) growing dread card in the stack/i, () => ({ of: 'dread' })],
@@ -87,7 +88,6 @@ const TIMES = [
   [/\bfor each foe not defeated/i, () => ({ of: 'unbeaten' })],
   [/\bfor (?:each|every) grit (?:they|you|he) (?:currently )?ha(?:ve|s)/i, () => ({ of: 'grit' })],
   [/\bfor (?:each|every) corruption point (?:they|you|he) (?:currently )?ha(?:ve|s)/i, () => ({ of: 'corruption' })],
-  [/\bfor (?:each|every) dark stone they are carrying(?: \(including dark stone items\))?/i, () => ({ of: 'darkStone' })],
 ];
 
 /* ---- things that happen to a hero or the board ---- */
@@ -97,11 +97,11 @@ const NOUNS = [
   ['hits', '(?:Ranged Attack )?Hits?'],
   ['mix', '(?:Wounds?|Health) ?/ ?Sanity(?: Damage)?|(?:Wounds?|Health) (?:or|and) Sanity(?: Damage)?'],
   ['wounds', '(?:Wounds?|Health)(?! ?/)'], ['sanity', 'Sanity(?: Damage)?'], ['grit', 'Grit'], ['darkStone', '(?:liquid )?Dark Stone(?: Shards?)?'],
-  ['marker', '(Bleeding|Potent Poison|Poison|Burning|Stunned|Webbed|Corroded) Markers?'],
+  ['marker', '(Bleeding|Potent Poison|Poison|Burning|Stunned|Webbed|Corroded|Death Mark) (?:Markers?|Tokens?)'],
   ['draw', '((?:(?:Derelict Ship|Targa|Mine|Blasted Wastes) )?(?:Loot|Scavenge|Artifact|Gear|Darkness))s?(?: cards?)?'],
   ['tokens', '((?:Tech|Tonic) Tokens?)'], ['unwanted', 'Unwanted Attention(?: markers?)?'],
 ];
-const MARKER = { bleeding: 'bleeding', poison: 'poison', 'potent poison': 'potentPoison', burning: 'fire', stunned: 'stunned', webbed: 'web', corroded: 'corroded' };
+const MARKER = { bleeding: 'bleeding', poison: 'poison', 'potent poison': 'potentPoison', burning: 'fire', stunned: 'stunned', webbed: 'web', corroded: 'corroded', 'death mark': 'deathMark' };
 const VERB = /\b(takes?|taking|suffers?|gains?|gaining|gets?|collects?|heals?|healing|recovers?|removes?|loses?|losing|discards?|draws?|adds?|causes?|inflicts?|doing|does|do|deals?|for|spends?|costs?|pays?|cancels?)\b/i;
 const UP = /^(gain|get|collect|recover|heal)/i, DOWN = /^(lose|losing|discard|remove)/i;
 

@@ -53,7 +53,20 @@ export const GRUESOME_FATES = {
   66: { name: "Voice of Beli'al", rules: ['Draw D3 Growing Dread cards.'] },
 };
 
+/** The Ashigaru Exploration Chart, scanned 29 December 2026: the same 2D6 results, and these other fates. */
+const ASHIGARU = {
+  12: { name: 'Ninja Booby Trap', rules: [p('Replace him with a Bomb Token that blows up in his space.')] },
+  13: { name: 'Elemental Fire Trap' }, 14: { name: 'Ninja Spike Trap' }, 15: { name: 'Crushed by a Stone Block' },
+  21: { rules: ['Ambush Attack! D3+1 Acidic Tentacles.'] },
+  25: { name: 'Ripped Apart by Temple Dogs' }, 34: { name: 'Tempted by a Nure-Onna' },
+  36: { name: 'Devoured by a Child of Sorrow', rules: [p('Every Hero must drink a Sake Token if they have one.')] },
+  41: { name: 'Acid Blob Belly', rules: ['Ambush Attack! 1 Acid Blobs.', p('No Acid Blob? Roll again.')] },
+  46: { name: 'One More Head for the Red Ronin' },
+  61: { name: 'Spectral Eruption', rules: ['Ambush Attack! 1 Spectral Horde.', p('No Spectral Horde? Roll again.')] },
+};
+export const fatesFor = (ashigaru) => (ashigaru ? Object.fromEntries(Object.entries(GRUESOME_FATES).map(([k, f]) => [k, { ...f, ...ASHIGARU[k] }])) : GRUESOME_FATES);
+
 export const ALLIES = [{ name: 'Armored Ashigaru', kind: 'Advanced Ally · Feudal · Soldier', cost: '$150 per Adventure',
   stats: 'Initiative 2 · Move 4 · Combat 2 · Range 5+ · Melee 4+ · Health 8 · Defense 4+ · Sanity 5 · Willpower 4+ · Corruption Resistance 2',
   rules: [['Spear (2 hands)', 'Combat Hits may go to Enemies up to 2 spaces away, with +1 Damage against models that are not adjacent.'], ['Armored Conscript', 'Armor 5+.'], ['Skills and Items', 'Value of 1 in every Skill. Carries and uses up to 1 Weight of Items.'],
-    ['Check it Out!', 'Once per turn one Ashigaru may try to cancel a Depth Event, or a Growing Dread or Darkness card as it is played. They roll on their own Ashigaru Exploration Chart, which has not been scanned yet.']] }];
+    ['Check it Out!', 'Once per turn one Ashigaru may try to cancel a Depth Event, or a Growing Dread or Darkness card as it is played. They roll on their own Ashigaru Exploration Chart.']] }];

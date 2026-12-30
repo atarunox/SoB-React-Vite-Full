@@ -9,6 +9,7 @@ import {enemyMechanics} from './enemyMechanics.js';
 import {equippedItems} from './items.js';
 import {getConditionRules} from './conditionRules.js';
 import {enemyHits, hitMarkers, isDice, rollSpec} from './enemyAttack.js';
+import { markedDamage } from './statusMarkers.js';
 import { d6, d3, rollND } from './diceHelpers.js';
 
 /* ==================== Helpers ==================== */
@@ -386,6 +387,8 @@ export async function resolveFullEnemyAttack({
   let physicalWounds = 0;
   const horrorHits = [...effects.horror];
   if (effects.hits.length > 0) {
+    const marked = markedDamage(hero);
+    if (marked) { for (const h of effects.hits) h.bonus = (h.bonus || 0) + marked; log.push(`Webbed or Death Mark: +${marked} Damage from each Hit.`); }
     const graveShovels = attack.type !== 'ranged' &&
       attack.abilities?.some(a => /^Grave Shovels\b/i.test(a?.text ?? a));
     if (graveShovels) log.push('Grave Shovels ignores Armor and prevents Defense rerolls.');

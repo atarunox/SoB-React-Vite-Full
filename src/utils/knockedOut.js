@@ -1,4 +1,5 @@
 // Knocked Out Heroes: Revive Tokens, being helped up, and recovering (rulebook, Advanced Rules).
+import { passingMarkers } from './statusMarkers.js';
 import { applyConditionMax, isDead, maxGritOf, owedRolls } from './heroConditions.js';
 
 const idOf = (h) => h?.id || h?.localId;
@@ -24,7 +25,7 @@ export const setRevives = (state, n) => ({ mission: { ...state.mission, revives:
 export function tokenPatch(hero) {
   if (!isKO(hero)) return null;
   const settled = (hero.chartRolls || []).filter((r) => r.source !== KO);
-  return { currentHealth: poolOf(hero, 'Health').max, currentSanity: poolOf(hero, 'Sanity').max,
+  return { ...passingMarkers(hero), currentHealth: poolOf(hero, 'Health').max, currentSanity: poolOf(hero, 'Sanity').max,
     currentGrit: Math.max(Number(hero.currentGrit) || 0, Math.min(maxGritOf(hero), (Number(hero.currentGrit) || 0) + 1)),
     ko: null, ...(hero.chartRolls ? { chartRolls: settled } : {}) };
 }
@@ -44,7 +45,7 @@ export function ownToken(hero) {
 export function beginRecovery(hero, how, by = '') {
   const charts = koCharts(hero);
   if (!charts.length || hero.ko) return null;
-  return { ko: { how, by, both: charts.length > 1 }, chartRolls: [...(Array.isArray(hero.chartRolls) ? hero.chartRolls : []), ...charts.map((type) => ({ type, source: KO }))] };
+  return { ...passingMarkers(hero), ko: { how, by, both: charts.length > 1 }, chartRolls: [...(Array.isArray(hero.chartRolls) ? hero.chartRolls : []), ...charts.map((type) => ({ type, source: KO }))] };
 }
 export const cancelRecovery = (hero) => (hero.ko ? { ko: null, chartRolls: (hero.chartRolls || []).filter((r) => r.source !== KO) } : null);
 /** 'choose' a way up, 'roll' on the charts, then 'heal'. Null when the Hero is not KO'd. */

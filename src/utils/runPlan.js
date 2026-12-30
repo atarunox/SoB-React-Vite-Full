@@ -82,7 +82,7 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
       case 'allFail': return rolls.length > 0 && failed === rolls.length;
       case 'mostFail': return failed > rolls.length / 2;
       case 'halfFail': return failed > 0 && failed >= rolls.length / 2;
-      case 'halfFail': return rolls.length > 0 && failed >= rolls.length / 2;
+      case 'mostPass': return rolls.length > 0 && failed < rolls.length / 2;
       case 'sum': { const n = rolls.reduce((a, r) => a + r.successes, 0); return when.under ? n < when.under : n >= when.at; }
       case 'notTotal': return rolls.reduce((n, r) => n + r.successes, 0) < all.length;
       case 'total': return rolls.reduce((n, r) => n + r.successes, 0) >= all.length;
@@ -163,7 +163,7 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
     switch (t.of) {
       case 'corruption': return num(hero.currentCorruption);
       case 'mutations': return activeConditions(hero).filter((c) => c.type === 'Mutation' && !/Roll Needed/.test(c.name)).length;
-      case 'darkStone': return darkStoneCarried(hero);
+      case 'darkStone': return Math.floor(darkStoneCarried(hero) / (t.per || 1));
       case 'grit': return num(hero.currentGrit);
       case 'gold': return Math.ceil(num(hero.gold) / t.per);
       case 'wounds': return Math.max(0, num(hero.maxHealth ?? 10) - num(hero.currentHealth ?? hero.maxHealth ?? 10));
@@ -171,7 +171,7 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
       case 'beaten': case 'unbeaten': return r?.[t.of] || 0;
       case 'healed': return last[id]?.healed || 0;
       case 'unsaved': return last[id]?.unsaved || 0;
-      case 'sanityLost': return last[id]?.sanity || 0;
+      case 'sanityLost': return Math.floor((last[id]?.sanity || 0) / (t.per || 1));
       case 'dread': return num(board.dread) + out.dread;
       case 'passed': return num(board.passed);
       default: return 1;
@@ -281,7 +281,7 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
       return;
     }
     if (e.kind === 'marker') {
-      if (total) change(id, { markers: { ...(hero.markers || {}), [e.marker]: num(hero.markers?.[e.marker]) + total } });
+      if (total) change(id, { markers: { ...(hero.markers || {}), [e.marker]: Math.min(MARKER_TYPES[e.marker].most ?? Infinity, num(hero.markers?.[e.marker]) + total) } });
       lines.push(`${name(id)}: ${plural(total, MARKER_TYPES[e.marker].name + ' marker')}${text}.`);
       return;
     }

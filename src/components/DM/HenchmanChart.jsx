@@ -3,11 +3,11 @@ import CardActions from './CardActions';
 import { exploreDice } from './exploreDice';
 import { usePosse } from '../../context/PosseContext';
 import { allyNamed, changeAlly, checkDice, checkRoll, dismiss, scouts, specialtyOf, traitsOf, wear } from '../../utils/allies';
-import { ALLIES, GRUESOME_FATES, checkItOut } from '../../data/charts/henchmanChart';
+import { ALLIES, checkItOut, fatesFor } from '../../data/charts/henchmanChart';
 
 const btn = 'btn min-h-[44px] w-full';
 const die = () => 1 + Math.floor(Math.random() * 6);
-const Fate = ({ code, stamp, world, manual }) => { const f = GRUESOME_FATES[code];
+const Fate = ({ code, stamp, world, manual, ashigaru }) => { const f = fatesFor(ashigaru)[code];
   return <div className="space-y-2 border-t border-amber-700/40 pt-2"><p><b>{code} · {f.name}</b></p><CardActions key={code + stamp} world={world} manual={manual} card={f} /></div>; };
 
 /** Allies who can "Check it Out!", and what happens to them. */
@@ -16,6 +16,8 @@ export default function HenchmanChart({ world, manual, posse = [] }) {
   const men = scouts(posse), man = men.find((m) => m.ally.uid === who) || null;
   const [last, setLast] = useState(null);
   const [fate, setFate] = useState(null);
+  const [feudal, setFeudal] = useState(world === 'Forbidden Fortress');
+  const ashigaru = man ? man.ally.card === 'ashigaru' : feudal;
   const two = (label) => (manual ? exploreDice(2, label) : [die(), die()]);
   const save = (change) => updateHero(man.ownerId, change, { atomic: true, requirePatch: true });
   // The chosen Henchman's own bonuses count, and what happens to him is saved.
@@ -59,8 +61,9 @@ export default function HenchmanChart({ world, manual, posse = [] }) {
         {r.rules && <CardActions key={last.at} world={world} manual={manual} card={r} />}
       </div>}
       {man && traitsOf(man.ally).some((t) => t.fateTwice) && <p>“I always knew it would end this way!” Roll his Gruesome Fate twice and choose.</p>}
+      {!man && <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" className="checkbox" checked={feudal} onChange={(e) => { setFeudal(e.target.checked); setFate(null); }} />He is an Ashigaru (own Gruesome Fates)</label>}
       <button type="button" className={btn} onClick={doom}>Gruesome Fate (D36)</button>
-      {fate && <Fate code={fate.code} stamp={fate.at} {...{ world, manual }} />}
+      {fate && <Fate code={fate.code} stamp={fate.at} {...{ world, manual, ashigaru }} />}
       {ALLIES.map((a) => <details key={a.name}><summary className="min-h-[44px] cursor-pointer py-2 font-bold">{a.name}</summary>
         <div className="space-y-2"><p>{a.kind} · {a.cost}</p><p>{a.stats}</p>{a.rules.map(([n, t]) => <p key={n}><b>{n}.</b> {t}</p>)}</div></details>)}
     </div>

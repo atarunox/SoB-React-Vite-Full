@@ -11,6 +11,7 @@ import { withTargets } from './encounterRules.js';
 import { withFlavor } from './encounterFlavor.js';
 import { cynderEncounters } from './cynderEncounters.js';
 import { trederraEncounters } from './trederraEncounters.js';
+import { fortressEncounters } from './fortressEncounters.js';
 import { jargonoEncounters } from './jargonoEncounters.js';
 
 const MINES = withPrinted('Mines', mineEncounters);
@@ -24,7 +25,15 @@ const PRINTED = {
   'Targa Plateau': withFlavor('Targa Plateau', targaEncounters),
   'Derelict Ship': withFlavor('Derelict Ship', derelictShipEncounters),
   Trederra: trederraEncounters,
+  'Forbidden Fortress': fortressEncounters,
 };
+// A 2023 promo card, printed once for each of these Worlds. Bryan also has one for the Spanish Fort.
+const CRUMBLING = { Mines: '', 'Targa Plateau': 'Targa', Jargono: 'Jargono', 'Caverns of Cynder': 'Cynder' };
+for (const [world, tag] of Object.entries(CRUMBLING)) PRINTED[world] = [...PRINTED[world], {
+  id: `promo_crumbling_stone_${(tag || 'mines').toLowerCase()}`, name: 'Crumbling Stone', tags: [...(tag ? [tag] : []), 'Encounter', 'Environment', 'Collapse'],
+  flavor: 'With a crack like thunder, big chunks of rock come down from above.',
+  rules: ['Each Hero: Agility 5+. If passed, gain 15 XP. If failed, take D6 Hits that do 2 Damage each.', { plain: 'Then place Rubble markers in empty spaces next to D3 Random Heroes. They block movement and Line of Sight. Never fully block the path: use the closest space that does not.' }],
+}];
 export const ENCOUNTER_DECKS = Object.fromEntries(Object.entries(PRINTED).map(([world, cards]) => [world, withCopies(world, cards)]));
 
 // Some OtherWorld tiles explicitly reference an encounter from the Mine deck.

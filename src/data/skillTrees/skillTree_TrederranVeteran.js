@@ -67,7 +67,7 @@ const trederranVeteranUpgradeChart = [
     },
     {
       name: "Trederran Sunset",
-      description: "Any time you are KO'd, you may do 2D6 Wounds to every adjacent model, ignoring Defense. You now have unlimited Grit."
+      description: "Any time you are KO'd, you may do 2D6 Wounds to every adjacent model, ignoring Defense. Your Max Grit is unlimited. Anything that sets your Grit to your Max Grit sets it to 5 instead, unless you already have more."
     },
     {
       name: "Death Machine",

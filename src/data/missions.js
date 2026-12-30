@@ -9,6 +9,7 @@
 //   onFail / onDouble / onClue: reminders for the moment they matter.
 // "Space 9" and so on are the numbers printed on the Depth Track, which go down toward Darkness Starts.
 import { moreMissions } from './moreMissions.js';
+import { fortressMissions, FORTRESS_RULES } from './fortressMissions.js';
 
 const STD = 'Standard set up. All Heroes start on the Mine Entrance.';
 const ANY = 'Standard set up. All Heroes start on the Entrance Map Tile.';
@@ -105,6 +106,35 @@ const list = {
     steps: [['Tracking the Beast', 'Whenever the Posse marker moves onto a Blood Spatter or Growing Dread space, roll a die for each such space it has crossed so far. If any die is equal to or less than the Clues found, the next Exploration Token is the lair.'], ['The Lair', LAST + 'The Devil of Black Rock.']],
     clueCard: ['Move the Darkness 1 space forward.', p('Add an Attack if the Token has none.')],
     win: ['Each Hero gains 2D6 x $100.', 'Each Hero gains +1 Health.'], lose: [p('For good: Horror Hits from Beast Enemies do 1 extra Sanity Damage to each Hero.')] }],
+
+  'Challenge Pack 3: Master of Blades': [{ name: 'Takobake Assault', hold: 'hard', setup: ANY + ' Start in the Forbidden Fortress, or another Earth World such as the Mines.', goal: 'Rescue the monks and Elders of the Brotherhood Temple and defeat the Takobake Blade Master.',
+    rules: [['Challenge Decks', 'Build the Low, Medium and High Threat decks from the Challenge Threat cards plus 3 of your own in each. The Darkness deck is the Challenge Darkness cards plus 7 of your own. These Challenge cards are not in the app yet, so use the printed ones.'], NO_GATES, HARD,
+      ['Death and Destruction', 'When the Darkness moves onto a Blood Spatter space, a monk is killed: also draw a Growing Dread card. When it moves onto a Growing Dread space, an Elder is killed: draw D3+1 Growing Dread cards instead of the normal effect.'],
+      ['Rescue', 'When the Posse marker moves onto a Blood Spatter or Growing Dread space, a monk is saved: every Hero may Recover 1 Grit.'], ['Sprawling Temple', 'All Exploration Tokens have 1 extra Door Icon.'],
+      ['Army of the Takobake', 'All Takobake Enemies except the Blade Master use one Army of the Takobake Trait card for each Fight.']],
+    steps: [['Blade Master Showdown', 'When the Posse and the Darkness are on the same space, both stop and the turn ends. A Room just placed gets no Exploration Token. From now on, whenever the Darkness would move a space, every Hero takes D6 Horror Hits instead. Resolve all Growing Dread cards, then place the Takobake Blade Master on a Random Hero\'s Map Tile, as far from the Heroes as possible (use the Epic Threat button).'],
+      ['His Strength', 'He gains +3 Health for each Blood Spatter space the Darkness passed and +1 Combat for each Growing Dread space it passed. Defeat him to win.']],
+    onClue: 'You saved an Elder: remove D3 Growing Dread cards from the stack.', clueCard: [p('Remove D3 Growing Dread cards from the stack.'), 'Each Hero may draw a Loot card.'],
+    failCard: [act('After the Showdown starts, for each space the Darkness would move', 'Each Hero takes D6 Horror Hits.'), act('The Darkness moved onto a Blood Spatter space', 'Draw a Growing Dread card.'), act('The Darkness moved onto a Growing Dread space', 'Draw D3+1 Growing Dread cards.'), act('The Posse moved onto a Blood Spatter or Growing Dread space', 'Each Hero may recover 1 Grit.')],
+    win: ['Each Hero gains D6 x $100.', 'Each Hero gains +1 Health.', 'Each Hero gains +1 Sanity.'], lose: [p('For good: all Takobake Enemies have Fear (1), on top of any other Fear or Terror.')] }],
+
+  'Feljeagor Deathbringers': [{ name: 'Forge of Vengeance', setup: ANY + ' You may start in any World.', goal: 'Reach space 10 of the Depth Track to find the God Forge, and break the Spirit Link.',
+    common: { from: 1, name: 'Feljeagor Deathbringers', world: 'Mines', enemies: [['1-2', 'Feljeagór Deathbringers', '1'], ['3-4', 'Feljeagór Deathbringers', 'D3'], ['5-6', 'Feljeagór Deathbringers', '3']] },
+    rules: [['Thunderstruck', 'Whenever the Hold Back the Darkness roll fails, all models are -1 Defense until the end of the turn. A Hero may use 1 Grit (or 4 Rage) to be immune for the turn.'],
+      ['Hunted by Deathbringers', 'Whenever you would draw a Threat card and no Feljeagors are on the board, Feljeagor Deathbringers attack instead: 1 for 1-2 Heroes, D3 for 3-4, 3 for 5-6. The app does this for every normal Threat. If some are already on the board, draw a card yourself.'],
+      ['Power of the God Forge', 'With any model on the Objective Room tile, a Hold Back the Darkness roll that is not a Depth Event also triggers the Depth Event of its lowest die.']],
+    steps: [['Finding the God Forge', 'The Room that moves the Posse marker onto space 10 is the Objective Room. If it was a Passage, draw again until it is a Room. It gets an Exploration Token: ignore its Doors and Gates, reveal all Growing Dread cards, and add an extra Attack.'],
+      ['Using the God Forge', 'A Hero who ends their move on that tile may make a Spirit and Lore 6+ test (both together). Each 6+ gives 10 XP and a Sanity marker on the Forge. If failed, take D6 Horror Hits that do 2 Damage each. You win at 4 markers for each Hero.']],
+    onClue: 'Mythic Runes: roll a D6.', clueCard: [p('Roll a D6. 1: roll a D6 for a Depth Event.'), act('Rolled 2 to 4', 'Each Hero may recover 1 Grit.'), p('5 or 6: the Hero Party gains a Revive Token.')],
+    win: ['Each Hero may draw an Artifact.'], lose: ['Each Hero loses 1 Health permanently.'] }],
+
+  'Fire Giant': [{ name: 'Heat Wave', clues: 3, setup: ANY + ' Take one Exploration Token with a Clue Icon out of the stack. Choose a length: Rampaging Giant (1 Clue), Burning Assault (2) or Muspelheim Invasion (3).', goal: 'Hunt down the Fire Giants and defeat them.',
+    rules: [['Objective Dread', 'Whenever a Clue Icon is revealed, resolve all Growing Dread cards in the stack.'], ['Blazing Firestorm', 'A Hero who rolls a 1 for Move, or a 1 To Hit during an Attack, takes 1 Wound, ignoring Defense.'],
+      ['Giants of Legend', 'Each Fire Giant rolls a D6 for a Mythic Ability. 1 Fire Breath: at the start of its Activation a Random Hero on its Map Tile takes D6 Hits that do 2 Damage each, and gains a Burning marker if wounded. 2 Flaming Beard: a Hero who starts next to it makes an Agility 6+ test or gains a Burning marker. Its To Hit rolls of 3 (2 if Brutal) do a Hit with 2 Damage. 3 Wildfire: Heroes who start the turn on its tile are -1 Initiative and -1 Move, and it uses a D8 to move. 4 Surtr\'s Iron Guard: +6 Health, and Heroes next to it cannot Recover Grit or Ability Tokens. 5 Mark of Beli\'al: Endurance (3). 6 Rage of Muspelheim: whenever Hold Back the Darkness is passed, it gains D3 Rage.']],
+    steps: [['Every Clue', 'Adds an Attack: 1 Lesser Fire Giant (the High Threat card "1 Fire Giant"), on top of the Token. In a Muspelheim Invasion the third Clue uses the Epic Threat "1 Fire Giant" instead.'], ['Winning', 'Find all the Clues for your length and defeat all Enemies.']],
+    onClue: 'Resolve all Growing Dread cards. 1 Lesser Fire Giant attacks too.', clueCard: [p('Resolve all Growing Dread cards.'), p('Add an Attack: 1 Lesser Fire Giant.'), act('1 Fire Breath: the Random Hero', 'Take D6 Hits that do 2 Damage each. If wounded, gain 1 Burning marker.'), act('2 Flaming Beard: started next to it', 'Agility 6+. If failed, gain 1 Burning marker.')],
+    win: [act('Rampaging Giant', 'Each Hero gains D6 x $100.'), act('Burning Assault', 'Each Hero gains $200. Each Hero draws a Gear card.'), act('Muspelheim Invasion', 'Each Hero draws an Artifact.')],
+    lose: [p('For good: all Cynder Enemies have +1 Health (+1 for each Hero if their Health counts Heroes) and do +2 Damage on To Hit rolls of 6+. This adds up, and ends if you win this Mission at 2 or more Clues.')] }],
 
   'Colonel Scafford': [
     { name: "They're Getting Away!", flee: true, start: { darkness: 10 }, setup: STD + ' Put the Darkness marker on space 10. It moves down the track, toward Darkness Starts.', goal: 'Catch up with the Darkness marker before the Scafford Gang gets away.',
@@ -252,14 +282,14 @@ const list = {
       onDouble: 'Maddening Voices instead of the Depth Event.', doubleCard: ['Move the Darkness D3 spaces forward.', 'Each Hero takes D6 Horror Hits.'],
       win: ['Each Hero gains 25 XP.', 'Each Hero draws 1 Mine Artifact.'], lose: ['Each Hero takes D3+1 Corruption Points, ignoring Willpower.'] }],
 
-  'Odo Kuro': [{ name: 'Starving Dead', clues: 3, setup: ANY + ' You may start in the Forest of the Dead or the Caverns of Cynder instead.', goal: 'Find 3 Clues to the burial mound of the Odo Kuro and defeat it.',
+  'Odo Kuro': [{ name: 'Starving Dead', epicWith: 'Odo Kuro', clues: 3, setup: ANY + ' You may start in the Forest of the Dead or the Caverns of Cynder instead.', goal: 'Find 3 Clues to the burial mound of the Odo Kuro and defeat it.',
     rules: [['Cursed Runes', 'On every Clue Icon draw a Darkness card and add a Growing Dread card to the stack.'], ['Trail of Terror (Fortress or Mines)', 'Without a Clue Icon: add 1 Encounter. Then you may look at the top 2 Exploration Tokens and discard one. Shuffle the rest.'], ['Life Draining Chill (Forest of the Dead)', 'Without a Clue Icon: every Hero takes D6 Hits. A Hero who rolled 5 or 6 may draw a Loot card.'],
       ['Corrupting Temptations (Cynder)', 'Without a Clue Icon: every Hero takes 1 Corruption Hit. A Hero who takes a Point from it may add a Growing Dread card to draw 2 Loot cards and keep 1.']],
     steps: [['The Third Clue', LAST + 'the Odo Kuro as an Epic Threat.']], clueCard: [p('Draw a Darkness card.'), 'Draw a Growing Dread card.'],
     win: [p('Each Hero draws an Artifact from the World the Mission ended in.')], lose: [p('Each Hero discards 1 Gear or Artifact card (not a Starting Item).'), p("Each Hero who was KO'd at the end rolls a D6. On a 1 they are killed.")] }],
 
   'Oni Warlord': [
-    { name: 'Overthrow', setup: ANY + ' Start in the Forbidden Fortress or the Mines. Choose a normal Oni Warlord, Akuma Oki or To-Dai. For a harder game add the Oni Castle or Nobu Slave Mine Adventure card.', goal: 'Find the lair of the Oni Warlord and defeat him.',
+    { name: 'Overthrow', epicWith: 'Oni Warlord', setup: ANY + ' Start in the Forbidden Fortress or the Mines. Choose a normal Oni Warlord, Akuma Oki or To-Dai. For a harder game add the Oni Castle or Nobu Slave Mine Adventure card.', goal: 'Find the lair of the Oni Warlord and defeat him.',
       rules: [NO_GATES, ['Bellowing Laughter', 'On every Clue Icon every Hero takes D6 Horror Hits that do 2 Sanity Damage each. Add a Growing Dread card for each Door Icon on the Token.'], ['On the Hunt', 'After each Exploration Token, put it on the Lantern card and roll a D6 (it cannot be changed). If the roll is less than the Tokens there, the next Room is the Objective Room.']],
       steps: [['Cornering the Oni Warlord', 'The Objective Room has no exits and no Exploration Token. At the end of the first turn with a Hero inside, reveal all Growing Dread cards, then fight the Epic Threat "1 Oni Warlord and 1 Threat Card", with the Legendary card if you chose one.']],
       clueCard: ['Each Hero takes D6 Horror Hits that do 2 Sanity Damage each.', p('Add a Growing Dread card for each Door Icon on the Token.')],
@@ -301,8 +331,17 @@ const list = {
     { name: 'Hunting Ground', roll: '7-8', setup: STD + ' Put 3 Story Character Tokens by the Depth Track. Set the Werewolf Den aside and take its card out of the Map Deck.', goal: 'Find the Werewolf Den and defeat the Pack Master.', rules: [theme('Werewolf')],
       steps: [['Hunting the Hunted', 'On every Clue Icon remove a Story Character Token and move the Darkness forward 2 spaces. If none are left, one Random Hero rolls once on the Injury chart instead.'], ['Finding the Werewolf Den', DOOR(9, 'the Werewolf Den (its OtherWorld side in an OtherWorld)')], ['The Den', 'No Exploration Token. At the end of the first turn with a Hero inside, resolve all Growing Dread cards, then fight an Epic Threat with a Pack Master. All Feral Kin have a Trait card and a free Elite ability. Roll a D6: equal to or less than the Heroes plus Story Characters left, it is an Ambush.']],
       clueCard: [act('A Story Character was still there', 'Move the Darkness 2 spaces forward.'), act('None were left: one Random Hero', 'Roll once on the Injury chart.')], win: ['Each Hero draws 2 Loot cards.'], lose: ['Each Hero loses 1 Health permanently.'] }],
+  ...fortressMissions,
   ...moreMissions({ STD, NO_GATES, DREAD, DREAD_OBJ, HARD, FIXED, FAST, LAST, DOOR, NO_TOWN, p, act }),
 };
+
+/** The World a Mission starts in, when its set up names one. */
+export function missionWorld(m) {
+  if (!m) return null;
+  if (/^(?:All Heroes start on (?:the Fortress Entrance|a Forbidden Fortress)|Standard set up\. All Heroes start on the Fortress Entrance|Fixed map: the Fortress Entrance|Fortress Entrance)/.test(m.setup)) return 'Forbidden Fortress';
+  if (/Belly of the Beast|Choose the/.test(m.setup) || !Object.values(fortressMissions).flat().some((x) => x.name === m.name && x.setup === m.setup)) return null;
+  return 'Forbidden Fortress';
+}
 
 export const VOID_STORM = [
   { roll: 1, name: 'Void Ambush!', effect: 'Ambush Attack! Draw a Threat from a Random World.', rules: [p('Ambush Attack! Draw a Threat card from a Random World.')] },
@@ -315,6 +354,7 @@ export const VOID_STORM = [
 
 /** Rules these leaflets explain once and several Missions and cards use. */
 export const MISSION_RULES = [
+  { name: 'Shikarri Nomads: Seek and Destroy', effect: 'Dark Stone hidden in something like a Tomb Chest does not count for them. If the whole Hero Party has no Mutations, no Corruption and no Dark Stone or Dark Stone Items, they leave the Fight and each Hero may draw a Loot card (draw again if it gives Dark Stone). Check this at the start of every turn. Other Enemies stay.' },
   { name: 'Void Vortex', effect: 'Covers 3x3 spaces. At the start of each turn every model on the same or an adjacent Map Tile is pulled D3 spaces toward its center, closest first. XXL, Immobile and Void Enemies are not. A Hero may make a Strength 5+ test to stay. To move away, Escape 5+ touching it, 4+ adjacent, 3+ on the same Map Tile. Entering it, or ending a move on it, is 2D6 Wounds, ignoring Defense. An Enemy fully on it is destroyed: no XP, or half if a Hero caused it. At the end of each turn add a Wound marker and roll a D6: less than the markers, it collapses.' },
   { name: 'Broken Grates', effect: 'Place them like an Enemy with Initiative 0. The Fight lasts until all are sealed. At Initiative 0 roll a D6 for each: on 5+ (4+ if none of its Enemies are left) 1 new Enemy appears next to it, or the Darkness moves 1 space if there is no room. To seal one, a Hero on it or adjacent gives up an Attack for a 6+ test with any Skill. Each 6+ is a marker and 10 XP. 3 markers seal it. An Explosive in its space seals it on 3+ for 25 XP.' },
   { name: 'Barriers', effect: 'A thick white line on a space edge. Only models that can move through other models may cross it. It does not affect Line of Sight, Escape tests or Melee Attacks. Dynamite can be thrown and bounce over it.' },
@@ -339,6 +379,7 @@ export const MISSION_RULES = [
   { name: 'Bitten', effect: 'The next time you would roll on the Mutation Chart, remove Corruption as normal but become a Vampire Hero instead. Until then it may be removed as an Injury or Madness. A second Transformation Curse is 3 Corruption Hits instead. A Vampire Hero has half base Sanity (rounding up), double base Health, +1 Combat, +1 Agility, +1 Strength and Keyword Undead. Melee kills Heal D3 Wounds. When Hold Back the Darkness fails, other non-Vampire Heroes on the Map Tile take 1 Sanity Damage, ignoring Willpower, and the Vampire Heals that much. No Holy Items and no Church.' },
   { name: 'Curse of the Werewolf', effect: 'On doubles to Hold Back the Darkness, the Hero rolls 2D6. Less than the current target: they Transform. In a Fight they may do it for 2 Grit at the start of a turn. A Mutation roll costs D3 Sanity for good instead. A second Transformation Curse is 3 Corruption Hits instead. Transformed: Animal and Beast, Defense 5+, no Items or Side Bag Tokens, double base Health, +3 Initiative, +2 Combat, +2 Damage with Combat Hits. At the end of each turn every adjacent Hero takes 1 Hit for D6+2 Damage. It may end when you Catch Your Breath, and always ends with the Adventure.' },
   { name: 'Silver Bullet Shots (Gunslinger)', effect: 'Any Way of the Gun Upgrade unlocks these. Start each Adventure with up to 2 in the Six-Shooter. Discard one so a Ranged Hit ignores Endurance and does double Damage to a Beast, or triple to a Werewolf. Reload can refill them.' },
+  ...FORTRESS_RULES,
 ];
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');

@@ -42,6 +42,11 @@ export const CHALLENGES = {
     encounters: [],
     traits: [{ name: 'Bound by Darkness', text: 'Tainted Blood - For each Wound a Hero does to this Enemy (after Defense, Armor, etc.), that Hero takes 1 basic Hit back. Those Hits are +1 Damage if this Enemy has any Elite abilities, and an extra +2 Damage if it is Brutal.', stats: { initiative: 2, combat: 1, shots: 1, keywords: ['Unholy'], xp: 5 } }],
   },
+  takobake_assault: {
+    // Only the leaflet and the Blade Master's sheet are scanned. His Threat, Darkness, Trait and Tactics cards are not.
+    pack: 'Challenge Pack 3', name: 'Challenge', ownThreats: 3, ownDarkness: 7, boss: 'Takobake Blade Master',
+    threats: [], epic: [{ ...cp1('Takobake Blade Master', 'epic', [['1', 'Takobake Blade Master']], ''), id: 'cp3_takobake_blade_master_epic' }], darkness: [], encounters: [], traits: [],
+  },
   rampage_at_black_rock: {
     pack: 'Challenge Pack 2', name: 'Challenge', ownThreats: 3, ownDarkness: 5,
     boss: 'The Devil of Black Rock',

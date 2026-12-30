@@ -6,9 +6,11 @@
 // eliteAbilities[i] is the result for a roll of i+1. "Peril" is the Peril Die.
 
 import { epicEnemies } from './epicEnemies.js';
+import { fortressEnemies } from './fortressEnemies.js';
 
 export const officialEnemies = [
   ...epicEnemies,
+  ...fortressEnemies,
   {
     name: "Ancient Horror",
     keywords: [

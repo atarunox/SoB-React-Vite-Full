@@ -1,4 +1,5 @@
 import { DEC28_GEAR, DEC28_MINE, DEC28_WORLDS, TARGA_ARTIFACTS } from './dec28Cards.js';
+import { FORTRESS_ARTIFACTS } from './fortressArtifacts.js';
 import { DEC27_ARTIFACTS, DEC27_GEAR, PACK_NAME, PACK_OF } from './dec27Cards.js';
 // Corrections read off Bryan's scans of the Gear and Artifact cards. Each entry
 // replaces those fields of the card with that name. Ids never change, so saved
@@ -136,7 +137,7 @@ export function fixOtherWorldArtifacts(list) {
     if (fix || (it.world === 'Derelict Ship' && it.rules)) correct(it, fix || {});
     if (PLACEHOLDERS.includes(it.name)) it.noDraw = true;
   }
-  list.push(...[...NEW_WASTES, ...DEC28_WORLDS, ...TARGA_ARTIFACTS].filter((n) => !list.some((it) => it.id === n.id)));
+  list.push(...[...NEW_WASTES, ...DEC28_WORLDS, ...TARGA_ARTIFACTS, ...FORTRESS_ARTIFACTS].filter((n) => !list.some((it) => it.id === n.id)));
   return list;
 }
 

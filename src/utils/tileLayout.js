@@ -29,7 +29,7 @@ function put(n, row, fit, at, toward) {
   const corners = [world([0, 0]), world([piece.w, piece.h])];
   const box = [Math.min(corners[0][0], corners[1][0]), Math.min(corners[0][1], corners[1][1]), Math.max(corners[0][0], corners[1][0]), Math.max(corners[0][1], corners[1][1])];
   const shut = Array.isArray(fit.shut) ? fit.shut : [];
-  return { n, name: row?.name || 'Map Tile', id, turns, turn: fit.turn ? 1 : 0, quarter, origin, pivot, piece, box, door: origin, doorIndex: door, spot: world(piece.spot), from: null, exit: null, loose: false,
+  return { n, name: row?.name || 'Map Tile', id, turns, turn: Number(fit.turn) || 0, quarter, origin, pivot, piece, box, door: origin, doorIndex: door, spot: world(piece.spot), from: null, exit: null, loose: false,
     exits: doors.map((e, index) => ({ index, roll: e.roll, at: world([e.x, e.y]), quarter: (SIDES.indexOf(e.side) + quarter) % 4, used: index === door, shut: index !== door && shut.includes(index) })) };
 }
 // Rooms are not square, so their corners may cross a little without touching.
@@ -95,7 +95,7 @@ export const canTurn = (t) => t.turns || t.from == null || t.loose || t.exits.le
 export function turnPatch(state, n) {
   const t = layoutTiles(state)[n - 1], fit = saved(state, t);
   if (t.from == null || t.loose) return { [fitKey(n)]: { ...fit, spin: (fit.spin + 1) % 4 } };
-  if (t.turns) return { [fitKey(n)]: { ...fit, turn: t.turn ? 0 : 1, door: null } };
+  if (t.turns) return { [fitKey(n)]: { ...fit, turn: (t.turn + 1) % t.turns, door: null } };
   const door = (t.doorIndex + 1) % t.exits.length;
   return { [fitKey(n)]: { ...fit, spin: 0, door, shut: fit.shut.filter((d) => d !== door) } };
 }

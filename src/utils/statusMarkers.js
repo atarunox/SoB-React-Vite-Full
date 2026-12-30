@@ -25,8 +25,16 @@ export const MARKER_TYPES = {
   stunned: { name: 'Stunned', applyAtActivation: true, description: '-1 Defense for each marker. At the start of the Activation, roll a D6. On 4+, remove 1.' },
   noise: { name: 'Noise', applyAtActivation: true, description: 'Matters only for some Enemies, such as Bone Eaters. Remove D6 at the start of the Activation.' },
   voidVenom: { name: 'Void Venom', description: '-1 on To Hit rolls. A 6+ is still a Critical Hit. Discard all of them at the end of your next Activation, or if KO’d.' },
+  deathMark: { name: 'Death Mark', most: 1, description: 'Every Enemy Attack does +2 Damage to you. Limit 1. Removed if you are KO’d or at the end of the Adventure.' },
   corroded: { name: 'Corroded', description: 'You are -1 Defense. The app only counts these.' },
 };
+
+/** Markers the rulebooks take off when a Hero is KO'd and at the end of the Adventure. A patch, empty when there are none. */
+const PASSING = ['bleeding', 'poison', 'potentPoison', 'stunned', 'voidVenom', 'deathMark'];
+export const passingMarkers = (hero) => (PASSING.some((k) => hero?.markers?.[k]) ? { markers: { ...hero.markers, ...Object.fromEntries(PASSING.filter((k) => hero.markers[k]).map((k) => [k, 0])) } } : {});
+
+/** Extra Damage from every Enemy Hit: 1 for each Webbed marker, 2 for a Death Mark. */
+export const markedDamage = (hero) => (Number(hero?.markers?.web) || 0) + (hero?.markers?.deathMark > 0 ? 2 : 0);
 
 /* ==================== Marker Management ==================== */
 
