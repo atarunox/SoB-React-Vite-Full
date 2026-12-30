@@ -1,0 +1,59 @@
+/* The root also covers sheets portaled to the body. */
+.fortress-icon,.fortress-landscape {display:none}
+html[data-scenery="fortress"] {
+  --paper:#faf5e7;
+  --ink:#1b2832;
+  --espresso:#14273b;
+  --wine:#a22c1b;
+  --brass:#efce88;
+  --rule:#998769;
+  --display:Georgia,"Yu Mincho","Hiragino Mincho ProN",serif;
+  --waves:url("./fortress-waves.svg");
+  --ivory:#fffcf3;
+  & .campaign-paper {background:var(--espresso) var(--waves) repeat}
+  & .tracker {box-shadow:0 0 36px #06142180}
+  & .topbar {background:var(--espresso);box-shadow:inset 0 -2px var(--brass)}
+  & .fortress-landscape {
+    display:block;flex:1 1 0;min-width:0;height:44px;
+    background:url("./fortress-ridge.svg") center / auto 100% no-repeat;
+    mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent);
+    pointer-events:none;
+  }
+  @media (max-width:359px) {
+    & .fortress-landscape {background-size:auto 65%}
+  }
+  & .hero-picker span {display:inline-block;margin-left:-.16em}
+  & .tracker-footer,& .action-sheet header {
+    background:var(--espresso) var(--waves) repeat;
+    box-shadow:inset 0 2px var(--brass)
+  }
+  & .phase-nav svg:has(.fortress-icon) path:first-child {display:none}
+  & .phase-nav .fortress-icon {display:inline}
+  & .phase-nav button {text-shadow:0 1px 2px #091928}
+  & .phase-nav button:not([aria-current]) svg {stroke:#fae2ad}
+  & .topbar button:not(dialog *) {border-color:#bba373}
+  & :is(.subnav,.phase-nav,.topbar) button {border-radius:4px}
+  & :is(.topbar,.phase-nav) button:is([aria-pressed=true],[aria-current=page]) {
+    background:var(--wine);box-shadow:inset 0 0 0 1px var(--brass);
+  }
+  & .status-line:not(:has([data-warning=true])) {background:#f2e9d2;border-color:#bfa479}
+  & .next-step {background:#f6dfab}
+  & .tracker-pane {
+    background:linear-gradient(115deg,#b39f7210,transparent 45%,#34495809),
+      repeating-linear-gradient(37deg,#a7814207 0 1px,transparent 1px 9px);
+  }
+  & .tracker-pane :is(h1,h2,.hero-picker) {color:var(--espresso)}
+  & .hero-heading small {color:#5b4933}
+  & :is(.subnav button:not([aria-current]),.hero-numbers>div,.hero-special,.hero-supply:not([aria-expanded=true]),.hero-keywords,.hero-detail button:not([aria-expanded=true]),.battle-list article,.explore-box) {
+    background:var(--ivory);border-color:var(--rule);border-radius:4px
+  }
+  & .hero-numbers strong {color:#233f58}
+  & .hero-bar[data-stat=Health] {--color:var(--wine)}
+  & .hero-bar[data-stat=Sanity] {--color:#255577}
+  & .hero-actions button {border-radius:4px;border-color:#7a291e}
+  & .hero-actions .heal {background:#205448;border-color:#153e35}
+  & .btn {box-shadow:0 1px 2px #14273b22;border-radius:4px}
+  & .btn-primary {background:var(--wine);border-color:#782417;color:white}
+  & .btn-primary:hover {background:#802516}
+  & .action-sheet footer {background:#f2e9d2}
+}

@@ -24,17 +24,30 @@ const paths = {
   Tools:'M21 7a6 6 0 0 1-8 6l-8 8-3-3 8-8a6 6 0 0 1 7-8l-4 5 3 3z',
 };
 
+// Kabuto helmet and torii gate for the Fortress navigation.
+const fortressIcons = {
+  Hero:'M5 13a7 7 0 0 1 14 0M3 14q9-3 18 0M12 11Q5 9 3 2q0 9 9 9 9 0 9-9-2 7-9 9M5 14l-2 6 6-2m10-4 2 6-6-2M8 15l1 5 3 2 3-2 1-5',
+  Town:'M2 3Q12 6 22 3L20 6Q12 8 4 6ZM3 11h18M7 7l-1 14m11-14 1 14M12 7v4M4 21h4m8 0h4',
+};
+
 // `playAs` is what the middle player button opens: 'Map' during an Adventure, 'Town' in between.
 export function BottomBar({dm, current, navigate, playAs='Town'}) {
   return <footer className="tracker-footer">
     <nav className="phase-nav" aria-label={dm ? 'DM navigation' : 'Player navigation'}>
       {(dm ? Object.keys(phases) : playerTabs).map(name =>
         <button key={name} aria-current={current===name ? 'page' : undefined} onClick={()=>navigate(name)}>
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d={paths[name==='Play' ? playAs : name]} strokeWidth={name==='More'?4:2}/></svg>
+          <NavIcon name={name==='Play' ? playAs : name}/>
           {name==='Play' ? playAs : name}
         </button>)}
     </nav>
   </footer>;
+}
+
+function NavIcon({name}) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24">
+    <path d={paths[name]} strokeWidth={name==='More'?4:2}/>
+    {fortressIcons[name] && <path className="fortress-icon" d={fortressIcons[name]} strokeWidth="1.65"/>}
+  </svg>;
 }
 
 export function TopBar({mode, setMode, dm, switchSide, setUndoSlot}) {
@@ -60,6 +73,7 @@ export function TopBar({mode, setMode, dm, switchSide, setUndoSlot}) {
       </fieldset>
       <button className="btn btn-primary w-full" onClick={()=>settings.current.close()}>Done</button>
     </dialog>
+    <div className="fortress-landscape" aria-hidden="true"/>
     <div className="undo-slot" ref={setUndoSlot}>
       <button className="undo-empty" title="No undo available for this screen" disabled>↶ Undo</button>
     </div>
