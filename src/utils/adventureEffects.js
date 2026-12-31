@@ -6,6 +6,7 @@ import { normalizeConditionsObject } from './mergeConditions.js';
 import { factionOf } from '../data/factions.js';
 import { changeBack, curseOf } from './transformCurses.js';
 import { calculateCurrentStats } from './calculateStats.js';
+import { deckOf } from './heroDecks.js';
 import { fillForAdventure } from './heroPools.js';
 import { activeConditions, applyConditionMax } from './heroConditions.js';
 
@@ -61,12 +62,18 @@ export function startAdventure(hero, { gritToMax = false } = {}, id = String(Dat
   let grit = gritToMax || buffs.startWithMaxGrit || noName ? max : 1;
   if (noName) log.push('No Name: starts with Max Grit');
   if (buffs.startWithMaxGrit) log.push('Starts with Max Grit');
-  for (const name of ['Hushed Whispers', 'Renown']) if (skill(hero, name)) { grit++; log.push(name + ': +1 Grit'); }
+  for (const name of ['Hushed Whispers', 'Renown', 'Pure of Heart', 'Hero of Legend', 'Guiding Visions']) if (skill(hero, name) || (hero.selectedClassCard || hero.classCard)?.name === name) { grit++; log.push(name + ': +1 Grit'); }
   if (debuffs.minusGrit) { grit -= Number(debuffs.minusGrit); log.push(`Dark Tidings: -${debuffs.minusGrit} Grit`); }
   if (debuffs.noGrit) { grit = 0; log.push('Starts with no Grit'); }
   patch.currentGrit = Math.max(0, Math.min(max, grit));
 
   if (factionOf(hero)?.revive) { patch.fortuneReviveToken = true; log.push(`${hero.selectedFaction.name}: a Revive token only you can use`); }
+  if (/^greek ?champion$/i.test(hero.heroClass || '')) {
+    const n = 1 + Math.floor(Math.random() * 6), revived = n >= (skill(hero, 'Hidden Support') ? 3 : 4);
+    if (revived) patch.fortuneReviveToken = true;
+    log.push(`${patch.currentFavor} Favor. Divine Blood rolled ${n}: ${revived ? 'a Revive token only you can use' : 'no Revive token'}`);
+  }
+  for (const c of deckOf(hero)) if (c.passive && /at the start of each Adventure/i.test(c.text)) remind.push(`${c.name}: ${c.text}`);
   if (curseOf(hero)?.name === 'Zombie Hero') remind.push('Rotting Body: roll a D6 (no Grit). On 1 or 2, lose 1 Sanity permanently. On 3, lose 1 Health permanently.');
 
   const maxHealth = Number(next.maxHealth ?? next.health ?? 10);
@@ -80,7 +87,7 @@ export function startAdventure(hero, { gritToMax = false } = {}, id = String(Dat
     if (c) remind.push(`${name}: ${c.effectText}`);
   }
   for (const c of conditions.temporary) if (c?.remind) remind.push(`${c.name}: ${c.effectText}`);
-  for (const s of hero.upgradeTree || []) if (/(at the start of|start|starts?) (every|each|all) Adventure/i.test(s?.description || '') && !/^(Hushed Whispers|Renown)$/.test(s.name))
+  for (const s of hero.upgradeTree || []) if (/(at the start of|start|starts?) (every|each|all) Adventure/i.test(s?.description || '') && !/^(Hushed Whispers|Renown|Pure of Heart|A Watchful Eye|Vested Interest|Champion of Olympus)$/.test(s.name))
     remind.push(`${s.name}: ${s.description}`);
   const card = hero.selectedClassCard || hero.classCard;
   if (/start every Adventure with/i.test(card?.description || '') && !/Max Grit/i.test(card.description)) remind.push(`${card.name}: ${card.description}`);
@@ -103,7 +110,7 @@ export function endAdventure(hero, random = Math.random, success = false) {
     const next = { ...hero, ...calm }, max = Math.max(1, Number(next.maxHealth || 10) + (gain || 0));
     const before = { ...calm, ...(gain ? { maxHealth: max, currentHealth: gain > 0 ? Number(next.currentHealth ?? max) + gain : Math.min(max, Number(next.currentHealth ?? max)) } : {}) };
     const { patch, log } = settle({ ...hero, ...before }, random, success);
-    return { patch: { ...before, ...patch }, log: [...log, ...(calm ? ['No longer a Werewolf Hero'] : []), ...(gain ? [`Reason to Fight: ${gain > 0 ? '+' : ''}${gain} Health`] : [])] };
+    return { patch: { ...before, ...patch }, log: [...log, ...(calm ? [`No longer a ${curseOf(hero).name}`] : []), ...(gain ? [`Reason to Fight: ${gain > 0 ? '+' : ''}${gain} Health`] : [])] };
   }
   return settle(hero, random, success);
 }

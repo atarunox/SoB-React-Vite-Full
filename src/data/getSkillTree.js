@@ -20,6 +20,8 @@ import skillTree_Daimyo from './skillTrees/skillTree_Daimyo.js';
 import skillTree_SamuraiWarrior from './skillTrees/skillTree_SamuraiWarrior.js';
 import skillTree_Sorcerer from './skillTrees/skillTree_Sorcerer.js';
 import skillTree_Sumo from './skillTrees/skillTree_Sumo.js';
+import skillTree_GreekChampion from './skillTrees/skillTree_GreekChampion.js';
+import skillTree_QuestingKnight from './skillTrees/skillTree_QuestingKnight.js';
 import skillTree_TravelingMonk from './skillTrees/skillTree_TravelingMonk.js';
 import skillTree_Lawman from './skillTrees/skillTree_Lawman.js';
 import skillTree_Preacher from './skillTrees/skillTree_Preacher.js';
@@ -47,6 +49,8 @@ const baseMap = {
   SamuraiWarrior: skillTree_SamuraiWarrior,
   Sorcerer: skillTree_Sorcerer,
   Sumo: skillTree_Sumo,
+  GreekChampion: skillTree_GreekChampion,
+  QuestingKnight: skillTree_QuestingKnight,
   TravelingMonk: skillTree_TravelingMonk,
   Lawman: skillTree_Lawman,
   Preacher: skillTree_Preacher,

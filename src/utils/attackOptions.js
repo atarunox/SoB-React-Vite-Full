@@ -26,7 +26,8 @@ import { getConditionRules } from './conditionRules.js';
 import { activeKeywords } from './keywords.js';
 import { cardIdOf, equippedItems, HANDS } from './items.js';
 import { WEAPONS } from '../data/items/weaponProfiles.js';
-import { ITEM_EFFECTS, UPGRADE_EFFECTS, SKILL_EFFECTS, CLASS_CARD_EFFECTS, LEVEL_EFFECTS, SHEET_EFFECTS } from '../data/attackEffects.js';
+import { HERO_DECKS } from '../data/heroDecks.js';
+import { ITEM_EFFECTS, UPGRADE_EFFECTS, SKILL_EFFECTS, CLASS_CARD_EFFECTS, DECK_CARD_EFFECTS, LEVEL_EFFECTS, SHEET_EFFECTS } from '../data/attackEffects.js';
 
 const SIZES = ['small', 'medium', 'large', 'extra large', 'xxl', 'massive'];
 const threshold = (v) => Number(String(v ?? '').match(/\d+/)?.[0]) || null;
@@ -83,6 +84,7 @@ function collectEffects(hero, gear) {
   // A Bonus Item works from the inventory too: it is discarded to use it.
   for (const item of hero.inventory || []) if (item?.oneShot === 'yokai_tooth') add(ITEM_EFFECTS[cardIdOf(item)], item.name, item, `item ${item.id}`);
   for (const skill of hero.upgradeTree || []) add(SKILL_EFFECTS[skill?.name], skill?.name, null, `skill ${skill?.name}`);
+  for (const e of hero.deckCards || []) add(DECK_CARD_EFFECTS[e?.id], HERO_DECKS[e?.deck]?.cards.find((c) => c.id === e.id)?.name, null, `deck ${e?.id}`);
   const classKey = String(hero.heroClass || '').toLowerCase().replace(/[^a-z]/g, '').replace(/^usmarshall$/, 'usmarshal').replace(/^sorceress$/, 'sorcerer');
   for (const [result, e] of Object.entries(LEVEL_EFFECTS[classKey] || {}))
     if (hero.levelTrack?.[result] || hero.levelBonuses?.[result]) add(e.effects, e.name, null, `level ${e.name}`);

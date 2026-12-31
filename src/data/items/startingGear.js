@@ -9,6 +9,7 @@
 import { gearCards } from './gearCards.js';
 import { ADVENTURE_HEROES } from '../adventureHeroes.js';
 import { FORTRESS_GEAR, FORTRESS_HEROES } from '../fortressHeroes.js';
+import { LEGEND_GEAR } from '../legendHeroes.js';
 import { newItem, fitsSlot, isRealItem, equippedItems, HANDS } from '../../utils/items.js';
 
 // Starting cards that are not in the Gear deck. They stay out of gearCards so
@@ -20,6 +21,7 @@ const card = (id, name, slot, extra = {}) => ({ id, name, slot, starting: true,
 
 export const STARTING_CARDS = [
   ...FORTRESS_GEAR,
+  ...LEGEND_GEAR,
   // The Sorcerer's Starting Upgrade. Its card has not been scanned.
   card('spell_elemental_blast', 'Elemental Blast', 'Spell'),
   { id: 'marshal_badge', name: 'Marshal Badge', slot: 'Badge', starting: true, twoHanded: false,
@@ -41,11 +43,11 @@ export const STARTING_CARDS = [
   { id:'miners_canteen', name:"Miner's Canteen", slot:'Container', starting:true, tags:['Container'], twoHanded:false, weight:1, upgradeSlots:0, value:350, effects:['Frontier Heroes only.','Once per Adventure, Heal 2D6 Wounds or 2D6 Sanity Damage.'] },
   { id:'dark_stone_hatchet', name:'Dark Stone Hatchet', slot:'Hand Weapon', starting:true, tags:['Gear','Dark Stone','Tribal','Hand Weapon'], twoHanded:false, weight:1, upgradeSlots:1, value:550, darkStone:1, effects:['Your Combat Hits are +1 Damage while the Darkness is in the bottom Stage of the Depth Track, +2 in the middle Stage, or +3 in the top Stage (closest to the Mine Entrance).'] },
   // Adventure Heroes. Only the names are printed on the Hero sheets.
-  ...[["Explorer's Armor", 'Torso'], ['Conquistador Armor', 'Torso'], ['Jaguar Armor', 'Torso'], ['Mail Armor', 'Torso'], ['Cuirass', 'Torso'],
-    ['Morion Helmet', 'Hat'], ['Ornate Helmet', 'Hat'], ["Raider's Helmet", 'Hat'], ['Greek Helm', 'Hat'],
+  ...[["Explorer's Armor", 'Torso'], ['Conquistador Armor', 'Torso'], ['Jaguar Armor', 'Torso'], ['Mail Armor', 'Torso'],
+    ['Morion Helmet', 'Hat'], ['Ornate Helmet', 'Hat'], ["Raider's Helmet", 'Hat'],
     ['Spanish Sword', 'Hand Weapon'], ['Dueling Blades', 'Hand Weapon'], ['Macuahuitl', 'Hand Weapon'], ['Aztec Spear', 'Hand Weapon'],
-    ['Viking Axe', 'Hand Weapon'], ['War Axe', 'Hand Weapon'], ['Norse Sword', 'Hand Weapon'], ['Berserker Axe', 'Hand Weapon'], ["Hero's Sword", 'Hand Weapon'],
-    ['Crossbow', 'Bow'], ["Huscarl's Bow", 'Bow'], ['Chimalli Round Shield', 'Main Hand'], ['Shield', 'Main Hand'], ['Aegis Shield', 'Main Hand'],
+    ['Viking Axe', 'Hand Weapon'], ['War Axe', 'Hand Weapon'], ['Norse Sword', 'Hand Weapon'], ['Berserker Axe', 'Hand Weapon'],
+    ['Crossbow', 'Bow'], ["Huscarl's Bow", 'Bow'], ['Chimalli Round Shield', 'Main Hand'], ['Shield', 'Main Hand'],
     ['Heavy Furs', 'None'], ['Wolf Pelt', 'None'],
   ].map(([name, slot]) => card('starter_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_'), name, slot)),
   // Spirit Magik learned from a Starting Upgrade. Listed so it is not forgotten.
@@ -90,7 +92,7 @@ export const CLASS_STARTING_GEAR = {
   wanderingsamurai: { items: ['wanderers_katana'], source: 'printed Hero sheet' },
 };
 
-const itemIdNamed = (name) => STARTING_CARDS.find((c) => c.name === name && c.id.startsWith('starter_')).id;
+const itemIdNamed = (name) => STARTING_CARDS.find((c) => c.name === name && (c.id.startsWith('starter_') || LEGEND_GEAR.includes(c))).id;
 for (const [name, h] of Object.entries(ADVENTURE_HEROES))
   CLASS_STARTING_GEAR[name.toLowerCase().replace(/[^a-z0-9]/g, '')] = { items: h.startingItems.map(itemIdNamed), source: 'printed Hero sheet' };
 

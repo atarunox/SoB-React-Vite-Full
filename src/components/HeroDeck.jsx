@@ -9,7 +9,8 @@ import { calculateCurrentStats } from '../utils/calculateStats';
 import { photoKey, readPhoto, savePhoto, shrinkPhoto } from '../utils/cardPhotos';
 import { getConditionRules } from '../utils/conditionRules';
 import { rollND } from '../utils/diceHelpers';
-import { addCard, ANY, cardUsed, castResult, castXp, enhance, spiritResult, deckClass, deckOf, deckPool, dropCard, editCard, extraDraw, keepDrawn, owedDraws, ownCard, payFor, readyCards, spendMore, startDraw, useStamp } from '../utils/heroDecks';
+import { NEMESIS_FURY } from '../data/legendHeroes';
+import { addCard, addFury, countIn, discardGift, finishQuest, furyOwed, markQuest, questNeed, takeStored, ANY, cardUsed, castResult, castXp, enhance, spiritResult, deckClass, deckOf, deckPool, dropCard, editCard, extraDraw, keepDrawn, owedDraws, ownCard, payFor, readyCards, spendMore, startDraw, useStamp } from '../utils/heroDecks';
 import { heroPool } from '../utils/heroPools';
 import './HeroDeck.css';
 
@@ -83,6 +84,7 @@ function CardSheet({ hero, card: printed, cls, pool, token, adventure, stamp, ac
   const [stones, setStones] = useState(0), [times, setTimes] = useState(1), least = spirit || card.upToLevel ? 1 : card.cost ?? 0, most = card.upToLevel ? Math.min(pool?.value ?? 0, Number(hero.level) || 1) : pool?.value ?? 0;
   const result = dice && (spirit ? spiritResult(card, dice) : castResult(card, dice, add));
   const canSpendMore = card.any || cls.roll === 'before' || card.cost == null;
+  const beholden = (hero.upgradeTree || []).some((s) => s?.name === 'Beholden to No One'), inSlot = card.deck.startsWith('gift') && !card.out, need = questNeed(hero, card);
   const roll = (n, label) => (manual ? manualRoll(n, 6, label) : rollND(n));
   const corruption = async (hits = 1) => {
     if (getConditionRules(hero).immuneToCorruption) return 'Immune to Corruption.';
@@ -110,9 +112,11 @@ function CardSheet({ hero, card: printed, cls, pool, token, adventure, stamp, ac
   const more = result && cls.roll === 'after' && result.short > 0 && pool?.value >= result.short;
   return <HeroSheet title={card.name} close={close} busy={busy} footer={<>
     {stage === '' && printed.sizes && <label>Enemy size <select value={size} onChange={(e) => setSize(Number(e.target.value))}>{printed.sizes.map(([n, c], i) => <option key={n} value={i}>{n} · {c}+</option>)}</select></label>}
-    {stage === '' && <>{canSpendMore && !used && <span className="deck-spend"><button type="button" aria-label={`Spend less ${token}`} disabled={spend <= least} onClick={() => setSpend(spend - 1)}>−</button>
+    {stage === '' && <>{canSpendMore && !used && !card.passive && !card.stored && !card.out && <span className="deck-spend"><button type="button" aria-label={`Spend less ${token}`} disabled={spend <= least} onClick={() => setSpend(spend - 1)}>−</button>
       <b>{spend} {token}</b><button type="button" aria-label={`Spend more ${token}`} disabled={spend >= most} onClick={() => setSpend(spend + 1)}>+</button></span>}
-      <button className="btn" disabled={busy || used || spend > (pool?.value ?? 0)} onClick={play}>{used ? `Used this ${card.scope || 'turn'}` : spend > (pool?.value ?? 0) ? `Needs ${spend} ${token}` : `${rolls ? 'Cast' : 'Use'}${spend ? ` · ${spend} ${token}` : ''}`}</button></>}
+      {!card.passive && !card.stored && !card.out && <button className="btn" disabled={busy || used || spend > (pool?.value ?? 0)} onClick={play}>{used ? `Used this ${card.scope || 'turn'}` : spend > (pool?.value ?? 0) ? `Needs ${spend} ${token}` : `${rolls ? 'Cast' : 'Use'}${spend ? ` · ${spend} ${token}` : ''}`}</button>}
+      {inSlot && (beholden || card.freeDrop || !used) && <button className="btn" disabled={busy || (!beholden && !card.freeDrop && (hero.usedOnce?.['deck:giftdrop'] === stamp || !(pool?.value > 0)))} onClick={async () => { if (await act((h) => discardGift(h, card, stamp, beholden ? Number(calculateCurrentStats(h).stats?.Grit) || 0 : null))) close(); }}>{beholden ? 'Discard it · Recover a Grit' : card.freeDrop ? 'Discard it for free' : 'Discard it · 1 Favor'}</button>}
+      {card.quest && <button className="btn" disabled={busy || (card.marks || 0) < need} onClick={async () => { const r = card.quest.reward; if (window.confirm(`Complete ${card.name}? ${r}`) && await act((h) => finishQuest(h, card))) close(); }}>{(card.marks || 0) < need ? `Needs ${need - (card.marks || 0)} more Quest marker${need - (card.marks || 0) === 1 ? '' : 's'}` : 'Complete the Quest'}</button>}</>}
     {stage === 'played' && <>
       {more && <button className="btn" disabled={busy} onClick={async () => { const n = result.short; if (await act((h) => spendMore(h, n))) setAdd(add + n); }}>Add {result.short} {token} to pass</button>}
       {spirit && stones < card.power && Number(hero.darkStone) >= 1 && <button className="btn" disabled={busy} onClick={async () => { let more; try { more = roll(2, 'Dark Stone Enhancement'); } catch { return; } if (await act((h) => enhance(h, card, stones))) { setStones(stones + 1); setDice([...dice, ...more]); } }}>1 Dark Stone · 2 more dice</button>}
@@ -128,6 +132,13 @@ function CardSheet({ hero, card: printed, cls, pool, token, adventure, stamp, ac
     </div>}
     {note && <p role="status" className="deck-note">{note}</p>}
     <Face card={card} token={token} version={version} big />
+    {card.stored && <div className="deck-roll"><div>{(card.dice || []).map((n, i) => <button key={i} type="button" disabled={busy || used} aria-label={`Use the ${n}`} onClick={() => act((h) => takeStored(h, card, i, stamp)).then((ok) => ok && setNote(`You used the ${n}.`))}>{n}</button>)}</div><p className="text-sm">{used ? 'Used this turn.' : 'Tap a die to use it. Once per turn.'}</p></div>}
+    {card.out && <p className="deck-note">In play. Remove it when the Token is discarded.</p>}
+    {card.quest && <div className="deck-quest">
+      {[['marks', `Quest markers · ${card.marks || 0} of ${need}`], ...(card.quest.count ? [['count', `${card.quest.count} · ${card.count || 0}`]] : [])].map(([field, label]) => <span key={field} className="deck-spend"><button type="button" aria-label={`One less: ${label}`} disabled={busy || !card[field]} onClick={() => act((h) => markQuest(h, card.uid, -1, field))}>−</button><b>{label}</b><button type="button" aria-label={`One more: ${label}`} disabled={busy} onClick={() => act((h) => markQuest(h, card.uid, 1, field))}>+</button></span>)}
+      {card.quest.count && <button type="button" className="btn" disabled={busy || !card.count} onClick={() => act((h) => countIn(h, card.uid))}>Adventure over · turn every 5 into a marker</button>}
+      <p><b>Reward:</b> {card.quest.reward}{card.quest.pay ? ' The app adds your own part. Tell the other Heroes theirs.' : ''}</p></div>}
+    {card.deck === 'nemesis' && (hero.nemesisFury || []).map((n, i) => <p key={i} className="deck-note">{NEMESIS_FURY[n - 1].name}: {NEMESIS_FURY[n - 1].text}</p>)}
     {card.also && <img className="deck-art" src={card.also} alt="" loading="lazy" />}
     <p className="deck-facts">{facts(card, token)}</p>
     {card.text ? <p className="whitespace-pre-line">{card.text}</p> : !card.image && <p>No card text yet.</p>}
@@ -154,7 +165,8 @@ export default function HeroDeck({ hero, diceMode }) {
   return <section className="hero-deck" aria-label={cls.title}>
     <header><h2>{cls.title} · {cards.length}</h2>{pool && <span>{token} {pool.value} / {pool.max}</span>}</header>
     {(waiting ? [waiting] : owed).map((d) => <button key={d.key} className="btn deck-owed" onClick={() => setOpen({ draw: d.key })}>{waiting ? 'Finish choosing' : 'Choose'} {d.left > 1 ? `${d.left} new cards` : `a new ${d.from.length === 1 ? nameOf(d.from[0]) : 'card'}`} <small>{d.why}</small></button>)}
-    <div className="deck-cards">{cards.map((c) => { const used = cardUsed(hero, c, stampOf(c)); return <button key={c.uid} type="button" className={used ? 'used' : ''} aria-label={`${c.name}${used ? ', used' : ''}`} onClick={() => setOpen({ card: c.uid })}><Face card={c} token={token} version={version} />{used && <em>Used</em>}</button>; })}</div>
+    {furyOwed(hero) > 0 && <button className="btn deck-owed" disabled={busy} onClick={() => { let n; try { [n] = diceMode === 'manual' ? manualRoll(1, 6, 'Divine Nemesis Fury') : rollND(1); } catch { return; } act((h) => addFury(h, n)); }}>Roll Divine Nemesis Fury <small>D6 at Hero Levels 3 and 6. No Grit.</small></button>}
+    <div className="deck-cards">{cards.map((c) => { const used = cardUsed(hero, c, stampOf(c)); return <button key={c.uid} type="button" className={used ? 'used' : ''} aria-label={`${c.name}${used ? ', used' : ''}`} onClick={() => setOpen({ card: c.uid })}><Face card={c} token={token} version={version} />{used ? <em>Used</em> : c.quest ? <em>{c.marks || 0} / {questNeed(hero, c)}</em> : c.out ? <em>In play</em> : null}</button>; })}</div>
     <div className="deck-foot">
       <button className="btn" disabled={busy || (!anyUsed && !(pool?.refills && pool.value < pool.max))} onClick={() => act(readyCards)}>New turn{pool?.refills ? ` · refill ${token}` : ' · ready cards'}</button>
       {!waiting && <button className="btn" onClick={() => setOpen({ draw: ANY })}>Add another card</button>}

@@ -20,6 +20,8 @@ import daimyo from './levelingCharts/daimyoLevelingChart';
 import samuraiwarrior from './levelingCharts/samuraiwarriorLevelingChart';
 import sorcerer from './levelingCharts/sorcererLevelingChart';
 import sumo from './levelingCharts/sumoLevelingChart';
+import greekchampion from './levelingCharts/greekchampionLevelingChart';
+import questingknight from './levelingCharts/questingknightLevelingChart';
 import travelingmonk from './levelingCharts/travelingmonkLevelingChart';
 import lawman from './levelingCharts/lawmanLevelingChart';
 import preacher from './levelingCharts/preacherLevelingChart';
@@ -38,6 +40,8 @@ const baseMap = {
   SamuraiWarrior: samuraiwarrior,
   Sorcerer: sorcerer,
   Sumo: sumo,
+  GreekChampion: greekchampion,
+  QuestingKnight: questingknight,
   TravelingMonk: travelingmonk,
   Lawman: lawman,
   Preacher: preacher,

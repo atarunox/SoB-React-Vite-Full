@@ -1,4 +1,5 @@
 import { FEUDAL_PERSONAL } from './feudalGear.js';
+import { LEGEND_PERSONAL } from '../legendHeroes.js';
 import { DEC28_PERSONAL } from './dec28Cards.js';
 // Personal Item cards, read off the physical cards in May 2026.
 // Every new Hero draws 1 at random. Some classes draw 2.
@@ -217,4 +218,5 @@ export const personalItems = [
   {"id":"personal_serpent_skin_loin_cloth","name":"Serpent Skin Loin Cloth","slot":"Belt","tags":["Personal","Jargono","Clothing","Belt"],"effects":["+1 Agility. Once per turn reroll one Defense or Armor die."],"mods":{"Agility":1},"personal":true},
   ...DEC28_PERSONAL,
   ...FEUDAL_PERSONAL,
+  ...LEGEND_PERSONAL,
 ];

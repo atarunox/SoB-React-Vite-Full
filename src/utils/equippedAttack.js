@@ -29,14 +29,15 @@ export function limited(item,uses) {
   return !!usedLimit(item,uses);
 }
 
-const resources = {grit:'currentGrit',darkStone:'darkStone',fury:'currentFury',ki:'currentKi',mana:'currentMana'};
+const resources = {grit:'currentGrit',darkStone:'darkStone',fury:'currentFury',ki:'currentKi',mana:'currentMana',favor:'currentFavor',honor:'currentHonor',strike:'currentStrike'};
 export function costText(cost) {
-  const labels={grit:'Grit',darkStone:'Dark Stone',fury:'Fury',ki:'Ki',mana:'Mana',corruptionHits:'Corruption hits',wounds:'Wounds'};
+  const labels={grit:'Grit',darkStone:'Dark Stone',fury:'Fury',ki:'Ki',mana:'Mana',favor:'Favor',honor:'Honor',strike:'Strike',corruptionHits:'Corruption hits',wounds:'Wounds'};
   return Object.entries(cost).map(([key,n])=>n+' '+labels[key]).join(' · ');
 }
 function balance(hero,key) {
-  // Mana is full until some is spent.
-  if (key==='mana') return heroPool(hero)?.name==='Mana' ? heroPool(hero).value : 0;
+  // Mana and Honor are full until some is spent.
+  const pool={mana:'Mana',honor:'Honor'}[key];
+  if (pool) return heroPool(hero)?.name===pool ? heroPool(hero).value : 0;
   return Number(hero[resources[key]] ?? hero[key]) || 0;
 }
 export function unavailable(option,hero,uses,picks={}) {

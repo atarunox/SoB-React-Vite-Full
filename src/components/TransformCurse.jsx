@@ -43,7 +43,7 @@ export default function TransformCurse({ hero }) {
   }
   return <section className="condition-curse" aria-label="Transformation Curse">
     {!mine && <button type="button" className="curse-open" aria-expanded={open} onClick={() => setOpen(!open)}>
-      <span>Bitten or cursed?</span><span aria-hidden="true">{open ? '−' : '+'}</span><small>Vampire, Zombie or Werewolf</small></button>}
+      <span>Bitten or cursed?</span><span aria-hidden="true">{open ? '−' : '+'}</span><small>Vampire, Zombie, Werewolf or Pig</small></button>}
     {!mine && open && Object.keys(CURSES).map((name) => {
       const id = crypto.randomUUID?.() ?? String(Date.now());
       return <button key={name} type="button" disabled={busy} onClick={() => run((h) => curse(h, name, id), name + ' added.')}>Add {name}</button>;
@@ -52,6 +52,7 @@ export default function TransformCurse({ hero }) {
     {wolf && !mine.turned && <>
       <InnerDarkness key={state?.lastRoll?.timestamp} hero={hero} />
       <button type="button" disabled={busy || (Number(hero.currentGrit) || 0) < 2} onClick={() => run(rage, 'You are a Werewolf Hero.')}>Transform in a Fight · 2 Grit</button></>}
+    {mine?.transform === 'Pig' && <button type="button" disabled={busy} onClick={() => run(changeBack, 'Back to normal.')}>Curse broken · change back</button>}
     {wolf && mine.turned && <button type="button" disabled={busy} onClick={() => run(changeBack, 'Back to normal. The curse stays.')}>Caught your breath · change back</button>}
     {mine && <small>If you would gain another Transformation Curse, take 3 Corruption Hits instead.</small>}
     {said && <p role="status">{said}</p>}

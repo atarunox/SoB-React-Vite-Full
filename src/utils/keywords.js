@@ -1,6 +1,7 @@
 // src/utils/keywords.js
 import { getClassKeywords } from '../data/classKeywords.js';
 import { equippedItems } from './items.js';
+import { deckKeywords } from '../data/heroDecks.js';
 import { factionOf } from '../data/factions.js';
 
 export function getKeywords(hero) {
@@ -23,7 +24,7 @@ export function wornKeywords(hero) {
 }
 
 /** From a Trederran Faction card, or from being a Vampire, Zombie or Werewolf Hero. */
-const cardKeywords = (hero) => [...(factionOf(hero)?.keywords || []), ...(Array.isArray(hero?.conditions?.curse) ? hero.conditions.curse : []).flatMap((c) => (c && !c.removed && c.keywords) || []),
+const cardKeywords = (hero) => [...(factionOf(hero)?.keywords || []), ...deckKeywords(hero), ...((hero?.selectedClassCard || hero?.classCard)?.keywords || []), ...(Array.isArray(hero?.conditions?.curse) ? hero.conditions.curse : []).flatMap((c) => (c && !c.removed && c.keywords) || []),
   ...(Array.isArray(hero?.conditions?.permanent) ? hero.conditions.permanent : []).flatMap((c) => (c?.honor && !c.removed && c.keywords) || [])];
 
 /** The Hero's own keywords plus those from worn items. Save only getKeywords(). */
