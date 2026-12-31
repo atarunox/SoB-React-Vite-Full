@@ -46,12 +46,12 @@ test('ranged attacks use the printed shots and damage', () => {
 });
 
 test('threat cards only name enemies that exist', () => {
-  const placeholders = new Set(['Mutant Brute','Acidic Tentacles']), noSheetYet = new Set(['Trederran Raiders','Shadow Lurkers']);
+  const placeholders = new Set(['Mutant Brute','Acidic Tentacles']), noSheetYet = new Set(['Trederran Raiders','Shadow Lurkers','Venom Strike Ballista','Drowned Dead','MkIIs Scout Tank','Trederran Legionnaires','Thunderforged Titan','Frontier Posse']);
   for (const deck of Object.values(THREAT_DECKS.Mines)) for (const card of deck) for (const e of card.enemies) {
     assert.ok(names.has(e.name) || placeholders.has(e.name), card.name + ': ' + e.name);
     assert.ok(Number.isInteger(e.count) && e.count > 0);
   }
-  assert.equal(printedThreats.length,508);
+  assert.equal(printedThreats.length,602);
   for (const card of printedThreats) for (const e of card.enemies) assert.ok(e.sheet === null || names.has(e.sheet) || noSheetYet.has(e.sheet), e.name);
 });
 

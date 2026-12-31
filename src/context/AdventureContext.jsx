@@ -1,3 +1,4 @@
+import { crossThemesOn, setCombined, setCrossing } from '../utils/themes';
 import {campaignStorage} from '../utils/campaignStorage.js';
 import {trackTransaction,snapshotStatus} from '../utils/saveStatus';
 import { moveDarkness } from '../utils/depthTrack';
@@ -46,6 +47,8 @@ function loadLocal() {
 
 export function AdventureProvider({ children }) {
   const [state, setState] = useState(loadLocal);
+  // Decks read these outside React. Set before any child renders.
+  setCrossing(crossThemesOn(state)); setCombined(state);
   const [syncError, setSyncError] = useState('');
   const [storageError, setStorageError] = useState('');
   const [connection, setConnection] = useState('Connecting');
@@ -316,6 +319,8 @@ export function AdventureProvider({ children }) {
       crossWorldHeroes: current.current.crossWorldHeroes !== false,
       heroWorld: current.current.heroWorld || 'Western',
       crossThemes: current.current.crossThemes === true,
+      combineJargono: current.current.combineJargono === true,
+      combineTarga: current.current.combineTarga === true,
       townShared: current.current.townShared || null,
     };
     // The Overland Map outlasts every Adventure.
@@ -350,7 +355,7 @@ export function AdventureProvider({ children }) {
         const prepared = changes(heroes);
         prepared.forEach(({patch},i) => tx.update(refs[i], JSON.parse(JSON.stringify({...patch,updatedAt:Date.now()}))));
         tx.set(ref, {...next,playerCharts:previous.playerCharts === true,recordOnly:previous.recordOnly === true,conditionCharts:previous.conditionCharts || null,
-          crossWorldHeroes:previous.crossWorldHeroes !== false,heroWorld:previous.heroWorld || 'Western',crossThemes:previous.crossThemes === true,townShared:previous.townShared || null,overland:map});
+          crossWorldHeroes:previous.crossWorldHeroes !== false,heroWorld:previous.heroWorld || 'Western',crossThemes:previous.crossThemes === true,combineJargono:previous.combineJargono === true,combineTarga:previous.combineTarga === true,townShared:previous.townShared || null,overland:map});
         return prepared;
       });
       setSyncError('');

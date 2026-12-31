@@ -1,10 +1,13 @@
 // Finds the printed Map card and the cut-out tile for an explored tile.
 import { MAP_DECKS } from '../data/maps/index.js';
+import { twinOf } from './themes.js';
 import { TILE_PIECES, TILE_TURNS } from '../data/maps/tilePieces.js';
 
 const mineRow = (row) => !row.world || row.world === 'City of the Ancients' || /\/maps\/mine\//.test(row.image || '');
 /** The Map deck a tile came from. Worlds without their own Map cards draw from the Mines deck. */
-export const deckOf = (row) => (mineRow(row) ? null : MAP_DECKS[row.world]) || (mineRow(row) ? MAP_DECKS.Mines : []);
+// A World printed twice (Jargono) looks in the other set last: the DM may have joined their decks.
+const withTwin = (world) => (MAP_DECKS[world] && MAP_DECKS[twinOf(world)] ? [...MAP_DECKS[world], ...MAP_DECKS[twinOf(world)]] : MAP_DECKS[world]);
+export const deckOf = (row) => (mineRow(row) ? null : withTwin(row.world)) || (mineRow(row) ? MAP_DECKS.Mines : []);
 
 // Drawer draws store id, mission draws store key. Older saves may only have a name.
 export function tileCard(row) {
@@ -25,7 +28,7 @@ export function pieceOf(row, turn = 0) {
   const id = turns ? turns[Number(turn) % turns.length || 0] : TILE_PIECES[key] ? key : null;
   return { id, piece: id ? TILE_PIECES[id] : PLAIN, turns: turns?.length || 0 };
 }
-const FOLDER = { bw: 'blasted_wastes', cynder: 'cynder', jargono: 'jargono', canyon: 'canyon', ship: 'ship', targa: 'targa', fort: 'fortress', forest: 'forest', belly: 'belly' };
+const FOLDER = { bw: 'blasted_wastes', cynder: 'cynder', jargono: 'jargono', canyon: 'canyon', ship: 'ship', targa: 'targa', fort: 'fortress', forest: 'forest', belly: 'belly', valley: 'valley', spanish: 'spanish' };
 export const pieceImage = (id) => `/assets/images/tiles/${id === 'cynder_ritual_room' ? 'mine' : FOLDER[id.split('_')[0]] || 'mine'}/${id}.webp`;
 
 // Encounters in play that let their tile be Scavenged more often, as printed.
@@ -33,7 +36,7 @@ export const pieceImage = (id) => `/assets/images/tiles/${id === 'cynder_ritual_
 export const SCAVENGE_TIMES = {
   'Lava Waterfalls': 5, 'Venting Steam': 3, Boneyard: 5, 'Bubbling Bog': 5, 'Martyrs for the Cause': 5, 'Flooded Passage': 3,
   'Acid Drips': 3, 'Buried Loot': 5, 'Fresh Salvage': '+4', 'Ocean of Bone': 5, 'Dark Stone Experiments': 5, 'Broken Barricades': '+3',
-  'Bile Duct': '+2', 'Mucus Webs': '+2',
+  'Bile Duct': '+2', 'Mucus Webs': '+2', 'Sacred Grounds': '+2',
 };
 /**
  * Scavenged markers on tile n: { done, max }. The revised rulebook (page 14) allows

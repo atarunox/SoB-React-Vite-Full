@@ -68,7 +68,7 @@ test('targeted health and attacks use the correct sheet side without mutating th
 });
 
 test('all printed cards resolve atomically or skip, for each band and side', () => {
-  assert.equal(printedThreats.length,508);
+  assert.equal(printedThreats.length,602);
   const before = JSON.stringify(officialEnemies);
   for (const card of printedThreats) for (const size of [1,3,5]) for (const brutal of [true,false]) {
     for (const group of spawn(card,size,brutal)) {

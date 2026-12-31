@@ -8,6 +8,7 @@
 //   common: Enemies that replace a Threat on a D6 (from: lowest roll).  epicWith: the Epic Threat has to include this Enemy.  mode: optional mode it always uses.
 //   onFail / onDouble / onClue: reminders for the moment they matter.
 // "Space 9" and so on are the numbers printed on the Depth Track, which go down toward Darkness Starts.
+import { warlordMissions } from './warlordMissions.js';
 import { moreMissions } from './moreMissions.js';
 import { villageMissions } from './villageMissions.js';
 import { fortressMissions, FORTRESS_RULES } from './fortressMissions.js';
@@ -334,6 +335,7 @@ const list = {
       clueCard: [act('A Story Character was still there', 'Move the Darkness 2 spaces forward.'), act('None were left: one Random Hero', 'Roll once on the Injury chart.')], win: ['Each Hero draws 2 Loot cards.'], lose: ['Each Hero loses 1 Health permanently.'] }],
   ...fortressMissions,
   ...villageMissions,
+  ...warlordMissions({ NO_GATES, DREAD, p, act }),
   ...moreMissions({ STD, NO_GATES, DREAD, DREAD_OBJ, HARD, FIXED, FAST, LAST, DOOR, NO_TOWN, p, act }),
 };
 

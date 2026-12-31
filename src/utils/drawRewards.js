@@ -1,7 +1,7 @@
 // Drawing Loot, Gear and Artifact cards into the shared Loot Pool.
 // `deck` is the card registry (useDeckRegistry): a drawn item leaves its deck.
-import { LOOT_DECKS } from '../data/lootDecks.js';
-import { FORTRESS, otherWorlds, themeOf } from './themes.js';
+import { lootDeckFor } from './homeDecks.js';
+import { FORTRESS, LIBRARY, NORSE, SPANISH, VALLEY, isHomeWorld, otherWorlds, themeOf } from './themes.js';
 import { additionalCards } from './printedDecks.js';
 
 /* =========================================================
@@ -39,6 +39,7 @@ const getOWTagForWorld = (world) => {
     case "Forbidden Fortress": return "Forbidden Fortress";
     case "Forest of the Dead": return "Forest of the Dead";
     case "Belly of the Beast": return "Belly of the Beast";
+    case SPANISH: case VALLEY: case NORSE: case LIBRARY: return key;
     default:                return null;
   }
 };
@@ -81,9 +82,15 @@ export function dealer(cards, random = Math.random) {
 // Expand a drawn loot card into a concrete item when appropriate
 export function expandLoot(deck, baseCard, drawnFor, worldName, random = Math.random) {
   // The Fortress is a home, like the Mines: Gear stays Gear, and an Artifact is a Fortress Artifact.
-  const fortress = normalizeWorldKey(worldName) === "Forbidden Fortress";
-  const inMines = isMinesWorld(worldName) || fortress;
-  const home = fortress ? "Fortress" : "Mines";
+  // So are the Spanish Fort and the Norse Lands.
+  const here = normalizeWorldKey(worldName), inMines = isHomeWorld(here);
+  const home = { [FORTRESS]: "Fortress", [SPANISH]: "Spanish Fort", [NORSE]: "Norse" }[here] || "Mines";
+  const homeArtifact = (at = here) => (at === "Mines" ? deck.drawMineArtifact() : deck.drawOtherWorldArtifact(at));
+  // "Good Find!" of the Spanish Fort Loot deck: a D8 says what it is.
+  if (/^good find!?: roll/.test(textOf(baseCard))) {
+    const die = 1 + Math.floor(random() * 8), what = die < 4 ? 'Gain D3 Dark Stone.' : die < 7 ? 'Draw a Gear card.' : 'Draw an Artifact card.';
+    return expandLoot(deck, { ...baseCard, name: `Good Find! (rolled ${die}): ${what}` }, drawnFor, worldName, random);
+  }
 
   // "Something in the Sand": the card names the Artifact deck, wherever it is drawn.
   if (/draw\s+a\s+blasted wastes artifact/.test(textOf(baseCard))) {
@@ -94,9 +101,9 @@ export function expandLoot(deck, baseCard, drawnFor, worldName, random = Math.ra
     // In the Fortress the home Artifact and the OtherWorlds are its own.
     const theme = themeOf(worldName), away = otherWorlds(theme, OTHER_WORLDS);
     const die = 1 + Math.floor(random() * 6), from = away[Math.floor(random() * away.length)];
-    const item = die < 5 ? deck.drawGear() : die === 5 ? (theme === FORTRESS ? deck.drawOtherWorldArtifact(FORTRESS) : deck.drawMineArtifact()) : deck.drawOtherWorldArtifact(from);
+    const item = die < 5 ? deck.drawGear() : die === 5 ? homeArtifact(theme) : deck.drawOtherWorldArtifact(from);
     if (item) return makeExpandedItemEntry(item, die < 5 ? 'Gear' : 'Artifact',
-      `Relic From Another Place (rolled ${die}: ${die < 5 ? 'Gear' : die === 5 ? (theme === FORTRESS ? 'Fortress Artifact' : 'Mine Artifact') : from + ' Artifact'})`, drawnFor, baseCard.xp);
+      `Relic From Another Place (rolled ${die}: ${die < 5 ? 'Gear' : die === 5 ? (theme === FORTRESS ? 'Fortress Artifact' : theme === 'Mines' ? 'Mine Artifact' : theme + ' Artifact') : from + ' Artifact'})`, drawnFor, baseCard.xp);
   }
 
   // Gear draw card (may swap to Artifact if NOT Mines)
@@ -118,7 +125,7 @@ export function expandLoot(deck, baseCard, drawnFor, worldName, random = Math.ra
   // Artifact draw card (may swap to Gear if NOT Mines)
   if (isArtifactDrawCard(baseCard)) {
     const item = inMines
-      ? fortress ? deck.drawOtherWorldArtifact("Forbidden Fortress") : deck.drawMineArtifact()
+      ? homeArtifact()
       : deck.drawGear();
     if (item) {
       return makeExpandedItemEntry(
@@ -152,7 +159,7 @@ const DRAWS = /^(?:(Mine|Targa|Derelict Ship|Blasted Wastes) )?(Loot|Gear|Artifa
  */
 export function drawRewards(deck, draws, world, scannedLoot = [], random = Math.random, only = null) {
   const loot = [], left = [], ids = [];
-  const base = LOOT_DECKS[normalizeWorldKey(world)] || LOOT_DECKS.Mines;
+  const base = lootDeckFor(normalizeWorldKey(world));
   const next = dealer(only || [...base, ...additionalCards(base, scannedLoot)], random);
   for (const d of draws) {
     const kind = d.deck.match(DRAWS);

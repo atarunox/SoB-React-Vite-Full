@@ -1,6 +1,7 @@
 // The small decks Forbidden Fortress Enemies draw from, read off Bryan's scans of 29 December 2026.
 // Cards that stay on an Enemy are kept like Trait cards (see utils/enemyTraitCards.js).
 // Cards drawn during a Fight use the spell deck format (see spellDecks.js).
+import { VALLEY_ENEMY_DECKS } from './valleyCards.js';
 const p = (plain) => ({ plain });
 const act = (action, text) => ({ action, text });
 
@@ -93,6 +94,7 @@ export const TAKOBAKE_TRAITS = [
 
 /** The decks a Threat card or an Enemy sheet tells you to draw from. `auto` finds them by the sheet's own ability. */
 export const ENEMY_DECKS = {
+  ...VALLEY_ENEMY_DECKS,
   gang: { name: 'Infamous Feudal Bandit Gangs', cards: FEUDAL_GANGS }, storm: { name: 'Raijin Storm Lord', cards: STORM_LORDS },
   memory: { name: 'Haunted Memory', cards: MEMORIES }, relic: { name: 'Wraith Relic', cards: RELICS, auto: /^Relics of Death/ }, spectre: { name: 'Legendary Spectre', cards: SPECTRES },
   banner: { name: 'Banner of the Dead', cards: BANNERS, auto: /^Banner of the Dead/ }, deathRelic: { name: 'Oni Death Relic', cards: DEATH_RELICS }, oniLegend: { name: 'Legendary Oni Warlord', cards: ONI_LEGENDS },

@@ -6,7 +6,7 @@ import { v4 as uuid } from 'uuid';
 import ConditionReminders from './ConditionReminders';
 import React, { useState } from "react";
 import { dealer, expandLoot } from "../../utils/drawRewards";
-import { LOOT_DECKS } from "../../data/lootDecks";
+import { homeDeck, lootDeckFor } from "../../utils/homeDecks";
 import { ARTIFACT_DECKS } from "../../data/artifactDecks"; // unchanged manual button
 import { useDeckRegistry } from "../../context/DeckRegistryContext";
 import { useCombatState } from '../../hooks/useCombatState';
@@ -95,11 +95,11 @@ function ItemDetails({ card }) {
    Dice + resource parsing (normal loot like “Gain 250 Gold”)
 ========================================================= */
 const NUM = String.raw`(\d{1,3}(?:,\d{3})*|\d+)`;
-const DIE = String.raw`d(\d+)`;
+const DIE = String.raw`(\d*)(d\d+|peril die)`;
 const MULT = String.raw`[x×]\s*${NUM}`;
 const RES = String.raw`(gold|dark\s*stone|darkstone|ds|tech|scrap|\$)`;
 
-const RE_DIE_MULT_RES = new RegExp(`\\b${DIE}\\s*(?:${MULT})?\\s*${RES}\\b`, "i");
+const RE_DIE_MULT_RES = new RegExp(`(?:^|[^a-z\\d])${DIE}\\s*(?:${MULT})?\\s*${RES}\\b`, "i");
 const RE_NUM_RES = new RegExp(`\\b${NUM}\\s*${RES}\\b`, "i");
 
 const n = (x) => Number(String(x ?? 0).replace(/,/g, "")) || 0;
@@ -119,16 +119,16 @@ function resolvePayoutFromName(name = "") {
 
   const m1 = name.match(RE_DIE_MULT_RES);
   if (m1) {
-    const [, sides, multNum, resTok] = m1;
+    const [, dice, die, multNum, resTok] = m1, count = Number(dice) || 1, peril = /^p/i.test(die), sides = peril ? 'Peril' : die.slice(1);
     const field = resourceField(resTok);
     if (!field) return null;
-    const roll = rollDie(sides);
+    const roll = Array.from({ length: count }, () => (peril ? [3, 3, 4, 4, 5, 6][Math.floor(Math.random() * 6)] : rollDie(sides))).reduce((a, b) => a + b, 0);
     const mult = multNum ? n(multNum) : 1;
     const amount = roll * mult;
     return {
       field,
       amount,
-      breakdown: `Rolled D${sides}=${roll}${mult !== 1 ? ` × ${mult} = ${amount}` : ``}`,
+      breakdown: `Rolled ${peril ? 'Peril Die' : `${count > 1 ? count : ''}D${sides}`}=${roll}${mult !== 1 ? ` × ${mult} = ${amount}` : ``}`,
       meta: { kind: "dice", sides: Number(sides) || 6, roll, mult },
     };
   }
@@ -174,8 +174,8 @@ export default function DMLootPoolPanel({ posse = [], world = "Mines", updateHer
   }
   const scannedLoot = useScannedCards("loot", world);
   // A One Shot game has its own Loot deck, and never mixes in the normal cards.
-  const oneShot = oneShotOn(useAdventure()?.state);
-  const lootDeck = oneShot ? ONE_SHOT_LOOT : [...(LOOT_DECKS[world] || LOOT_DECKS["Mines"] || []), ...scannedLoot];
+  const adventure = useAdventure(), oneShot = oneShotOn(adventure?.state);
+  const lootDeck = oneShot ? ONE_SHOT_LOOT : [...lootDeckFor(world, homeDeck(world, adventure?.state)), ...scannedLoot];
   const [lootHistory, setLootHistory] = useState([]);
   const deck = useDeckRegistry();
 

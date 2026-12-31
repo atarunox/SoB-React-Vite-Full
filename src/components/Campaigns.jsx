@@ -199,15 +199,15 @@ function CampaignMenu({close,held}){
           </select></label>
           <div className={'slot-art '+form.core}>
             <b>{cores[form.core]}</b>
-            <small>{form.core==='fortress'?'Feudal Japan · Fortress decks':'Mines · Western decks'}</small>
+            <small>{form.core==='fortress'?'Feudal Japan · Fortress decks':form.core==='spanish'?'Conquistadors · Spanish Fort decks':'Mines · Western decks'}</small>
           </div>
-          {form.core!=='fortress' && <p>Western sets share the Mines decks. Your core heroes are listed first. Expansions stay available.</p>}
+          {!['fortress','spanish'].includes(form.core) && <p>Western sets share the Mines decks. Your core heroes are listed first. Expansions stay available.</p>}
           <details>
             <summary>Expansions · {form.excluded.length?form.excluded.length+' excluded':'All included'}</summary>
             <p>Keep at least one OtherWorld per setting for random draws. Choose World cards, their Artifact draws and optional mission packs. Cards without a printed source stay available. These choices are fixed for this campaign.</p>
             <button type="button" className="btn" onClick={()=>change({excluded:[]})}>Include all</button>
             <h3>Worlds</h3>
-            {WORLD_CARDS.filter(c=>!['Mines','Forbidden Fortress','Hexcrawl'].includes(c.name)).map(c=>source(c.name,c.name))}
+            {WORLD_CARDS.filter(c=>!['Mines','Forbidden Fortress','Spanish Fort','Norse Lands','Hexcrawl'].includes(c.name)).map(c=>source(c.name,c.name))}
             <details><summary>Mission packs</summary>
               {[...new Set(MISSIONS.map(m=>m.pack))].sort().filter(p=>!WORLD_CARDS.some(c=>c.name===p)&&!p.startsWith('Forbidden Fortress')).map(p=>source('pack:'+p,p))}
             </details>

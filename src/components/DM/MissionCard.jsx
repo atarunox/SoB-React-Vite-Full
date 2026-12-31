@@ -1,6 +1,6 @@
 import {includedMission} from '../../utils/expansions';
 import {useWorld} from '../../context/WorldContext';
-import {themeOf,FORTRESS} from '../../utils/themes';
+import {themeOf,FORTRESS,SETTING_LABEL} from '../../utils/themes';
 import React, { useState } from 'react';
 import { WARMASTERS, missionWarmaster } from '../../data/enemies/threatLeaders';
 import CardActions from './CardActions';
@@ -45,6 +45,7 @@ export function MissionPicker({ draft, setDraft, normalHold = 7 }) {
       <option value="">None, or my own</option>
       {packs.map(([pack, fortress]) => <optgroup key={pack} label={fortress && !pack.startsWith(FORTRESS) ? `${FORTRESS}: ${pack}` : pack}>{MISSIONS.filter((m) => m.pack === pack).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</optgroup>)}
     </select>
+    {picked && missionWorld(picked) && missionWorld(picked) !== FORTRESS && themeOf(missionWorld(picked)) !== 'Mines' && <p className="text-sm"><b>{SETTING_LABEL[themeOf(missionWorld(picked))]} Mission.</b> It starts in {missionWorld(picked)} and only uses that setting’s decks.</p>}
     {picked && missionWorld(picked) === FORTRESS && <p className="text-sm"><b>{FORTRESS} Mission.</b> It uses the Fortress map, Encounter and Threat decks.</p>}
     {picked && <Fold title="Read this Mission" key={picked.id}><MissionText mission={picked} /></Fold>}
   </div>;

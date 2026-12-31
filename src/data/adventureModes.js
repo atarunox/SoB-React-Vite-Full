@@ -1,5 +1,6 @@
 import { mineEncounters } from './encounters/mineEncounters.js';
 import { fortressEncounters } from './encounters/fortressEncounters.js';
+import { valleyEncounters } from './encounters/valleyEncounters.js';
 import { withPrinted } from './encounters/encounterPrinted.js';
 // Optional modes from the Adventure packs "The Next Big Score" and "Long Arm of
 // the Law", read off Bryan's scans of 27 December 2026. Every mode is off unless
@@ -131,6 +132,20 @@ const FORTRESS_MODES = [
       ['Hope', 'Whenever a Threat card is drawn, each Hero may Recover a Grit or remove a Corruption Point.']] },
 ];
 
+// Adventure cards of the 2021 Kickstarter packs, scanned 30 December 2026. The Ragnarok Encounters and the back of the City of Gold card are not scanned yet.
+const TRIBAL = (health) => ({ name: 'A Lost City of Legend', text: `+2 Damage on its Attacks and +${health} Health.`, stats: { damage: 2, health } });
+const PLEDGE_MODES = [
+  { id: 'cityOfGold', name: 'City of Gold Adventure', pack: 'Valley of the Serpent Kings', needs: [], deck: valleyEncounters.filter((c) => c.stamp), deckName: 'City of Gold', chance: 4, from: 3,
+    enemyChanges: [{ any: ['Tribal', 'Beast'], card: TRIBAL(2), big: TRIBAL(4) }],
+    rules: [['Where', 'For any Mission that starts in the Swamps of Jargono, the Spanish Fort or The Canyons.'], also('City of Gold'), ['A Lost City of Legend', 'All Tribal and Beast Enemies are +2 Damage on their Attacks and +2 Health (+4 if Large or bigger).'],
+      ['Deadly Traps', 'Whenever a Clue is found, every Hero makes an Agility 6+ or Cunning 6+ test. If failed, take D6 Hits that do 2 Damage each.'], ['Golden Treasures', 'All Nothing Here Scavenge cards let you take 1 Corruption Hit to draw a Loot card. All Loot cards include +$150.']] },
+  { id: 'ragnarok', name: 'Ragnarok Adventure', pack: 'Gates of Valhalla', needs: [], deck: table('Ragnarok'), deckName: 'Ragnarok', chance: 3, from: 4,
+    rules: [['Where', 'For any Mission that starts in the Norse Lands.'], ['Ragnarok Encounters', 'Whenever you draw one or more Encounters, roll a D6. On 4+ also draw one Ragnarok Encounter.'],
+      ['The End Times', 'Whenever the Darkness moves 1 or more spaces, it moves 1 extra. The Heroes may together spend Grit equal to the number of Heroes to stop it from moving at all.'],
+      ['Great Battle of the World', 'Whenever a Clue is found, every Hero may Recover 1 Grit. For each Clue found this Adventure, all Enemies are +1 Combat/Shot, +2 Health and +5 XP.'],
+      ['Extra Reward', 'Each Hero gains 1 Health or 1 Sanity. With 3 or more Clues found, also draw a Norse Lands Artifact and gain $400.'], ['Extra Failure', 'Every Camp Location is Wrecked on a D6 roll of 3+, and each Hero loses 1 Health and 1 Sanity permanently.']] },
+];
+
 export const MODES = [
   { id: 'bigScore', name: 'The Next Big Score', pack: 'The Next Big Score', needs: ['Outlaw', 'Performer'], deck: BIG_SCORE_ENCOUNTERS, deckName: 'Big Score',
     rules: [['Extra Encounters', 'Whenever you draw one or more Encounters, also draw one Big Score Encounter.'], ['Roles', 'Each Hero takes a different Role for the Adventure.'],
@@ -153,7 +168,7 @@ export const MODES = [
     rules: [['One-off games only', 'This is not intended for campaign play. Heroes will likely become very overpowered. It can also help new or struggling Heroes for one Adventure.'],
       ['Loot and Scavenge', 'All Loot and Scavenge cards come from the One Shot decks. Your normal decks are not used or changed.'],
       ['Bonus Upgrades', 'At the start of any Turn, Heroes may spend Gold and Dark Stone on Bonus Upgrades. They are discarded at the end of the Adventure.']] },
-  ...FORTRESS_MODES,
+  ...FORTRESS_MODES, ...PLEDGE_MODES,
 ];
 export const modeById = (id) => MODES.find((m) => m.id === id) || null;
 export const PERSONAL_STAKES = 'Personal Stakes – To Hit rolls of 6+ are -1 Defense for the Hero. Against a Law Hero they are also +2 Damage.';

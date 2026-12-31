@@ -50,7 +50,7 @@ export function itemCatalog({ shops = [], scanned = {}, hexcrawl = false } = {})
     const grant = tokenGrant(c);
     list.push(entry(c, kind, from(c), grant && oneUse(c) ? inBag(grant) : null));
   } };
-  add(gearCards.filter((c) => !c.unscanned && (hexcrawl || c.source !== 'Hexcrawl')), 'Gear', (c) => (c.source === 'Hexcrawl' ? 'Hexcrawl' : c.packId ? 'Optional pack' : c.feudal ? 'Fortress Gear deck' : 'Gear deck'));
+  add(gearCards.filter((c) => !c.unscanned && (hexcrawl || c.source !== 'Hexcrawl')), 'Gear', (c) => (c.source === 'Hexcrawl' ? 'Hexcrawl' : c.packId ? 'Optional pack' : c.gearHome ? c.gearHome + ' Gear deck' : c.feudal ? 'Fortress Gear deck' : 'Gear deck'));
   add(additionalCards(gearCards, scanned.gear || []), 'Gear', () => 'Scanned');
   add(mineArtifacts, 'Artifact', () => 'Mines');
   add(otherWorldArtifacts, 'Artifact', (c) => c.world || 'Other World');

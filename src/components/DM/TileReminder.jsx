@@ -1,5 +1,6 @@
 import React from 'react';
-import { ENCOUNTER_DECKS, advancedEncounter } from '../../data/encounters';
+import { advancedEncounter } from '../../data/encounters';
+import { encounterDeckOf } from '../../utils/worldDecks';
 import { withScans } from '../../utils/printedDecks.js';
 import { useScannedCards } from '../../hooks/useScannedCards';
 import CardActions from './CardActions';
@@ -14,7 +15,7 @@ const STATUS = [['ready', 'Not played yet'], ['play', 'In play'], ['done', 'Done
  * `apply` works the card out right here, for a map without a mission.
  */
 export default function TileReminder({ mark, world, tile, onStatus = null, onPlay = null, onEnd = null, wait = null, apply = false, manual = false, close }) {
-  const deck = withScans(ENCOUNTER_DECKS[world] || ENCOUNTER_DECKS.Mines, useScannedCards('encounter', world));
+  const deck = withScans(encounterDeckOf(world), useScannedCards('encounter', world));
   const card = mark.card || advancedEncounter(mark.name, deck);
   return <section className="tile-reminder" aria-label={`${mark.name}, tile ${tile}`}>
     <p><b>Tile {tile}{mark.advanced ? ' · Advanced encounter' : ' · In play'}</b></p>

@@ -2,6 +2,7 @@ import { WORLD_CARDS } from '../worldCards.js';
 import { mineCards } from './mineCards.js';
 import { blastedWastesCards } from './blastedWastesCards.js';
 
+const printed = (prefix) => ([id, name, advanced]) => ({ id: `${prefix}_${id}`, name, image: `/assets/images/maps/other/${prefix}_${id}.jpg`, ...(advanced && { advancedEncounter: { name: advanced } }) });
 export const MAP_DECKS = {
   Mines: mineCards,
   'Blasted Wastes': blastedWastesCards,
@@ -148,6 +149,13 @@ export const MAP_DECKS = {
     {"id": "forest_stairs_of_ruin", "name": "Stairs of Ruin", "image": "/assets/images/maps/other/forest_stairs_of_ruin.jpg", "advancedEncounter": {"name": "Thorned Brambles"}},
     {"id": "forest_tree_of_decay", "name": "Tree of Decay", "image": "/assets/images/maps/other/forest_tree_of_decay.jpg", "advancedEncounter": {"name": "The Blood Tree"}, "note": "Add D3 Decayed Trees. Each is Cover 6+ for models next to it."},
   ],
+  'Valley of the Serpent Kings': [
+    ...[['corner_passage', 'Corner Passage'], ['burial_crypt', 'Burial Crypt', 'Sunken Tomb'], ['stone_tower', 'Stone Tower', 'Ancient Watchtower'], ['overgrown_ruins', 'Overgrown Ruins', 'Reclaimed by the Swamp'],
+      ['tribal_settlement', 'Tribal Settlement', 'Abandoned Huts'], ['treasure_chamber', 'Treasure Chamber', 'Golden Riches'], ['t_junction_passage', 'T-Junction Passage'], ['a_temple_courtyard', 'A Temple Courtyard'], ['mid_passage', 'Mid Passage']].map(printed('valley'))],
+  'Spanish Fort': [
+    ...[['the_armory', 'The Armory', 'Cursed Steel'], ['fortress_tower', 'Fortress Tower', 'The Iron Mask'], ['mid_passage', 'Mid Passage'], ['dining_hall', 'Dining Hall', 'Last Meal'], ['a_rampart', 'A Rampart'],
+      ['t_junction_passage', 'T-Junction Passage'], ['fort_vault', 'Fort Vault', 'Gold Fever'], ['corner_passage', 'Corner Passage'], ['smashed_wall', 'Smashed Wall', 'Invasive Jungle']].map(printed('spanish')),
+    { id: 'spanish_broken_t_junction_passage', name: 'Broken T-Junction Passage', image: '/assets/images/maps/other/spanish_broken_t_junction_passage.jpg', note: 'Roll a D6 for which way it turns. At the end of this turn, draw 2 Encounters.' }],
   'Belly of the Beast': [
     {"id": "belly_a_moist_airway", "name": "A Moist Airway", "image": "/assets/images/maps/other/belly_a_moist_airway.jpg"},
     {"id": "belly_tasting_room", "name": "Tasting Room", "image": "/assets/images/maps/other/belly_tasting_room.jpg", "advancedEncounter": {"name": "A Million Tongues"}},
@@ -174,6 +182,8 @@ export const MAP_DECKS = {
 
 // Cards the printed decks hold twice, counted from Bryan's scans.
 const TWICE = {
+  'Valley of the Serpent Kings': ['A Temple Courtyard'],
+  'Spanish Fort': ['A Rampart'],
   Mines: ['A Reinforced Room'],
   'Caverns of Cynder': ['A Lava Bridge', 'A Magma Tunnel'],
   Jargono: ['A Murky Clearing', 'A Swampy Trail'],

@@ -9,6 +9,7 @@ import { VILLAGE_TYPES } from '../../data/townLocations/FeudalVillage/villageTyp
 import { VILLAGE_SIZES } from '../../data/townLocations/FeudalVillage/expanded';
 import { TOWN_KINDS, buildVillage, noTown, rollVillageType, townKind, townRules } from '../../utils/townTypes';
 import { FORTRESS, crossThemesOn, otherWorlds } from '../../utils/themes';
+import { homeDeck } from '../../utils/homeDecks';
 import { useWorld } from '../../context/WorldContext';
 import { BLASTED_WASTES_TOWN_IDS, FEUDAL_VILLAGE_IDS, FRONTIER_TOWN_IDS, shopDataById } from '../../data/shopDataByID';
 import { useAdventure } from '../../context/AdventureContext';
@@ -40,7 +41,7 @@ export default function TownTypePanel() {
   const heroes = (posse || []).filter((h) => (h.rosterStatus ?? 'active') === 'active');
   const offers = state.townOffers || [];
   const { world } = useWorld() || {};
-  const kind = townKind(state, world), feudal = kind === 'feudal', TYPES = feudal ? VILLAGE_TYPES : kind === 'wastes' ? {} : TOWN_TYPES;
+  const kind = townKind(state, world), feudal = kind === 'feudal', home = homeDeck(world, state), TYPES = feudal ? VILLAGE_TYPES : kind === 'wastes' ? {} : TOWN_TYPES;
   const [size, setSize] = useState('medium');
   const standing = { frontier: FRONTIER_TOWN_IDS, wastes: BLASTED_WASTES_TOWN_IDS, feudal: FEUDAL_VILLAGE_IDS }[kind].filter((id) => !rules.closed(id));
 
@@ -83,8 +84,8 @@ export default function TownTypePanel() {
   }
 
   // Special stock: Fresh Supplies, Black Market Alley and strange Artifacts.
-  const gearOffer = (extra) => { const item = registry.drawGear(feudal); return item && { key: Math.random().toString(36).slice(2), item, ...extra }; };
-  const away = otherWorlds(feudal ? FORTRESS : 'Mines', WORLDS, crossThemesOn(state));
+  const gearOffer = (extra) => { const item = registry.drawGear(feudal || home); return item && { key: Math.random().toString(36).slice(2), item, ...extra }; };
+  const away = otherWorlds(feudal ? FORTRESS : home, WORLDS, crossThemesOn(state));
   const artifactOffer = (extra) => { const from = feudal && extra.kind === 'market' ? [FORTRESS, ...away] : away, world = from[Math.floor(Math.random() * from.length)], item = registry.drawOtherWorldArtifact(world); return item && { key: Math.random().toString(36).slice(2), item, world, ...extra }; };
   const worldOffer = (name, extra) => { const item = registry.drawOtherWorldArtifact(name); return item && { key: Math.random().toString(36).slice(2), item, world: name, ...extra }; };
   /** Village stock: a few cards at once, at the price printed on the event. */

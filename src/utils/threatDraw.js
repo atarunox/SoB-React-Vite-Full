@@ -1,13 +1,15 @@
 import { printedThreats } from '../data/enemies/printedThreats.js';
 import { THREAT_DECKS } from '../data/enemies/threatDecks.js';
 import { normalizeEnemyData } from './enemyUtils.js';
-import { FORTRESS, otherWorlds, themeOf } from './themes.js';
+import { FORTRESS, deckWorlds, otherWorlds, themeOf } from './themes.js';
 import { THREAT_LEADERS } from '../data/enemies/threatLeaders.js';
 
 const pick = (array, random) => array[Math.floor(random() * array.length)];
 const peril = [3, 3, 4, 4, 5, 6]; // diceHelpers.rollPeril
 export function quantity(value, random = Math.random) {
   if (/^[1-9]\d*$/.test(value)) return Number(value);
+  const either = /^(\d+)\|(\d+)$/.exec(value); // Rival Enemies: a D6 of 1-3 is the first number, 4-6 the second.
+  if (either) return Number(either[random() < 0.5 ? 1 : 2]);
   const match = /^(\d*)\s*(D3|D6|D8|Peril(?: Die)?)(?:\+(\d+))?$/i.exec(value);
   if (!match) return null;
   let total = Number(match[3] || 0);
@@ -63,7 +65,8 @@ export function sheetStats(cards, world, sheet, brutal, heroes) {
 export function threatPool(world, level, start) {
   const key = world?.replace(/^OtherWorld: /, '');
   const region = ({Jargono:'Swamps of Jargono', Cynder:'Caverns of Cynder'})[key] || key;
-  const local = printedThreats.filter(c => c.world === region);
+  // Two printings of one World are one deck when the DM joined them.
+  const joined = deckWorlds(region), local = printedThreats.filter(c => joined.includes(c.world) || (c.world === 'Swamps of Jargono' && joined.includes('Jargono')));
   const epic = local.filter(c => c.level === 'epic');
   const scaled = local.filter(c => c.level === null);
   if (level === 'epic' && epic.length) return {world:region, cards:epic};

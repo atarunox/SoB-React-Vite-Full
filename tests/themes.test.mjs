@@ -17,7 +17,7 @@ test.afterEach(() => setCrossing(false));
 test('each World card belongs to one theme, and draws stay in it unless crossover is on', () => {
   const all = drawableWorlds(WORLD_CARDS), feudal = themeWorlds(all, FORTRESS, false), west = themeWorlds(all, 'Mines', false);
   assert.equal(feudal.length, 8);
-  assert.equal(feudal.length + west.length, all.length);
+  assert.equal(feudal.length + west.length + themeWorlds(all, 'Spanish Fort', false).length, all.length);
   assert.ok(west.some((w) => w.name === 'Jargono') && !west.some((w) => w.name === 'Belly of the Beast'));
   assert.equal(themeWorlds(all, FORTRESS, true).length, all.length);
   for (const w of artifactWorlds(all, FORTRESS, false)) assert.ok(otherWorldArtifacts.some((a) => a.world === w.name), w.name);

@@ -9,6 +9,7 @@ import { gearCards } from '../../data/items/gearCards';
 import { mineArtifacts } from '../../data/items/mineArtifacts';
 import { otherWorldArtifacts } from '../../data/items/otherWorldArtifacts';
 import { DARKNESS_CARDS } from '../../data/darknessCards';
+import { SPANISH_DARKNESS, SPANISH_DREAD } from '../../data/spanishDarkness';
 import { FORTRESS_DARKNESS, FORTRESS_DREAD } from '../../data/fortressDarkness';
 import { villageDailyEvents } from '../../data/townLocations/FeudalVillage/villageDaily';
 import { MISSIONS, MISSION_RULES } from '../../data/missions';
@@ -187,6 +188,8 @@ export default function DMCardLibrary() {
       { id: 'growingDread', label: 'Growing Dread', cards: [...GROWING_DREAD_CARDS, ...sDread], detail: textOf },
       { id: 'fortressDarkness', label: 'Fortress Darkness', cards: once(FORTRESS_DARKNESS), detail: textOf },
       { id: 'fortressDread', label: 'Fortress Growing Dread', cards: once(FORTRESS_DREAD), detail: textOf },
+      { id: 'spanishDarkness', label: 'Spanish Fort Darkness', cards: once(SPANISH_DARKNESS), detail: textOf },
+      { id: 'spanishDread', label: 'Spanish Fort Growing Dread', cards: once(SPANISH_DREAD), detail: textOf },
       { id: 'villageDaily', label: 'Village Daily Events', cards: once(villageDailyEvents), detail: textOf },
       { id: 'encounter', label: 'Encounters',
         cards: [...Object.entries(ENCOUNTER_DECKS).flatMap(([w, a]) => flatten(a, w)), ...sEnc],
@@ -198,7 +201,7 @@ export default function DMCardLibrary() {
       { id: 'mission', label: 'Missions', cards: missionCards, detail: textOf },
       { id: 'missionRule', label: 'Mission rules', cards: MISSION_RULES, detail: textOf },
       { id: 'nightmare', label: 'Ruinous Nightmares', cards: [...ruinousNightmares], detail: textOf },
-    ].map(cat => ({ ...cat, cards: cat.cards.filter(c => c._docId || !c.noDraw || c.townOnly || c.pack || c.feudal) }));
+    ].map(cat => ({ ...cat, cards: cat.cards.filter(c => c._docId || !c.noDraw || c.townOnly || c.pack || c.feudal || c.gearHome) }));
   }, [enemyMap, sGear, sLoot, sArtifact, sDark, sDread, sEnc, sMap, sDepth, hexOn]);
 
   const [limit,setLimit] = useState(24);
