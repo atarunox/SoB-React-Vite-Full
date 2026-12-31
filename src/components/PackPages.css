@@ -1,0 +1,13 @@
+.pack-pages,.pack-hand{background:#fff7e5;color:#321d13;border:1px solid #ad825e;border-radius:8px;margin:8px 0;padding:0 10px}
+.pack-pages summary,.pack-hand summary{cursor:pointer;min-height:44px;padding:11px 0;font-weight:bold}
+.pack-pages h3{margin:12px 0 6px;font-weight:bold}
+.pack-pages button,.pack-pages input,.pack-hand button,.pack-hand select,.pack-hand input{width:100%;min-height:44px;white-space:normal;border:1px solid #90634b;border-radius:6px;margin:3px 0;padding:6px;background:#fffaf0;color:#321d13}
+.pack-sheet{position:fixed;margin:auto;padding:0;width:min(96vw,960px);max-width:96vw;max-height:94dvh;color:#311d13;background:#fff7e5;border-radius:10px}
+.pack-sheet::backdrop{background:#170f0ace}
+.pack-sheet header{display:flex;gap:6px;padding:4px 8px}
+.pack-sheet header button{flex:1;min-height:44px}
+.pack-scroll{overflow:auto;max-height:calc(94dvh - 60px);overscroll-behavior:contain}
+.pack-scroll>div{position:relative}
+.pack-scroll img{position:absolute;top:50%;left:50%;display:block;width:100%;height:100%;min-height:0;object-fit:contain;max-width:none}
+.pack-hand>div{display:flex;align-items:center;gap:8px}
+.pack-hand>div button{width:auto;flex:1}

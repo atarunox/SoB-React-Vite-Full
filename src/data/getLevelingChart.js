@@ -25,7 +25,9 @@ import lawman from './levelingCharts/lawmanLevelingChart';
 import preacher from './levelingCharts/preacherLevelingChart';
 import rancher from './levelingCharts/rancherLevelingChart';
 
+import {packCharts} from './packProgression.js';
 const baseMap = {
+  ...packCharts,
   Bandido: bandido,
   DarkStoneShaman: darkstoneshaman,
   Gunslinger: gunslinger,

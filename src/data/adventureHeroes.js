@@ -1,5 +1,12 @@
 // Read off the printed Hero sheets in Bryan's scans. Rules are condensed.
-// No level charts, class decks or starting card texts have been scanned yet.
+
+const strikeTeam = (max, skills, melee, hp, defense, sanity, gear) =>
+  hero(skills, ['4+', melee], [hp, defense], [sanity, '4+'], ['OtherWorld', 'Trederra', 'Alien', 'Soldier'], [
+    'Max Strike ' + max + '.',
+    'Choose a Trederran Faction. Draw one Trederran Team Ability for the pool at the start of each Adventure.',
+    'Gain 1 Strike on a successful Hold Back the Darkness roll, excluding Depth Events. Spend 1 to prevent a Wound or Sanity damage or gain +2 Move this turn. Spend 2 for an extra Skill die or to reroll a To Hit die, even after a reroll.',
+  ], gear);
+
 const hero = (skills, [ranged, melee], [health, defense], [sanity, willpower], keywords, abilities, startingItems, extra = {}) => {
   const [Agility, Cunning, Spirit, Strength, Lore, Luck, Initiative] = skills;
   return {
@@ -45,6 +52,16 @@ export const ADVENTURE_HEROES = {
     ['Norse', 'Traveler'], viking(4), ["Huscarl's Bow", 'Norse Sword', 'Shield']),
   'Viking - Berserker': hero([4, 1, 3, 3, 2, 2, 5], ['5+', '5+'], [16, '5+'], [8, '3+'],
     ['Norse', 'Traveler', 'Fanatic'], viking(8), ['Berserker Axe', 'Berserker Axe', 'Wolf Pelt']),
+  'Trederran - Specialist': strikeTeam(4, [2,2,3,3,1,4,2], '4+', 9, '3+', 11, ['Strike Team Helmet','T-16 Field Pistol']),
+  'Trederran - Sergeant': strikeTeam(4, [3,3,2,2,4,1,4], '3+', 11, '4+', 11, ["Commander's Gas Mask","Sergeant's Sabre",'Mk 3 Trench Pistol']),
+  'Trederran - Legionnaire': strikeTeam(5, [3,1,2,4,3,2,3], '4+', 13, '4+', 9, ['Trederran Long Coat','Strike Team Helmet','Pathfinder Harness','T-80 DS Carbine']),
+  'Trederran - Engineer': strikeTeam(6, [3,4,1,2,2,3,5], '5+', 9, '4+', 13, ['Stealth Hood','Arc Light Pistol','V-Wave Scanner']),
+  'Questing Knight': hero([2,2,3,4,3,1,3], ['4+','4+'], [12,'4+'], [12,'4+'],
+    ['Knight','Soldier','Showman'], [
+      'Honor 2.',
+      'Choose one of two Heraldry cards and draw a Knightly Quest. Refresh Honor each turn. Spend Honor before rolling a die eligible for Grit to roll a D8 instead.',
+      'No Tech or Gun items. Fleeing costs 2 Honor until you successfully complete an Adventure.',
+    ], ['Platemail Armor',"Knight's Helm",'Chivalric Shield','Valiant Sword']),
   'Greek Champion': hero([3, 3, 3, 3, 2, 2, 4], ['5+', '3+'], [10, '4+'], [10, '5+'],
     ['Myth', 'Greek', 'Soldier'], [
       'Max Favor 4.',

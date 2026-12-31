@@ -176,7 +176,7 @@ export async function equippedAttack({option,picks,scopes,hero,enemy,ui,getStat,
     const crit=critical && (!immune || bypass);
     const ignore=p.ignoresDefense || bonuses.some(b=>b.ignoresDefense);
     const label=p.name+' hit '+(i+1)+(crit?' (critical)':'');
-    const dice=[p.damageDie,...p.damageDice,...(crit?p.critDamageDice:[]),...bonuses.flatMap(b=>b.damageDice)];
+    const dice=[crit && p.critDamageDie || p.damageDie,...p.damageDice,...(crit?p.critDamageDice:[]),...bonuses.flatMap(b=>b.damageDice)];
     const diceRolled=[];
     for (const spec of dice) diceRolled.push({spec,label,value:await die(spec,label+' damage')});
     damageGroups.push({diceRolled,p,r,crit,ignore,bypass,bonuses,label});
@@ -200,7 +200,7 @@ export async function equippedAttack({option,picks,scopes,hero,enemy,ui,getStat,
       wounds-=saves.filter(n=>n>=target).length;
       log.push(name+' ['+saves.join(', ')+'] → '+wounds+' wounds left.');
     }
-    if (!p.ignoresArmor && !bonuses.some(b=>b.ignoresArmor)) await save(armor,'Armor');
+    if (!(crit && p.critIgnoresArmor) && !p.ignoresArmor && !bonuses.some(b=>b.ignoresArmor)) await save(armor,'Armor');
     totalWounds+=wounds;
   }
   if (Object.keys(patch).length) updateHero(heroId,patch);

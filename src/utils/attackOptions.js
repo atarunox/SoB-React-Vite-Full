@@ -251,6 +251,8 @@ export function getAttackOptions(hero, target = null, help = []) {
   options.push(build({ id: 'melee', type: 'melee', weapons: [normal[0] || null],
     label: normal.map((m) => m.item.name).join(' + ') || 'Unarmed' }));
   options[0].parts[0].name = options[0].label;
+  if (normal.some(m => cardIdOf(m.item) === 'starter_hero_s_sword'))
+    Object.assign(options[0].parts[0], {critDamageDie:8, critIgnoresArmor:true});
   for (const m of free) options.push(build({ id: `melee:${m.slot}`, type: 'melee', weapons: [m], label: m.item.name }));
   for (const g of guns) {
     const id = `ranged:${g.slot}`;

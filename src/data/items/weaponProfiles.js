@@ -9,6 +9,7 @@
 const D8_GUN = { hitDie: 8, damageDie: 8, critOn: 6 };
 
 export const WEAPONS = {
+  starter_bow_of_the_hunt: { kind:'bow', range:10, shots:2, critOn:5 },
   // Feudal Village shops
   fv_light_sword: { melee: true }, fv_dissection_blade: { melee: true, note: 'Requires Cunning 4.' }, fv_katana: { melee: true }, fv_poisoned_dagger: { melee: true }, fv_pirates_blade: { melee: true },
   fv_yari_spear: { melee: true, damageDie: 8, note: 'May assign Combat Hits to models up to 2 spaces away.' },

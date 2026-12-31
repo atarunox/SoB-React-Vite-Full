@@ -24,6 +24,7 @@ export const LIBRARY_ENTRIES = [
       { item: "Hellfire Sake", description: "Discard to gain D6 Fury Tokens. (Samurai only)", source: "Forbidden Fortress" },
       { item: "Herbs", description: "Discard to Heal 2D6 Wounds from yourself or an adjacent Hero.", source: "Doc's Office" },
       { item: "Holy Water", description: "Free Attack. Discard to throw it (Range 5): D8 Wounds to one Undead or Demon Enemy, ignoring Defense and Armor. Or a Holy Hero may Heal 2D6 Wounds.", source: "Church" },
+      { item: "Merlin's Powder", description: "Ranged Free Attack. Range Strength +3. A miss bounces D3 times like Dynamite. All models there or adjacent take D3 unpreventable Wounds and −1 Defense until turn end.", source: "Questing Knight" },
       { item: "Javelin", description: "Free Attack. Discard to throw it: Range Strength +3, 1 Shot, +2 Damage. Uses your Melee To Hit.", source: "Various" },
       { item: "Junk Bomb", description: "Free Attack. Discard to throw it like Dynamite. Everyone in that space and the spaces next to it takes 2D6-5 Wounds, ignoring Defense.", source: "Wasteland Workshop" },
       { item: "Lantern Oil", description: "Discard to Re-roll one of the dice in a Hold Back the Darkness roll.", source: "Street Market" },

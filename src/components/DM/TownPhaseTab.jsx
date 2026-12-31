@@ -1,3 +1,5 @@
+import {campClass} from '../../data/packPages';
+import TrederranCamp from '../TrederranCamp';
 import CardActions from './CardActions';
 import React, { useState } from 'react';
 import { travelHazardChart } from '../../data/charts/travelHazardChart';
@@ -36,6 +38,7 @@ export default function TownPhaseTab({ posse = [], updateHero }) {
 
   return (
     <div className="dm-town">
+      {(state.overland?.camp || posse.some(h=>campClass(h?.heroClass))) && <TrederranCamp dm/>}
       <TownStayManager posse={posse} updateHero={updateHero} travel={travel}>
         <TownTypePanel />
       </TownStayManager>

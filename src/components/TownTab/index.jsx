@@ -1,3 +1,5 @@
+import {campClass} from '../../data/packPages';
+import TrederranCamp from '../TrederranCamp';
 import {campaignStorage} from '../../utils/campaignStorage.js';
 import './Town.css';
 import { useTownPrompt } from './TownPrompt';
@@ -3048,6 +3050,7 @@ const foWorldArtifactOffer =
   return (
     <div className="hero-town">
       {townSheet}
+      {hero && (adventure?.overland?.camp || campClass(hero.heroClass)) && <TrederranCamp hero={hero}/>}
       <div className="town-row">
         <h2 className="text-xl font-bold">
           {townLabel}

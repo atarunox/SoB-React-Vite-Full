@@ -9,6 +9,7 @@ import { factionOf } from '../data/factions.js';
 const STATS = { agility: 'Agility', cunning: 'Cunning', spirit: 'Spirit', strength: 'Strength', lore: 'Lore', luck: 'Luck',
   initiative: 'Initiative', combat: 'Combat', move: 'Move', health: 'Health', 'max health': 'Health', maxhealth: 'Health',
   sanity: 'Sanity', 'max sanity': 'Sanity', maxsanity: 'Sanity', grit: 'Grit', 'max grit': 'Grit', maxgrit: 'Grit',
+  'max favor':'Max Favor', honor:'Max Honor', 'max honor':'Max Honor',
   'max fury': 'Max Fury', 'max ki': 'Max Ki', mana: 'Max Mana', faith: 'Max Faith', fortune: 'Max Fortune', 'max corruption': 'Max Corruption', 'corruption resistance': 'Max Corruption', 'spirit magik': 'Spirit Magik',
   'side bag capacity': 'Side Bag', 'side bag token capacity': 'Side Bag', defense: 'Defense', willpower: 'Willpower',
   armor: 'Armor', 'spirit armor': 'Spirit Armor', melee: 'Melee To-Hit', 'melee to hit': 'Melee To-Hit', 'melee to-hit': 'Melee To-Hit',
@@ -36,6 +37,7 @@ function parseOne(text) {
 export function parseReward(text) {
   const t = String(text ?? '').replace(/[.]\s*$/, '').trim();
   if (!t) return [];
+  if (/^\+Peril Die Health\/Sanity \(any mix\)$/i.test(t)) return [{mix:'Peril'}];
   const mix = t.match(/^\+(\d+|D\d+)\s+Health\/Sanity \(any mix\)$/i);
   if (mix) return [{ mix: /^D/i.test(mix[1]) ? mix[1].toUpperCase() : Number(mix[1]) }];
   const parts = [];

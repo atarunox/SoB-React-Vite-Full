@@ -7,11 +7,11 @@ import { collectGearMods } from './calculateStats.js';
 import { equippedItems } from './items.js';
 
 // These are ready to spend at the start of each turn. The rest are earned, so they start at 0.
-const REFILL = ['Mana', 'Faith', 'Magik'];
+const REFILL = ['Mana', 'Faith', 'Magik', 'Honor'];
 // The Gambler starts with all of it, but it does not come back each turn.
 const STARTS_FULL = [...REFILL, 'Fortune', 'Dead Eye'];
 const SIX_SHOOTER = 6; // The Gunslinger's Six Shooter Template: six bullets, loaded for each game.
-const PRINTED = /^(?:Max )?(Fury|Ki|Mana|Faith|Rage|Ambition|Favor|Fortune) (\d+)\.$/;
+const PRINTED = /^(?:Max )?(Fury|Ki|Mana|Faith|Rage|Ambition|Favor|Fortune|Honor|Strike) (\d+)\.$/;
 
 export const poolField = (name) => 'current' + name.replace(' ', '');
 
@@ -48,5 +48,6 @@ export function heroPool(hero) {
 /** The Six Shooter "starts each game fully loaded". */
 export function fillForAdventure(hero) {
   const pool = heroPool(hero);
-  return pool?.name === 'Dead Eye' ? { [pool.field]: pool.max } : {};
+  if (pool?.name === 'Favor') return { currentFavor: Math.min(pool.max, pool.value + ((hero.selectedClassCard || hero.classCard)?.id === 'hero_of_legend' ? 2 : 1)) };
+  return pool?.name === 'Dead Eye' || pool?.name === 'Honor' ? { [pool.field]: pool.max } : {};
 }

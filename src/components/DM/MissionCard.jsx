@@ -1,3 +1,4 @@
+import {PageButton} from '../PackPages';
 import {includedMission} from '../../utils/expansions';
 import {useWorld} from '../../context/WorldContext';
 import {themeOf,FORTRESS} from '../../utils/themes';
@@ -15,6 +16,7 @@ const Fold = ({ title, children, ...rest }) => <details className="rounded borde
 
 export function MissionText({ mission: m }) {
   return <div className="space-y-3 text-sm">
+    {m.page && <div className="pack-hand"><PageButton number={m.page}>Printed mission · {m.name}</PageButton></div>}
     <p><b>Goal.</b> {m.goal}</p>
     <p><b>Set up.</b> {m.setup}</p>
     <Rows title="Special Rules" rows={m.rules} />

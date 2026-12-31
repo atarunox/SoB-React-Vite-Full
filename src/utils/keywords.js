@@ -23,7 +23,7 @@ export function wornKeywords(hero) {
 }
 
 /** From a Trederran Faction card, or from being a Vampire, Zombie or Werewolf Hero. */
-const cardKeywords = (hero) => [...(factionOf(hero)?.keywords || []), ...(Array.isArray(hero?.conditions?.curse) ? hero.conditions.curse : []).flatMap((c) => (c && !c.removed && c.keywords) || []),
+const cardKeywords = (hero) => [...((hero.selectedClassCard || hero.classCard)?.id === 'guiding_visions' ? ['Holy'] : []),...(factionOf(hero)?.keywords || []), ...(Array.isArray(hero?.conditions?.curse) ? hero.conditions.curse : []).flatMap((c) => (c && !c.removed && c.keywords) || []),
   ...(Array.isArray(hero?.conditions?.permanent) ? hero.conditions.permanent : []).flatMap((c) => (c?.honor && !c.removed && c.keywords) || [])];
 
 /** The Hero's own keywords plus those from worn items. Save only getKeywords(). */

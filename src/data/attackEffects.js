@@ -33,6 +33,10 @@ const stoneHit = (self) => ({ ...(self ? { self: true } : { on: 'melee' }), ask:
 const notAdjacent = { on: 'melee', ask: 'Target is not adjacent to you', damage: 2 };
 
 export const ITEM_EFFECTS = {
+  starter_bow_of_the_hunt: [{self:true, vs:['Beast','Myth'], damage:1}],
+  starter_dragon_sword: [{on:'melee',damage:1},{on:'melee',size:'Large',damage:1},{on:'melee',size:'XL',damage:1}],
+  starter_hero_s_sword: [{on:'melee',note:'For Critical Hits use D8 Damage and ignore Armor.'}],
+  starter_valiant_sword: [{on:'melee',note:'Once per turn spend 1 Honor for +1 Damage on all Combat Hits.'}],
   fv_naginata: [notAdjacent],
   fv_brotherhood_naginata: [notAdjacent, { on: 'melee', ask: 'Killed a Demon or Dragon Army Enemy: +1 Combat', dice: 1, limit: 'turn' }],
   fv_initiate_spear: [stoneHit(), { on: 'melee', ask: 'Held in both hands: D8 for Damage', damageDie: 8 }], fv_brotherhood_bow: [stoneHit(true)],

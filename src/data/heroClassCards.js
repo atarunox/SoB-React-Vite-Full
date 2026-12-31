@@ -2,6 +2,16 @@ import { FORTRESS_CLASS_CARDS } from './fortressHeroes.js';
 
 export const HERO_CLASS_CARDS = {
   ...FORTRESS_CLASS_CARDS,
+  'Greek Champion': { classCards: [
+    { id:'cunning_trickery', name:'Cunning Trickery', effects:{Cunning:1}, description:'+1 Cunning. Recover 1 Grit if empty at turn start. Spend Grit for other Heroes, or once per turn spend 1 to make a group reroll its To Hit rolls against one Hero.' },
+    { id:'hunters_calling', name:"Hunter's Calling", effects:{rangedHit:'3+', meleeHit:'4+'}, description:'Act before tied Enemies. Ranged 3+, Melee 4+.', replaces:['Aegis Shield'], startingItems:['Bow of the Hunt'] },
+    { id:'hero_of_legend', name:'Hero of Legend', effects:{'Max Grit':1,'Max Favor':1,Strength:1}, description:'+1 Max Grit, Max Favor and Strength. Start each Adventure with an extra Grit and Favor.' },
+  ] },
+  'Questing Knight': { classCards: [
+    { id:'dragon_slayer', name:'Dragon Slayer', effects:{Initiative:1,'Max Grit':1,Cunning:1}, description:'+1 Initiative, Max Grit and Cunning. Immune to Fear. Once per turn ignore Endurance on one Hit.', replaces:['Valiant Sword'], startingItems:['Dragon Sword'] },
+    { id:'guiding_visions', name:'Guiding Visions', effects:{Initiative:2}, description:'+2 Initiative, Holy and 1 extra starting Grit. Once per turn spend 1 Honor and 1 Grit to replace a revealed card. Once per Adventure add an extra Quest marker when gaining one.' },
+    { id:'gallant', name:'Gallant', effects:{'Max Honor':1}, description:'+1 Honor. A natural 8 on a D8 Skill, Scavenge, Armor, Cover, Defense or To Hit roll counts as two successes.' },
+  ] },
   'Indian Scout': { classCards: [
     {"id":"heightened_senses","name":"Heightened Senses","description":"Once per turn reroll one To Hit or Defense die.","effects":{}},
     {"id":"savage_attack","name":"Savage Attack","description":"Once per turn spend 1 Grit for +2 Combat until turn end.","effects":{}},
@@ -348,3 +358,8 @@ export const HERO_CLASS_CARDS = {
 };
 
 
+
+// The Strike Team chooses a Trederran faction but does not take a Veteran upgrade.
+for (const role of ['Specialist','Sergeant','Engineer','Legionnaire']) {
+  HERO_CLASS_CARDS['Trederran - '+role] = {classCards:[], factions:HERO_CLASS_CARDS.TrederranVeteran.factions};
+}

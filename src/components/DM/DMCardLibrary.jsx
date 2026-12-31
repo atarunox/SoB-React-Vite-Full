@@ -3,6 +3,7 @@
 // (enemies incl. Scafford Lieutenants, gear, loot, artifacts, darkness, growing
 // dread, encounters, maps, Ruinous Nightmares) merged with anything scanned and
 // saved to the game. Scanned entries can be deleted here.
+import PackPages from '../PackPages';
 import React, { useMemo, useState } from 'react';
 import useEnemyCards from '../../hooks/useEnemyCards';
 import { gearCards } from '../../data/items/gearCards';
@@ -232,6 +233,7 @@ export default function DMCardLibrary() {
   return (
     <div className="dm-tool library-tool">
       <h2>Card Library</h2>
+      <PackPages/>
       <section className="tool-box">
         <label>Deck
           <select value={active} onChange={e=>setActive(e.target.value)}>

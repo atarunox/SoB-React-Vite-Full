@@ -38,7 +38,7 @@ test('Cynder encounters follow the printed cards', () => {
 });
 
 test('Adventure Heroes start with their printed keywords and items', () => {
-  assert.equal(Object.keys(ADVENTURE_HEROES).length, 10);
+  assert.equal(Object.keys(ADVENTURE_HEROES).length, 15);
   for (const [heroClass, h] of Object.entries(ADVENTURE_HEROES)) {
     assert.deepEqual(getClassKeywords(heroClass.replace(/\s+/g, '')), h.keywords);
     const hero = { heroClass, stats: { ...h.stats }, combat: h.combat, toHit: h.toHit };

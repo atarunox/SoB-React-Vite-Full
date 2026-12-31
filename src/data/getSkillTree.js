@@ -25,7 +25,9 @@ import skillTree_Lawman from './skillTrees/skillTree_Lawman.js';
 import skillTree_Preacher from './skillTrees/skillTree_Preacher.js';
 import skillTree_Rancher from './skillTrees/skillTree_Rancher.js';
 
+import {packTrees} from './packProgression.js';
 const baseMap = {
+  ...packTrees,
   Bandido: skillTree_Bandido,
   Cowboy: skillTree_Cowboy,
   Drifter: skillTree_Drifter,

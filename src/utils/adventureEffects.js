@@ -1,4 +1,5 @@
 // What changes on a hero when an Adventure starts and ends.
+import {packName,campClass} from '../data/packPages.js';
 import { passingMarkers } from './statusMarkers.js';
 import { stripOneShot } from './oneShotStrip.js';
 import { endAllies } from './allies.js';
@@ -59,9 +60,13 @@ export function startAdventure(hero, { gritToMax = false } = {}, id = String(Dat
   const max = Math.max(0, Number(calculateCurrentStats(next).stats.Grit) || 0);
   const noName = (hero.selectedClassCard || hero.classCard)?.effects?.startWithMaxGrit;
   let grit = gritToMax || buffs.startWithMaxGrit || noName ? max : 1;
+  const startCard = hero.selectedClassCard || hero.classCard;
+  if (['hero_of_legend','guiding_visions'].includes(startCard?.id)) { grit++; log.push(startCard.name + ': +1 Grit'); }
+  if (packName(hero.heroClass) === 'Greek Champion') remind.push('Draw a Gift from your Patron. Roll Divine Blood on a D6 for a personal Revive on '+(skill(hero,'Hidden Support')?'3+.':'4+.'));
+  if (campClass(hero.heroClass)) remind.push('Draw a Trederran Team Ability for the shared pool.');
   if (noName) log.push('No Name: starts with Max Grit');
   if (buffs.startWithMaxGrit) log.push('Starts with Max Grit');
-  for (const name of ['Hushed Whispers', 'Renown']) if (skill(hero, name)) { grit++; log.push(name + ': +1 Grit'); }
+  for (const name of ['Hushed Whispers', 'Renown','Pure of Heart']) if (skill(hero, name)) { grit++; log.push(name + ': +1 Grit'); }
   if (debuffs.minusGrit) { grit -= Number(debuffs.minusGrit); log.push(`Dark Tidings: -${debuffs.minusGrit} Grit`); }
   if (debuffs.noGrit) { grit = 0; log.push('Starts with no Grit'); }
   patch.currentGrit = Math.max(0, Math.min(max, grit));

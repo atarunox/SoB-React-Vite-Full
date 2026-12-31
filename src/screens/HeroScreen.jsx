@@ -8,6 +8,7 @@ import PendingActions from '../components/PendingActions';
 import EncounterPrompt from '../components/EncounterPrompt';
 import KnockedOut from '../components/KnockedOut';
 const HeroDeck=React.lazy(()=>import('../components/HeroDeck'));
+const HeroPack=React.lazy(()=>import('../components/HeroPack'));
 const HeroFaction=React.lazy(()=>import('../components/HeroFaction'));
 const HeroAllies=React.lazy(()=>import('../components/HeroAllies'));
 import { exploreStep } from '../utils/tableGuidance';
@@ -283,6 +284,7 @@ export default function HeroScreen({startDM=false}) {
           />
         )}
         {selectedTab === 'Stats' && <HeroMap heroId={resolvedHeroId} open={()=>selectTab('Adventure')} />}
+        {selectedTab === 'Stats' && activeHero && <HeroPack key={'pack-'+resolvedHeroId} hero={activeHero}/>}
         {selectedTab === 'Stats' && activeHero && <HeroFaction key={'faction-'+resolvedHeroId} hero={activeHero} />}
         {selectedTab === 'Stats' && <HeroDeck key={'deck-'+resolvedHeroId} hero={activeHero} diceMode={diceMode} />}
         {selectedTab === 'Stats' && <HeroAllies key={'allies-'+resolvedHeroId} hero={activeHero} diceMode={diceMode} />}

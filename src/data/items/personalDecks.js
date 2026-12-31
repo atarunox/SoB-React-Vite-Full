@@ -1,4 +1,5 @@
 // Which Personal Items a new Hero draws, and how many.
+import { packPersonal } from './adventurePacks.js';
 import { personalItems } from './personalItems.js';
 import { FORTRESS_HEROES } from '../fortressHeroes.js';
 import { newItem, fitsSlot, isRealItem } from '../../utils/items.js';
@@ -17,7 +18,8 @@ const FEUDAL = new Set(Object.keys(FORTRESS_HEROES).map(keyOf));
 export function personalDeck(heroClass) {
   const key = keyOf(heroClass);
   const count = key === 'drifter' ? 2 : 1;
-  if (key === 'trederranveteran') return { name: 'Trederran', own: true, count, cards: personalItems.filter(trederra) };
+  if (packPersonal[key]) return {name:key === 'greekchampion' ? 'Greek' : 'Knight', own:true, count, cards:packPersonal[key]};
+  if (key === 'trederranveteran' || /^trederran(specialist|engineer|legionnaire|sergeant)$/.test(key)) return { name: 'Trederran', own: true, count, cards: personalItems.filter(trederra) };
   if (key === 'jargononative') return { name: 'Jargono', own: true, count, cards: personalItems.filter(jargono) };
   if (FEUDAL.has(key)) return { name: 'Forbidden Fortress', own: false, count, cards: personalItems.filter(feudal) };
   return { name: 'Personal Item', own: false, count, cards: personalItems.filter((p) => !feudal(p) && !jargono(p) && !trederra(p)) };
