@@ -1,5 +1,7 @@
 import { ENEMY_TRAITS, PACK_TRAITS, OTHER_TRAITS } from './enemies/enemyTraits.js';
 import { DEADMANS_SHOTS, SERPENT_MAGIK, SHADOW_MAGIK } from './enemies/spellDecks.js';
+import { PACK_DECKS } from './enemies/packDecks.js';
+import { RULES_CARDS } from './rulesCards.js';
 import { traitReward } from './enemies/traitStats.js';
 import { HEROIC_EFFORTS } from './heroicEfforts.js';
 import { ALLY_CARDS, ALLY_SPECIALTIES } from './allies.js';
@@ -1563,6 +1565,8 @@ const live = [
   ['Shadow Magik', SHADOW_MAGIK.map((c) => [c.name, [packText(c)], 'Hellfire Witch and other Cynder Spellcasters'])],
   ['Serpent Magik', SERPENT_MAGIK.map((c) => [c.name, [packText(c), 'Mastery: ' + c.mastery], 'Serpentmen Shaman'])],
   ["Deadman's Shots", DEADMANS_SHOTS.map((c) => [c.name, [packText(c)], 'The Undead Gunslinger'])],
+  ...PACK_DECKS.map((d) => [d.name, d.cards.map((c) => [c.name, [packText(c), c.mastery ? 'Brutal: ' + c.mastery : ''], { codex: 'Targa Librarian', titan: 'Thunderforged Titan' }[d.id] || 'MkIIs Scout Tank'])]),
+  ['Rules cards', RULES_CARDS.map((c) => [c.name, c.text, 'Rules'])],
   ['Justice Encounters', JUSTICE_ENCOUNTERS.map((c) => [c.name, [packText(c)], 'Long Arm of the Law'])],
 ];
 for (const [category, cards] of live) {

@@ -20,8 +20,8 @@ import { WEAPONS } from '../src/data/items/weaponProfiles.js';
 const deck = (level) => printedThreats.filter((c) => c.world === 'Mines' && c.level === level);
 const total = (cards) => cards.reduce((n, c) => n + (c.copies || 1), 0);
 
-test('the Low and Medium Mine Threat decks hold what is in the box, and the Spider pack', () => {
-  assert.deepEqual([total(deck('low')), total(deck('medium'))], [68, 96]);
+test('the Low and Medium Mine Threat decks hold what is in the box, with the Spider and Warden packs', () => {
+  assert.deepEqual([total(deck('low')), total(deck('medium'))], [69, 97]);
   const dead = deck('medium').find((c) => /Hungry Dead \+ 2/.test(c.name) && /Tentacles/.test(c.name));
   assert.equal(dead.enemies.find((e) => e.name === 'Hungry Dead').quantity, 'Peril');
   assert.deepEqual(deck('medium').filter((c) => /Black Fang/.test(c.name)).map((c) => !!c.rules), [true, false]);

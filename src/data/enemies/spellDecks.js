@@ -4,6 +4,7 @@
 //   text     cards that are only read out
 import { BLADE_MASTER_TACTICS, CONJURED_SPIRITS, COURT_VOID_MAGIK, DRAGON_MAGIK, ONI_SHADOW_MAGIK, RED_RONIN_TACTICS, SPIDER_MAGIK, TAKOBAKE_TACTICS, TASKMASTER_COMMANDS, VILE_PLAGUES } from './fortressCards.js';
 import { ARCANE_MAGIK, BATTLE_FORMATIONS, DREAD_PLAGUES } from './valleyCards.js';
+import { PACK_DECKS } from './packDecks.js';
 const p = (plain) => ({ plain });
 const act = (action, text) => ({ action, text });
 
@@ -79,6 +80,7 @@ export const SPELL_DECKS = [
   { id: 'arcane', name: 'Arcane Magik', draw: 'Cast an Arcane Magik Spell', cards: ARCANE_MAGIK, uses: /arcane magik spell/i },
   { id: 'formation', name: 'Battle Formations', draw: 'Draw a Battle Formation', cards: BATTLE_FORMATIONS, uses: /battle formation card/i },
   { id: 'blade', name: 'Blade Master Tactics', draw: 'Draw a Blade Master Tactic', cards: BLADE_MASTER_TACTICS, uses: /blade master tactics cards?/i },
+  ...PACK_DECKS,
 ];
 
 /** The decks this group draws from, going by its own abilities, Elites and Traits. */

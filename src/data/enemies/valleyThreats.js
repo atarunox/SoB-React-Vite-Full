@@ -1,6 +1,6 @@
 // The Spanish Fort Threat decks, and the scaled Threats of the Valley of the Serpent Kings, read off Bryan's scans of 30 December 2026.
 // `copies` is how many were on the pages. A card is drawn only when its Enemies have a sheet in the app. Still without one:
-// Venom Strike Ballista, Shadow Lurkers, Drowned Dead (and Lost Explorers) and the MkIIs Scout Tank.
+// Venom Strike Ballista, Shadow Lurkers, Drowned Dead (and Lost Explorers) the MkIIs Scout Tank, the Thunderforged Titan and the Warden Mk VI.
 import { SPANISH, VALLEY } from '../../utils/settingNames.js';
 
 const bands = ['1-2', '3-4', '5-6'];
@@ -25,6 +25,7 @@ const RIVAL = (n, m) => `Rival Enemies - Roll a D6: 1-3 = ${n}, 4-6 = ${m}.`, on
 const VETERAN = (who) => `Veteran Rivals - Three of these Rival Enemies start with a ${who} Artifact card each.`;
 const VETERANS = (who) => `Veteran Rivals - Each Rival Enemy starts with 1 ${who} Artifact card and D3-1 Gear cards.`;
 const TRIBES = [['Conquistadors', 'Spanish Fort'], ['Viking Raiding Party', 'Norse Lands'], ['Samurai War Party', 'Fortress'], ['Frontier Posse', 'Mine']];
+const MK6 = 'Warden Mk VI';
 const WAVES = 'Attack Waves - At the end of each turn, if there are any Enemies still on the board, add D6 Setaris Ravagers to the Fight if able.';
 
 export const spanishThreats = [
@@ -117,4 +118,8 @@ export const spanishThreats = [
   make('epic', 'Trederra')('MkIIs Scout Tank and Peril Die Trederran Raiders', [['MkIIs Scout Tank', 1], ['Trederran Raiders', 'Peril']]),
   make('epic', 'Trederra')('MkIIs Scout Tank and Peril Die Legionnaires', [['MkIIs Scout Tank', 1], ['Trederran Legionnaires', 'Peril']]),
   make('epic', 'Caverns of Cynder')('Thunderforged Titan', [['Thunderforged Titan', 1]]),
+  // The Warden Mk VI Enemy Pack. No Record Sheet yet either.
+  make('low', 'Mines')('1 Warden Mk VI Sentry', [[MK6, 1]]), make('medium', 'Mines')('D3 Warden Mk VI Sentries', [[MK6, 'D3']]), make('high', 'Mines')('3 Warden Mk VI Sentries', [[MK6, 3]]),
+  make(null, 'Blasted Wastes')('Warden Mk VI Sentries', [[MK6, [1, 'D3', 3]]], [], '', 3), make(null, 'Derelict Ship')('Warden Mk VI Sentries', [[MK6, [1, 'D3', 3]]]),
+  make('epic', 'Blasted Wastes')('3 Warden Mk VI Sentries', [[MK6, 3]], [], 'Extermination Factor - These Wardens are +1 Combat, as well as +1 Health per Hero.'),
 ];
