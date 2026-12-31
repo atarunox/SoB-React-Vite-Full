@@ -1,10 +1,12 @@
 import { FORTRESS_CLASS_CARDS } from './fortressHeroes.js';
 import { STRIKE_CLASS_CARDS } from './strikeTeam.js';
+import { TEAM_CLASS_CARDS } from './teamHeroes.js';
 import { LEGEND_CLASS_CARDS } from './legendHeroes.js';
 
 export const HERO_CLASS_CARDS = {
   ...FORTRESS_CLASS_CARDS,
   ...LEGEND_CLASS_CARDS,
+  ...TEAM_CLASS_CARDS,
   ...STRIKE_CLASS_CARDS,
   'Indian Scout': { classCards: [
     {"id":"heightened_senses","name":"Heightened Senses","description":"Once per turn reroll one To Hit or Defense die.","effects":{}},

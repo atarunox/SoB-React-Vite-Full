@@ -7,6 +7,7 @@ import { factionOf } from '../data/factions.js';
 import { changeBack, curseOf } from './transformCurses.js';
 import { calculateCurrentStats } from './calculateStats.js';
 import { isStrikeHero, TEAM_DECK } from '../data/strikeTeam.js';
+import { teamDeckOf } from '../data/teamHeroes.js';
 import { deckOf } from './heroDecks.js';
 import { fillForAdventure, heroPool } from './heroPools.js';
 import { activeConditions, applyConditionMax } from './heroConditions.js';
@@ -91,6 +92,13 @@ export function startAdventure(hero, { gritToMax = false } = {}, id = String(Dat
     if (/Weapon of War/.test((hero.selectedClassCard || hero.classCard)?.description || '')) remind.push('Choose your Weapon of War on your Hero page.');
     if (Object.values(hero.gear || {}).some((i) => i?.name === 'Pathfinder Harness')) remind.push('Pathfinder Harness: gain any 2 Side Bag Tokens (Whiskey, Bandages or Shatter).');
   }
+  const teamDeck = teamDeckOf(hero);
+  if (teamDeck) {
+    const due = (hero.selectedClassCard || hero.classCard)?.name === 'Expedition Leader' ? 2 : 1;
+    Object.assign(patch, { deckCards: [], deckDraw: null, teamDue: due, teamFrom: teamDeck });
+    log.push(`${due} Team Ability card${due > 1 ? 's' : ''}. Draw ${due > 1 ? 'them' : 'it'} on your Hero page`);
+    if (patch.currentAmbition) log.push(`${patch.currentAmbition} Ambition`);
+  }
   for (const c of deckOf(hero)) if (c.passive && /at the start of each Adventure/i.test(c.text)) remind.push(`${c.name}: ${c.text}`);
   if (curseOf(hero)?.name === 'Zombie Hero') remind.push('Rotting Body: roll a D6 (no Grit). On 1 or 2, lose 1 Sanity permanently. On 3, lose 1 Health permanently.');
 
@@ -150,7 +158,7 @@ function settle(hero, random, success) {
   // "For the next 2 Adventures": one fewer left.
   const left = normalizeConditionsObject(patch.conditions ?? hero.conditions);
   if (left.temporary.some((c) => c?.adventuresLeft > 1)) patch.conditions = { ...left, temporary: left.temporary.map((c) => (c?.adventuresLeft > 1 ? { ...c, adventuresLeft: c.adventuresLeft - 1 } : c)) };
-  if (isStrikeHero(hero)) Object.assign(patch, { deckCards: [], deckDraw: null, teamDue: 0 });
+  if (isStrikeHero(hero) || teamDeckOf(hero)) Object.assign(patch, { deckCards: [], deckDraw: null, teamDue: 0 });
   if (hero.fortuneReviveToken && (factionOf(hero)?.revive || /^greek ?champion$/i.test(hero.heroClass || ''))) patch.fortuneReviveToken = false;
   if (hero.fortuneTellerPath) Object.assign(patch, { fortuneTellerPath: null, fortuneReviveToken: false });
   const log = ended.map((c) => c.name);

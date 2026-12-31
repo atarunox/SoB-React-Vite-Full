@@ -70,6 +70,12 @@ export const WEAPONS = {
   sg_halberd: { melee: true, hitDie: 8, damageDie: 8, note: 'May assign Combat Hits to models up to 2 spaces away.' },
   sg_mercenarys_rapier: { melee: true },
   sg_spanish_dagger: { melee: true },
+  // Vikings, Conquistadors and the Jaguar Warrior
+  starter_viking_axe: { melee: true }, starter_war_axe: { melee: true, hitDie: 8 }, starter_norse_sword: { melee: true, note: '1 more Damage against Beast and Demon Enemies.' }, starter_berserker_axe: { melee: true },
+  starter_huscarl_s_bow: { kind: 'bow', range: 8, shots: 2, critOn: 5, note: 'Once per Fight, a Free Attack at the start of the Fight.' },
+  starter_spanish_sword: { melee: true, note: 'Critical Hits do 1 more Damage.' }, starter_dueling_blades: { melee: true, note: 'Requires Agility 4. In both hands, gain 1 Combat.' },
+  starter_crossbow: { kind: 'crossbow', range: 8, shots: 1, hitDie: 8, ignoresArmor: true, note: 'Requires Strength 3. 1 more Damage at half Range or less.' },
+  starter_macuahuitl: { melee: true, critOn: 5 }, starter_aztec_spear: { kind: 'spear', range: 7, shots: 1, hitDie: 8, free: 'fight', note: 'Any model Wounded is -1 Defense until the end of the turn.' },
   // The Norse Lands and The Library
   nor_fenris_axe: { melee: true }, nor_sword_of_asgard: { melee: true, note: 'Combat Hits on Myth and Thunderforged Enemies count as 2 Hits each.' },
   nor_blade_of_beowulf: { melee: true, note: '1 more Damage for each of these Keywords the target has: Beast, Myth, Magik, Demon.' },

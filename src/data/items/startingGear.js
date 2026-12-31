@@ -9,6 +9,7 @@
 import { gearCards } from './gearCards.js';
 import { ADVENTURE_HEROES } from '../adventureHeroes.js';
 import { FORTRESS_GEAR, FORTRESS_HEROES } from '../fortressHeroes.js';
+import { TEAM_GEAR } from '../teamHeroes.js';
 import { LEGEND_GEAR } from '../legendHeroes.js';
 import { STRIKE_GEAR } from '../strikeTeam.js';
 import { newItem, fitsSlot, isRealItem, equippedItems, HANDS } from '../../utils/items.js';
@@ -23,6 +24,7 @@ const card = (id, name, slot, extra = {}) => ({ id, name, slot, starting: true,
 export const STARTING_CARDS = [
   ...FORTRESS_GEAR,
   ...LEGEND_GEAR,
+  ...TEAM_GEAR,
   ...STRIKE_GEAR,
   // The Sorcerer's Starting Upgrade. Its card has not been scanned.
   card('spell_elemental_blast', 'Elemental Blast', 'Spell'),
@@ -44,14 +46,6 @@ export const STARTING_CARDS = [
   { id:'heavy_pick_axe', name:'Heavy Pick Axe', slot:'Hand Weapon', starting:true, tags:['Hand Weapon'], twoHanded:true, weight:1, upgradeSlots:2, value:650, effects:['Requires Strength 4 or higher to use.','Your Melee Attacks use the D8 To Hit (6, 7, or 8 count as a Critical Hit).','Your Combat Hits are +1 Damage.'] },
   { id:'miners_canteen', name:"Miner's Canteen", slot:'Container', starting:true, tags:['Container'], twoHanded:false, weight:1, upgradeSlots:0, value:350, effects:['Frontier Heroes only.','Once per Adventure, Heal 2D6 Wounds or 2D6 Sanity Damage.'] },
   { id:'dark_stone_hatchet', name:'Dark Stone Hatchet', slot:'Hand Weapon', starting:true, tags:['Gear','Dark Stone','Tribal','Hand Weapon'], twoHanded:false, weight:1, upgradeSlots:1, value:550, darkStone:1, effects:['Your Combat Hits are +1 Damage while the Darkness is in the bottom Stage of the Depth Track, +2 in the middle Stage, or +3 in the top Stage (closest to the Mine Entrance).'] },
-  // Adventure Heroes. Only the names are printed on the Hero sheets.
-  ...[["Explorer's Armor", 'Torso'], ['Conquistador Armor', 'Torso'], ['Jaguar Armor', 'Torso'], ['Mail Armor', 'Torso'],
-    ['Morion Helmet', 'Hat'], ['Ornate Helmet', 'Hat'], ["Raider's Helmet", 'Hat'],
-    ['Spanish Sword', 'Hand Weapon'], ['Dueling Blades', 'Hand Weapon'], ['Macuahuitl', 'Hand Weapon'], ['Aztec Spear', 'Hand Weapon'],
-    ['Viking Axe', 'Hand Weapon'], ['War Axe', 'Hand Weapon'], ['Norse Sword', 'Hand Weapon'], ['Berserker Axe', 'Hand Weapon'],
-    ['Crossbow', 'Bow'], ["Huscarl's Bow", 'Bow'], ['Chimalli Round Shield', 'Main Hand'], ['Shield', 'Main Hand'],
-    ['Heavy Furs', 'None'], ['Wolf Pelt', 'None'],
-  ].map(([name, slot]) => card('starter_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_'), name, slot)),
   // Spirit Magik learned from a Starting Upgrade. Listed so it is not forgotten.
   card('spell_ancestral_shield', 'Ancestral Shield', 'Spell'),
   card('spell_warriors_speed', "Warrior's Speed", 'Spell'),

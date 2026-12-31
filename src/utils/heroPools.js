@@ -57,6 +57,9 @@ export function fillForAdventure(hero, random = Math.random) {
     const more = ((hero.selectedClassCard || hero.classCard)?.name === 'Hero of Legend' ? 1 : 0) + ([].concat(hero.upgradeTree || []).some((s) => s?.name === 'A Watchful Eye') ? 1 + Math.floor(random() * 3) : 0);
     return { [pool.field]: Math.min(pool.max, 1 + more) };
   }
+  // Conquistadors start each Adventure with 1 Ambition. Vikings earn their Rage.
+  if (pool?.name === 'Ambition') return { [pool.field]: Math.min(pool.max, 1) };
+  if (pool?.name === 'Rage') return { [pool.field]: 0 };
   if (pool?.name === 'Strike') return { [pool.field]: (hero.selectedClassCard || hero.classCard)?.name === 'Heavy Hitter' ? pool.max : 0 };
   return ['Dead Eye', 'Honor'].includes(pool?.name) ? { [pool.field]: pool.max } : {};
 }
