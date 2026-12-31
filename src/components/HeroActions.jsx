@@ -1,3 +1,4 @@
+import { liveStats } from '../utils/eliteStats';
 import React, {useEffect,useState} from 'react';
 import {survivors} from '../utils/battle.mjs';
 
@@ -43,7 +44,7 @@ export function AttackFields({options,weapon,choose,groups,source,setSource,figu
       {groups.map((g,i)=>{
         const part=queue.profiles.find(p=>p.groupId===g.id)?.option.parts[hit.index];
         if (!part || !survivors(g).length) return null;
-        const data=g.modifiedStats || g.baseStats;
+        const data=liveStats(g);
         return <div key={g.id}>
           <strong>{i+1}. {g.name} · Defense {data.defense ?? '?'}{part.range?' · Range '+part.range:''}</strong>
           <div className="target-list">{survivors(g).map(f=><button type="button" key={f.index}

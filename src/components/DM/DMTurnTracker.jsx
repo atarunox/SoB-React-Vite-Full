@@ -1,3 +1,4 @@
+import { liveStats } from '../../utils/eliteStats';
 import {withVitals} from '../../utils/heroVitals';
 import BattleBoard from './BattleBoard';
 import {manualRoll} from '../IncomingHits';
@@ -371,7 +372,7 @@ function ExcludeSettings({ posse, combatGroups, excluded, toggleExclude }) {
               className="checkbox checkbox-sm"
             />
             <span className="text-red-700">{group.name} (×{group.count})</span>
-            <span className="text-xs text-gray-400">Init {group.baseStats?.initiative ?? '?'}</span>
+            <span className="text-xs text-gray-400">Init {liveStats(group).initiative ?? '?'}</span>
           </label>
         ))}
       </div>

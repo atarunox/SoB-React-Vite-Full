@@ -1,3 +1,4 @@
+import { eliteStats } from '../../utils/eliteStats';
 import React,{useState} from 'react';
 import {elitePool,rollEliteAbilities} from '../../utils/threatGroups';
 
@@ -8,6 +9,7 @@ export default function EliteRolls({group,setCombatGroups}) {
   const active=group.eliteAbilityList || [];
   const extra=group.manualExtraElite || 0;
   if (!chart.length && !active.length) return null;
+  const {done,check}=eliteStats(group);
   const available=elitePool(chart,active);
   async function change(pick) {
     if (busy || (!pick && (!extra || !active.length))) return;
@@ -31,6 +33,8 @@ export default function EliteRolls({group,setCombatGroups}) {
           <strong>{text.split(/\s+[–—-]\s/)[0]}</strong>
         </div>;
       })}
+      {done.map((d,i)=><p key={'d'+i}>Added for you: {d.text} ({d.title})</p>)}
+      {check.map((d,i)=><p key={'c'+i}>Do by hand: {d.title}{d.text ? ' · '+d.text : ' · read its text'}</p>)}
     </div>
     {!!chart.length && <>
       <div className="elite-buttons">
