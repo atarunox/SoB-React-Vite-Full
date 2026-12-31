@@ -9,12 +9,12 @@ import { addTrait, drawEnemyCards } from './enemyTraitCards.js';
 import { missionById } from '../data/missions.js';
 import { challengeOf, challengeThreats, unleash } from './challenge.js';
 
-// Roll N unique abilities from an elite chart (D6 table, indices 0-5).
-// If the chart has fewer entries than needed, allow repeats.
+// An Elite ability already in play is Re-rolled, unless its own text says it may be taken again.
+// So an Enemy stops at its whole chart (six at most): any extra Elite abilities after that are lost.
+const REPEATS = /\b(?:multiple times|rolled twice)\b/i;
 export function elitePool(eliteChart,active=[]) {
-  const available=eliteChart.map((text,i)=>({roll:i+1,text})).filter(a=>a.text);
-  const remaining=available.filter(a=>!active.some(r=>(r.text ?? r)===a.text));
-  return remaining.length ? remaining : available;
+  return eliteChart.map((text,i)=>({roll:i+1,text}))
+    .filter(a=>a.text && (REPEATS.test(a.text) || !active.some(r=>(r.text ?? r)===a.text)));
 }
 
 export function rollEliteAbilities(eliteChart, count, active=[]) {

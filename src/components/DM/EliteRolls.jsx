@@ -39,6 +39,7 @@ export default function EliteRolls({group,setCombatGroups}) {
         <button className="btn" disabled={busy || !extra || !active.length}
           onClick={()=>change(null)}>−1 Elite</button>
       </div>
+      {!available.length && <p>This Enemy has every ability on its chart. Extra Elite abilities do nothing.</p>}
       <details>
         <summary>Elite chart · Enter a roll</summary>
         <p>Tap a die result to add that ability manually.</p>
