@@ -12,6 +12,7 @@ import '../TownTab/Town.css';
 import './TownPhase.css';
 import TownStayManager from './TownStayManager';
 import TownTypePanel from './TownTypePanel';
+import CampPanel from './CampPanel';
 
 export default function TownPhaseTab({ posse = [], updateHero }) {
   const travel = React.useRef(null);
@@ -21,7 +22,8 @@ export default function TownPhaseTab({ posse = [], updateHero }) {
   const { world } = useWorld() || {};
   const [picked, setPicked] = useState(null);
   const { state } = useAdventure();
-  const kind = picked ?? { wastes: 'wastes', feudal: 'expanded', frontier: 'frontier' }[townKind(state, world)];
+  const town = townKind(state, world);
+  const kind = picked ?? { wastes: 'wastes', feudal: 'expanded', frontier: 'frontier', camp: 'wastes' }[town];
   const rollHazard = () => {
     const chart = { wastes: wastelandTravelHazardChart, fortress: fortressTravelHazardChart, expanded: expandedTravelHazardChart, frontier: travelHazardChart }[kind];
     const die = () => 1 + Math.floor(Math.random() * 6);
@@ -36,9 +38,9 @@ export default function TownPhaseTab({ posse = [], updateHero }) {
 
   return (
     <div className="dm-town">
-      <TownStayManager posse={posse} updateHero={updateHero} travel={travel}>
+      {town === 'camp' ? <CampPanel /> : <TownStayManager posse={posse} updateHero={updateHero} travel={travel}>
         <TownTypePanel />
-      </TownStayManager>
+      </TownStayManager>}
 
       <section className="town-box town-travel" ref={travel} tabIndex={-1}>
       <h3>Travel &amp; town traits</h3>

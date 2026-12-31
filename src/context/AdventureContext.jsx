@@ -35,6 +35,9 @@ const DEFAULT_STATE = {
   },
 };
 
+/** The Trederran Camp outlasts every Adventure. Leaving on one ends the Camp Stay. */
+const leaveCamp = (camp) => (camp?.stay ? { ...camp, damage: {}, stay: { ...camp.stay, phase: 'over', visits: {}, today: {} } } : camp || null);
+
 function loadLocal() {
   try {
     const raw = campaignStorage.getItem(LS_KEY);
@@ -147,7 +150,7 @@ export function AdventureProvider({ children }) {
     if (!validSave(TRACK, saved)) return false;
     if (isLocal) {
       if (current.current !== view) return false;
-      updateAdventure({...saved,overland:view.overland || null}, true);
+      updateAdventure({...saved,overland:view.overland || null,camp:view.camp || null}, true);
       return true;
     }
     if (!hasRemote.current) return false;
@@ -157,7 +160,7 @@ export function AdventureProvider({ children }) {
         const now = {...DEFAULT_STATE, ...(await tx.get(ref)).data()};
         if (!sameSavedValue(now,view)) return false;
         // A backup of the track must not undo what happened on the Overland Map.
-        tx.set(ref, {...saved,overland:now.overland || null,townShared:now.townShared || null});
+        tx.set(ref, {...saved,overland:now.overland || null,townShared:now.townShared || null,camp:now.camp || null});
         return true;
       });
     } catch { return false; }
@@ -322,6 +325,7 @@ export function AdventureProvider({ children }) {
       combineJargono: current.current.combineJargono === true,
       combineTarga: current.current.combineTarga === true,
       townShared: current.current.townShared || null,
+      camp: leaveCamp(current.current.camp),
     };
     // The Overland Map outlasts every Adventure.
     const overland = saved => config.mine ? enterMine(overlandOf(saved), config.mine) : saved.overland || null;
@@ -355,7 +359,7 @@ export function AdventureProvider({ children }) {
         const prepared = changes(heroes);
         prepared.forEach(({patch},i) => tx.update(refs[i], JSON.parse(JSON.stringify({...patch,updatedAt:Date.now()}))));
         tx.set(ref, {...next,playerCharts:previous.playerCharts === true,recordOnly:previous.recordOnly === true,conditionCharts:previous.conditionCharts || null,
-          crossWorldHeroes:previous.crossWorldHeroes !== false,heroWorld:previous.heroWorld || 'Western',crossThemes:previous.crossThemes === true,combineJargono:previous.combineJargono === true,combineTarga:previous.combineTarga === true,townShared:previous.townShared || null,overland:map});
+          crossWorldHeroes:previous.crossWorldHeroes !== false,camp:leaveCamp(previous.camp),heroWorld:previous.heroWorld || 'Western',crossThemes:previous.crossThemes === true,combineJargono:previous.combineJargono === true,combineTarga:previous.combineTarga === true,townShared:previous.townShared || null,overland:map});
         return prepared;
       });
       setSyncError('');

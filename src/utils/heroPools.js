@@ -4,7 +4,7 @@ import { printedHero } from './heroCard.js';
 import { CLASSIC_HEROES } from '../data/classicHeroes.js';
 import { deckMods } from '../data/heroDecks.js';
 import { factionOf } from '../data/factions.js';
-import { mutationsOf } from './conditionList.js';
+import { activeConditions, mutationsOf } from './conditionList.js';
 import { progressionEffects } from './progression.js';
 import { collectGearMods } from './calculateStats.js';
 import { equippedItems } from './items.js';
@@ -42,6 +42,7 @@ export function heroPool(hero) {
   const base = shaman ? CLASSIC_HEROES['Dark Stone Shaman'].special : printed ? Number(printed[2]) : gunslinger ? SIX_SHOOTER : name === 'Fury' ? 2 : 0;
   let max = [card, collectGearMods(hero.gear || {}), ...deckMods(hero), factionOf(hero)?.mods, ...progressionEffects(hero)]
     .reduce((sum, e) => sum + (Number(e?.[stat]) || 0), base + printedOnGear(hero.gear || {}, name, stat));
+  for (const c of activeConditions(hero)) max += Number(c.effects?.[stat]) || 0;
   if (name === 'Strike') max = Math.max(0, max + (factionOf(hero)?.strikePerMutation || 0) * mutationsOf(hero).length - (Number(hero.strikePenalty) || 0));
   const refills = REFILL.includes(name);
   const saved = hero[poolField(name)];

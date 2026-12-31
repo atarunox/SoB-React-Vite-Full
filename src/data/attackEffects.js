@@ -36,6 +36,12 @@ const notAdjacent = { on: 'melee', ask: 'Target is not adjacent to you', damage:
 const forKills = (max, on = 'melee') => ({ on, ask: 'Enemies killed with this Attack: +1 each', dice: 1, max });
 export const ITEM_EFFECTS = {
   strike_t_80_ds_carbine: [{ self: true, ask: 'Use 1 Strike: +1 Shot each', dice: 1, max: 3, cost: { strike: 1 }, limit: 'turn' }],
+  camp_sidearm: [{ self: true, critDamage: 1 }], camp_dark_bullets: [{ on: 'gun', damage: 1 }],
+  camp_terror_gun: [{ self: true, ask: 'Use 1 Strike: +1 Damage to one Hit', damage: 1, perHit: true, max: 3, cost: { strike: 1 } }],
+  camp_field_knife: [{ on: 'melee', ask: 'Field Knife, 2 Strike: +D3 Damage to one Hit', damageDice: 'D3', perHit: true, cost: { strike: 2 }, limit: 'turn' }],
+  camp_twin_blades: [{ on: 'melee', note: 'Once per turn, when one of your Critical Hits wounds an Enemy, add a Bleeding marker to it.' }],
+  camp_grip: [{ self: true, on: 'ranged', dice: 1 }], camp_tech_ammo_drum: [{ self: true, dice: 1 }], camp_tech_belt_fed: [{ self: true, dice: 3 }],
+  camp_tech_kyridium: [{ self: true, damage: 1, ignoresArmor: true, note: 'Hits ignore Cover.' }], camp_tech_kraken_teeth: [{ self: true, note: 'Kraken Teeth: roll 2D6 for Damage instead of the D8, and To Hit needs 1 higher. Enter those by hand.' }], camp_tech_sludge: [{ self: true, ignoresArmor: true, note: 'Each target Hit also gains a Burning marker.' }],
   strike_sergeants_sabre: [{ on: 'melee', damage: 1 }, { on: 'ranged', ask: 'Target is adjacent to you', damage: 1 }],
   war_piranha_chain_blade: [{ on: 'melee', critDamage: 1 }],
   greek_bow_of_the_hunt: [{ self: true, vs: ['Beast', 'Myth'], damage: 1 }],

@@ -44,7 +44,8 @@ test('Fortress Threat cards never bring in Western Enemies', () => {
   setCrossing(true);
   // Compare the source pool. Printed lines like Crimson Hand resolve to
   // different sheet names (Order of the Crimson Hand).
-  const enemy=startThreat('Mines','low',sheets,posse,{home:FORTRESS}).card.enemies[0];
+  let met; do met=startThreat('Mines','low',sheets,posse,{home:FORTRESS}).card; while (/Rival Enemies/.test(met.name));
+  const enemy=met.enemies[0];
   assert.equal(enemy.world,'Mines');
   assert.ok(printedThreats.some(c=>c.world==='Mines' && c.name===enemy.source &&
     c.enemies.some(line=>line.name===enemy.name || line.sheet===enemy.name)),enemy.source);

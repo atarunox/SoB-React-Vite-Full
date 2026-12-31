@@ -13,15 +13,18 @@ export const attachCost = (upgrade) => Number(/\buse (\d+) dark stone\b[^.]*\bat
  *   - item.upgradeSlots: number of total slots (0+)
  *   - item.upgrades: array of applied upgrades
  */
-export function slotsRemaining(item = {}) {
-  const total = Number(item.upgradeSlots ?? 0);
+/** Upgrade Slots, or the Tech Upgrade Slots of a Weapon of War. */
+export const slotsOf = (item, hero = null) => (Number(item?.upgradeSlots) || 0) + (Number(item?.techSlots) || 0) + masterySlot(hero, item || {});
+export function slotsRemaining(item = {}, hero = null) {
+  const total = slotsOf(item, hero);
   const used  = Array.isArray(item.upgrades) ? item.upgrades.reduce((n, u) => n + slotsNeeded(u), 0) : 0;
   return Math.max(0, total - used);
 }
 
+const isWar = (item) => (item?.tags || []).includes('Weapons of War');
 /** Quick predicate: can this item accept another upgrade right now? */
 export function canAcceptUpgrade(item, upgrade) {
-  return slotsRemaining(item) >= slotsNeeded(upgrade);
+  return slotsRemaining(item) >= slotsNeeded(upgrade) && isWar(item) === !!upgrade?.tech;
 }
 
 /**
@@ -79,12 +82,17 @@ export const isUpgrade = (item) => String(item?.type || '').toLowerCase() === 'u
 const SHARED_TAGS = ['upgrade', 'gear', 'artifact', 'mark', 'holy', 'other world', 'targa', 'targa plateau', 'rust', 'tech', 'dark stone', 'void', 'rune', 'tribal'];
 const kindTags = (u) => (u?.tags || []).map((t) => String(t).toLowerCase()).filter((t) => !SHARED_TAGS.includes(t));
 
+/** Tech Mastery (Trederran Camp): 1 extra Upgrade Slot on Guns, Hand Weapons and Weapons of War. */
+export const masterySlot = (hero, item) => (hero && [].concat(hero.conditions?.permanent || []).some((c) => c?.camp === 'camp_mastery' && !c.removed) && (isWar(item) || [item.slot, ...(item.tags || [])].some((t) => t === 'Gun' || t === 'Hand Weapon')) ? 1 : 0);
+
 /** Can this bought upgrade go on this item? */
-export function canAttach(upgrade, item) {
-  if (!isRealItem(item) || isUpgrade(item) || !canAcceptUpgrade(item, upgrade)) return false;
+export function canAttach(upgrade, item, hero = null) {
+  if (!isRealItem(item) || isUpgrade(item) || slotsRemaining(item, hero) < slotsNeeded(upgrade)) return false;
+  // Weapons of War have Tech Upgrade Slots: only Tech from the Trederran Camp fits, and it fits nothing else.
+  if (isWar(item) !== !!upgrade.tech) return false;
   if (upgrade.twoHandedOnly && !item.twoHanded) return false;
   const applied = item.upgrades || [];
-  if (applied.some((u) => u.name === upgrade.name || kindTags(u).some((t) => kindTags(upgrade).includes(t)))) return false;
+  if (!upgrade.stacks && applied.some((u) => u.name === upgrade.name || kindTags(u).some((t) => kindTags(upgrade).includes(t)))) return false;
   const targets = [].concat(upgrade.attachTo || upgrade.requires || 'Any').map((t) => String(t).toLowerCase());
   if (targets.some((t) => t === 'any' || t === 'any item')) return true;
   const type = String(item.slot || '').toLowerCase();
@@ -99,7 +107,7 @@ const real = (list) => (list || []).filter((i) => isRealItem(i));
 /** Upgrades this Hero has that are not on anything yet. */
 export const looseUpgrades = (hero) => [...equippedItems(hero?.gear).map((g) => g.item), ...real(hero?.inventory)].filter(isUpgrade);
 /** Everything with room for this Upgrade, worn first. */
-export const placesFor = (hero, upgrade) => [...equippedItems(hero?.gear).map((g) => g.item), ...real(hero?.inventory)].filter((i) => canAttach(upgrade, i));
+export const placesFor = (hero, upgrade) => [...equippedItems(hero?.gear).map((g) => g.item), ...real(hero?.inventory)].filter((i) => canAttach(upgrade, i, hero));
 
 /** Move an Upgrade onto an owned item and pay for it. Returns a patch or null. */
 export function attachUpgrade(hero, upgradeId, itemId) {
@@ -107,7 +115,7 @@ export function attachUpgrade(hero, upgradeId, itemId) {
   if (!upgrade || stone < cost) return null;
   let done = false;
   const change = (item) => {
-    if (item?.id !== itemId || !canAttach(upgrade, item)) return item;
+    if (item?.id !== itemId || !canAttach(upgrade, item, hero)) return item;
     done = true;
     return applyUpgrade(item, upgrade);
   };
@@ -131,7 +139,7 @@ export function detachUpgrade(hero, itemId, upgradeId) {
 }
 
 /** Weight with the Suspensor: "counts as having one fewer Weight". */
-export const lighter = (item) => (item?.upgrades || []).filter((u) => u.name === 'Suspensor').length;
+export const lighter = (item) => (item?.upgrades || []).filter((u) => u.name === 'Suspensor' || u.name === 'Suspensor Harness').length;
 export const upgradeCardId = (u) => cardIdOf(u.card || u);
 
 /**

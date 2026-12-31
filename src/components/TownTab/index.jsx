@@ -2,6 +2,7 @@ import {campaignStorage} from '../../utils/campaignStorage.js';
 import './Town.css';
 import { useTownPrompt } from './TownPrompt';
 import TownEvents from './TownEvents';
+import CampTab from './CampTab';
 import TownTypeGoods from './TownTypeGoods';
 import { TOWN_KINDS, townKind, townRules } from '../../utils/townTypes';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -625,7 +626,13 @@ function FrontierOutpostArtifactOfferPanel({ townStateApi, posseApi, uiApi }) {
 }
 
 
-export default function TownTab({ heroId, diceMode, changeDice }) {
+/** The Trederran Camp has its own rules and its own screen. */
+export default function TownTab(props) {
+  const { state } = useAdventure(), { world } = useWorld();
+  return townKind(state, world) === 'camp' ? <CampTab {...props} /> : <Town {...props} />;
+}
+
+function Town({ heroId, diceMode, changeDice }) {
 
   const hexServicesOn = useHouseRules().hexEnabled;
   const confirmTown = async (message, action='Continue') =>

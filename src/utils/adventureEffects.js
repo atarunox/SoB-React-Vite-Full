@@ -8,7 +8,7 @@ import { changeBack, curseOf } from './transformCurses.js';
 import { calculateCurrentStats } from './calculateStats.js';
 import { isStrikeHero, TEAM_DECK } from '../data/strikeTeam.js';
 import { deckOf } from './heroDecks.js';
-import { fillForAdventure } from './heroPools.js';
+import { fillForAdventure, heroPool } from './heroPools.js';
 import { activeConditions, applyConditionMax } from './heroConditions.js';
 
 const has = (hero, name) => activeConditions(hero).some((c) => c.fromChart && c.name === name);
@@ -66,6 +66,15 @@ export function startAdventure(hero, { gritToMax = false } = {}, id = String(Dat
   for (const name of ['Hushed Whispers', 'Renown', 'Pure of Heart', 'Hero of Legend', 'Guiding Visions']) if (skill(hero, name) || (hero.selectedClassCard || hero.classCard)?.name === name) { grit++; log.push(name + ': +1 Grit'); }
   if (debuffs.minusGrit) { grit -= Number(debuffs.minusGrit); log.push(`Dark Tidings: -${debuffs.minusGrit} Grit`); }
   if (debuffs.noGrit) { grit = 0; log.push('Starts with no Grit'); }
+  // The Trederran Camp and what was done there: extra Grit, Strike or Poison markers.
+  const gifts = [...conditions.permanent, ...conditions.temporary].filter((c) => c?.start && !c.removed);
+  for (const { name, start } of gifts) {
+    if (start.grit) { grit += start.grit; log.push(`${name}: +${start.grit} Grit`); }
+    if (start.gritOn5) { const n = 1 + Math.floor(Math.random() * 6); if (n >= 5) grit++; log.push(`${name} rolled ${n}: ${n >= 5 ? '+1 Grit' : 'no Grit'}`); }
+    if (start.poison) { patch.markers = { ...hero.markers, ...patch.markers, poison: (Number((patch.markers || hero.markers)?.poison) || 0) + start.poison }; log.push(`${name}: ${start.poison} Poison markers`); }
+    const pool = start.strike && heroPool(next);
+    if (pool?.name === 'Strike') { patch.currentStrike = Math.min(pool.max, (Number(patch.currentStrike) || 0) + start.strike); log.push(`${name}: +${start.strike} Strike`); }
+  }
   patch.currentGrit = Math.max(0, Math.min(max, grit));
 
   if (factionOf(hero)?.revive) { patch.fortuneReviveToken = true; log.push(`${hero.selectedFaction.name}: a Revive token only you can use`); }
