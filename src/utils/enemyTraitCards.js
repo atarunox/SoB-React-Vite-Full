@@ -51,6 +51,7 @@ export function traitChange(stats, card) {
   swap('melee', 'toHit', to.meleeToHit, 'Melee To Hit'); swap('ranged', 'toHit', to.rangedToHit, 'Ranged To Hit');
   swap('melee', 'damage', to.meleeDamage, 'Melee Damage'); if (to.meleeDamage !== undefined) next.damage = to.meleeDamage;
   swap('ranged', 'range', to.range, 'Range'); swap('ranged', 'shots', to.shots, 'Shots'); swap('ranged', 'damage', to.rangedDamage, 'Ranged Damage');
+  if (s.rangedAim && next.ranged) { const to4 = String(next.ranged.toHit).startsWith('4') ? '3+' : '4+'; next.ranged = { ...next.ranged, toHit: to4 }; done.push(`Ranged To Hit ${to4}`); }
   if (s.perHero) { const n = s.perHero * Math.max(1, Number(stats.heroes) || 1); add('health', n, 'Health'); }
   if (card.ranged) { next.ranged = { toHit: next.toHit?.ranged ?? next.ranged?.toHit, ...card.ranged }; done.push(`Ranged Attack: Range ${card.ranged.range}, Shots ${card.ranged.shots}, Damage ${card.ranged.damage}`); }
   if (s.keywords) { next.keywords = [...new Set([...(next.keywords || []), ...s.keywords])]; done.push(...s.keywords.map((k) => `Keyword ${k}`)); }

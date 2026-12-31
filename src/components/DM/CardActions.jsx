@@ -283,7 +283,7 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
         plan: what, ui, heroes: about.map((h) => getLatestHero(idOf(h)) || h),
         picks: Object.fromEntries(what.asks.map((a) => [a.id, answer(a, from, about)])),
         ...(trigger ? {} : { given, givenDie: die }),
-        board: { lessDice: fewerDice(state.active && state.mission), darkness: state.trackLength - state.darkness, dread: growingDreadHand.length, passed: spaces.filter((n) => n > state.darkness).length },
+        board: { lessDice: fewerDice(state.active && state.mission), darkness: state.trackLength - state.darkness, dread: growingDreadHand.length, passed: spaces.filter((n) => n > state.darkness).length, archive: state.archive || 0 },
       });
       const track = {};
       if (result.darkness && state.active) {
@@ -292,6 +292,8 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
         for (const at of over.dread) result.notes.push(`Darkness reached space ${shortSpace(at, state.trackLength)}, a Growing Dread space.`);
         for (const at of over.blood) result.notes.push(`Darkness reached space ${shortSpace(at, state.trackLength)}, a Blood Spatter space.`);
       }
+      if (result.swap && state.active) { track.darkness = state.depth; track.depth = state.darkness; }
+      if (result.archive && state.active) track.archive = Math.max(0, (state.archive || 0) + result.archive);
       if (result.depth && state.active) track.depth = Math.max(0, Math.min(state.trackLength, state.depth + result.depth));
       const { loot, left, ids } = drawRewards(registry, result.draws, world, scannedLoot, Math.random, oneShotOn(state) ? ONE_SHOT_LOOT : null);
       for (const d of left) result.notes.push(`${d.name}: draw ${d.count} ${d.deck} card${d.count === 1 ? '' : 's'}.`);

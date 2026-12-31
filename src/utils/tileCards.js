@@ -28,7 +28,7 @@ export function pieceOf(row, turn = 0) {
   const id = turns ? turns[Number(turn) % turns.length || 0] : TILE_PIECES[key] ? key : null;
   return { id, piece: id ? TILE_PIECES[id] : PLAIN, turns: turns?.length || 0 };
 }
-const FOLDER = { bw: 'blasted_wastes', cynder: 'cynder', jargono: 'jargono', canyon: 'canyon', ship: 'ship', targa: 'targa', fort: 'fortress', forest: 'forest', belly: 'belly', valley: 'valley', spanish: 'spanish' };
+const FOLDER = { bw: 'blasted_wastes', cynder: 'cynder', jargono: 'jargono', canyon: 'canyon', ship: 'ship', targa: 'targa', fort: 'fortress', forest: 'forest', belly: 'belly', valley: 'valley', spanish: 'spanish', norse: 'norse', library: 'library' };
 export const pieceImage = (id) => `/assets/images/tiles/${id === 'cynder_ritual_room' ? 'mine' : FOLDER[id.split('_')[0]] || 'mine'}/${id}.webp`;
 
 // Encounters in play that let their tile be Scavenged more often, as printed.

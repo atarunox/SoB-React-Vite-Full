@@ -75,8 +75,6 @@ test('four settings: each keeps its own decks', () => {
   assert.equal(scavengeDeckFor(SPANISH), SPANISH_SCAVENGE);
   assert.equal(homeDeck(VALLEY, { active: true, mission: { home: SPANISH } }), SPANISH);
   assert.deepEqual(otherWorlds(SPANISH, ['Jargono'], false), [VALLEY]);
-  // Not scanned yet: empty, never the Western cards.
-  for (const deck of [darknessDeckFor(NORSE), dreadDeckFor(NORSE), scavengeDeckFor(NORSE), encounterDeckOf(NORSE), mapDeckOf(LIBRARY), threatPool(NORSE, 'low').cards]) assert.equal(deck.length, 0);
 });
 
 test('Jargono and the Valley stay apart until the DM joins them', () => {

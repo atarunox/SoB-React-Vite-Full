@@ -26,6 +26,9 @@ export const THREAT_LEADERS = {
   'Temple Master': { sheet: 'Temple Guard', combat: 2, perHero: 5, initiative: 1, abilities: [tough, 'Sweeping Strike – Rolls his full Combat against every adjacent Hero.'] },
   'High Priest': { sheet: 'Dark Acolytes', combat: 2, perHero: 3, abilities: ["Amulet of Ton'rell – Always casts an Arcane Magik Spell each turn, without needing to roll. All of its Arcane Magik Spells are cast twice when drawn.", "Endurance (3) – Can't take more than 3 Wounds per Hit."] },
   'Children of the Swamp': { sheet: 'Children of the Mountain', loses: ['Curse of the Mountain'], xpUp: 5, abilities: ['Curse of Time – At the start of each Turn, every Hero adjacent to one or more Children of the Swamp takes 1 Hit that does damage equal to the current position of the Darkness on the Depth Track.'] },
+  'Centurion Hunters': { sheet: 'Centurions', move: 2, loses: ['Relentless Advance'], abilities: ['Hunter Protocol – Has no Relentless Advance ability, and is +2 Move.'] },
+  'Hungry Troll': { sheet: 'Trolls', loses: ['Regeneration'], abilities: ['Regeneration (2) – Heals 2 Wounds at the start of each turn.'] },
+  'Lesser Frost Giant': { sheet: 'Frost Giant', setHealth: 10, perHero: 2, abilities: [] },
   'Swamp Tentacles': { sheet: 'Tentacles', initiative: 1, abilities: ['Rippling Water – Moves through other models.', 'Beast Beneath the Surface – +1 Combat for each other Swamp Tentacle targeting the same Hero.'] },
   'Lost Explorers': { sheet: 'Drowned Dead', loses: ['Endless Horde'], abilities: ['Deathly Ambition – Each Lost Explorer starts with 1 Ambition. Whenever it would be killed, remove an Ambition from it and it fully Heals instead. +1 Combat for each Ambition it has. Any time the Hold Back the Darkness roll is failed, add 1 Ambition to each Lost Explorer (Max Ambition 2 each).'] },
   'Wild Croxin Beast': { sheet: 'Croxin Beast', combat: 2, half: true, meleeHit: '5+', abilities: ['Uncontrollable Rage – +2 Combat, only Melee To Hit 5+, and half its normal Health (rounding up). Its Spiked Tail ability also has +1 Combat.'] },
@@ -78,6 +81,8 @@ export function applyLeader(stats, name, heroes = 1) {
   const health = Number(stats.health), combat = Number(stats.combat);
   stats.name = name;
   stats.health = health + (l.double ? Number(stats.baseHealth ?? health) : 0) + (l.health || 0) + (l.perHero || 0) * Math.max(1, heroes);
+  if (l.setHealth) stats.health = l.setHealth + (l.perHero || 0) * Math.max(1, heroes);
+  if (l.move) stats.move = Number(stats.move) + l.move;
   if (l.half) stats.health = Math.ceil(health / 2);
   if (l.meleeHit && stats.melee) stats.melee = { ...stats.melee, toHit: l.meleeHit };
   // A Combat of "*" depends on the target, so the sheet's own rule stays.

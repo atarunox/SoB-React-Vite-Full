@@ -15,7 +15,6 @@ export default function ScavengeDraw() {
   const dog = scavengeHelp(usePosse()?.posse || []);
   const state = useAdventure()?.state, { world } = useWorld() || {};
   const deck = oneShotOn(state) ? ONE_SHOT_SCAVENGE : scavengeDeckFor(homeDeck(world, state));
-  if (!deck.length) return <p>The Norse Scavenge cards are not in the app yet. Draw one from your own deck.</p>;
   const draw = () => setDrawn({ card: deck[Math.floor(Math.random() * deck.length)], stamp: Date.now() });
   return <>
     {dog && <p style={{ flexBasis: '100%' }}>{dog.text}</p>}

@@ -1,5 +1,6 @@
 import { mineEncounters } from './encounters/mineEncounters.js';
 import { fortressEncounters } from './encounters/fortressEncounters.js';
+import { norseEncounters } from './encounters/norseEncounters.js';
 import { valleyEncounters } from './encounters/valleyEncounters.js';
 import { withPrinted } from './encounters/encounterPrinted.js';
 // Optional modes from the Adventure packs "The Next Big Score" and "Long Arm of
@@ -132,14 +133,14 @@ const FORTRESS_MODES = [
       ['Hope', 'Whenever a Threat card is drawn, each Hero may Recover a Grit or remove a Corruption Point.']] },
 ];
 
-// Adventure cards of the 2021 Kickstarter packs, scanned 30 December 2026. The Ragnarok Encounters are not scanned yet. The City of Gold card has its cover on one side and all of its rules on the other.
+// Adventure cards of the 2021 Kickstarter packs, scanned 30 December 2026. The City of Gold card has its cover on one side and all of its rules on the other.
 const TRIBAL = (health) => ({ name: 'A Lost City of Legend', text: `+2 Damage on its Attacks and +${health} Health.`, stats: { damage: 2, health } });
 const PLEDGE_MODES = [
   { id: 'cityOfGold', name: 'City of Gold Adventure', pack: 'Valley of the Serpent Kings', needs: [], deck: valleyEncounters.filter((c) => c.stamp), deckName: 'City of Gold', chance: 4, from: 3,
     enemyChanges: [{ any: ['Tribal', 'Beast'], card: TRIBAL(2), big: TRIBAL(4) }],
     rules: [['Where', 'For any Mission that starts in the Swamps of Jargono, the Spanish Fort or The Canyons.'], also('City of Gold'), ['A Lost City of Legend', 'All Tribal and Beast Enemies are +2 Damage on their Attacks and +2 Health (+4 if Large or bigger).'],
       ['Deadly Traps', 'Whenever a Clue is found, every Hero makes an Agility 6+ or Cunning 6+ test. If failed, take D6 Hits that do 2 Damage each.'], ['Golden Treasures', 'All Nothing Here Scavenge cards let you take 1 Corruption Hit to draw a Loot card. All Loot cards include +$150.']] },
-  { id: 'ragnarok', name: 'Ragnarok Adventure', pack: 'Gates of Valhalla', needs: [], deck: table('Ragnarok'), deckName: 'Ragnarok', chance: 3, from: 4,
+  { id: 'ragnarok', name: 'Ragnarok Adventure', pack: 'Gates of Valhalla', needs: [], deck: norseEncounters.filter((c) => c.stamp), deckName: 'Ragnarok', chance: 3, from: 4,
     rules: [['Where', 'For any Mission that starts in the Norse Lands.'], ['Ragnarok Encounters', 'Whenever you draw one or more Encounters, roll a D6. On 4+ also draw one Ragnarok Encounter.'],
       ['The End Times', 'Whenever the Darkness moves 1 or more spaces, it moves 1 extra. The Heroes may together spend Grit equal to the number of Heroes to stop it from moving at all.'],
       ['Great Battle of the World', 'Whenever a Clue is found, every Hero may Recover 1 Grit. For each Clue found this Adventure, all Enemies are +1 Combat/Shot, +2 Health and +5 XP.'],

@@ -3,7 +3,7 @@
 import mineLootDeck from './lootDecks/mineLootDeck.js';
 import wastesLootDeck from './lootDecks/wastesLootDeck.js';
 import { fortressLootDeck, spanishLootDeck } from './lootDecks/settingLootDecks.js';
-import { FORTRESS, SPANISH } from '../utils/settingNames.js';
+import { FORTRESS, NORSE, SPANISH } from '../utils/settingNames.js';
 
 export const LOOT_DECKS = {
   Mines: mineLootDeck,
@@ -11,4 +11,5 @@ export const LOOT_DECKS = {
   "The Canyons": wastesLootDeck,
   [FORTRESS]: fortressLootDeck,
   [SPANISH]: spanishLootDeck,
+  [NORSE]: spanishLootDeck, // The same 8 cards, printed again.
 };

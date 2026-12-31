@@ -150,6 +150,7 @@ export function DeckRegistryProvider({ children }) {
     try {
       feudalRef.current=saved.feudal?feudalPile():null;
       spanishRef.current=saved.spanish?spanishPile():null;
+      norseRef.current=saved.norse?norsePile():null;
       for (const [name,pile] of piles()) {
         for (const [id,count] of saved[name] || []) {
           if (pile.left.has(id) && Number.isSafeInteger(count) && count>0)
@@ -169,15 +170,21 @@ export function DeckRegistryProvider({ children }) {
   // Gear from an optional pack joins the deck only while its mode is on.
   const packsRef = useRef([]);
   const setPacks = useCallback((ids) => { packsRef.current = ids; }, []);
-  // The Forbidden Fortress and the Spanish Fort have their own Gear decks: used while they are home. The Norse one is not scanned yet.
+  // The Forbidden Fortress and the Spanish Fort have their own Gear decks: used while they are home. So do the Norse Lands.
   const feudalPile = () => new DrawPile([...maps.gearMap.values()].filter(c => c.feudal).map(c => c.id), id => copiesOf(maps.gearMap.get(id)));
   const feudalRef = useRef(null), gearHome = useRef('Mines');
   const spanishPile = () => new DrawPile([...maps.gearMap.values()].filter(c => c.gearHome === SPANISH).map(c => c.id), id => copiesOf(maps.gearMap.get(id)));
   const spanishRef = useRef(null);
+  const norsePile = () => new DrawPile([...maps.gearMap.values()].filter(c => c.gearHome === NORSE).map(c => c.id), id => copiesOf(maps.gearMap.get(id)));
+  const norseRef = useRef(null);
   const setGearHome = useCallback((home) => { gearHome.current = home || 'Mines'; }, []);
   /** `home` is a setting. The Village shops pass true for the Fortress deck, false for the Western one. */
   const drawGear = (home = gearHome.current) => {
-    if (home === NORSE) return null;
+    if (home === NORSE) {
+      let id = (norseRef.current ||= norsePile()).draw();
+      if (!id) { norseRef.current = norsePile(); id = norseRef.current.draw(); }
+      return maps.gearMap.get(id) || null;
+    }
     if (home === SPANISH) {
       let id = (spanishRef.current ||= spanishPile()).draw();
       if (!id) { spanishRef.current = spanishPile(); id = spanishRef.current.draw(); }
@@ -228,6 +235,7 @@ export function DeckRegistryProvider({ children }) {
     const meta = idIndex.get(id);
     if (!meta) return false;
     if (meta.deck === "GEAR") {
+      if (maps.gearMap.get(id)?.gearHome === NORSE) return (norseRef.current ||= norsePile()).take(id);
       if (maps.gearMap.get(id)?.gearHome === SPANISH) return (spanishRef.current ||= spanishPile()).take(id);
       if (maps.gearMap.get(id)?.feudal) return (feudalRef.current ||= feudalPile()).take(id);
       if (maps.gearMap.get(id)?.packId) {
@@ -247,7 +255,8 @@ export function DeckRegistryProvider({ children }) {
     if (!meta) return false;
 
     if (meta.deck === "GEAR") {
-      if (maps.gearMap.get(id)?.gearHome === SPANISH) (spanishRef.current ||= spanishPile()).put(id);
+      if (maps.gearMap.get(id)?.gearHome === NORSE) (norseRef.current ||= norsePile()).put(id);
+      else if (maps.gearMap.get(id)?.gearHome === SPANISH) (spanishRef.current ||= spanishPile()).put(id);
       else if (maps.gearMap.get(id)?.feudal) (feudalRef.current ||= feudalPile()).put(id);
       else if (maps.gearMap.get(id)?.packId) packDrawn.current.delete(id);
       else gearAvailRef.current.put(id);
@@ -275,6 +284,7 @@ export function DeckRegistryProvider({ children }) {
     return [['gear',gearAvailRef.current],['mine',mineAvailRef.current],
       ...(feudalRef.current ? [['feudal',feudalRef.current]] : []),
       ...(spanishRef.current ? [['spanish',spanishRef.current]] : []),
+      ...(norseRef.current ? [['norse',norseRef.current]] : []),
       ...Array.from(owAvailRef.current,([key,pile])=>['ow:'+key,pile])];
   }
   const remember=fn=>(...args)=>{

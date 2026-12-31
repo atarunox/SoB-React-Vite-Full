@@ -1,4 +1,5 @@
 import { withCopies } from './deckCopies.js';
+import { GREEK_DARKNESS } from './norseDarkness.js';
 
 const cards = [
   { id:'deadly_onslaught', name:'Deadly Onslaught', tags:['Darkness','Attack'], effect:'During the current Fight, or the next if outside combat, all Enemies may move through other models and gain +1 Combat/Shot on their Attacks.' },
@@ -502,6 +503,6 @@ const cards = [
   }
 ];
 
-export const DARKNESS_CARDS = withCopies('Darkness', cards);
+export const DARKNESS_CARDS = withCopies('Darkness', [...cards, ...GREEK_DARKNESS]);
 
 export default function Placeholder() { return null; }

@@ -7,7 +7,7 @@ import {PRINTED_TRACK} from './depthTrack';
 import {pendingCount} from './saveStatus';
 
 export const cores={
-  fortress:'Forbidden Fortress',spanish:'Spanish Fort',city:'City of the Ancients',swamps:'Swamps of Death',western:'Combined Western'
+  fortress:'Forbidden Fortress',spanish:'Spanish Fort',norse:'Norse Lands',city:'City of the Ancients',swamps:'Swamps of Death',western:'Combined Western'
 };
 export const originalSlot={...original,local:localMode};
 export function localSlots(){
@@ -47,7 +47,7 @@ function writeSlot(slot,values){
 export async function startCampaign({name,core,local,crossThemes,crossWorldHeroes,recordOnly,playerCharts,conditionCharts,dice,excluded=[]}){
   const slot=makeSlot(name,core,local);
   const fortress=core==='fortress';
-  const world=fortress?'Forbidden Fortress':core==='spanish'?'Spanish Fort':'Mines';
+  const world=fortress?'Forbidden Fortress':core==='spanish'?'Spanish Fort':core==='norse'?'Norse Lands':'Mines';
   const track={...PRINTED_TRACK,depth:0,turn:1,darkness:PRINTED_TRACK.trackLength,active:false,
     heroWorld:fortress?'Forbidden Fortress':'Western',crossThemes,crossWorldHeroes,recordOnly,playerCharts,conditionCharts};
   slot.dice=dice;
@@ -76,7 +76,7 @@ export function snapshot({posse,state,world,field}){
     if(value!==null)values[key]=value;
   }
   return {format:'sob-campaign',version:1,time:Date.now(),name:campaign.name,excluded:campaign.excluded||[],
-    core:campaign.core || ({[FORTRESS]:'fortress','Spanish Fort':'spanish'}[themeOf(world)]||'western'),values};
+    core:campaign.core || ({[FORTRESS]:'fortress','Spanish Fort':'spanish','Norse Lands':'norse'}[themeOf(world)]||'western'),values};
 }
 export function checkedBackup(data){
   const bad=()=>{throw Error('Invalid or unsupported campaign backup. No save was changed.');};

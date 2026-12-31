@@ -43,9 +43,9 @@ export const themeWorlds = (cards, home, cross = crossing) => cards.filter(c=>in
 const OWN_ARTIFACTS = [FORTRESS, 'Forest of the Dead', 'Belly of the Beast'];
 export const artifactWorlds = (cards, home, cross = crossing) => themeWorlds(cards, home, cross)
   .map((c) => (themeOf(c.name) === FORTRESS && !OWN_ARTIFACTS.includes(c.name) ? { ...c, name: FORTRESS } : c));
-/** The OtherWorlds an effect can send you to. The Library joins once its cards are scanned. */
+/** The OtherWorlds an effect can send you to. */
 export const otherWorlds = (home, western, cross = crossing) => {
-  const own = { [FORTRESS]: OWN_ARTIFACTS.slice(1), [SPANISH]: [VALLEY], [NORSE]: [] };
+  const own = { [FORTRESS]: OWN_ARTIFACTS.slice(1), [SPANISH]: [VALLEY], [NORSE]: [LIBRARY] };
   if (!cross) return (own[home] || western).filter(includedWorld);
-  return [...western, ...own[FORTRESS], ...(combined.combineJargono ? [] : own[SPANISH])].filter(includedWorld);
+  return [...western, ...own[FORTRESS], ...(combined.combineJargono ? [] : own[SPANISH]), ...(combined.combineTarga ? [] : own[NORSE])].filter(includedWorld);
 };

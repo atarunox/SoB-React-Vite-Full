@@ -199,9 +199,9 @@ function CampaignMenu({close,held}){
           </select></label>
           <div className={'slot-art '+form.core}>
             <b>{cores[form.core]}</b>
-            <small>{form.core==='fortress'?'Feudal Japan · Fortress decks':form.core==='spanish'?'Conquistadors · Spanish Fort decks':'Mines · Western decks'}</small>
+            <small>{form.core==='fortress'?'Feudal Japan · Fortress decks':form.core==='spanish'?'Conquistadors · Spanish Fort decks':form.core==='norse'?'Vikings · Norse decks':'Mines · Western decks'}</small>
           </div>
-          {!['fortress','spanish'].includes(form.core) && <p>Western sets share the Mines decks. Your core heroes are listed first. Expansions stay available.</p>}
+          {!['fortress','spanish','norse'].includes(form.core) && <p>Western sets share the Mines decks. Your core heroes are listed first. Expansions stay available.</p>}
           <details>
             <summary>Expansions · {form.excluded.length?form.excluded.length+' excluded':'All included'}</summary>
             <p>Keep at least one OtherWorld per setting for random draws. Choose World cards, their Artifact draws and optional mission packs. Cards without a printed source stay available. These choices are fixed for this campaign.</p>

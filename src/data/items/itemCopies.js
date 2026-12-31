@@ -33,7 +33,7 @@ export function copiesOf(item, deck = 'GEAR') {
   if (item?.feudal || item?.gearHome) return item.copies || 1;
   if (deck === 'GEAR') return GEAR[item?.name] || 1;
   if (item?.world === 'Forbidden Fortress') return FORTRESS[item.name] || 1;
-  if (['Spanish Fort', 'Valley of the Serpent Kings'].includes(item?.world)) return item.copies || 1;
+  if (['Spanish Fort', 'Valley of the Serpent Kings', 'Norse Lands', 'The Library'].includes(item?.world)) return item.copies || 1;
   if (item?.world === 'Forest of the Dead') return FOREST.has(item.name) ? 2 : 1;
   if (item?.world === 'Belly of the Beast') return BELLY[item.name] || 1;
   return (deck === 'MINE' ? MINE : WORLDS).has(item?.name) ? 2 : 1;

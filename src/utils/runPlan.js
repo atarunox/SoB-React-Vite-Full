@@ -176,6 +176,7 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
       case 'sanityLost': return Math.floor((last[id]?.sanity || 0) / (t.per || 1));
       case 'dread': return num(board.dread) + out.dread;
       case 'passed': return num(board.passed);
+      case 'archive': return Math.max(0, num(board.archive) + (out.archive || 0));
       default: return 1;
     }
   }
@@ -219,7 +220,11 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
     if (!total) return;
     if (e.kind === 'darknessCard') { notes.push(`Draw ${plural(total, 'Darkness card')}.`); return; }
     if (e.kind === 'growingDread') { out.dread += total; lines.push(`${plural(total, 'Growing Dread card')} added to the stack.`); }
-    else {
+    else if (e.kind === 'swap') { out.swap = true; lines.push('The Hero Party and Darkness markers swap places.'); }
+    else if (e.kind === 'archive') {
+      out.archive = (out.archive || 0) + (e.back ? -total : total);
+      lines.push(`${plural(total, 'Archive marker')} ${e.back ? 'taken off' : 'added to'} the Depth Track.`);
+    } else {
       out[e.kind] += e.back ? -total : total;
       lines.push(`${e.kind === 'darkness' ? 'Darkness' : 'Hero Posse'} moves ${plural(total, 'space')} ${e.back ? 'back' : 'forward'}.`);
     }
@@ -352,7 +357,7 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
       } else if (step.note) {
         const ids = step.when?.hero && !step.when.posse ? testers(step).filter((id) => heroMatches(step.when, step, id)) : null;
         if (ids ? ids.length : posseMatches(step.when, step)) notes.push((ids && all.length > 1 ? ids.map(name).join(', ') + ': ' : '') + step.note);
-      } else if (['attack', 'darknessCard', 'growingDread', 'darkness', 'depth'].includes(step.do.kind)) await doBoard(step);
+      } else if (['attack', 'darknessCard', 'growingDread', 'darkness', 'depth', 'archive', 'swap'].includes(step.do.kind)) await doBoard(step);
       else {
         // "Each Hero" follows the Posse's result. Everything else follows the Hero's own.
         const group = step.who === 'same' ? who(step).filter((id) => heroMatches(step.when, step, id)) : posseMatches(step.when, step) ? who(step).filter((id) => step.when?.grit === undefined || heroMatches(step.when, step, id)) : [];

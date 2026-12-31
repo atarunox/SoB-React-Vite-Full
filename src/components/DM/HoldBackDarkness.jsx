@@ -1,3 +1,4 @@
+import ArchiveMarkers from './ArchiveMarkers';
 import React, { useCallback, useMemo } from 'react';
 import { exploreDice } from './exploreDice';
 import { maxGritOf } from '../../utils/heroConditions';
@@ -109,6 +110,7 @@ export default function HoldBackDarkness({ posse, world, manual, openDrawer }) {
         <p>{currentBearer?.heroName || 'DM'} · {usesPerilDie ? '2 Peril dice' : '2D6'} · Target {holdTarget(state)}+</p>
         <RollResult lastRoll={state.lastRoll} openDrawer={openDrawer} />
         {state.lastRoll?.double && <DepthEventCard world={lastMission?.events || world} number={state.lastRoll.double} stamp={state.lastRoll.timestamp} />}
+        <ArchiveMarkers world={world} event={state.lastRoll?.double ? state.lastRoll.timestamp : null} />
         {state.lastRoll?.double && posse.map(h => <InnerDarkness key={(h.id || h.localId)+state.lastRoll.timestamp} hero={h} manual={manual} />)}
         {state.lastRoll && !state.lastRoll.success && posse.filter(h => curseOf(h)?.name === 'Vampire Hero').map(h => <p key={h.id || h.localId}>
           <strong>{h.name} · Life Drain.</strong> Other non-Vampire Heroes on the same Map Tile take 1 Sanity Damage, ignoring Willpower. {h.name} Heals that much Sanity.</p>)}

@@ -2,6 +2,7 @@ import { VILLAGE_GOODS } from '../townLocations/FeudalVillage/villageTypes.js';
 import { DEC28_GEAR, DEC28_MINE, DEC28_WORLDS, TARGA_ARTIFACTS } from './dec28Cards.js';
 import { DEC29_GEAR, FEUDAL_GEAR } from './feudalGear.js';
 import { FORTRESS_ARTIFACTS } from './fortressArtifacts.js';
+import { LIBRARY_ARTIFACTS, NORSE_ARTIFACTS, NORSE_GEAR } from './norseItems.js';
 import { SPANISH_ARTIFACTS, SPANISH_GEAR, VALLEY_ARTIFACTS } from './valleyItems.js';
 import { FOREST_ARTIFACTS, BELLY_ARTIFACTS, LATE_FORTRESS } from './forestBellyArtifacts.js';
 import { DEC27_ARTIFACTS, DEC27_GEAR, PACK_NAME, PACK_OF } from './dec27Cards.js';
@@ -141,7 +142,7 @@ export function fixOtherWorldArtifacts(list) {
     if (fix || (it.world === 'Derelict Ship' && it.rules)) correct(it, fix || {});
     if (PLACEHOLDERS.includes(it.name)) it.noDraw = true;
   }
-  list.push(...[...NEW_WASTES, ...DEC28_WORLDS, ...TARGA_ARTIFACTS, ...FORTRESS_ARTIFACTS, ...LATE_FORTRESS, ...FOREST_ARTIFACTS, ...BELLY_ARTIFACTS, ...VALLEY_ARTIFACTS, ...SPANISH_ARTIFACTS].filter((n) => !list.some((it) => it.id === n.id)));
+  list.push(...[...NEW_WASTES, ...DEC28_WORLDS, ...TARGA_ARTIFACTS, ...FORTRESS_ARTIFACTS, ...LATE_FORTRESS, ...FOREST_ARTIFACTS, ...BELLY_ARTIFACTS, ...VALLEY_ARTIFACTS, ...SPANISH_ARTIFACTS, ...NORSE_ARTIFACTS, ...LIBRARY_ARTIFACTS].filter((n) => !list.some((it) => it.id === n.id)));
   return list;
 }
 
@@ -166,6 +167,6 @@ export function fixGear(list) {
   for (const it of list) if (GEAR_FIXES[it.name] && it.source !== 'Hexcrawl') correct(it, GEAR_FIXES[it.name]);
   // Pack cards are not part of the normal Gear deck (see DeckRegistryContext).
   for (const it of list) if (PACK_OF[it.id]) Object.assign(it, { noDraw: true, pack: PACK_NAME[PACK_OF[it.id]], packId: PACK_OF[it.id] });
-  for (const n of [...VILLAGE_GOODS, ...NEW_GEAR, ...DEC27_GEAR, ...DEC28_GEAR, ...DEC29_GEAR, ...FEUDAL_GEAR, ...SPANISH_GEAR]) if (!list.some((it) => it.id === n.id)) list.push({ ...n, ...(n.townOnly ? { noDraw: true } : {}) });
+  for (const n of [...VILLAGE_GOODS, ...NEW_GEAR, ...DEC27_GEAR, ...DEC28_GEAR, ...DEC29_GEAR, ...FEUDAL_GEAR, ...SPANISH_GEAR, ...NORSE_GEAR]) if (!list.some((it) => it.id === n.id)) list.push({ ...n, ...(n.townOnly ? { noDraw: true } : {}) });
   return list;
 }

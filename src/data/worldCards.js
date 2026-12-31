@@ -25,11 +25,11 @@ export const WORLD_CARDS = [
   w('Deep Forest', 'Earth (Forest of the Dead)', 'Whenever the Darkness moves one or more spaces on the Depth Track, every Hero may Recover a Grit on the D6 roll of 4+ each (no Re-rolls). If less than half the Heroes Recovered a Grit in this way, add a Growing Dread card to the stack.', { as: 'Forest of the Dead', earth: EARTH }),
   w('Island Castle', 'Earth (Forbidden Fortress)', 'Secret Panels: Ambushing Enemies are +1 on their To Hit rolls during their first Activation of a Fight. Also, each Map Tile may be Scavenged 1 extra time. Remote Island: once per turn, when a Hero draws a Gear card, they may choose to discard it and re-draw.', { as: 'Forbidden Fortress', earth: EARTH }),
   w('Dark Swamp', 'Earth (Swamps of Jargono)', 'Beast and Demon Enemies are +1 Combat. Heroes are +1 Damage on their Attacks against Beast and Demon Enemies. Heroes that are not on the same Map Tile as the Lantern are -1 on all of their Willpower rolls.', { as: 'Jargono', earth: EARTH }),
-  // Scanned 30 December 2026. `printed` is the whole title on the card. `unscanned`: no Map cards yet, so a random draw skips it.
+  // Scanned 30 December 2026. `printed` is the whole title on the card.
   w(SPANISH, 'Spanish', 'Abandoned Keep: Heroes roll 1 extra die when Scavenging in the Spanish Fort. The Dark Within: whenever the Hero Party marker crosses into a new Stage of the Depth Track, draw a Growing Dread card and add it to the stack.', { lootNote: 'Spanish Fort Loot deck.' }),
   w(VALLEY, 'OtherWorld (Spanish)', 'Sacred Valley: whenever the Hero Party marker crosses into a new Stage of the Depth Track, every Hero in the Swamps takes 1 Corruption Hit. Untold Riches: all Scavenge cards gain $10.', { printed: 'Swamps of Jargono - Valley of the Serpent Kings', lootNote: 'Spanish Fort Loot deck.' }),
-  w(NORSE, 'Norse', "Dark Shadows: whenever the Darkness crosses into a new Stage of the Depth Track, every Hero takes D6 Horror Hits. Odin's Light: whenever the Hero Party crosses into a new Stage of the Depth Track, every Hero may Recover a Grit on the D6 roll of 4+.", { unscanned: true, lootNote: 'Norse Loot deck (not scanned yet).' }),
-  w(LIBRARY, 'OtherWorld (Norse)', 'Data Collection: whenever a Depth Event is triggered, also add an Archive marker to the Depth Track. Knowledge Unbound: all Scavenge and Loot cards are worth +5 XP.', { unscanned: true, printed: 'Targa Plateau - The Library', lootNote: 'Norse Loot deck (not scanned yet).' }),
+  w(NORSE, 'Norse', "Dark Shadows: whenever the Darkness crosses into a new Stage of the Depth Track, every Hero takes D6 Horror Hits. Odin's Light: whenever the Hero Party crosses into a new Stage of the Depth Track, every Hero may Recover a Grit on the D6 roll of 4+.", { lootNote: 'Norse Loot deck.' }),
+  w(LIBRARY, 'OtherWorld (Norse)', 'Data Collection: whenever a Depth Event is triggered, also add an Archive marker to the Depth Track. Knowledge Unbound: all Scavenge and Loot cards are worth +5 XP.', { printed: 'Targa Plateau - The Library', lootNote: 'Norse Loot deck.' }),
   w('Hexcrawl', 'Western (Overland)', 'Use Hexcrawl Overland/Terrain Encounters and Human Threats.', { noDraw: true }),
 ];
 /** The World whose Map cards, Encounters, tiles and Depth Events are used. */
@@ -37,7 +37,7 @@ export const playsAs = (name) => WORLD_CARDS.find((c) => c.name === name)?.as ||
 export const worldCard = (name) => WORLD_CARDS.find((c) => c.name === name) || null;
 
 /** The Worlds a random World card can lead to. */
-export const drawableWorlds = (cards = WORLD_CARDS) => cards.filter((c) => !c.noDraw && !c.unscanned && includedWorld(c));
+export const drawableWorlds = (cards = WORLD_CARDS) => cards.filter((c) => !c.noDraw && includedWorld(c));
 
 export default WORLD_CARDS;
 

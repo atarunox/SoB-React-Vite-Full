@@ -23,7 +23,7 @@ function extractEnemyModifiers(card) {
   if (card.statModifiers) {
     const { keywordFilter, effects } = card.statModifiers;
     if (keywordFilter && effects) {
-      return { [keywordFilter]: { ...effects } };
+      return Object.fromEntries([keywordFilter].flat().map((k) => [k, { ...effects }]));
     }
   }
   // Fallback: regex parse from effect text (for cards without statModifiers)
