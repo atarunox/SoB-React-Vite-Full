@@ -18,7 +18,7 @@ export default function ThemeSetting() {
         <input type="checkbox" className="checkbox checkbox-sm" checked={state[key] === true} onChange={(e) => updateAdventure({ [key]: e.target.checked })}/>
         <span className="font-semibold">{label}</span>
       </label>
-      <p className="text-sm">{state[key] ? 'On: shuffles ' : 'Off: keeps apart '}{text}.</p>
+      <p className="text-sm">{state[key] ? 'On: one shuffled deck from ' : 'Off: separate decks for '}{text}.</p>
     </div>)}
   </div>;
 }

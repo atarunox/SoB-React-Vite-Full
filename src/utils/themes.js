@@ -21,8 +21,8 @@ export const isCrossing = () => crossing;
 
 // Two Worlds were printed twice, in different sets. They stay apart unless the DM joins them.
 export const PAIRS = [
-  { key: 'combineJargono', label: 'Combine the two Jargono decks', worlds: ['Jargono', VALLEY], text: 'the Valley of the Serpent Kings cards with your original Swamps of Jargono' },
-  { key: 'combineTarga', label: 'Combine the two Targa decks', worlds: ['Targa Plateau', LIBRARY], text: 'the Norse Targa cards (The Library) with your original Targa Plateau' },
+  { key: 'combineJargono', label: 'Combine the two Jargono decks', worlds: ['Jargono', VALLEY], text: 'the Valley of the Serpent Kings cards and your original Swamps of Jargono' },
+  { key: 'combineTarga', label: 'Combine the two Targa decks', worlds: ['Targa Plateau', LIBRARY], text: 'the Norse Targa cards (The Library) and your original Targa Plateau' },
 ];
 let combined = {};
 export const setCombined = (state) => { combined = Object.fromEntries(PAIRS.map(({ key }) => [key, state?.[key] === true])); };

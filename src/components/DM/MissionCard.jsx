@@ -32,8 +32,11 @@ export function MissionPicker({ draft, setDraft, normalHold = 7 }) {
   // Packs that always start in the Fortress say so. They go last in a Western game, and the basic ones first in a Fortress game.
   const inFortress = (pack) => MISSIONS.filter((m) => m.pack === pack).every((m) => missionWorld(m) === FORTRESS);
   const priority = (pack) => (pack === 'Forbidden Fortress: Basic Missions' ? 0 : pack === 'Forbidden Fortress' ? 1 : 2);
+  // The Missions of the setting you are in come first.
+  const here = themeOf(world), ours = (pack) => here !== 'Mines' && here !== FORTRESS && MISSIONS.some((m) => m.pack === pack && themeOf(missionWorld(m)) === here);
   const packs = names.map((pack) => [pack, inFortress(pack)])
-    .sort(themeOf(world) === FORTRESS ? (a, b) => priority(a[0]) - priority(b[0]) : (a, b) => a[1] - b[1]);
+    .sort((a, b) => ours(b[0]) - ours(a[0]))
+    .sort(here !== 'Mines' && here !== FORTRESS ? () => 0 : themeOf(world) === FORTRESS ? (a, b) => priority(a[0]) - priority(b[0]) : (a, b) => a[1] - b[1]);
   const choose = (id) => {
     const m = missionById(id);
     if (!m) return setDraft({ ...draft, card: null, title: '', goal: 'free', hbtdThreshold: normalHold });
