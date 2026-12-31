@@ -1,14 +1,15 @@
 // The Norse Threat decks and the Troll Trait cards, read off Bryan's scans of 30 December 2026 (Gates of Valhalla and its Enemy Packs).
-// `copies` is how many were on the pages. No Epic Norse Threat cards have been scanned.
+// `copies` is how many were on the pages. The Deathbringers and Fire Giants came with their own cards, for Cynder as well.
 // A card is drawn only when its Enemies have a sheet in the app. The Draugar have none yet.
 import { NORSE } from '../../utils/settingNames.js';
 
-const SHEET = { 'Centurion Hunters': 'Centurions', 'Lesser Frost Giant': 'Frost Giant', 'Hungry Troll': 'Trolls' };
+const SHEET = { 'Centurion Hunters': 'Centurions', 'Lesser Frost Giant': 'Frost Giant', 'Hungry Troll': 'Trolls', 'Lesser Fire Giant': 'Fire Giant' };
 const line = ([name, quantity, more = {}]) => ({ heroes: 'all', name, quantity: String(quantity), sheet: SHEET[name] || name, ...(SHEET[name] ? { keepName: true } : {}), ...more });
 const LEVEL = { Low: 'Low Threat Card', Med: 'Med Threat Card' };
 const extra = (s) => { const [kind, n] = s.split(' '); return { heroes: 'all', name: LEVEL[kind], quantity: n }; };
 const make = (level) => (name, groups = [], extras = [], rules = '', copies = 1) => ({ name, world: NORSE, level, rules, copies, enemies: groups.map(line), extras: extras.map(extra) });
-const low = make('low'), med = make('medium'), high = make('high');
+const low = make('low'), med = make('medium'), high = make('high'), epic = make('epic');
+const CYNDER = 'Caverns of Cynder', DEATH = 'Feljeagór Deathbringers';
 
 const TROLL = { cards: ['troll'] }, TRAIT = 'Enemy Trait - Draw an Enemy Trait card for the Trolls.';
 const HUNT = 'Hunter Protocol - These Centurions lose the Relentless Advance ability, but gain +2 Move.';
@@ -56,6 +57,18 @@ export const norseThreats = [
   high('2 Med Threat Cards', [], ['Med 2']),
   high('12 Tentacles', [['Tentacles', 12]]),
   high('3 Fenris Wolves', [['Fenris Wolves', 3]], [], '', 2),
+
+  low('1 Feljeagór Deathbringer', [[DEATH, 1]], [], '', 2),
+  med('2 Feljeagór Deathbringers', [[DEATH, 2]], [], '', 2),
+  high('3 Feljeagór Deathbringers', [[DEATH, 3]], [], '', 2),
+  high('1 Lesser Fire Giant', [['Lesser Fire Giant', 1]], [], 'Lesser Fire Giant - Its Health is only 12, +1 per Hero.'),
+  epic('3 Feljeagór Deathbringers', [[DEATH, 3]], [], 'Helstorm - While there are any Deathbringers on the board, Heroes must Re-roll 1 of their successful To Hit rolls per Attack.'),
+  epic('D3 Fire Giants', [['Fire Giant', 'D3']], [], 'Fire Giant Assault - Every Map Tile with 1 or more Fire Giants on it is considered to be Burning! A Hero starting their Activation on a Burning Map Tile takes 2 basic Hits.'),
+  epic('1 Fire Giant', [['Fire Giant', 1]]),
+  { ...epic('1 Fire Giant', [['Fire Giant', 1]]), world: CYNDER },
+  // Scaled Cynder Threats: 1, 2 or 3 Deathbringers, and 1 Fire Giant that is still half asleep for 1-2 Heroes.
+  { name: DEATH, world: CYNDER, level: null, rules: '', copies: 2, extras: [], enemies: ['1-2', '3-4', '5-6'].map((heroes, i) => ({ ...line([DEATH, i + 1]), heroes })) },
+  { name: 'Fire Giant', world: CYNDER, level: null, rules: '1-2 Heroes: Sleepy, the Fire Giant is -10 Health.', copies: 1, extras: [], enemies: [{ ...line(['Fire Giant', 1, health(-10)]), heroes: '1-2' }, { ...line(['Fire Giant', 1]), heroes: '3-6' }] },
 ];
 
 export const TROLL_TRAITS = [

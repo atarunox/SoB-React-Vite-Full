@@ -1,4 +1,4 @@
-// The Norse Darkness deck (13 cards) and Growing Dread deck (8), read off Bryan's scans of 30 December 2026 (Gates of Valhalla),
+// The Norse Darkness deck (15 cards) and Growing Dread deck (8), read off Bryan's scans of 30 December 2026 (Gates of Valhalla),
 // and the 4 Darkness cards of the Greek Champion pack.
 // Used when the Mission starts in the Norse Lands. See utils/homeDecks.js.
 import { NORSE } from '../utils/settingNames.js';
@@ -41,6 +41,7 @@ export const NORSE_DARKNESS = [
   card('Roar of the Hell Bear', ['Wilderness'], 'Whenever the Hero Party marker moves onto a special space of the Depth Track, every Hero takes D6 Horror Hits. Discard when the Nothing Here Scavenge card has been drawn a number of times equal to the number of Heroes in play.',
     { ...stay, rules: [act('The Hero Party moves onto a special space of the Depth Track: every Hero', 'Take D6 Horror Hits.'), plain('Discard when Nothing Here has been drawn as many times as there are Heroes.')] }),
   card('Savage Things', ['Boost', 'Size'], 'Enemies that are Large Size or bigger now have +1 Combat and their To Hit rolls of 6+ do +2 Damage each.', { copies: 2, ...stay }),
+  card('Forged for Battle', ['Boost', 'Construct', 'Robot'], 'Discard the top card of every deck currently in play. For every Gear and Artifact card in all discard piles, Construct and Robot Enemies are +1 Damage on their Attacks (max +5).', stay),
   card('Ancient Secrets', ['Mystery'], 'Each Hero must immediately roll once to Hold Back the Darkness, outside of the normal turn sequence. Treat these as normal Hold Back the Darkness rolls in every way.'),
   ...greek(NORSE),
 ];

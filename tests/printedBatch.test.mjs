@@ -35,7 +35,7 @@ test('scanned guns use printed costs, bonus choices and manual exceptions',()=>{
   hero.gear={'Main Hand':printedArtifacts.find(c=>c.name==='Rift Gun')};
   assert.match(getAttackOptions(hero).find(o=>o.type==='ranged').blocked,/World/);
 });
-for (const [world,count,threats,tiles] of [['Jargono',33,7,18],['Caverns of Cynder',29,15,17]]) {
+for (const [world,count,threats,tiles] of [['Jargono',33,7,18],['Caverns of Cynder',29,17,17]]) {
   test(world+' has separate printed maps, encounters and scaled Threats',()=>{
     const maps=MAP_DECKS[world], encounters=ENCOUNTER_DECKS[world];
     assert.equal(maps.length,tiles);

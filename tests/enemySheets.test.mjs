@@ -51,7 +51,7 @@ test('threat cards only name enemies that exist', () => {
     assert.ok(names.has(e.name) || placeholders.has(e.name), card.name + ': ' + e.name);
     assert.ok(Number.isInteger(e.count) && e.count > 0);
   }
-  assert.equal(printedThreats.length,646);
+  assert.equal(printedThreats.length,656);
   for (const card of printedThreats) for (const e of card.enemies) assert.ok(e.sheet === null || names.has(e.sheet) || noSheetYet.has(e.sheet), e.name);
 });
 

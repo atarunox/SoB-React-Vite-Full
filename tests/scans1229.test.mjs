@@ -70,12 +70,12 @@ test('Hell Bound: its own decks, and every Enemy but the Heretic Preacher is Bou
   const sheet = (n) => officialEnemies.find((e) => e.name === n);
   for (const t of c.threats) for (const e of t.enemies) assert.ok(e.name === 'Spectral Horde' || sheet(e.name), e.name);
   for (let i = 0; i < 40; i++) for (const g of startThreat('Mines', 'medium', S, posse, HELL).groups) {
-    assert.deepEqual(g.traits.map((t) => t.name), ['Bound by Darkness'], g.name);
+    assert.deepEqual(g.traits.filter((t) => !/^Rival Spec/.test(t.note || '')).map((t) => t.name), ['Bound by Darkness'], g.name);
     assert.ok(g.modifiedStats.keywords.includes('Unholy'));
   }
   const boss = startThreat('Mines', 'epic', S, posse, HELL).groups;
   assert.equal(boss[0].name, 'Heretic Preacher');
-  assert.ok(boss.length > 1 && boss[0].traits.length === 0 && boss.slice(1).every((g) => g.traits.length === 1));
+  assert.ok(boss.length > 1 && boss[0].traits.length === 0 && boss.slice(1).every((g) => g.traits.some((t) => t.name === 'Bound by Darkness')));
   const [vermin] = buildThreatGroups(c.threats.find((t) => t.name === 'Hell Swarm' && t.level === 'high'), 'Mines', S, posse);
   assert.equal(vermin.baseStats.health, Number(sheet('Hell Vermin').stats.normal.health) + 3);
 });

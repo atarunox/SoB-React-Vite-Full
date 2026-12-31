@@ -28,6 +28,7 @@ export const THREAT_LEADERS = {
   'Children of the Swamp': { sheet: 'Children of the Mountain', loses: ['Curse of the Mountain'], xpUp: 5, abilities: ['Curse of Time – At the start of each Turn, every Hero adjacent to one or more Children of the Swamp takes 1 Hit that does damage equal to the current position of the Darkness on the Depth Track.'] },
   'Centurion Hunters': { sheet: 'Centurions', move: 2, loses: ['Relentless Advance'], abilities: ['Hunter Protocol – Has no Relentless Advance ability, and is +2 Move.'] },
   'Hungry Troll': { sheet: 'Trolls', loses: ['Regeneration'], abilities: ['Regeneration (2) – Heals 2 Wounds at the start of each turn.'] },
+  'Lesser Fire Giant': { sheet: 'Fire Giant', setHealth: 12, perHero: 1, abilities: [] },
   'Lesser Frost Giant': { sheet: 'Frost Giant', setHealth: 10, perHero: 2, abilities: [] },
   'Swamp Tentacles': { sheet: 'Tentacles', initiative: 1, abilities: ['Rippling Water – Moves through other models.', 'Beast Beneath the Surface – +1 Combat for each other Swamp Tentacle targeting the same Hero.'] },
   'Lost Explorers': { sheet: 'Drowned Dead', loses: ['Endless Horde'], abilities: ['Deathly Ambition – Each Lost Explorer starts with 1 Ambition. Whenever it would be killed, remove an Ambition from it and it fully Heals instead. +1 Combat for each Ambition it has. Any time the Hold Back the Darkness roll is failed, add 1 Ambition to each Lost Explorer (Max Ambition 2 each).'] },

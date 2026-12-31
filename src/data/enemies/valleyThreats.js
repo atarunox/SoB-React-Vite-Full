@@ -25,6 +25,9 @@ const RIVAL = (n, m) => `Rival Enemies - Roll a D6: 1-3 = ${n}, 4-6 = ${m}.`, on
 const VETERAN = (who) => `Veteran Rivals - Three of these Rival Enemies start with a ${who} Artifact card each.`;
 const VETERANS = (who) => `Veteran Rivals - Each Rival Enemy starts with 1 ${who} Artifact card and D3-1 Gear cards.`;
 const TRIBES = [['Conquistadors', 'Spanish Fort'], ['Viking Raiding Party', 'Norse Lands'], ['Samurai War Party', 'Fortress'], ['Frontier Posse', 'Mine']];
+// Half of the models (rounding up) get a Rival Specialty card each.
+const SPECIAL = { Conquistadors: 'rivalSpanish', 'Viking Raiding Party': 'rivalNorse', 'Samurai War Party': 'rivalFeudal', 'Frontier Posse': 'rivalWest' };
+const special = (who) => ({ split: 'half', cards: [SPECIAL[who]] });
 const MK6 = 'Warden Mk VI';
 const WAVES = 'Attack Waves - At the end of each turn, if there are any Enemies still on the board, add D6 Setaris Ravagers to the Fight if able.';
 
@@ -46,7 +49,7 @@ export const spanishThreats = [
   low('Serpentmen Raiders: 1 Temple Guard', [['Temple Guard', 1]]),
   low('Peril Die Creeping Shadows', [['Creeping Shadows', 'Peril']]),
   low('Peril Die Setaris Ravagers', [['Setaris Ravagers', 'Peril']], [], '', 2),
-  ...TRIBES.map(([who]) => low(`1-2 ${who} Rival Enemies`, [[who, '1|2']], [], RIVAL(1, 2), 2)),
+  ...TRIBES.map(([who]) => low(`1-2 ${who} Rival Enemies`, [[who, '1|2', special(who)]], [], RIVAL(1, 2), 2)),
 
   med('Serpentmen Raiders: 6 Serpentmen Archers', [['Serpentmen Archers', 6]]),
   med('Peril Die Dread Inquisitors', [['Dread Inquisitors', 'Peril']], [], DREAD),
@@ -65,7 +68,7 @@ export const spanishThreats = [
   med('6 Feathered Serpents', [['Feathered Serpents', 6]], [], '', 2),
   med('Peril Die+3 Creeping Shadows', [['Creeping Shadows', 'Peril+3']]),
   med('6 Setaris Ravagers', [['Setaris Ravagers', 6]], [], '', 2),
-  ...TRIBES.map(([who]) => med(`3-4 ${who} Rival Enemies`, [[who, '3|4']], [], RIVAL(3, 4), 2)),
+  ...TRIBES.map(([who]) => med(`3-4 ${who} Rival Enemies`, [[who, '3|4', special(who)]], [], RIVAL(3, 4), 2)),
 
   high('6 Dread Inquisitors', [['Dread Inquisitors', 6]], [], DREAD),
   high('6 Dread Inquisitors Ambush', [['Dread Inquisitors', 6]], [], AMBUSH),
@@ -82,14 +85,14 @@ export const spanishThreats = [
   high('6 Carnivorous Plants', [['Carnivorous Plants', 6]], [], 'Twisting Vines - The Tendril Vines ability now requires a Strength 6+ to resist.'),
   high('6 Feathered Serpents and 1 Med Threat Card', [['Feathered Serpents', 6]], ['Med 1'], "Chosen of Kotak - All Enemies in this Fight also gain the Feathered Serpent's Kotak's Protection Special Rule.", 2),
   high('6 Setaris Ravagers and 1 Low Threat', [['Setaris Ravagers', 6]], ['Low 1'], WAVES, 2),
-  ...TRIBES.map(([who, from]) => high(`5-6 ${who} Rival Enemies`, [[who, '5|6']], [], `${RIVAL(5, 6)} ${VETERAN(from)}`, 2)),
+  ...TRIBES.map(([who, from]) => high(`5-6 ${who} Rival Enemies`, [[who, '5|6', special(who)]], [], `${RIVAL(5, 6)} ${VETERAN(from)}`, 2)),
 
   epic('1 High Priest, Peril Die Dark Acolytes, and 1 Threat Card', [['High Priest', 1], ['Dark Acolytes', 'Peril']], ['Threat 1']),
   epic('2 Elite Threat Cards', [], ['Elite 2']),
   epic('Serpent King and 1 Threat', [['Serpent King', 1]], ['Threat 1']),
   epic('MkIIs Scout Tank', [['MkIIs Scout Tank', 1]]),
   epic('MkIIs Scout Tank and Peril Die Trederran Raiders', [['MkIIs Scout Tank', 1], ['Trederran Raiders', 'Peril']], [], '1 Threat Card instead if you do not have Trederran Raiders.'),
-  ...TRIBES.slice(0, 3).map(([who, from]) => epic(`6 ${who} Rival Enemies`, [[who, 6]], [], VETERANS(from))),
+  ...TRIBES.slice(0, 3).map(([who, from]) => epic(`6 ${who} Rival Enemies`, [[who, 6, special(who)]], [], VETERANS(from))),
 
   // The Valley. These replace the standard Threats there.
   v('Swamp Stingers', [['Swamp Stingers', [1, 'D3', null]], ['Swamp Stingers', [null, null, 3], one]], [], '', 3),

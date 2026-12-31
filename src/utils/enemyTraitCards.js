@@ -42,6 +42,7 @@ export function traitChange(stats, card) {
   if (s.shots && weapon('ranged', 'shots', s.shots, 'Shots')) done.push(`${signed(s.shots)} Shots`);
   const to = s.set || {}, brutal = !!stats.brutal;
   if (to.health !== undefined) { next.health = side(to.health, brutal); done.push(`Health ${next.health}`); }
+  if (to.combat !== undefined) { next.combat = to.combat; if (next.melee?.combat != null) next.melee = { ...next.melee, combat: to.combat }; done.push(`Combat ${to.combat}`); }
   if (to.defense !== undefined) { next.defense = to.defense; done.push(`Defense ${to.defense}`); }
   const swap = (mode, key, value, label) => {
     if (value === undefined) return;
