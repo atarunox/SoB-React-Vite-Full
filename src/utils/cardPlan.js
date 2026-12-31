@@ -74,6 +74,7 @@ const TIMES = [
   [/\bfor (?:each|every) sanity damage they (?:currently )?have/i, () => ({ of: 'sanityDamage' })],
   [/\bfor (?:each|every) growing dread card in the stack/i, () => ({ of: 'dread' })],
   [/\bfor (?:each|every) space the darkness has passed/i, () => ({ of: 'passed' })],
+  [/\bfor (?:each|every) Archive marker(?: on the Depth Track)?/i, () => ({ of: 'archive' })],
   [/\bfor (?:each|every) \$(\d+) they currently have(?: \(rounding up\))?/i, (m) => ({ of: 'gold', per: +m[1] })],
   [/\bper failed test\b|\bfor (?:each|every) hero that fail(?:s|ed)(?: (?:this|the) test)?/i, () => ({ fails: 1 })],
   [/\bfor every (\d) heroes that failed(?: this test)?/i, (m) => ({ fails: +m[1] })],
@@ -183,7 +184,10 @@ export function readEffects(clause) {
   if ((m = rest.match(/\b(?:recovers?|gives?[^.]*?) (?:a|1) Grit/i))) { found.push({ kind: 'grit', amount: '1', at: m.index }); cut(m[0]); }
   if (/^heals? all wounds/i.test(rest)) { found.push({ kind: 'heal', amount: '999', at: 0 }); cut(/heals? all wounds/i); }
   if ((m = rest.match(/\brolls? (?:once )?on (?:the )?(Injury|Madness|Mutation)(?: (?:table|chart))?/i))) { found.push({ kind: 'chart', chart: m[1], amount: '1', at: m.index }); cut(m[0]); }
+  if (/^heals? all sanity/i.test(rest)) { found.push({ kind: 'healSanity', amount: '999', at: 0 }); cut(/heals? all sanity/i); }
   // The Depth Track.
+  if ((m = rest.match(/\bswap the positions of the Hero Party marker and the Darkness marker(?: on the Depth Track)?/i))) { found.push({ kind: 'swap', amount: '1', at: m.index }); cut(m[0]); }
+  if ((m = rest.match(/\b(adds?|removes?) (an|\d|D3) Archive markers?(?: (?:to|from) the Depth Track)?/i))) { found.push({ kind: 'archive', amount: amountOf(m[2]), ...(/^r/i.test(m[1]) ? { back: true } : {}), at: m.index }); cut(m[0]); }
   if ((m = rest.match(/\bmoves? (?:the )?(Darkness|Hero (?:Posse|Party))(?: marker)? (?:up to )?(\d|D3(?:\+\d)?|D6) (?:steps?|spaces?) (forward|back(?:ward)?)/i))
     || (m = rest.match(/\b(Darkness)(?: marker)?(?: immediately)? moves? (\d|D3(?:\+\d)?|D6) (?:steps?|spaces?) (forward|back(?:ward)?)/i))) {
     found.push({ kind: /dark/i.test(m[1]) ? 'darkness' : 'depth', amount: m[2].toUpperCase(), ...(/back/i.test(m[3]) ? { back: true } : {}), at: m.index }); cut(m[0]);
@@ -197,7 +201,7 @@ export function readEffects(clause) {
 const FIRST = '(?:takes?|rolls?|discards?|draws?|loses?|pays?|recovers?|removes?|moves?|heals?|gains?|spends?|adds?|fight|(?:every|each) hero)';
 const OR = new RegExp(`,? or (?=${FIRST}\\b)`, 'i');
 const VERB_FIRST = new RegExp(`^${FIRST}\\b`, 'i');
-const BOARD = new Set(['darknessCard', 'growingDread', 'darkness', 'depth', 'attack']);
+const BOARD = new Set(['darknessCard', 'growingDread', 'darkness', 'depth', 'archive', 'swap', 'attack']);
 const COST = new Set(['hits', 'horror', 'corruption', 'corruptionPoint', 'wounds', 'sanity', 'permSanity', 'permHealth', 'loseGrit', 'loseDarkStone', 'loseGold', 'marker', 'growingDread', 'chart']);
 const SUBJECT = [
   [/\b(?:a|gives a) random hero\b|\(random hero\)/i, 'random'],

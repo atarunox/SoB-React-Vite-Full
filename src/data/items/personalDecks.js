@@ -1,5 +1,4 @@
 // Which Personal Items a new Hero draws, and how many.
-import { packPersonal } from './adventurePacks.js';
 import { personalItems } from './personalItems.js';
 import { FORTRESS_HEROES } from '../fortressHeroes.js';
 import { newItem, fitsSlot, isRealItem } from '../../utils/items.js';
@@ -8,6 +7,9 @@ const keyOf = (heroClass) => String(heroClass || '').toLowerCase().replace(/[^a-
 const jargono = (p) => (p.tags || []).includes('Jargono');
 const trederra = (p) => (p.tags || []).includes('Trederra');
 
+const tagged = (tag) => (p) => (p.tags || []).includes(tag);
+const greek = tagged('Greek'), knight = tagged('Knight');
+const norse = tagged('Norse'), spanish = tagged('Spanish'), aztec = tagged('Aztec');
 const feudal = (p) => (p.tags || []).includes('Feudal');
 const FEUDAL = new Set(Object.keys(FORTRESS_HEROES).map(keyOf));
 
@@ -18,11 +20,15 @@ const FEUDAL = new Set(Object.keys(FORTRESS_HEROES).map(keyOf));
 export function personalDeck(heroClass) {
   const key = keyOf(heroClass);
   const count = key === 'drifter' ? 2 : 1;
-  if (packPersonal[key]) return {name:key === 'greekchampion' ? 'Greek' : 'Knight', own:true, count, cards:packPersonal[key]};
-  if (key === 'trederranveteran' || /^trederran(specialist|engineer|legionnaire|sergeant)$/.test(key)) return { name: 'Trederran', own: true, count, cards: personalItems.filter(trederra) };
+  if (key.startsWith('trederran')) return { name: 'Trederran', own: true, count, cards: personalItems.filter(trederra) };
   if (key === 'jargononative') return { name: 'Jargono', own: true, count, cards: personalItems.filter(jargono) };
+  if (key === 'greekchampion') return { name: 'Greek', own: true, count, cards: personalItems.filter(greek) };
+  if (key === 'questingknight') return { name: 'Knight', own: true, count, cards: personalItems.filter(knight) };
+  if (key.startsWith('viking')) return { name: 'Norse', own: true, count, cards: personalItems.filter(norse) };
+  if (key.startsWith('conquistador')) return { name: 'Spanish', own: true, count, cards: personalItems.filter(spanish) };
+  if (key === 'jaguarwarrior') return { name: 'Aztec', own: true, count, cards: personalItems.filter(aztec) };
   if (FEUDAL.has(key)) return { name: 'Forbidden Fortress', own: false, count, cards: personalItems.filter(feudal) };
-  return { name: 'Personal Item', own: false, count, cards: personalItems.filter((p) => !feudal(p) && !jargono(p) && !trederra(p)) };
+  return { name: 'Personal Item', own: false, count, cards: personalItems.filter((p) => !feudal(p) && !jargono(p) && !trederra(p) && !greek(p) && !knight(p) && !norse(p) && !spanish(p) && !aztec(p)) };
 }
 
 export function drawPersonal(heroClass, taken = [], random = Math.random) {

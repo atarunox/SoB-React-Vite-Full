@@ -29,14 +29,15 @@ export function limited(item,uses) {
   return !!usedLimit(item,uses);
 }
 
-const resources = {grit:'currentGrit',darkStone:'darkStone',fury:'currentFury',ki:'currentKi',mana:'currentMana'};
+const resources = {grit:'currentGrit',darkStone:'darkStone',fury:'currentFury',ki:'currentKi',mana:'currentMana',favor:'currentFavor',honor:'currentHonor',strike:'currentStrike'};
 export function costText(cost) {
-  const labels={grit:'Grit',darkStone:'Dark Stone',fury:'Fury',ki:'Ki',mana:'Mana',corruptionHits:'Corruption hits',wounds:'Wounds'};
+  const labels={grit:'Grit',darkStone:'Dark Stone',fury:'Fury',ki:'Ki',mana:'Mana',favor:'Favor',honor:'Honor',strike:'Strike',corruptionHits:'Corruption hits',wounds:'Wounds'};
   return Object.entries(cost).map(([key,n])=>n+' '+labels[key]).join(' · ');
 }
 function balance(hero,key) {
-  // Mana is full until some is spent.
-  if (key==='mana') return heroPool(hero)?.name==='Mana' ? heroPool(hero).value : 0;
+  // Mana and Honor are full until some is spent.
+  const pool={mana:'Mana',honor:'Honor'}[key];
+  if (pool) return heroPool(hero)?.name===pool ? heroPool(hero).value : 0;
   return Number(hero[resources[key]] ?? hero[key]) || 0;
 }
 export function unavailable(option,hero,uses,picks={}) {
@@ -113,8 +114,8 @@ export async function equippedAttack({option,picks,scopes,hero,enemy,ui,getStat,
     }
     // Elemental Blast: each Hit counts as D3 Hits.
     for (const h of [...hits]) if (h.p.hitsEach) {
-      const n=await die(h.p.hitsEach,h.p.name+' Hits');
-      log.push(h.p.name+' '+h.p.hitsEach+' ['+n+'] · '+n+' Hits');
+      const n=h.p.hitsEach==='2|3' ? h.r>=6 ? 3 : 2 : await die(h.p.hitsEach,h.p.name+' Hits');
+      log.push(h.p.name+(h.p.hitsEach==='2|3' ? '' : ' '+h.p.hitsEach+' ['+n+']')+' · '+n+' Hits');
       hits.splice(hits.indexOf(h),1,...Array.from({length:n},()=>({...h,bonuses:[]})));
     }
   }

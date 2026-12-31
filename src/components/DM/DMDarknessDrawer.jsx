@@ -4,7 +4,7 @@ import CardActions from './CardActions';
 import { useAdventure } from '../../context/AdventureContext';
 import { challengeDarkness, challengeOf } from '../../utils/challenge';
 import React, { useState } from "react";
-import { FORTRESS, darknessDeckFor, homeDeck, rightPile } from "../../utils/homeDecks";
+import { DECK_LABEL, darknessDeckFor, homeDeck, rightPile } from "../../utils/homeDecks";
 import { useScannedCards } from "../../hooks/useScannedCards";
 import { useCombatState } from "../../hooks/useCombatState";
 
@@ -23,7 +23,7 @@ function extractEnemyModifiers(card) {
   if (card.statModifiers) {
     const { keywordFilter, effects } = card.statModifiers;
     if (keywordFilter && effects) {
-      return { [keywordFilter]: { ...effects } };
+      return Object.fromEntries([keywordFilter].flat().map((k) => [k, { ...effects }]));
     }
   }
   // Fallback: regex parse from effect text (for cards without statModifiers)
@@ -164,7 +164,7 @@ export default function DMDarknessDrawer({ world = "Mines" }) {
 
   return (
     <div className="p-4 bg-white rounded shadow-md space-y-4">
-      <h2 className="text-xl font-bold">{home === FORTRESS && "Fortress "}Darkness Deck</h2>
+      <h2 className="text-xl font-bold">{DECK_LABEL[home]}Darkness Deck</h2>
       <div className="flex flex-wrap gap-2 items-center">
         <button onClick={drawCard} className="btn btn-primary">Draw Darkness Card</button>
         <button onClick={() => drawMultiple(2)} className="btn btn-primary btn-sm">Draw 2</button>

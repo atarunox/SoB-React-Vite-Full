@@ -1,4 +1,5 @@
 import { withCopies } from './deckCopies.js';
+import { GREEK_DARKNESS } from './norseDarkness.js';
 
 const cards = [
   { id:'deadly_onslaught', name:'Deadly Onslaught', tags:['Darkness','Attack'], effect:'During the current Fight, or the next if outside combat, all Enemies may move through other models and gain +1 Combat/Shot on their Attacks.' },
@@ -492,9 +493,16 @@ const cards = [
     tags: ["Darkness", "Insanity"],
     effect: "Whenever a Darkness card would be drawn, draw 2 instead. Any time this card would be canceled, on the D6 roll of 3+, it is not.",
     remainsInPlay: true
+  },
+  {
+    // From the Warden Mk VI Enemy Pack.
+    name: "There is No Escape",
+    tags: ["Darkness", "Law", "Trapped"],
+    effect: "Heroes are -1 on all Escape tests. While the Hero Party marker is below the Darkness marker on the Depth Track, Heroes that Flee the Adventure must roll once on the Injury Chart.",
+    remainsInPlay: true
   }
 ];
 
-export const DARKNESS_CARDS = withCopies('Darkness', cards);
+export const DARKNESS_CARDS = withCopies('Darkness', [...cards, ...GREEK_DARKNESS]);
 
 export default function Placeholder() { return null; }

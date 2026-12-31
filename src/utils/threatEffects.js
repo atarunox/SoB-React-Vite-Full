@@ -4,6 +4,7 @@ import { THREAT_LEADERS, applyLeader } from '../data/enemies/threatLeaders.js';
 export function applyThreatEffects(stats, line, heroes) {
   const rules = line.rules || '';
   const name = line.name;
+  if (line.arena) stats.arenaTraining = true;
   if (rules.includes('Arena Training') && (heroes >= 5 || (heroes >= 3 && line.count === 1)))
     stats.arenaTraining = true;
   if (/Always (?:Attacks from Ambush|starts in Ambush|Ambushes)/i.test(rules))
@@ -73,7 +74,8 @@ export function applyThreatEffects(stats, line, heroes) {
   }
   // Changes printed for one line of the card: "The Onmorake is -12 Health", "with +2 Health each".
   if (line.mod) {
-    const { baseHealth, ...by } = line.mod;
+    const { baseHealth, doubleHealth, ...by } = line.mod;
+    if (doubleHealth) stats.health = Number(stats.health) + Number(stats.baseHealth ?? stats.health);
     if (baseHealth) stats.health = stats.baseHealth ?? stats.health;
     for (const [key, n] of Object.entries(by)) if (Number.isFinite(Number(stats[key]))) stats[key] = Math.max(key === 'health' ? 1 : 0, Number(stats[key]) + n);
     if (by.combat && stats.melee?.combat != null) stats.melee = {...stats.melee, combat:stats.combat};

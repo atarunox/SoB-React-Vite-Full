@@ -7,15 +7,20 @@ import { TOWN_TYPES } from '../data/townTypes.js';
 import { VILLAGE_TYPES } from '../data/townLocations/FeudalVillage/villageTypes.js';
 import { FEUDAL_VILLAGE_IDS } from '../data/townLocations/FeudalVillage/index.js';
 import { VILLAGE_SIZES, VILLAGE_TYPE_ROLL } from '../data/townLocations/FeudalVillage/expanded.js';
+import { MISSIONS } from '../data/missions.js';
 import { FORTRESS, homeDeck } from './homeDecks.js';
 
-/** Which Town the Heroes are in: 'frontier', 'wastes' or 'feudal'. The DM can pick one, or it follows the World and the Mission. */
+/** The Trederran Strike Team goes back to its Camp. */
+const STRIKE_MISSIONS = new Set(MISSIONS.filter((m) => m.pack === 'Trederran Strike Team').map((m) => m.id));
+/** Which Town the Heroes are in: 'frontier', 'wastes', 'feudal' or 'camp'. The DM can pick one, or it follows the World and the Mission. */
 export function townKind(adventure, world) {
-  if (['frontier', 'wastes', 'feudal'].includes(adventure?.townKind)) return adventure.townKind;
+  if (['frontier', 'wastes', 'feudal', 'camp'].includes(adventure?.townKind)) return adventure.townKind;
+  if (!adventure?.camp && adventure?.overland?.camp && !adventure.overland.camp.ended && !adventure.active) return 'camp';
+  if (STRIKE_MISSIONS.has(adventure?.mission?.card)) return 'camp';
   if (['Blasted Wastes', 'Canyons', 'The Canyons'].includes(world)) return 'wastes';
   return homeDeck(world, adventure) === FORTRESS ? 'feudal' : 'frontier';
 }
-export const TOWN_KINDS = { frontier: 'Frontier Town', wastes: 'Blasted Wastes Town', feudal: 'Feudal Village' };
+export const TOWN_KINDS = { frontier: 'Frontier Town', wastes: 'Blasted Wastes Town', feudal: 'Feudal Village', camp: 'Trederran Camp' };
 
 /** Puts a Village together: Random Locations for its size, with what its type always or never has. */
 export function buildVillage(size, typeId, random = Math.random) {

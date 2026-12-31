@@ -11,12 +11,12 @@ export default function ThreatDeckSetting({deck,onChange}) {
         onChange={e=>onChange({mode:e.target.value,add})}>
         <option value="mixed">Mixed · all Mines cards</option>
         <option value="western">Western · exclude red crosses</option>
-        <option value="spanish">Spanish Fort · red crosses</option>
+        <option value="spanish">Red crosses · Mines subset</option>
       </select>
     </label>
-    <p className="text-sm">Printed copies · Low {low} · Medium {medium} · High {high}</p>
+    <p className="text-sm">Mines copies before Rivals · Low {low} · Medium {medium} · High {high}</p>
     {mode==='spanish' && <>
-      <p className="text-sm">Only Creeping Shadows can spawn from the red-cross cards so far. Shadow Lurkers need an enemy sheet.</p>
+      <p className="text-sm">Of the marked Mines cards, only Creeping Shadows can spawn. Shadow Lurkers need a sheet. For the full Spanish Fort deck, choose the Spanish Fort core set.</p>
       <details>
         <summary className="cursor-pointer py-3">Add other enemies{add.length?' · '+add.length:''}</summary>
         <p className="text-sm">A card joins the deck when every enemy on it is selected. Cards missing stats are skipped.</p>

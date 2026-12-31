@@ -16,7 +16,7 @@ export function holdBack(prev, dice, { rolledBy = 'DM', peril = false, reroll = 
   const race = missionById(prev.mission?.card)?.id === 'race_for_the_relics'; // The Crimson Hand markers move instead.
   const mission = missionById(prev.mission?.card);
   const back = success && !double && mission?.pushBack;
-  const to = back ? moveDarkness({ ...prev, darkness: from }, -1) : moves && !race ? moveDarkness({ ...prev, darkness: from }, mission?.fast ? 2 : 1) : from;
+  const to = back ? moveDarkness({ ...prev, darkness: from }, -1) : moves && !race ? moveDarkness({ ...prev, darkness: from }, mission?.fast || (mission?.lurch && target - roll >= 2) ? 2 : 1) : from;
   // Spaces only trigger while the Darkness moves forward.
   const over = crossed(prev, from, back ? from : to);
   return {

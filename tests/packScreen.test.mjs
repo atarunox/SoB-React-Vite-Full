@@ -31,52 +31,45 @@ test('phone creation, saved Gift, Knight quest and Trederran gear',async()=>{
         await p.getByLabel('Class Card').selectOption({label:card});
         await p.locator('select').filter({hasText:name==='Greek Champion'?'Choose Patron':'Choose Heraldry'}).selectOption({index:1});
         await p.getByLabel('Starting Side Bag token').selectOption({index:4});
-      }else await p.getByLabel('Faction',{exact:true}).selectOption({index:1});
+      }else {
+        await p.getByLabel('Class Card').selectOption({index:1});
+        await p.getByLabel('Faction',{exact:true}).selectOption({label:'Royal Foundry'});
+      }
       await click('Create Hero');
       await p.waitForFunction(()=>window.roster.posse.length===1);
       const hero=await p.evaluate(()=>window.roster.posse[0]);
       assert.equal(hero.heroClass,name);
       await p.getByRole('navigation',{name:'Player navigation'}).getByRole('button',{name:'Hero',exact:true}).click();
       if(card){
-        await p.locator('.pack-hand summary').filter({hasText:hero.pack.choice}).click();
+        assert.equal(hero.deckCards.length,2);
+        await p.getByText(name+' reference',{exact:true}).click();
+        await p.locator('.pack-pages button').first().click();
+        await p.waitForFunction(()=>document.querySelector('.pack-sheet[open] img')?.naturalWidth>0);
+        await click('Rotate');
+        await click('Zoom');
+        await click('Close');
         if(name==='Greek Champion'){
           assert.equal(hero.sidebags.items[0].qty,2);
-          await click('Draw Gift from Apollo');
-          await p.waitForFunction(()=>window.roster.posse[0].pack.hand?.length===1);
-          await click('Apollo');
-          await p.waitForFunction(()=>document.querySelector('.pack-sheet[open] img')?.naturalWidth>0);
-          await click('Rotate');
-          await click('Zoom');
-          await click('Close');
+          await p.locator('.deck-owed').first().click();
+          await click('Draw in the app');
+          await p.locator('.deck-choice button').first().click();
+          await p.getByRole('button',{name:/^Keep /}).click();
+          await p.waitForFunction(()=>window.roster.posse[0].deckCards.length===3);
           await p.reload();
-          await p.waitForFunction(()=>window.roster?.posse[0]?.pack?.hand?.length===1);
+          await p.waitForFunction(()=>window.roster?.posse[0]?.deckCards?.length===3);
         } else {
-          await p.locator('.pack-hand').getByRole('button',{name:'+',exact:true}).click();
-          await p.waitForFunction(()=>window.roster.posse[0].pack.markers===1);
+          await p.locator('.deck-cards button').nth(1).click();
+          await p.getByRole('button',{name:/One more: Quest markers/}).click();
+          await p.waitForFunction(()=>window.roster.posse[0].deckCards[1].marks===1);
+          await p.keyboard.press('Escape');
         }
       }else {
         assert.equal(hero.selectedFaction.name,'Royal Foundry');
-        const town=async mode=>{
-          await p.getByRole('group',{name:'Switch view'}).getByRole('button',{name:mode,exact:true}).click();
-          await p.getByRole('navigation',{name:(mode==='DM'?'DM':'Player')+' navigation'}).getByRole('button',{name:'Town',exact:true}).click();
-          const summary=p.locator('summary:visible').filter({hasText:'Trederran Camp'}).first();
-          await summary.waitFor();
-          if(!await summary.evaluate(s=>s.parentElement.open)) await summary.click();
-        };
-        await town('DM');
-        await click('Start camp stay');
-        await p.locator('.pack-hand:visible').getByRole('button',{name:'Dice · Auto',exact:true}).click();
-        await p.getByLabel('Camp dice').fill('36');
-        await click('Daily Event · D36');
-        await town('Hero');
-        p.on('dialog',dialog=>dialog.accept());
-        await p.getByLabel('One visit today').selectOption('Field Hospital');
-        await p.getByRole('button',{name:'Field Hospital 1',exact:true}).waitFor();
-        await town('DM');
-        await p.getByText('1 visit today',{exact:true}).waitFor();
-        await p.getByLabel('Camp dice').fill('1');
-        await click('End camp day · 1D6');
-        await p.locator('summary:visible').filter({hasText:'Trederran Camp · ended'}).waitFor();
+        await p.getByRole('group',{name:'Switch view'}).getByRole('button',{name:'DM',exact:true}).click();
+        await p.getByRole('navigation',{name:'DM navigation'}).getByRole('button',{name:'Town',exact:true}).click();
+        await p.getByLabel('Which Town').selectOption('camp');
+        await click('Set up Camp');
+        await p.getByText('Day 1: Daily Event',{exact:true}).waitFor();
       }
       assert.deepEqual(errors,[]);
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

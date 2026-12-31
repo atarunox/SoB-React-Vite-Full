@@ -3,6 +3,7 @@ import { sheetStats, drawThreat } from './threatDraw.js';
 import { applyThreatEffects } from './threatEffects.js';
 import { outlawGroups, raiseLevel, themeGroups, missionThreat, themeThreat, threatChanges } from './adventureModes.js';
 import { WARMASTERS, missionWarmaster } from '../data/enemies/threatLeaders.js';
+import { ENEMY_DECKS } from '../data/enemies/fortressCards.js';
 import { WARBANDS } from '../data/enemies/enemyTraits.js';
 import { addTrait, drawEnemyCards } from './enemyTraitCards.js';
 import { missionById } from '../data/missions.js';
@@ -103,6 +104,12 @@ function splitLine(line) {
   const { split, ...rest } = line;
   if (!split || !(line.count > 0)) return [rest];
   const plain = { ...rest, cards: undefined };
+  // Rival Specialties: a different card for each of the first half (rounding up).
+  if (split === 'half') {
+    const n = Math.ceil(line.count / 2), [key] = line.cards;
+    const names = ENEMY_DECKS[key].cards.map((c) => [Math.random(), c.name]).sort((a, b) => a[0] - b[0]).slice(0, n).map(([, name]) => name);
+    return [...names.map((name) => ({ ...rest, count: 1, cards: [`${key}:${name}`] })), ...(line.count > names.length ? [{ ...plain, count: line.count - names.length }] : [])];
+  }
   if (split === 'ifOne') return [line.count === 1 ? rest : plain];
   if (split === 'one') return [{ ...rest, count: 1 }, ...(line.count > 1 ? [{ ...plain, count: line.count - 1 }] : [])];
   return Array.from({ length: line.count }, () => ({ ...rest, count: 1 }));

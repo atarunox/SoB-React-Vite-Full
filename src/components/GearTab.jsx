@@ -13,7 +13,7 @@ import { RichText } from '../utils/richText';
 import churchBlessedAuras from '../data/townLocations/FrontierTown/Church/churchBlessedAuras.js';
 import { cardIdOf, darkStoneCarried, equipItem, fitsSlot, itemDarkStone, separateCopies, newItem } from '../utils/items.js';
 import { weaponProfile } from '../utils/attackOptions.js';
-import { attachCost, attachUpgrade, canAttach, detachUpgrade, isUpgrade, lighter, looseUpgrades, placesFor, slotsNeeded, slotsRemaining, upgradeText } from '../utils/upgradeSlots.js';
+import { attachCost, attachUpgrade, canAttach, detachUpgrade, isUpgrade, lighter, looseUpgrades, placesFor, slotsNeeded, slotsOf, slotsRemaining, upgradeText } from '../utils/upgradeSlots.js';
 import { grantStartingGear, missingStartingGear, startingGearFor } from '../data/items/startingGear.js';
 
 // --------------------------------- helpers ---------------------------------
@@ -246,8 +246,8 @@ const TOKEN_DESC_MAP = new Map(PRESETS_ALL.map(t => [t.name.toLowerCase(), t.des
 
 const dots = (n, sign) => sign.repeat(Math.max(0, n));
 /** The Upgrade Slots on an item: how many are free, and a way in. */
-function SlotButton({ item, open, brief }) {
-  const total = Number(item.upgradeSlots) || 0, free = slotsRemaining(item), on = item.upgrades || [];
+function SlotButton({ item, open, brief, hero }) {
+  const total = slotsOf(item, hero), free = slotsRemaining(item, hero), on = item.upgrades || [];
   if (isUpgrade(item) || (!total && !on.length)) return null;
   return <button type="button" className="gear-slots" onClick={() => open(item.id)} aria-label={`Upgrades on ${item.name}: ${free} of ${total} slots free`}>
     <span>Upgrades</span><b aria-hidden="true">{dots(total - free, '●')}{dots(free, '○')}</b>{(!on.length || brief) && <small>{free} free</small>}
@@ -264,7 +264,7 @@ function UpgradeSheet({ hero, item, upgrade, act, close }) {
     <p>Needs {line(upgrade)}.</p>{error && <p role="alert" className="gear-alert">{error}</p>}
     {placesFor(hero, upgrade).map((i) => button(upgrade, i, i.name))}
     {!placesFor(hero, upgrade).length && <p>Nothing you own has room for it.</p>}</GearSheet>;
-  const total = Number(item.upgradeSlots) || 0, free = slotsRemaining(item), loose = looseUpgrades(hero), fits = loose.filter((u) => canAttach(u, item)), rest = loose.length - fits.length;
+  const total = slotsOf(item, hero), free = slotsRemaining(item, hero), loose = looseUpgrades(hero), fits = loose.filter((u) => canAttach(u, item, hero)), rest = loose.length - fits.length;
   return <GearSheet title={'Upgrades on ' + item.name} close={close} leave="Done">
     <p><b>{free} of {total}</b> {total === 1 ? 'slot' : 'slots'} free</p>{error && <p role="alert" className="gear-alert">{error}</p>}
     {(item.upgrades || []).map((u) => <div key={u.id} className="gear-attached"><div><b>{u.name}</b><small>{upgradeText(u)}</small></div>
@@ -670,13 +670,13 @@ export default function GearTab({ hero: heroProp }) {
             <b>{item.name.replace(/\s*\(Spirit \d\+\+?\)$/, '')} <span aria-hidden="true">›</span></b>
             {hands.includes(slot) && <WeaponLine item={item}/>}
           </button>
-          <SlotButton item={item} open={openUpgrades}/>
+          <SlotButton item={item} open={openUpgrades} hero={viewHero}/>
         </div>
       </div> : controls}
       {item && sheet?.kind==='manage' && sheet.slot===slot && sheet.itemId===item.id &&
         <GearSheet title={item.name+' · '+(both?'Both hands':slot)} close={close} leave="Done">
           <GearDetails item={item} slot={slot} noUpgrades/>
-          <SlotButton item={item} open={openUpgrades}/>
+          <SlotButton item={item} open={openUpgrades} hero={viewHero}/>
           {isUpgrade(item) && <button className="gear-primary" onClick={()=>openUpgrades(item.id)}>Attach to an Item</button>}
           {controls}
         </GearSheet>}
@@ -828,7 +828,7 @@ export default function GearTab({ hero: heroProp }) {
                 <GearDetails item={item}/>
                 </div></div>
 
-                <SlotButton item={item} open={openUpgrades} brief/>
+                <SlotButton item={item} open={openUpgrades} hero={viewHero} brief/>
                 {isUpgrade(item) && <button className="gear-primary gear-attach" disabled={!placesFor(viewHero,item).length} onClick={()=>openUpgrades(item.id)}>{placesFor(viewHero,item).length ? 'Attach to an Item' : 'No Item with room for this'}</button>}
 
                 <div className="mt-3 flex flex-wrap items-center gap-2">

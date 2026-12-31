@@ -17,7 +17,7 @@ test.afterEach(() => setCrossing(false));
 test('each World card belongs to one theme, and draws stay in it unless crossover is on', () => {
   const all = drawableWorlds(WORLD_CARDS), feudal = themeWorlds(all, FORTRESS, false), west = themeWorlds(all, 'Mines', false);
   assert.equal(feudal.length, 8);
-  assert.equal(feudal.length + west.length, all.length);
+  assert.equal(feudal.length + west.length + themeWorlds(all, 'Spanish Fort', false).length + themeWorlds(all, 'Norse Lands', false).length, all.length);
   assert.ok(west.some((w) => w.name === 'Jargono') && !west.some((w) => w.name === 'Belly of the Beast'));
   assert.equal(themeWorlds(all, FORTRESS, true).length, all.length);
   for (const w of artifactWorlds(all, FORTRESS, false)) assert.ok(otherWorldArtifacts.some((a) => a.world === w.name), w.name);
@@ -38,12 +38,14 @@ test('Fortress Threat cards never bring in Western Enemies', () => {
   const feudal = new Set(printedThreats.filter((c) => themeOf(c.world) === FORTRESS).flatMap((c) => c.enemies.map((e) => e.name)));
   for (const world of [FORTRESS, 'Forest of the Dead', 'Belly of the Beast', 'Haunted Castle']) for (const level of ['low', 'medium', 'high', 'epic']) for (let i = 0; i < 40; i++) {
     const r = startThreat(world, level, sheets, posse, { home: FORTRESS });
+    if (/Rival Enemies/.test(r?.card.name)) continue; // Rivals are in every campaign.
     for (const e of r?.card.enemies || []) assert.ok(feudal.has(e.name) || feudal.has(e.sheet) || /Banner|Goryu|Spectral/.test(e.name), `${world} ${level}: ${e.name} (${r.card.name})`);
   }
   setCrossing(true);
   // Compare the source pool. Printed lines like Crimson Hand resolve to
   // different sheet names (Order of the Crimson Hand).
-  const enemy=startThreat('Mines','low',sheets,posse,{home:FORTRESS}).card.enemies[0];
+  let met; do met=startThreat('Mines','low',sheets,posse,{home:FORTRESS}).card; while (/Rival Enemies/.test(met.name));
+  const enemy=met.enemies[0];
   assert.equal(enemy.world,'Mines');
   assert.ok(printedThreats.some(c=>c.world==='Mines' && c.name===enemy.source &&
     c.enemies.some(line=>line.name===enemy.name || line.sheet===enemy.name)),enemy.source);

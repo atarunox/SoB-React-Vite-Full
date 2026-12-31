@@ -3,7 +3,7 @@
 // Frontier Outpost – Location Event handler (2d6 table)
 // Canonical ctx-pattern implementation.
 
-import { FORTRESS, isCrossing, themeOf } from '../themes.js';
+import { isCrossing, themeOf } from '../themes.js';
 import { ejectHero, loadTownState, saveTownState } from '../../utils/townState';
 import { d6 as _d6 } from '../../utils/diceHelpers';
 import { getEventDisplay } from '../locationEventText';
@@ -246,7 +246,7 @@ export async function apply(roll, ctx) {
   // ---- 7: Trading Post ----
   if (roll === 7) {
     // Draw random world + artifact
-    const byWorld = otherWorldArtifacts.filter((a) => isCrossing() || themeOf(a.world) !== FORTRESS).reduce((acc, art) => {
+    const byWorld = otherWorldArtifacts.filter((a) => isCrossing() || themeOf(a.world) === 'Mines').reduce((acc, art) => {
       const w = art.world || 'Unknown';
       if (!acc[w]) acc[w] = [];
       acc[w].push(art);

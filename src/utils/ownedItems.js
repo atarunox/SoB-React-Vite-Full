@@ -1,6 +1,7 @@
 // Items a Hero owns are copies of the card. When a card was typed in wrong and
 // later corrected, this brings the printed parts of the copies up to date, once.
 import { cardIdOf, isRealItem } from './items.js';
+import { LEGEND_PERSONAL } from '../data/legendHeroes.js';
 import { STARTING_CARDS } from '../data/items/startingGear.js';
 import { cardRevOf, CORRECTED } from '../data/items/printedFixes.js';
 import '../data/items/gearCards.js';
@@ -11,6 +12,17 @@ import '../data/items/otherWorldArtifacts.js';
 const TYPED = new Map(STARTING_CARDS.filter((c) => !c.needsCard).map((c) => [c.id, c]));
 
 function update(item) {
+  if (isRealItem(item) && /^personal_(greek|knight)_/.test(cardIdOf(item))) {
+    const printed=LEGEND_PERSONAL.find(c=>c.name===item.name);
+    if (printed) return {...item,cardId:printed.id};
+  }
+  // Preview starters used starter_<name>. Preserve the physical copy ID and
+  // attached upgrades while using the printed card ID for weapon lookups.
+  if (isRealItem(item) && cardIdOf(item) === 'starter_' + item.name.toLowerCase().replace(/[^a-z0-9]+/g,'_')) {
+    const found=STARTING_CARDS.find(c=>c.name===item.name && /^(greek|knight|strike)_/.test(c.id));
+    if(found) return {...item,...found,id:item.id,cardId:found.id,needsCard:false,
+      upgradeSlots:Math.max(found.upgradeSlots||0,item.upgrades?.length||0)};
+  }
   const typed = isRealItem(item) && item.needsCard && TYPED.get(cardIdOf(item));
   if (typed) return { ...item, ...typed, id: item.id, needsCard: false };
   if (!isRealItem(item) || item.cardRev >= cardRevOf(item)) return item;

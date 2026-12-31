@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { usePosse } from '../context/PosseContext';
 import { classKeywordPatch } from '../utils/keywords';
+import { packUpgrade } from '../utils/packUpgrade';
 import { ownedItemsPatch } from '../utils/ownedItems';
 
 export default function ClassKeywordFill() {
@@ -15,6 +16,7 @@ export default function ClassKeywordFill() {
       for (const hero of posse || []) {
         const id = hero?.id || hero?.localId;
         if (id && classKeywordPatch(hero)) updateHero(id, classKeywordPatch, { atomic: true });
+        if (id && packUpgrade(hero)) updateHero(id, packUpgrade, { atomic: true });
         if (id && ownedItemsPatch(hero)) updateHero(id, ownedItemsPatch, { atomic: true });
       }
     }, 0);

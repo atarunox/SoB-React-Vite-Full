@@ -3,6 +3,8 @@
 //   mastery  the red box at the foot of a Serpent Magik card, and its own rules
 //   text     cards that are only read out
 import { BLADE_MASTER_TACTICS, CONJURED_SPIRITS, COURT_VOID_MAGIK, DRAGON_MAGIK, ONI_SHADOW_MAGIK, RED_RONIN_TACTICS, SPIDER_MAGIK, TAKOBAKE_TACTICS, TASKMASTER_COMMANDS, VILE_PLAGUES } from './fortressCards.js';
+import { ARCANE_MAGIK, BATTLE_FORMATIONS, DREAD_PLAGUES } from './valleyCards.js';
+import { PACK_DECKS } from './packDecks.js';
 const p = (plain) => ({ plain });
 const act = (action, text) => ({ action, text });
 
@@ -72,8 +74,13 @@ export const SPELL_DECKS = [
   { id: 'ronin', name: 'Red Ronin Battle Tactics', draw: 'Random Battle Tactic', cards: RED_RONIN_TACTICS, uses: /battle tactic card with that fury cost/i, brutal: true, word: 'Brutal Enemy' },
   { id: 'samurai', name: 'Takobake Samurai Battle Tactics', draw: 'Draw a Battle Tactic', cards: TAKOBAKE_TACTICS, uses: /takobake samurai battle tactic card/i, brutal: true, word: 'Brutal Enemy' },
   { id: 'taskmaster', name: 'Taskmaster Commands', draw: 'Draw a Taskmaster Command', cards: TASKMASTER_COMMANDS, uses: /taskmaster command card/i },
-  { id: 'plague', name: 'Vile Plagues', draw: 'Draw a Vile Plague', cards: VILE_PLAGUES, uses: /vile plague card/i },
+  { id: 'plague', name: 'Vile Plagues', draw: 'Draw a Vile Plague', cards: VILE_PLAGUES, uses: /^(?![\s\S]*rotten corpse)[\s\S]*vile plague card/i },
+  // Valley of the Serpent Kings and Spanish Fort.
+  { id: 'dreadPlague', name: 'Vile Plagues', draw: 'Draw a Vile Plague', cards: DREAD_PLAGUES, uses: /^(?=[\s\S]*rotten corpse)[\s\S]*vile plague card/i },
+  { id: 'arcane', name: 'Arcane Magik', draw: 'Cast an Arcane Magik Spell', cards: ARCANE_MAGIK, uses: /arcane magik spell/i },
+  { id: 'formation', name: 'Battle Formations', draw: 'Draw a Battle Formation', cards: BATTLE_FORMATIONS, uses: /battle formation card/i },
   { id: 'blade', name: 'Blade Master Tactics', draw: 'Draw a Blade Master Tactic', cards: BLADE_MASTER_TACTICS, uses: /blade master tactics cards?/i },
+  ...PACK_DECKS,
 ];
 
 /** The decks this group draws from, going by its own abilities, Elites and Traits. */

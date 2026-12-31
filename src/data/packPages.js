@@ -86,25 +86,6 @@ export const setupFor = name => packName(name) === 'Questing Knight' ? {first:'H
   : packName(name) === 'Greek Champion' ? {first:'Patron',options:patrons,second:'Divine Nemesis',deck:nemeses,bag:'Javelin'} : null;
 export const campClass = name => /^Trederran\s*-\s*(Specialist|Sergeant|Legionnaire|Engineer)$/i.test(name);
 
-// Index physical copies, including duplicate titles. Only a discarded set recycles.
-export function changePack(pack,action,roll=0,slots=1) {
-  if (!pack) return null;
-  const hand=pack.hand || [], used=pack.used || [];
-  if (action==='draw') {
-    if (hand.length>=slots || !patrons.includes(pack.choice)) return null;
-    let pool=[0,1,2,3,4,5].filter(n=>!hand.includes(n));
-    const remaining=pool.filter(n=>!used.includes(n));
-    if (remaining.length) pool=remaining;
-    return {...pack,hand:[...hand,pool[Math.floor(roll*pool.length)]],used:remaining.length?used:[]};
-  }
-  if (typeof action==='number' && hand.includes(action))
-    return {...pack,hand:hand.filter(n=>n!==action),used:[...used,action]};
-  if (action==='add' || action==='remove') return {...pack,markers:Math.max(0,(pack.markers||0)+(action==='add'?1:-1))};
-  return null;
-}
-
-export const giftSlots = hero => hero?.upgradeTree?.some(s=>s?.name==='Vested Interest') ? 2 : 1;
-
 // Some booklets continue on the left of the following spread.
 const supplements=[
   [/fenris wol/i,44,45],[/hell bear/i,45,46],[/draugar/i,46,47],[/hellborn marauder/i,47,48],

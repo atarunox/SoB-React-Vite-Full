@@ -9,8 +9,7 @@ import { factionOf } from '../data/factions.js';
 const STATS = { agility: 'Agility', cunning: 'Cunning', spirit: 'Spirit', strength: 'Strength', lore: 'Lore', luck: 'Luck',
   initiative: 'Initiative', combat: 'Combat', move: 'Move', health: 'Health', 'max health': 'Health', maxhealth: 'Health',
   sanity: 'Sanity', 'max sanity': 'Sanity', maxsanity: 'Sanity', grit: 'Grit', 'max grit': 'Grit', maxgrit: 'Grit',
-  'max favor':'Max Favor', honor:'Max Honor', 'max honor':'Max Honor',
-  'max fury': 'Max Fury', 'max ki': 'Max Ki', mana: 'Max Mana', faith: 'Max Faith', fortune: 'Max Fortune', 'max corruption': 'Max Corruption', 'corruption resistance': 'Max Corruption', 'spirit magik': 'Spirit Magik',
+  'max fury': 'Max Fury', 'max ki': 'Max Ki', 'max favor': 'Max Favor', favor: 'Max Favor', honor: 'Max Honor', 'max strike': 'Max Strike', 'max rage': 'Max Rage', 'max ambition': 'Max Ambition', mana: 'Max Mana', faith: 'Max Faith', fortune: 'Max Fortune', 'max corruption': 'Max Corruption', 'corruption resistance': 'Max Corruption', 'spirit magik': 'Spirit Magik',
   'side bag capacity': 'Side Bag', 'side bag token capacity': 'Side Bag', defense: 'Defense', willpower: 'Willpower',
   armor: 'Armor', 'spirit armor': 'Spirit Armor', melee: 'Melee To-Hit', 'melee to hit': 'Melee To-Hit', 'melee to-hit': 'Melee To-Hit',
   ranged: 'Ranged To-Hit', 'ranged to hit': 'Ranged To-Hit', 'range to hit': 'Ranged To-Hit', 'ranged to-hit': 'Ranged To-Hit' };
@@ -37,9 +36,8 @@ function parseOne(text) {
 export function parseReward(text) {
   const t = String(text ?? '').replace(/[.]\s*$/, '').trim();
   if (!t) return [];
-  if (/^\+Peril Die Health\/Sanity \(any mix\)$/i.test(t)) return [{mix:'Peril'}];
-  const mix = t.match(/^\+(\d+|D\d+)\s+Health\/Sanity \(any mix\)$/i);
-  if (mix) return [{ mix: /^D/i.test(mix[1]) ? mix[1].toUpperCase() : Number(mix[1]) }];
+  const mix = t.match(/^\+(\d+|D\d+|Peril(?= Die))(?: Die)?\s+Health\/Sanity \(any mix\)$/i);
+  if (mix) return [{ mix: /^Peril/i.test(mix[1]) ? 'Peril' : /^D/i.test(mix[1]) ? mix[1].toUpperCase() : Number(mix[1]) }];
   const parts = [];
   for (const piece of t.split(/\s+and\s+|\s*,\s*/i)) {
     const options = piece.split(/\s+or\s+/i).map(parseOne);

@@ -79,6 +79,7 @@ const TAKOBAKE = /^Takobake|^Fallen Sorcerer|^The Fallen Shogun|^Komuso/;
 /** A Mission's own Threat roll, before the optional modes. */
 export function missionThreat(mission, level, random = Math.random, manual) {
   const m = missionById(mission?.card);
+  if (m?.threatsFrom) return { notes: [`${m.name}: ${m.threatsFrom} Threats.`], world: m.threatsFrom, done: true };
   if (level === 'epic') {
     const cards = m?.epicWith ? printedThreats.filter((c) => c.level === 'epic' && c.enemies.some((e) => e.name === m.epicWith)) : [];
     if (cards.length) return { notes: [`This Mission's Epic Threat includes a ${m.epicWith}.`], pool: { world: cards[0].world, cards }, done: true };

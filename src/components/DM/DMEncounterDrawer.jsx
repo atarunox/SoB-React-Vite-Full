@@ -3,7 +3,7 @@ import { withScans } from '../../utils/printedDecks.js';
 import CardActions from './CardActions';
 import { ruleLines } from '../../utils/ruleText';
 import React, { useState, useEffect } from 'react';
-import { ENCOUNTER_DECKS } from '../../data/encounters';
+import { deckKey, encounterDeckOf } from '../../utils/worldDecks';
 import { useScannedCards } from '../../hooks/useScannedCards';
 import { useDrawer, useCombatState } from '../../hooks/useCombatState';
 
@@ -186,8 +186,8 @@ export function EncounterCard({ card, hideOutcomes = false }) {
 export default function DMEncounterDrawer({ world = 'Mines' }) {
   const { addToHand } = useCombatState();
   const scanned = useScannedCards('encounter', world);
-  const field=useDrawer('encounter:'+world,()=>({
-    deck:shuffle(fullDeck(withScans(ENCOUNTER_DECKS[world]||ENCOUNTER_DECKS.Mines,scanned))),
+  const field=useDrawer('encounter:'+deckKey(world),()=>({
+    deck:shuffle(fullDeck(withScans(encounterDeckOf(world),scanned))),
     current:null,discard:[],inPlay:[]
   }),[scanned]);
   const [deck,setDeck]=field('deck'),[current,setCurrent]=field('current');
@@ -227,7 +227,7 @@ export default function DMEncounterDrawer({ world = 'Mines' }) {
   };
 
   const reset = () => {
-    const cards = withScans(ENCOUNTER_DECKS[world] || ENCOUNTER_DECKS.Mines, scanned);
+    const cards = withScans(encounterDeckOf(world), scanned);
     setDeck(shuffle(fullDeck(cards)));
     setCurrent(null);
     setDiscard([]);

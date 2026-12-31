@@ -85,7 +85,7 @@ test('Trederran Factions change the Hero', () => {
   assert.ok(activeKeywords(army).includes('Fanatic'));
 });
 test('the new cards are in their decks', () => {
-  assert.equal(personalDeck('Trederran Veteran').cards.length, 6);
+  assert.equal(personalDeck('Trederran Veteran').cards.length, 12);
   assert.ok(!personalDeck('Bandido').cards.some((c) => c.name === 'Glory Dice'));
   const deck = fullDeck(DARKNESS_CARDS);
   assert.equal(deck.filter((c) => c.name === 'Demonic Force').length, 2);

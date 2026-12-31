@@ -5,14 +5,17 @@ import { oneShotOn } from '../../utils/oneShot';
 import { usePosse } from '../../context/PosseContext';
 import { scavengeHelp } from '../../utils/allies';
 import CardActions from './CardActions';
-import { SCAVENGE_CARDS } from '../../data/scavengeCards';
+import { homeDeck, scavengeDeckFor } from '../../utils/homeDecks';
+import { useWorld } from '../../context/WorldContext';
+import { VALLEY } from '../../utils/themes';
 
 /** Draw one of the 12 Scavenge cards for a Hero whose Scavenge test rolled a 6. The deck is shuffled every time. */
 export default function ScavengeDraw() {
   const [drawn, setDrawn] = useState(null);
-  const deck = oneShotOn(useAdventure()?.state) ? ONE_SHOT_SCAVENGE : SCAVENGE_CARDS;
-  const draw = () => setDrawn({ card: deck[Math.floor(Math.random() * deck.length)], stamp: Date.now() });
   const dog = scavengeHelp(usePosse()?.posse || []);
+  const state = useAdventure()?.state, { world } = useWorld() || {};
+  const deck = oneShotOn(state) ? ONE_SHOT_SCAVENGE : scavengeDeckFor(homeDeck(world, state));
+  const draw = () => setDrawn({ card: deck[Math.floor(Math.random() * deck.length)], stamp: Date.now() });
   return <>
     {dog && <p style={{ flexBasis: '100%' }}>{dog.text}</p>}
     <button type="button" className="btn" onClick={draw}>{drawn ? 'Draw another Scavenge card' : 'Draw a Scavenge card'}</button>
@@ -20,6 +23,7 @@ export default function ScavengeDraw() {
       <h4 className="font-bold">{drawn.card.oneShot && 'One Shot '}Scavenge · {drawn.card.name}</h4>
       {drawn.card.flavor && <p className="italic">{drawn.card.flavor}</p>}
       <p>{drawn.card.effect}</p>
+      {world === VALLEY && <p><b>Untold Riches:</b> this card also gains $10.</p>}
       <CardActions key={drawn.stamp} card={drawn.card} />
       <button type="button" className="btn" onClick={() => setDrawn(null)}>Done</button>
     </section>}

@@ -4,7 +4,7 @@ import { withScans } from '../../utils/printedDecks.js';
 import CardActions from './CardActions';
 import React, { useState } from "react";
 import { useAdventure } from "../../context/AdventureContext";
-import { FORTRESS, dreadDeckFor, homeDeck, rightPile } from "../../utils/homeDecks";
+import { DECK_LABEL, dreadDeckFor, homeDeck, rightPile } from "../../utils/homeDecks";
 import { useScannedCards } from "../../hooks/useScannedCards";
 import { useCombatState } from "../../hooks/useCombatState";
 
@@ -85,7 +85,7 @@ export default function DMGrowingDreadDrawer({ world = "Mines" }) {
 
   return (
     <div className="p-4 bg-white rounded shadow-md space-y-4">
-      <h2 className="text-xl font-bold">{home === FORTRESS && "Fortress "}Growing Dread Deck</h2>
+      <h2 className="text-xl font-bold">{DECK_LABEL[home]}Growing Dread Deck</h2>
       <p className="text-xs text-gray-500">
         Drawn cards are held face-down in your hand until played or the mission ends. Reveal to peek at any time.
       </p>

@@ -10,6 +10,8 @@
 
 import { otherWorldThreats } from './otherWorldThreats.js';
 import { fortressThreats } from './fortressThreats.js';
+import { spanishThreats } from './valleyThreats.js';
+import { norseThreats } from './norseThreats.js';
 export const printedThreats = [
   {"name":"1 Serpentmen Shaman and Peril Die Serpentmen Warriors","world":"Mines","level":"high","enemies":[{"heroes":"all","name":"Serpentmen Shaman","quantity":"1","sheet":"Serpentmen Shaman"},{"heroes":"all","name":"Serpentmen Warriors","quantity":"Peril","sheet":"Serpentmen Warriors"}]},
   {"name":"6 Infamous Bandits","world":"Mines","level":"high","enemies":[{"heroes":"all","name":"Infamous Bandits","quantity":"6","sheet":"Bandits","keepName":true}],"rules":"Draw an Infamous Bandit Gangs card to determine which gang this is."},
@@ -288,6 +290,8 @@ export const printedThreats = [
   {"name":"2 Peril Dice Void Spiders","world":"Mines","level":"medium","enemies":[{"heroes":"all","name":"Void Spiders","quantity":"2 Peril","sheet":"Void Spiders"}],"copies":2},
   {"name":"D3 Night Terrors","world":"Mines","level":"medium","enemies":[{"heroes":"all","name":"Night Terrors","quantity":"D3","sheet":"Night Terrors"}],"copies":1},
   ...fortressThreats,
+  ...spanishThreats,
+  ...norseThreats,
   ...otherWorldThreats,
 ];
 

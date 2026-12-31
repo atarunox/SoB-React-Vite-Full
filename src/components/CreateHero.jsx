@@ -3,6 +3,8 @@ import {campaign} from '../utils/campaignStorage';
 const starters={city:['Bandida','Gunslinger','Saloon Girl','US Marshal'],swamps:['Indian Scout','Lawman','Preacher','Rancher']};
 // src/components/CreateHero.jsx
 import React, { useState } from 'react';
+import {packUpgrade} from '../utils/packUpgrade';
+import {deckPool} from '../utils/heroDecks';
 import { setupFor,drawTwo } from '../data/packPages';
 import {PageButton} from './PackPages';
 import { grantStartingGear, startingGearFor } from '../data/items/startingGear.js';
@@ -26,7 +28,7 @@ function normalizeClassKey(heroClass) {
 
 export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
   const formId = React.useId();
-  const { addHero } = usePosse(); // <-- use Firestore-backed addHero
+  const { addHero, posse } = usePosse(); // <-- use Firestore-backed addHero
 
   const [saving,setSaving] = useState(false);
   const [saveError,setSaveError] = useState('');
@@ -40,6 +42,11 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
   const [selectedCard, setSelectedCard] = useState('');
   const [selectedFaction, setSelectedFaction] = useState('');
   const setup=setupFor(heroClass);
+  const firstDeck=heroClass==='Greek Champion'?'patron':'heraldry';
+  const secondDeck=heroClass==='Greek Champion'?'nemesis':'quest';
+  const available=deck=>deckPool(deck,posse||[]).map(c=>c.name);
+  const choices=setup?available(firstDeck):[];
+  const others=setup?available(secondDeck):[];
   const [pair,setPair]=useState([]);
   const [choice,setChoice]=useState('');
   const [other,setOther]=useState('');
@@ -83,7 +90,9 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
     }
 
     if (saving) return;
-    if (setup && !choice) {setSaveError('Choose your '+setup.first+'.');return}
+    if (setup && choices.length && others.length && (!choices.includes(choice) || (other && !others.includes(other)))) {
+      setSaveError('Check the remaining cards and choose again.');return;
+    }
     // Different phones can submit in the same millisecond, even on an HTTP LAN.
     const newId = globalThis.crypto?.randomUUID?.() ??
       Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2,'0')).join('');
@@ -96,7 +105,7 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
       localId: newId,
       selectedClassCard: selectedClassCardObj || null,
       selectedFaction: selectedFactionObj || null,
-      ...(setup ? {pack:{choice,other:other || setup.deck[Math.floor(Math.random()*setup.deck.length)]}} : {}),
+      ...(setup && choice && others.length ? packUpgrade({heroClass,pack:{choice,other:other || others[Math.floor(Math.random()*others.length)]}}) : {}),
     };
 
     setSaving(true);
@@ -177,11 +186,11 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
       )}
 
       {setup && <div className="pack-hand" key={heroClass}>
-        <button type="button" disabled={!!pair.length} onClick={()=>{setPair(drawTwo(setup.options));setChoice('')}}>Draw two · {setup.first}</button>
+        <button type="button" disabled={!!pair.length || choices.length<2} onClick={()=>{setPair(drawTwo(choices));setChoice('')}}>Draw two · {setup.first}</button>
         <label>{setup.first} · {pair.length?'keep one':'or select a physical card'}
           <select value={choice} onChange={e=>setChoice(e.target.value)}>
             <option value="">Choose {setup.first}</option>
-            {(pair.length?pair:setup.options).map(n=><option key={n}>{n}</option>)}
+            {(pair.length?pair.filter(n=>choices.includes(n)):choices).map(n=><option key={n}>{n}</option>)}
           </select>
         </label>
         <PageButton number={setup.first==='Patron'?18:19}/>
@@ -189,7 +198,7 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
         <label>{setup.second}
           <select value={other} onChange={e=>setOther(e.target.value)}>
             <option value="">Draw when created</option>
-            {setup.deck.map(n=><option key={n}>{n}</option>)}
+            {others.map(n=><option key={n}>{n}</option>)}
           </select>
         </label>
         <label>Starting Side Bag token
@@ -282,16 +291,16 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
         })}
       </section>}
 
-      {(!name.trim() || !heroClass || (setup && !choice) || (classCards.length>0 && !selectedCard) || (factions.length>0 && !selectedFaction)) &&
+      {(!name.trim() || !heroClass || (setup && choices.length && others.length && !choice) || (classCards.length>0 && !selectedCard) || (factions.length>0 && !selectedFaction)) &&
         <p className="text-sm">{!name.trim()?'Enter a hero name.':!heroClass?'Choose a class.':
-          setup && !choice?'Choose your '+setup.first+'.':classCards.length>0 && !selectedCard?'Choose a class card.':'Choose a faction.'}</p>}
+          setup && choices.length && others.length && !choice?'Choose your '+setup.first+'.':classCards.length>0 && !selectedCard?'Choose a class card.':'Choose a faction.'}</p>}
       {saveError && <p role="alert">{saveError}</p>}
       <div className="flex gap-2">
         <button
           className="btn btn-primary flex-1"
           disabled={
             saving || !name.trim() ||
-            !heroClass || (setup && !choice) ||
+            !heroClass || (setup && choices.length && others.length && !choice) ||
             (classCards.length > 0 && !selectedCard) ||
             (factions.length > 0 && !selectedFaction)
           }

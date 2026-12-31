@@ -9,9 +9,9 @@ const fort={mode:'spanish',add:[]},west={mode:'western'};
 const sheets={Mines:officialEnemies};
 const tiers=['low','medium','high'];
 test('Mines presets split physical copies by printing, leaving old saves mixed',()=>{
-  assert.deepEqual(countsFor(),[68,96,96]);
+  assert.deepEqual(countsFor(),[69,97,97]);
   assert.deepEqual(countsFor(fort),[2,2,4]);
-  assert.deepEqual(countsFor(west),[66,94,92]);
+  assert.deepEqual(countsFor(west),[67,95,93]);
   for(const tier of tiers){
     const pool=d=>threatPool('Mines',tier,undefined,d).cards;
     assert.deepEqual(pool(),pool({mode:'mixed',add:['Tentacles']}));

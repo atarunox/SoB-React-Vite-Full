@@ -17,7 +17,7 @@ function base(card, upgrade) {
   const num = (k) => Number(e[k]) || 0;
   const nums = Object.fromEntries(SKILLS.map((k) => [k, (k === 'Combat' ? card.combat : card.stats[k]) + num(k)]));
   Object.assign(nums, { Health: card.health, Sanity: card.sanity + (Number(upgrade?.extraSanity) || 0), 'Max Grit': card.maxGrit + num('Max Grit'), Move: (card.move || 0) + num('Move') });
-  const marks = { 'Ranged To-Hit': e.rangedHit ?? e['Ranged To-Hit'] ?? card.toHit.ranged, 'Melee To-Hit': e.meleeHit ?? card.toHit.melee, Defense: e.defense ?? card.defense, Willpower: card.willpower };
+  const marks = { 'Ranged To-Hit': e.rangedHit ?? e['Ranged To-Hit'] ?? card.toHit.ranged, 'Melee To-Hit': e['Melee To-Hit'] ?? e.meleeHit ?? card.toHit.melee, Defense: e.defense ?? card.defense, Willpower: card.willpower };
   return { nums, marks };
 }
 const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, o[k]]));

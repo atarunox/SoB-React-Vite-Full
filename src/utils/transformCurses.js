@@ -14,6 +14,8 @@ export const CURSES = {
   'Zombie Bite': { form: 'Zombie', effectText: infected('Zombie') },
   'Curse of the Werewolf': { form: 'Werewolf', effectText: `Any time doubles are rolled to Hold Back the Darkness (even if KO’d), you must roll 2D6. If you roll less than the target number for the Hero Posse’s stage of the Depth Track, you Transform into a Werewolf Hero. If there are Enemies on the board, you may spend 2 Grit at the start of a turn to Transform (even if KO’d). Any time you would roll on the Mutation Chart, instead lose D3 Sanity permanently. ${LIMIT}` },
 };
+CURSES['Pig Hero'] = { form: 'Pig', instant: true, keywords: ['Animal', 'Pig'], effects: { Move: 2, Initiative: 2 }, rules: { setStats: { Defense: '5+', Willpower: '5+', 'Melee To-Hit': '5+', 'Ranged To-Hit': '5+' } },
+  effectText: `Altered Animal Form: you may not equip or use any Items or Side Bag Tokens, other than Clothing – Torso, Shoulders and Hat.\n+2 Move and +2 Initiative, and gain Keyword Animal.\nYou may move through other models and automatically pass Escape tests.\nYour To Hit, Defense and Willpower are reduced to be no better than 5+.\nBreaking the Curse: spend a total of 3 Grit, over any number of turns. Whenever the Hero Party marker moves onto a Blood Spatter space on the Depth Track, make a Spirit 6+ test to change back. You also change back at the end of the Adventure, or if KO’d. ${LIMIT}` };
 /** The back of the card. Health and Sanity are worked out when the Hero changes. */
 export const FORMS = {
   Vampire: { name: 'Vampire Hero', keywords: ['Undead', 'Vampire'], effects: { Combat: 1, Agility: 1, Strength: 1 }, halfSanity: true, rules: { townCannotVisitChurch: true },
@@ -48,6 +50,7 @@ function swap(hero, card) {
 export function curse(hero, name, id = globalThis.crypto?.randomUUID?.() ?? String(Date.now())) {
   const card = CURSES[name];
   if (!card || curseOf(hero)) return null;
+  if (card.instant) return { conditions: setCurse(hero, { id: 'curse_' + id, type: 'Curse', name, transform: card.form, turned: true, keywords: card.keywords, effects: card.effects, rules: card.rules, effectText: card.effectText }) };
   return { conditions: setCurse(hero, { id: 'curse_' + id, type: 'Curse', name, transform: card.form, effectText: card.effectText }) };
 }
 
@@ -65,6 +68,7 @@ export function transform(hero) {
 /** A Werewolf Hero calms down. */
 export function changeBack(hero) {
   const now = curseOf(hero);
+  if (now?.turned && now.transform === 'Pig') return swap(hero, null);
   if (!now?.turned || now.transform !== 'Werewolf') return null;
   return swap(hero, { id: now.id, type: 'Curse', name: 'Curse of the Werewolf', transform: 'Werewolf', effectText: CURSES['Curse of the Werewolf'].effectText });
 }

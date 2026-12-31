@@ -15,6 +15,8 @@ import { trederraEncounters } from './trederraEncounters.js';
 import { fortressEncounters } from './fortressEncounters.js';
 import { forestEncounters } from './forestEncounters.js';
 import { bellyEncounters } from './bellyEncounters.js';
+import { libraryEncounters, norseEncounters } from './norseEncounters.js';
+import { spanishFortEncounters, valleyEncounters } from './valleyEncounters.js';
 import { jargonoEncounters } from './jargonoEncounters.js';
 
 const MINES = withPrinted('Mines', mineEncounters);
@@ -31,8 +33,14 @@ const PRINTED = {
   'Forbidden Fortress': fortressEncounters,
   'Forest of the Dead': forestEncounters,
   'Belly of the Beast': bellyEncounters,
+  'Spanish Fort': spanishFortEncounters,
+  // The Ragnarok stamp works the same way.
+  'Norse Lands': norseEncounters.filter((c) => !c.stamp),
+  'The Library': libraryEncounters,
+  // The cards with the City of Gold stamp are only for that Adventure (see adventureModes.js).
+  'Valley of the Serpent Kings': valleyEncounters.filter((c) => !c.stamp),
 };
-// A 2023 promo card, printed once for each of these Worlds. Bryan also has one for the Spanish Fort.
+// A 2023 promo card, printed once for each of these Worlds. The Spanish Fort one is in valleyEncounters.js.
 const CRUMBLING = { Mines: '', 'Targa Plateau': 'Targa', Jargono: 'Jargono', 'Caverns of Cynder': 'Cynder' };
 for (const [world, tag] of Object.entries(CRUMBLING)) PRINTED[world] = [...PRINTED[world], {
   id: `promo_crumbling_stone_${(tag || 'mines').toLowerCase()}`, name: 'Crumbling Stone', tags: [...(tag ? [tag] : []), 'Encounter', 'Environment', 'Collapse'],

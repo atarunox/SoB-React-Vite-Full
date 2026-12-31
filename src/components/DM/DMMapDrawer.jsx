@@ -9,8 +9,8 @@ import { explorePatch } from '../../utils/positions';
 import { needsPassage, newTileFit, passageBefore, tileImage } from '../../utils/tileLayout';
 import DrawnMapTilesRow from './DrawnMapTilesRow';
 import { mineCards } from '../../data/maps/mineCards';
-import { MAP_DECKS as WORLD_TO_MAP_CARDS } from '../../data/maps';
-import { ENCOUNTER_DECKS, advancedEncounter } from '../../data/encounters';
+import { deckKey, encounterDeckOf, mapDeckOf } from '../../utils/worldDecks';
+import { advancedEncounter } from '../../data/encounters';
 import { useScannedCards } from '../../hooks/useScannedCards';
 
 function shuffle(arr) {
@@ -39,17 +39,17 @@ export default function DMMapDrawer({ world = 'Mines', posse = [], diceMode }) {
   const adventure = useAdventure();
   const [enlarged, setEnlarged] = useState(null); // {tile, encounter}
 
-  const encounters = withScans(ENCOUNTER_DECKS[world] || ENCOUNTER_DECKS.Mines, useScannedCards('encounter', world));
+  const encounters = withScans(encounterDeckOf(world), useScannedCards('encounter', world));
   const scanned = useScannedCards('map', world);
   // Older saves for these worlds contained the Mines fallback deck.
-  const LS_KEY = `sob_mapDrawerState_${world}${['Caverns of Cynder','Jargono','The Canyons','Derelict Ship','Targa Plateau'].includes(world)?'_printed':''}`;
+  const LS_KEY = `sob_mapDrawerState_${deckKey(world)}${['Caverns of Cynder','Jargono','The Canyons','Derelict Ship','Targa Plateau'].includes(world)?'_printed':''}`;
 
   const field=useDrawer(LS_KEY,()=>{
     try{
       const old=JSON.parse(campaignStorage.getItem(LS_KEY));
       if(Array.isArray(old?.deck)&&Array.isArray(old.drawn))return {...old,places:old.places||{}};
     }catch{}
-    return {places:{},drawn:[],deck:shuffle(everyCopy(withScans(WORLD_TO_MAP_CARDS[world]||mineCards,scanned)))};
+    return {places:{},drawn:[],deck:shuffle(everyCopy(withScans(mapDeckOf(world),scanned)))};
   },[scanned]);
   const [deck,setDeck]=field('deck'),[drawn,setDrawn]=field('drawn'),[places,setPlaces]=field('places');
   // Newest first. The map has its own places,
@@ -92,7 +92,7 @@ export default function DMMapDrawer({ world = 'Mines', posse = [], diceMode }) {
 
   // Rebuild deck from full card list minus already drawn (keep drawn)
   const resetDeck = () => {
-    const all = withScans(WORLD_TO_MAP_CARDS[world] || mineCards, scanned);
+    const all = withScans(mapDeckOf(world), scanned);
     const remaining = computeRemainingDeck(all, drawn);
     setDeck(shuffle(remaining));
     // IMPORTANT: do NOT clear drawn here — they persist until explicitly cleared
@@ -100,7 +100,7 @@ export default function DMMapDrawer({ world = 'Mines', posse = [], diceMode }) {
 
   // Clear drawn tiles and rebuild a full fresh deck
   const clearMap = () => {
-    const all = withScans(WORLD_TO_MAP_CARDS[world] || mineCards, scanned);
+    const all = withScans(mapDeckOf(world), scanned);
     setDrawn([]);
     setPlaces({});
     setDeck(shuffle(everyCopy(all)));

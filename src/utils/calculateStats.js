@@ -1,5 +1,5 @@
 // src/utils/calculateStats.js
-import { HERO_DECKS } from '../data/heroDecks.js';
+import { deckMods, HERO_DECKS } from '../data/heroDecks.js';
 import { activeConditions, mutationsOf } from './conditionList.js';
 import { progressionEffects } from './progression.js';
 import { getConditionRules } from './conditionRules.js';
@@ -226,6 +226,7 @@ export function collectGearMods(gearObj = {}, hero = null) {
     const mutations = mutationsOf(hero).length;
     if (faction.healthPerMutation && mutations) addMod(bucket, 'Health', faction.healthPerMutation * mutations);
   }
+  if (hero) for (const mods of deckMods(hero)) for (const [k, v] of Object.entries(mods)) addMod(bucket, k, v);
   // A Werewolf Hero may not use Items.
   if (hero && getConditionRules(hero).noItems) return bucket;
   // A two-handed item sits in both hands but only counts once.

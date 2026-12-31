@@ -24,7 +24,7 @@ export function allowsThreat(card,deck) {
 }
 export function threatLabel(deck) {
   if (deck?.mode==='western') return 'Mines · no red cross';
-  if (deck?.mode==='spanish') return deck.add?.length ? 'Spanish Fort + extras' : 'Spanish Fort';
+  if (deck?.mode==='spanish') return deck.add?.length ? 'Mines · red cross + extras' : 'Mines · red cross';
   return 'Mines';
 }
 export function countsFor(deck) {

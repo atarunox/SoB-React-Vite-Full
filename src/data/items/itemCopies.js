@@ -30,9 +30,10 @@ const FORTRESS = {"Ring of Heaven": 2, "Amulet of Sankarra": 4, "Yamabushi Leg A
 const FOREST = new Set(["Rusty Axe", "Spirit Scroll", "Enchanted Skull", "Bone Sword"]);
 const BELLY = { "Plasma Tick": 4, "Sedimentary Stones": 4, "Rupture Gland": 4, "Gonyoku Clan Armor": 2, "Mucus Whip": 2, "Burrowing Snarku": 2, "Squim Feeler": 2, "Marrow Dagger": 2, "Gonyoku Katana": 2, "Gonyoku Sash": 2, "Sticky Scroll": 2, "Bile Sack": 2, "Marrow Blade": 2, "Spine Glove": 2, "Marrow Plate": 2, "Burst Tube": 2 };
 export function copiesOf(item, deck = 'GEAR') {
-  if (item?.feudal) return item.copies || 1;
+  if (item?.feudal || item?.gearHome) return item.copies || 1;
   if (deck === 'GEAR') return GEAR[item?.name] || 1;
   if (item?.world === 'Forbidden Fortress') return FORTRESS[item.name] || 1;
+  if (['Spanish Fort', 'Valley of the Serpent Kings', 'Norse Lands', 'The Library'].includes(item?.world)) return item.copies || 1;
   if (item?.world === 'Forest of the Dead') return FOREST.has(item.name) ? 2 : 1;
   if (item?.world === 'Belly of the Beast') return BELLY[item.name] || 1;
   return (deck === 'MINE' ? MINE : WORLDS).has(item?.name) ? 2 : 1;

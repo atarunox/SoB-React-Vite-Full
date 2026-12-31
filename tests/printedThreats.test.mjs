@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { printedThreats } from '../src/data/enemies/printedThreats.js';
 import { officialEnemies } from '../src/data/enemyCards/officialEnemies.js';
 import { THREAT_LEADERS } from '../src/data/enemies/threatLeaders.js';
-import { drawThreat, quantity, sheetStats, threatPool } from '../src/utils/threatDraw.js';
+import { drawThreat, quantity, sheetStats, isRival, threatPool } from '../src/utils/threatDraw.js';
 import { buildThreatGroups } from '../src/utils/threatGroups.js';
 import { enemyMax, attackProfile } from '../src/utils/battle.mjs';
 
@@ -28,7 +28,7 @@ test('quantities roll each die separately and reject unreadable scans', () => {
 });
 
 test('use one deck per draw, including Low and Medium extras', () => {
-  for (const tier of ['low','medium','high','epic']) assert.deepEqual(threatPool('Mines',tier).cards,
+  for (const tier of ['low','medium','high','epic']) assert.deepEqual(threatPool('Mines',tier).cards.filter(c=>!isRival(c)),
     printedThreats.filter(c=>c.world === 'Mines' && c.level === tier));
   assert.deepEqual(spawn(/^D3 Slashers and 1 Low/).map(g=>g.count),[1,1,3]);
   const med = spawn(/^2 Med Threat/);
@@ -68,7 +68,7 @@ test('targeted health and attacks use the correct sheet side without mutating th
 });
 
 test('all printed cards resolve atomically or skip, for each band and side', () => {
-  assert.equal(printedThreats.length,508);
+  assert.equal(printedThreats.length,656);
   const before = JSON.stringify(officialEnemies);
   for (const card of printedThreats) for (const size of [1,3,5]) for (const brutal of [true,false]) {
     for (const group of spawn(card,size,brutal)) {
@@ -105,7 +105,7 @@ test('an incomplete draw rerolls the whole card and unavailable extras never lea
 
 test('every Low and Medium Mine card can be drawn', () => {
   for (const [level,total] of [["low",48],["medium",67]]) {
-    const cards = threatPool('Mines',level).cards;
+    const cards = threatPool('Mines',level).cards.filter(c=>!isRival(c) && !/Warden Mk VI/.test(c.name)); // the Wardens wait for their sheet
     assert.equal(cards.length,total);
     assert.deepEqual(cards.filter(c => c.enemies.length && !spawn(c).length).map(c=>c.name),[]);
   }
@@ -135,7 +135,7 @@ test('Threat draws follow the printed notes and deck counts', async () => {
   assert.equal(drawThreat('Mines', 'medium', sheets, 3, false, roll(0.9), one('1 Harvester', 'medium')).enemies[0].count, 1);
   const shaman = (n, l, r) => /joins them/.test(drawThreat('Mines', l, sheets, 3, false, roll(r), one(n, l)).effect);
   assert.deepEqual([shaman('D3+1 Black Fang Tribe', 'low', 0.2), shaman('D3+1 Black Fang Tribe', 'low', 0), shaman('Peril Die Black Fang Tribe', 'medium', 0.2), shaman('Peril Die Black Fang Tribe', 'medium', 0.4)], [false, true, true, false]);
-  assert.equal(printedThreats.filter((c) => c.world === 'Mines' && c.level === 'high').reduce((n, c) => n + c.copies, 0), 96);
+  assert.equal(printedThreats.filter((c) => c.world === 'Mines' && c.level === 'high').reduce((n, c) => n + c.copies, 0), 97);
   assert.ok(printedThreats.every((c) => c.enemies.every((e) => e.quantity)));
 });
 

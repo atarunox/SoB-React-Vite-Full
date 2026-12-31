@@ -5,6 +5,7 @@ import { ONE_SHOT_LOOT } from '../../data/oneShot';
 import { oneShotOn } from '../../utils/oneShot';
 import { freshDread, homeDeck } from '../../utils/homeDecks';
 import { fewerDice } from '../../utils/adventureModes';
+import TableHelp from '../TableHelp';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useCombatState } from '../../hooks/useCombatState';
 import { crossed, moveDarkness as moveSpaces, shortSpace } from '../../utils/depthTrack';
@@ -187,6 +188,7 @@ function TestDice({ table, onChange }) {
     <p className="font-semibold">Test dice</p>
     <div className="flex flex-wrap gap-2">{[[false, 'Auto roll'], [true, 'Roll at the table']].map(([v, label]) =>
       <button key={label} type="button" aria-pressed={table === v} className={btn + (table === v ? ' btn-primary' : '')} onClick={() => onChange(v)}>{table === v ? '✓ ' : ''}{label}</button>)}</div>
+    {table && <TableHelp title="How to roll it yourself" own={{ need: ['A D6 for each point of the Skill in the test. Lore 3 is three dice.'], steps: ['Roll them all at once.', 'Every die that shows the number on the card, or higher, is a success. One is enough to pass, unless the card says more.', 'Tap the button below. The app asks for the dice you rolled, and does the rest.'] }} />}
   </div>;
 }
 
@@ -283,7 +285,7 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
         plan: what, ui, heroes: about.map((h) => getLatestHero(idOf(h)) || h),
         picks: Object.fromEntries(what.asks.map((a) => [a.id, answer(a, from, about)])),
         ...(trigger ? {} : { given, givenDie: die }),
-        board: { lessDice: fewerDice(state.active && state.mission), darkness: state.trackLength - state.darkness, dread: growingDreadHand.length, passed: spaces.filter((n) => n > state.darkness).length },
+        board: { lessDice: fewerDice(state.active && state.mission), darkness: state.trackLength - state.darkness, dread: growingDreadHand.length, passed: spaces.filter((n) => n > state.darkness).length, archive: state.archive || 0 },
       });
       const track = {};
       if (result.darkness && state.active) {
@@ -292,6 +294,8 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
         for (const at of over.dread) result.notes.push(`Darkness reached space ${shortSpace(at, state.trackLength)}, a Growing Dread space.`);
         for (const at of over.blood) result.notes.push(`Darkness reached space ${shortSpace(at, state.trackLength)}, a Blood Spatter space.`);
       }
+      if (result.swap && state.active) { track.darkness = state.depth; track.depth = state.darkness; }
+      if (result.archive && state.active) track.archive = Math.max(0, (state.archive || 0) + result.archive);
       if (result.depth && state.active) track.depth = Math.max(0, Math.min(state.trackLength, state.depth + result.depth));
       const { loot, left, ids } = drawRewards(registry, result.draws, world, scannedLoot, Math.random, oneShotOn(state) ? ONE_SHOT_LOOT : null);
       for (const d of left) result.notes.push(`${d.name}: draw ${d.count} ${d.deck} card${d.count === 1 ? '' : 's'}.`);
@@ -344,11 +348,12 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
             onClick={() => carryOut(plan, picks)}>Apply to heroes</button>
           {!heroes.length && <p>No active heroes.</p>}
         </>}
-        {!done && !inPlay && !doable && !nothing && plan.steps.length > 0 && <Notes title="At the table" notes={plan.steps.map((s) => s.note)} />}
+        {!done && !inPlay && !doable && !nothing && plan.steps.length > 0 && <Notes title="At the table" notes={plan.steps.map((s) => s.note)} own={card.table} />}
         {nothing && plan.choices.length === 0 && <p>No effect.</p>}
       </>}
+      {inPlay && <TableHelp text={plan.steps.map((x) => x.note || '').join('\n')} own={card.table} />}
       {error && <p role="alert">{error}</p>}
-      {done && !inPlay && <Result record={done} />}
+      {done && !inPlay && <Result record={done} own={card.table} />}
       {plan.triggers.map((t, i) => (showLater(i) ? <Later key={i} trigger={t} heroes={heroes} alone={alone} result={missionResults?.[i] || later[i]}
         about={alone ? null : heroesFor(`${t.label || ''} ${t.text || ''}`, state, heroes, tile)} ready={(from, who) => complete(t.asks, from, who)} dice={tested(t.steps) && <TestDice table={byTable} onChange={setTable} />} onApply={(from, who) => carryOut(t, from, String(i), who)} /> : null))}
     </fieldset>
@@ -363,16 +368,16 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
   </section>;
 }
 
-function Notes({ title, notes }) {
-  return <div><p className="font-semibold">{title}</p><ul className="list-disc pl-5">{notes.map((n, i) => <li key={i}>{n}</li>)}</ul></div>;
+function Notes({ title, notes, own = null, help = true }) {
+  return <div className="space-y-2"><p className="font-semibold">{title}</p><ul className="list-disc pl-5">{notes.map((n, i) => <li key={i}>{n}</li>)}</ul>{help && <TableHelp text={notes.join('\n')} own={own} />}</div>;
 }
-function Result({ record }) {
+function Result({ record, own = null }) {
   return <div role="status" className="rounded border bg-white p-2 space-y-2">
     <p className="font-semibold">Applied ✓</p>
     {(record.summary || []).map((l, i) => <p key={i} className="font-semibold">{l}</p>)}
     {!record.summary?.length && !record.loot?.length && <p>No hero values changed.</p>}
-    {record.loot?.length > 0 && <><Notes title="Drawn into the Loot Pool" notes={record.loot} /><p>Claim them in Rewards.</p></>}
-    {record.notes.length > 0 && <Notes title="Still to do at the table" notes={record.notes} />}
+    {record.loot?.length > 0 && <><Notes title="Drawn into the Loot Pool" notes={record.loot} help={false} /><p>Claim them in Rewards.</p></>}
+    {record.notes.length > 0 && <Notes title="Still to do at the table" notes={record.notes} own={own} />}
     {record.lines.length > 0 && <details open={record.lines.length < 7 || undefined}>
       <summary className="min-h-[44px] cursor-pointer py-2">Rolls</summary>
       {record.lines.map((l, i) => <p key={i}>{l}</p>)}

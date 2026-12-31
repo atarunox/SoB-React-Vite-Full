@@ -3,6 +3,7 @@
 import { VILLAGE_DEPTH_EVENTS } from '../townLocations/FeudalVillage/expanded.js';
 import { VOID_STORM } from '../missions.js';
 import { playsAs } from '../worldCards.js';
+import { deckWorlds } from '../../utils/themes.js';
 const RECOVER = "KO'd Heroes may immediately Recover, rolling for their Injury/Madness and Healing 2D6 Wounds/Sanity (any mix) as normal for Recovering.";
 const same = [
   { name: 'Ambush Attack!', flavor: 'There are fiendish creatures and demons in the dark places of the world!', effect: 'Ambush Attack! Draw a Threat card.' },
@@ -88,4 +89,5 @@ export const DEPTH_EVENTS = {
 };
 /** The chart for a World, or null while it has not been scanned. */
 // The Haunted and Island Castles, Fire Caves and the like borrow another World's chart.
-export const depthChart = (at) => { const world = playsAs(at); return DEPTH_EVENTS[/^(?:Swamps of )?Jargono$/.test(world) ? 'Jargono' : !world || world === 'City of the Ancients' ? 'Mines' : world] || null; };
+// The Valley of the Serpent Kings uses the Jargono chart only when the DM joined the two.
+export const depthChart = (at) => { const world = deckWorlds(playsAs(at)).find((w) => DEPTH_EVENTS[w]) || playsAs(at); return DEPTH_EVENTS[/^(?:Swamps of )?Jargono$/.test(world) ? 'Jargono' : !world || world === 'City of the Ancients' ? 'Mines' : world] || null; };

@@ -19,15 +19,16 @@ import skillTree_Assassin from './skillTrees/skillTree_Assassin.js';
 import skillTree_Daimyo from './skillTrees/skillTree_Daimyo.js';
 import skillTree_SamuraiWarrior from './skillTrees/skillTree_SamuraiWarrior.js';
 import skillTree_Sorcerer from './skillTrees/skillTree_Sorcerer.js';
+import skillTree_StrikeTeam from './skillTrees/skillTree_StrikeTeam.js';
 import skillTree_Sumo from './skillTrees/skillTree_Sumo.js';
+import skillTree_GreekChampion from './skillTrees/skillTree_GreekChampion.js';
+import skillTree_QuestingKnight from './skillTrees/skillTree_QuestingKnight.js';
 import skillTree_TravelingMonk from './skillTrees/skillTree_TravelingMonk.js';
 import skillTree_Lawman from './skillTrees/skillTree_Lawman.js';
 import skillTree_Preacher from './skillTrees/skillTree_Preacher.js';
 import skillTree_Rancher from './skillTrees/skillTree_Rancher.js';
 
-import {packTrees} from './packProgression.js';
 const baseMap = {
-  ...packTrees,
   Bandido: skillTree_Bandido,
   Cowboy: skillTree_Cowboy,
   Drifter: skillTree_Drifter,
@@ -49,6 +50,12 @@ const baseMap = {
   SamuraiWarrior: skillTree_SamuraiWarrior,
   Sorcerer: skillTree_Sorcerer,
   Sumo: skillTree_Sumo,
+  'Trederran-Sergeant': skillTree_StrikeTeam,
+  'Trederran-Engineer': skillTree_StrikeTeam,
+  'Trederran-Legionnaire': skillTree_StrikeTeam,
+  'Trederran-Specialist': skillTree_StrikeTeam,
+  GreekChampion: skillTree_GreekChampion,
+  QuestingKnight: skillTree_QuestingKnight,
   TravelingMonk: skillTree_TravelingMonk,
   Lawman: skillTree_Lawman,
   Preacher: skillTree_Preacher,

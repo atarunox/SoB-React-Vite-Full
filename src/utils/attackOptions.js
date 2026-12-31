@@ -26,7 +26,9 @@ import { getConditionRules } from './conditionRules.js';
 import { activeKeywords } from './keywords.js';
 import { cardIdOf, equippedItems, HANDS } from './items.js';
 import { WEAPONS } from '../data/items/weaponProfiles.js';
-import { ITEM_EFFECTS, UPGRADE_EFFECTS, SKILL_EFFECTS, CLASS_CARD_EFFECTS, LEVEL_EFFECTS, SHEET_EFFECTS } from '../data/attackEffects.js';
+import { isStrikeFaction } from '../data/factions.js';
+import { HERO_DECKS } from '../data/heroDecks.js';
+import { ITEM_EFFECTS, UPGRADE_EFFECTS, SKILL_EFFECTS, CLASS_CARD_EFFECTS, DECK_CARD_EFFECTS, LEVEL_EFFECTS, SHEET_EFFECTS } from '../data/attackEffects.js';
 
 const SIZES = ['small', 'medium', 'large', 'extra large', 'xxl', 'massive'];
 const threshold = (v) => Number(String(v ?? '').match(/\d+/)?.[0]) || null;
@@ -68,12 +70,12 @@ function applies(effect, type, kind) {
 }
 
 // Create Hero saves the picked card as selectedClassCard; older heroes use classCard.
-const classCardsOf = (hero) => [hero.selectedClassCard || hero.classCard, hero.selectedFaction].filter((c) => c?.name);
+const classCardsOf = (hero) => [hero.selectedClassCard || hero.classCard, isStrikeFaction(hero.selectedFaction) ? { name: hero.selectedFaction.name + ' (Strike Team)' } : hero.selectedFaction].filter((c) => c?.name);
 
 function collectEffects(hero, gear) {
-  const list = [];
+  const list = [], trained = (hero.upgradeTree || []).some((s) => s?.name === 'Expert Training');
   const add = (effects, source, item = null, key = source) => (effects || []).forEach((e, i) =>
-    list.push({ ...e, source, item, id: `${key}:${i}` }));
+    list.push({ ...e, ...(e.cost?.strike > 1 && trained ? { cost: { ...e.cost, strike: e.cost.strike - 1 }, ask: `${e.ask} (1 Strike less)` } : {}), source, item, id: `${key}:${i}` }));
   for (const { item } of gear) {
     add(ITEM_EFFECTS[cardIdOf(item)], item.name, item, `item ${item.id}`);
     for (const up of item.upgrades || []) add(UPGRADE_EFFECTS[up?.name], `${up?.name} (${item.name})`, item, `upgrade ${up?.id || up?.name}@${item.id}`);
@@ -83,6 +85,7 @@ function collectEffects(hero, gear) {
   // A Bonus Item works from the inventory too: it is discarded to use it.
   for (const item of hero.inventory || []) if (item?.oneShot === 'yokai_tooth') add(ITEM_EFFECTS[cardIdOf(item)], item.name, item, `item ${item.id}`);
   for (const skill of hero.upgradeTree || []) add(SKILL_EFFECTS[skill?.name], skill?.name, null, `skill ${skill?.name}`);
+  for (const e of hero.deckCards || []) add(DECK_CARD_EFFECTS[e?.id], HERO_DECKS[e?.deck]?.cards.find((c) => c.id === e.id)?.name, null, `deck ${e?.id}`);
   const classKey = String(hero.heroClass || '').toLowerCase().replace(/[^a-z]/g, '').replace(/^usmarshall$/, 'usmarshal').replace(/^sorceress$/, 'sorcerer');
   for (const [result, e] of Object.entries(LEVEL_EFFECTS[classKey] || {}))
     if (hero.levelTrack?.[result] || hero.levelBonuses?.[result]) add(e.effects, e.name, null, `level ${e.name}`);
@@ -251,7 +254,7 @@ export function getAttackOptions(hero, target = null, help = []) {
   options.push(build({ id: 'melee', type: 'melee', weapons: [normal[0] || null],
     label: normal.map((m) => m.item.name).join(' + ') || 'Unarmed' }));
   options[0].parts[0].name = options[0].label;
-  if (normal.some(m => cardIdOf(m.item) === 'starter_hero_s_sword'))
+  if (normal.some(m => ['starter_hero_s_sword','greek_heros_sword'].includes(cardIdOf(m.item))))
     Object.assign(options[0].parts[0], {critDamageDie:8, critIgnoresArmor:true});
   for (const m of free) options.push(build({ id: `melee:${m.slot}`, type: 'melee', weapons: [m], label: m.item.name }));
   for (const g of guns) {

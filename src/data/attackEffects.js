@@ -32,11 +32,23 @@ const spendGrit = (damage, extra) => ({ ask: `Use 1 Grit: +${damage} Damage to o
 const stoneHit = (self) => ({ ...(self ? { self: true } : { on: 'melee' }), ask: 'Use 1 Dark Stone: +2 Damage to one Hit', damage: 2, perHit: true, cost: { darkStone: 1 }, limit: 'turn' });
 const notAdjacent = { on: 'melee', ask: 'Target is not adjacent to you', damage: 2 };
 
+// Upgrades that give +1 Combat for every kill.
+const forKills = (max, on = 'melee') => ({ on, ask: 'Enemies killed with this Attack: +1 each', dice: 1, max });
 export const ITEM_EFFECTS = {
-  starter_bow_of_the_hunt: [{self:true, vs:['Beast','Myth'], damage:1}],
-  starter_dragon_sword: [{on:'melee',damage:1},{on:'melee',size:'Large',damage:1},{on:'melee',size:'XL',damage:1}],
-  starter_hero_s_sword: [{on:'melee',note:'For Critical Hits use D8 Damage and ignore Armor.'}],
-  starter_valiant_sword: [{on:'melee',note:'Once per turn spend 1 Honor for +1 Damage on all Combat Hits.'}],
+  strike_t_80_ds_carbine: [{ self: true, ask: 'Use 1 Strike: +1 Shot each', dice: 1, max: 3, cost: { strike: 1 }, limit: 'turn' }],
+  camp_sidearm: [{ self: true, critDamage: 1 }], camp_dark_bullets: [{ on: 'gun', damage: 1 }],
+  camp_terror_gun: [{ self: true, ask: 'Use 1 Strike: +1 Damage to one Hit', damage: 1, perHit: true, max: 3, cost: { strike: 1 } }],
+  camp_field_knife: [{ on: 'melee', ask: 'Field Knife, 2 Strike: +D3 Damage to one Hit', damageDice: 'D3', perHit: true, cost: { strike: 2 }, limit: 'turn' }],
+  camp_twin_blades: [{ on: 'melee', note: 'Once per turn, when one of your Critical Hits wounds an Enemy, add a Bleeding marker to it.' }],
+  camp_grip: [{ self: true, on: 'ranged', dice: 1 }], camp_tech_ammo_drum: [{ self: true, dice: 1 }], camp_tech_belt_fed: [{ self: true, dice: 3 }],
+  camp_tech_kyridium: [{ self: true, damage: 1, ignoresArmor: true, note: 'Hits ignore Cover.' }], camp_tech_kraken_teeth: [{ self: true, note: 'Kraken Teeth: roll 2D6 for Damage instead of the D8, and To Hit needs 1 higher. Enter those by hand.' }], camp_tech_sludge: [{ self: true, ignoresArmor: true, note: 'Each target Hit also gains a Burning marker.' }],
+  strike_sergeants_sabre: [{ on: 'melee', damage: 1 }, { on: 'ranged', ask: 'Target is adjacent to you', damage: 1 }],
+  war_piranha_chain_blade: [{ on: 'melee', critDamage: 1 }],
+  greek_bow_of_the_hunt: [{ self: true, vs: ['Beast', 'Myth'], damage: 1 }],
+  greek_heros_sword: [{ on: 'melee', note: 'Critical Hits use the D8 for Damage and ignore Armor.' }],
+  knight_dragon_sword: [{ on: 'melee', damage: 1 }, { on: 'melee', size: 'Large', damage: 1 }, { on: 'melee', size: 'XL', damage: 1 }],
+  knight_valiant_sword: [{ on: 'melee', ask: 'Use 1 Honor: +1 Damage to all Combat Hits', damage: 1, cost: { honor: 1 }, limit: 'turn' }],
+  personal_laurel_wreath: [{ ask: 'Laurel Wreath: +2 Damage to one Hit', damage: 2, perHit: true, limit: 'fight' }],
   fv_naginata: [notAdjacent],
   fv_brotherhood_naginata: [notAdjacent, { on: 'melee', ask: 'Killed a Demon or Dragon Army Enemy: +1 Combat', dice: 1, limit: 'turn' }],
   fv_initiate_spear: [stoneHit(), { on: 'melee', ask: 'Held in both hands: D8 for Damage', damageDie: 8 }], fv_brotherhood_bow: [stoneHit(true)],
@@ -286,6 +298,22 @@ const perMutation = (c) => Math.min(3, c.mutations);
 
 // Level-up abilities, by the name in the class upgrade chart.
 export const SKILL_EFFECTS = {
+  // Trederran Strike Team
+  'Fire Team': [{ on: 'gun', ask: 'Use 3 Strike: +1 Shot', dice: 1, cost: { strike: 3 }, limit: 'fight' }],
+  Aggression: ['gun', 'melee'].map((on) => ({ on, ask: 'Target is unwounded', damage: 1 })),
+  'Death Strike': [{ ask: 'Use 3 Strike: one Hit ignores Armor and Endurance', ignoresArmor: true, ignoreTough: true, perHit: true, cost: { strike: 3 } }, { ask: 'Use 3 Strike: +3 Damage to one Critical Hit', damage: 3, perHit: true, cost: { strike: 3 }, limit: 'turn' }],
+  Overwhelm: ['gun', 'melee'].map((on) => ({ on, ask: 'Use 2 Grit: all Heroes +1 Combat and +1 Shot', dice: 1, cost: { grit: 2 }, limit: 'fight' })),
+  // Greek Champion
+  'Skilled Warrior': [{ note: 'Once per turn, Re-roll one Damage roll.' }],
+  'Mythic Hunt': [{ size: 'XL', damage: 1 }, { on: 'bow', dice: 1 }],
+  'Avatar of War': [forKills(6), { ask: 'Ignore Endurance for one Hit', ignoreTough: true, perHit: true, limit: 'turn' }],
+  // Questing Knight
+  'Clash of Swords': [{ on: 'melee', ask: 'Missed Combat dice: +2 Damage to one Hit for each', damage: 2, perHit: true, max: 9 }],
+  Avenger: [{ on: 'melee', dice: (c) => Math.min(3, Math.floor(Math.max(0, (c.hero.maxHealth ?? 10) - (c.hero.currentHealth ?? 10)) / 6)) }],
+  Devout: [{ vs: ['Undead', 'Demon'], ask: 'Spend 1 Honor: +3 Damage to one Hit', damage: 3, perHit: true, cost: { honor: 1 }, limit: 'turn' }],
+  Crusader: [forKills(3), forKills(3, 'ranged')],
+  'Slice Through': [{ on: 'melee', note: 'To Hit rolls of 8+ triple the Damage roll. A kill gives one free Combat Hit on an Enemy adjacent to that target.' }],
+  'Dark Stone Templar': ['melee', 'ranged'].map((on) => ({ on, dice: (c) => Number(c.weapon?.darkStone) || 0 })),
   // Assassin
   'From the Shadows': [{ ask: 'Target is on the other side of a Barrier', damage: 1 }],
   'Deadly Accuracy': [{ note: 'Once per Fight, when you roll a Critical Hit, you may turn one other normal Hit from that Attack into a Critical Hit.' }],
@@ -438,6 +466,13 @@ export const SHEET_EFFECTS = {
 // Starting class cards and Trederran factions. Kept apart because some share a
 // name with a skill.
 export const CLASS_CARD_EFFECTS = {
+  'Tactical Leadership': [{ ask: 'This Enemy is Tagged', damage: 1 }],
+  'Black Ops': [{ note: 'Once per turn, Re-roll one of your To Hit rolls.' }],
+  'Republic of Tar-Kon (Strike Team)': [{ damage: 1 }],
+  'Royal Foundry (Strike Team)': [{ ask: 'Use 1 Dark Stone: +2 Damage to one Hit', damage: 2, perHit: true, cost: { darkStone: 1 }, limit: 'fight' }],
+  'Liberation Army (Strike Team)': [['gun', 2], ['melee', 3]].map(([on, max]) => ({ on, ask: 'Use 1 Strike and take 1 Wound each: +2 Damage to one Hit', damage: 2, perHit: true, max, cost: { strike: 1, wounds: 1 }, limit: 'fight' })),
+  'Dragon Slayer': [{ ask: 'Ignore Endurance for one Hit', ignoreTough: true, perHit: true, limit: 'turn' }],
+  Gallant: [{ note: 'A natural 8 on a D8 To Hit counts as two Hits.' }],
   // Forbidden Fortress
   'Smoke Bomb': [{ on: 'melee', ask: 'Smoke Bomb moved you 3 or more spaces', dice: 2, limit: 'turn' }],
   'Finding a Weakness': [{ note: 'Once per turn, use 1 Grit to double one Damage roll. It also ignores Armor.' }],
@@ -473,4 +508,14 @@ export const CLASS_CARD_EFFECTS = {
   'From the Front Lines': [{ note: 'Once per Fight, throw a Shatter Grenade as a Free Attack.' }],
   'Blast Miner': [{ note: 'Once per Fight, throw Dynamite as a Free Attack.' }],
   'Speed of Greed': [{ on: 'melee', ask: 'Use 1 Grit: +1 Damage, double Initiative and Move', damage: 1, cost: { grit: 1 }, limit: 'turn' }],
+};
+
+// A Hero's own cards that are always in play, by card id.
+export const DECK_CARD_EFFECTS = {
+  apollo: [{ note: 'Roll one extra die To Hit, then discard the lowest die. If that die was a 4+, gain 1 Favor.' }],
+  athena: [{ note: 'Gain 1 Favor for each 6+ you roll To Hit.' }],
+  'yellow-knight': [{ on: 'melee', when: hasBlade, note: 'You may Re-roll To Hit rolls of 1.' }],
+  'red-knight': [forKills(6), { note: 'Use Honor to Re-roll individual To Hit and Damage rolls with a D8.' }],
+  'queens-knight': [{ on: 'melee', ask: 'Use 1 Honor: one Critical Hit ignores Tough, Armor and Endurance', ignoreTough: true, ignoresArmor: true, perHit: true, cost: { honor: 1 }, limit: 'turn' }],
+  'orange-knight': [{ on: 'melee', vs: ['Undead', 'Demon'], damage: 1 }],
 };

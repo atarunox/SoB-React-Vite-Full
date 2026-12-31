@@ -1,7 +1,7 @@
 import {PageButton} from '../PackPages';
 import {includedMission} from '../../utils/expansions';
 import {useWorld} from '../../context/WorldContext';
-import {themeOf,FORTRESS} from '../../utils/themes';
+import {themeOf,FORTRESS,SETTING_LABEL} from '../../utils/themes';
 import React, { useState } from 'react';
 import { WARMASTERS, missionWarmaster } from '../../data/enemies/threatLeaders';
 import CardActions from './CardActions';
@@ -23,6 +23,7 @@ export function MissionText({ mission: m }) {
     <Rows title="Objectives" rows={m.steps} />
     <div><h4 className="font-bold">Reward</h4>{lines(m.win).map((t) => <p key={t}>{t}</p>)}</div>
     <div><h4 className="font-bold">Failure</h4>{lines(m.lose).map((t) => <p key={t}>{t}</p>)}</div>
+    {m.story && <div><h4 className="font-bold">Only in the Story Campaign</h4>{m.story.map((t) => <p key={t} className="mt-1 break-words">{t}</p>)}</div>}
   </div>;
 }
 
@@ -34,8 +35,11 @@ export function MissionPicker({ draft, setDraft, normalHold = 7 }) {
   // Packs that always start in the Fortress say so. They go last in a Western game, and the basic ones first in a Fortress game.
   const inFortress = (pack) => MISSIONS.filter((m) => m.pack === pack).every((m) => missionWorld(m) === FORTRESS);
   const priority = (pack) => (pack === 'Forbidden Fortress: Basic Missions' ? 0 : pack === 'Forbidden Fortress' ? 1 : 2);
+  // The Missions of the setting you are in come first.
+  const here = themeOf(world), ours = (pack) => here !== 'Mines' && here !== FORTRESS && MISSIONS.some((m) => m.pack === pack && themeOf(missionWorld(m)) === here);
   const packs = names.map((pack) => [pack, inFortress(pack)])
-    .sort(themeOf(world) === FORTRESS ? (a, b) => priority(a[0]) - priority(b[0]) : (a, b) => a[1] - b[1]);
+    .sort((a, b) => ours(b[0]) - ours(a[0]))
+    .sort(here !== 'Mines' && here !== FORTRESS ? () => 0 : themeOf(world) === FORTRESS ? (a, b) => priority(a[0]) - priority(b[0]) : (a, b) => a[1] - b[1]);
   const choose = (id) => {
     const m = missionById(id);
     if (!m) return setDraft({ ...draft, card: null, title: '', goal: 'free', hbtdThreshold: normalHold });
@@ -47,6 +51,7 @@ export function MissionPicker({ draft, setDraft, normalHold = 7 }) {
       <option value="">None, or my own</option>
       {packs.map(([pack, fortress]) => <optgroup key={pack} label={fortress && !pack.startsWith(FORTRESS) ? `${FORTRESS}: ${pack}` : pack}>{MISSIONS.filter((m) => m.pack === pack).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</optgroup>)}
     </select>
+    {picked && missionWorld(picked) && missionWorld(picked) !== FORTRESS && themeOf(missionWorld(picked)) !== 'Mines' && <p className="text-sm"><b>{SETTING_LABEL[themeOf(missionWorld(picked))]} Mission.</b> It starts in {missionWorld(picked)} and only uses that setting’s decks.</p>}
     {picked && missionWorld(picked) === FORTRESS && <p className="text-sm"><b>{FORTRESS} Mission.</b> It uses the Fortress map, Encounter and Threat decks.</p>}
     {picked && <Fold title="Read this Mission" key={picked.id}><MissionText mission={picked} /></Fold>}
   </div>;

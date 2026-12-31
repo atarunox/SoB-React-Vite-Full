@@ -19,15 +19,16 @@ import assassin from './levelingCharts/assassinLevelingChart';
 import daimyo from './levelingCharts/daimyoLevelingChart';
 import samuraiwarrior from './levelingCharts/samuraiwarriorLevelingChart';
 import sorcerer from './levelingCharts/sorcererLevelingChart';
+import strikeTeam from './levelingCharts/strikeTeamLevelingChart';
 import sumo from './levelingCharts/sumoLevelingChart';
+import greekchampion from './levelingCharts/greekchampionLevelingChart';
+import questingknight from './levelingCharts/questingknightLevelingChart';
 import travelingmonk from './levelingCharts/travelingmonkLevelingChart';
 import lawman from './levelingCharts/lawmanLevelingChart';
 import preacher from './levelingCharts/preacherLevelingChart';
 import rancher from './levelingCharts/rancherLevelingChart';
 
-import {packCharts} from './packProgression.js';
 const baseMap = {
-  ...packCharts,
   Bandido: bandido,
   DarkStoneShaman: darkstoneshaman,
   Gunslinger: gunslinger,
@@ -40,6 +41,12 @@ const baseMap = {
   SamuraiWarrior: samuraiwarrior,
   Sorcerer: sorcerer,
   Sumo: sumo,
+  'Trederran-Sergeant': strikeTeam,
+  'Trederran-Engineer': strikeTeam,
+  'Trederran-Legionnaire': strikeTeam,
+  'Trederran-Specialist': strikeTeam,
+  GreekChampion: greekchampion,
+  QuestingKnight: questingknight,
   TravelingMonk: travelingmonk,
   Lawman: lawman,
   Preacher: preacher,

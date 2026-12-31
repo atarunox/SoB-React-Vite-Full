@@ -7,8 +7,11 @@ import {personalDeck} from '../src/data/items/personalDecks.js';
 import {grantStartingGear,startingGearFor} from '../src/data/items/startingGear.js';
 import {getAttackOptions} from '../src/utils/attackOptions.js';
 import {heroPool} from '../src/utils/heroPools.js';
-import {pages,changePack,drawTwo,patrons,gifts} from '../src/data/packPages.js';
-import {campEdit,campNight} from '../src/utils/trederranCamp.js';
+import {pages,drawTwo,patrons,gifts,enemyPages,packName,campClass} from '../src/data/packPages.js';
+import {campOf} from '../src/utils/camp.js';
+import {packUpgrade} from '../src/utils/packUpgrade.js';
+import {deckOf,owedDraws} from '../src/utils/heroDecks.js';
+import {ownedItemsPatch} from '../src/utils/ownedItems.js';
 import {MISSIONS} from '../src/data/missions.js';
 const make=(heroClass,index)=>{
   const selectedClassCard=HERO_CLASS_CARDS[heroClass].classCards[index];
@@ -36,40 +39,42 @@ test('Knight sword replacement, class pools and private personal decks',()=>{
 });
 test('Trederran role pools, faction selection and gear',()=>{
   for(const [role,max] of Object.entries({Sergeant:4,Specialist:4,Legionnaire:5,Engineer:6})){
-    const hero=make('Trederran - '+role,0);
+    const hero=make('Trederran - '+role,-1);
     assert.equal(heroPool(hero).max,max);
     assert.equal(HERO_CLASS_CARDS[hero.heroClass].factions.length,6);
-    assert.ok(startingGearFor(hero).cards.every(c=>c.needsCard));
+    assert.ok(startingGearFor(hero).cards.every(c=>!c.needsCard));
   }
 });
-test('Patron draws respect one Gift slot and duplicate physical copies',()=>{
+test('preview saves keep physical Gifts and completed choices without repeating a draw',()=>{
   assert.equal(new Set(drawTwo(patrons,()=>0)).size,2);
-  let pack={choice:'Apollo'};
-  const names=[];
-  for(let i=0;i<6;i++){
-    pack=changePack(pack,'draw',0);
-    assert.equal(changePack(pack,'draw'),null);
-    names.push(gifts[0][pack.hand[0]]);
-    pack=changePack(pack,pack.hand[0]);
+  for(const [index,choice] of patrons.entries()) for(let i=0;i<6;i++){
+    const hero={heroClass:'GreekChampion',pack:{choice,other:'Circe',hand:[i]}};
+    Object.assign(hero,packUpgrade(hero));
+    assert.equal(deckOf(hero)[2]?.name,gifts[index][i].replace('Water’s',"Kraken's"));
+    assert.equal(owedDraws(hero).length,0);
+    assert.equal(packUpgrade(hero),null);
   }
-  assert.equal(names.filter(n=>n==='Burning Arrow').length,2);
-  assert.equal(changePack(pack,'draw').used.length,0);
+  const knight={heroClass:'QuestingKnight',pack:{choice:'Blue Knight',other:'Crusade',markers:3}};
+  const patch=packUpgrade(knight);
+  assert.equal(patch.deckCards[1].marks,3);
+  assert.equal(packUpgrade({...knight,deckCards:patch.deckCards}),null);
+  assert.equal(packName('GreekChampion'),'Greek Champion');
+  assert.ok(campClass('Trederran-Sergeant'));
+  assert.deepEqual(enemyPages('Dread Inquisitors'),[50,51]);
 });
-test('Trederran camp refuses stale saves and second visits, including after reload',()=>{
-  let map=campEdit({notes:'kept'},null,{type:'start'});
-  assert.equal(campEdit(map,map.camp,{type:'event',roll:17}),null);
-  map=campEdit(map,map.camp,{type:'event',roll:66});
-  const view=map.camp;
-  const visit={type:'visit',hero:'A',place:'Field Hospital'};
-  map=JSON.parse(JSON.stringify(campEdit(map,view,visit)));
-  assert.equal(campEdit(map,view,{type:'night',dice:[3]}),null);
-  assert.equal(campEdit(map,map.camp,visit),null);
-  map=campEdit(map,map.camp,{type:'night',dice:[3]});
-  assert.deepEqual(map.camp.visits,{});
-  assert.equal(map.notes,'kept');
-  assert.equal(map.camp.night,1);
-  assert.deepEqual(campNight([1,3,3,3,5,5]).doubles,[3,5]);
-  assert.equal(campNight([2,2]).ended,true);
+test('preview equipment keeps its identity while gaining a printed weapon profile',()=>{
+  const item={id:'starter_t_16_field_pistol::test',name:'T-16 Field Pistol',needsCard:true,upgrades:[{name:'scope'}]};
+  const next=ownedItemsPatch({inventory:[item]});
+  assert.equal(next.inventory[0].cardId,'strike_t_16_field_pistol');
+  assert.equal(next.inventory[0].id,item.id);
+  assert.deepEqual(next.inventory[0].upgrades,item.upgrades);
+  assert.equal(ownedItemsPatch(next),null);
+});
+test('a shared Camp supersedes preview visits and the old event',()=>{
+  const old={overland:{camp:{night:2,event:36,visits:{A:'Field Hospital'}}}};
+  const c=campOf(old);
+  assert.deepEqual([c.stay.phase,c.stay.track,c.stay.event,c.stay.visits.A],['visit',2,36,'fieldHospital']);
+  assert.equal(campOf({...old,camp:{stay:{phase:'over'}}}).stay.phase,'over');
 });
 test('Every reference and all five new missions have a bundled page',()=>{
   assert.equal(pages.length,63);
@@ -77,22 +82,11 @@ test('Every reference and all five new missions have a bundled page',()=>{
   assert.equal(MISSIONS.filter(m=>m.page && pages[m.page-1].title.includes(m.name)).length,5);
 });
 
-import {packCharts,packTrees} from '../src/data/packProgression.js';
-import {levelParts,skillEffects} from '../src/utils/progression.js';
-import {giftSlots,enemyPages,packName,campClass} from '../src/data/packPages.js';
-
-test('the printed upgrade paths and Peril split are usable on saved class names',()=>{
-  for(const name of ['GreekChampion','QuestingKnight']){
-    const chart=packCharts[name];
-    assert.equal(packName(name).replaceAll(' ',''),name);
-    assert.equal(packTrees[name].flat().length,16);
-    for(let n=3;n<=12;n++) assert.ok(levelParts(chart[n]).length);
-    assert.deepEqual(levelParts(chart[7]),[{mix:'Peril'}]);
-  }
-  assert.deepEqual(skillEffects(packTrees.QuestingKnight[3][1]),{'Max Honor':2});
-  assert.deepEqual(skillEffects(packTrees.GreekChampion[2][1]),{Combat:1,Initiative:2});
-  const extra=giftSlots({upgradeTree:[{name:'Vested Interest'}]});
-  assert.deepEqual(changePack({choice:'Zeus',hand:[0]},'draw',0,extra).hand,[0,1]);
-  assert.ok(campClass('Trederran-Sergeant'));
-  assert.deepEqual(enemyPages('Dread Inquisitors'),[50,51]);
+test('preview Strike factions convert once and leave Veterans unchanged',()=>{
+  const selectedFaction={id:'royal_foundry',name:'Royal Foundry'};
+  const hero={heroClass:'Trederran-Engineer',selectedFaction};
+  const patch=packUpgrade(hero);
+  assert.equal(patch.selectedFaction.id,'strike_royal_foundry');
+  assert.equal(packUpgrade({...hero,...patch}),null);
+  assert.equal(packUpgrade({...hero,heroClass:'TrederranVeteran'}),null);
 });

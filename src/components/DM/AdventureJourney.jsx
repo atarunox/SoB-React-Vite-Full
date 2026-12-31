@@ -14,10 +14,11 @@ import { useCombatState } from '../../hooks/useCombatState';
 import { emptyField } from '../../hooks/useBattlefield';
 import { useScannedCards } from '../../hooks/useScannedCards';
 import { useEnemyCards } from '../../hooks/useEnemyCards';
-import { mineCards } from '../../data/maps/mineCards';
-import { MAP_DECKS as maps } from '../../data/maps';
+import { MAP_DECKS } from '../../data/maps';
+import { ENCOUNTER_DECKS } from '../../data/encounters';
+import { encounterDeckOf, mapDeckOf } from '../../utils/worldDecks';
 import { isBadlands } from '../../data/adventureModes';
-import { ENCOUNTER_DECKS, advancedEncounter } from '../../data/encounters';
+import { advancedEncounter } from '../../data/encounters';
 import { threatPool } from '../../utils/threatDraw';
 import { startThreat } from '../../utils/threatGroups';
 import { calculateCurrentStats } from '../../utils/calculateStats';
@@ -45,7 +46,6 @@ import { owedRolls } from '../../utils/heroConditions';
 import { EncounterCard } from './DMEncounterDrawer';
 
 const idOf = h => h.id || h.localId;
-const decks = ENCOUNTER_DECKS;
 const button = 'btn btn-sm btn-outline min-h-[44px]';
 const primary = 'btn btn-sm btn-primary min-h-[44px]';
 
@@ -80,8 +80,8 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
   const m = state.mission;
   const p = m.pending;
   const region = p?.world || world || 'Mines';
-  const tiles = withScans(maps[region] || mineCards, useScannedCards('map',region));
-  const encounters = withScans(decks[region] || decks.Mines, useScannedCards('encounter',region));
+  const tiles = withScans(mapDeckOf(region), useScannedCards('map',region));
+  const encounters = withScans(encounterDeckOf(region), useScannedCards('encounter',region));
   const enemies = useEnemyCards();
   const {posse:roster} = usePosse();
   const receiptKey = encounterKey(m);
@@ -183,7 +183,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
   const noteGate = name => save({tiles:m.tiles.map((t,i)=>i === m.tiles.length-1 ? {...t,gate:name || null} : t)});
 
   function explore(to = region, on = null) {
-    const {card:tile,entry} = drawCard(to === region ? tiles : maps[to] || mineCards,drawnTiles(state),to);
+    const {card:tile,entry} = drawCard(to === region ? tiles : mapDeckOf(to),drawnTiles(state),to);
     const depth = nextDepth(state);
     const row = {...entry,depth,image:tile.image || '',advanced:tile.advancedEncounter?.name || '',...(tile.note ? {note:tile.note} : {})};
     const places = explorePatch(state,posse);
@@ -308,7 +308,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
           <button className={button} onClick={foundClue}>Add clue</button>
           {m.clues > 0 && <button className={button} onClick={() => save({clues:m.clues-1})}>Remove clue</button>}
         </div>
-        <p className="text-xs">{m.clues} {m.clues===1?'clue':'clues'} · {m.fights} {m.fights===1?'fight':'fights'} · {(m.encounters || []).length} {(m.encounters || []).length===1?'encounter':'encounters'} · {maps[region] ? region : 'Mines'} deck</p>
+        <p className="text-xs">{m.clues} {m.clues===1?'clue':'clues'} · {m.fights} {m.fights===1?'fight':'fights'} · {(m.encounters || []).length} {(m.encounters || []).length===1?'encounter':'encounters'} · {MAP_DECKS[region] ? region : 'Mines'} deck</p>
         {reminders.length>0 && <details className="explore-box">
           <summary>Before Town · {reminders.length} to review</summary>
           {reminders.map((line,i)=><p key={i}>{line}</p>)}
@@ -350,7 +350,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
           </details>}
           <div className="flex gap-2 flex-wrap">
             <button className={button} onClick={() => resolve(false)}>Clear passage</button>
-            <button className={primary} onClick={() => drawEncounters()}>Draw encounter{!decks[region] && ' (Mines)'}</button>
+            <button className={primary} onClick={() => drawEncounters()}>Draw encounter{!ENCOUNTER_DECKS[region] && ' (Mines)'}</button>
             {challenge?.encounters.length > 0 && <>
               <button className={button} onClick={() => drawEncounters({extra:true})}>Draw encounter + Challenge</button>
               <button className={button} onClick={() => drawEncounters({own:false,extra:true})}>Challenge encounter only</button>

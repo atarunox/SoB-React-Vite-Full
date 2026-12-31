@@ -2,13 +2,15 @@ import { allowsThreat } from './threatThemes.js';
 import { printedThreats } from '../data/enemies/printedThreats.js';
 import { THREAT_DECKS } from '../data/enemies/threatDecks.js';
 import { normalizeEnemyData } from './enemyUtils.js';
-import { FORTRESS, otherWorlds, themeOf } from './themes.js';
+import { FORTRESS, SPANISH, deckWorlds, otherWorlds, themeOf } from './themes.js';
 import { THREAT_LEADERS } from '../data/enemies/threatLeaders.js';
 
 const pick = (array, random) => array[Math.floor(random() * array.length)];
 const peril = [3, 3, 4, 4, 5, 6]; // diceHelpers.rollPeril
 export function quantity(value, random = Math.random) {
   if (/^[1-9]\d*$/.test(value)) return Number(value);
+  const either = /^(\d+)\|(\d+)$/.exec(value); // Rival Enemies: a D6 of 1-3 is the first number, 4-6 the second.
+  if (either) return Number(either[random() < 0.5 ? 1 : 2]);
   const match = /^(\d*)\s*(D3|D6|D8|Peril(?: Die)?)(?:\+(\d+))?$/i.exec(value);
   if (!match) return null;
   let total = Number(match[3] || 0);
@@ -61,17 +63,24 @@ export function sheetStats(cards, world, sheet, brutal, heroes) {
 
 // Each draw uses exactly one source. Scaled OtherWorld cards replace standard
 // draws there, but an explicit Epic draw uses the world's Epic deck.
+export const isRival = (card) => / Rival Enemies$/.test(card.name);
 export function threatPool(world, level, start, deck) {
   const key = world?.replace(/^OtherWorld: /, '');
   const region = ({Jargono:'Swamps of Jargono', Cynder:'Caverns of Cynder'})[key] || key;
-  const local = printedThreats.filter(c => c.world === region);
+  // Two printings of one World are one deck when the DM joined them.
+  const joined = deckWorlds(region), local = printedThreats.filter(c => joined.includes(c.world) || (c.world === 'Swamps of Jargono' && joined.includes('Jargono')));
   const epic = local.filter(c => c.level === 'epic');
   const scaled = local.filter(c => c.level === null);
-  if (level === 'epic' && epic.length) return {world:region, cards:epic};
+  const home = homeOf(region, start);
+  const rivals = (at) => (at === SPANISH ? [] : printedThreats.filter(c => c.level === level && isRival(c)));
+  if (level === 'epic' && epic.length) return {world:region, cards:region === home ? [...epic, ...rivals(home)] : epic};
   if (scaled.some(c => !c.partial)) return {world:region, cards:scaled};
   if (region === 'Hexcrawl') return {world:region, cards:THREAT_DECKS.Hexcrawl[level] || []};
-  const home = homeOf(region, start);
-  const cards = printedThreats.filter(c => c.world === home && c.level === level && allowsThreat(c,deck));
+  const own = printedThreats.filter(c => c.world === home && c.level === level && allowsThreat(c,deck));
+  // Rival Enemies are in every campaign's decks. They are saved with the Spanish Fort.
+  // The explicit red-cross filter only draws the marked printings and DM additions.
+  // The full Spanish Fort campaign, like other full decks, still includes Rivals.
+  const cards = own.length && !(home==='Mines' && deck?.mode==='spanish') ? [...own, ...rivals(home)] : own;
   return {world:home, cards:level === 'epic' ? cards : [...cards, ...scaled]};
 }
 
@@ -95,7 +104,7 @@ export function drawThreat(world, level, sheets, heroes, brutal, random = Math.r
         const sheet = sheetName(line, card.rules);
         const count = quantity(line.quantity ?? line.count, random);
         if (!count || !sheetStats(sheets, pool.world, sheet, brutal, size)) return null;
-        return {name:line.sheet === null || line.keepName ? line.name : sheet, sheet, count, elite:elite + (line.elite || 0), ...(line.wounds && {wounds:line.wounds}), ...(line.mod && {mod:line.mod}), ...(line.cards && {cards:line.cards}), ...(line.split && {split:line.split}),
+        return {name:line.sheet === null || line.keepName ? line.name : sheet, sheet, count, elite:elite + (line.elite || 0) + (count === 1 ? line.ifOne || 0 : 0), ...(line.arena && (line.arena === true || count === 1) && {arena:true}), ...(line.wounds && {wounds:line.wounds}), ...(line.mod && {mod:line.mod}), ...(line.cards && {cards:line.cards}), ...(line.split && {split:line.split}),
           world:pool.world, rules:card.rules || '', source:card.name};
       });
       if (enemies.some(e => !e)) continue;
