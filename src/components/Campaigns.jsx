@@ -1,3 +1,4 @@
+import ThreatDeckSetting from './ThreatDeckSetting';
 import {WORLD_CARDS} from '../data/worldCards';
 import {MISSIONS} from '../data/missions';
 import React,{useRef,useEffect,useState,useSyncExternalStore} from 'react';
@@ -223,6 +224,7 @@ function CampaignMenu({close,held}){
           <label>Condition charts<select value={form.conditionCharts} onChange={e=>change({conditionCharts:e.target.value})}>
             <option value="2d6">Printed · 2D6</option><option value="d66">Hexcrawl · D66</option>
           </select></label>
+          {(form.core!=='fortress' || form.crossThemes) && <ThreatDeckSetting deck={form.minesThreats} onChange={minesThreats=>change({minesThreats})}/>}
           {option('crossWorldHeroes','Allow heroes from both settings')}
           {option('crossThemes','Allow theme crossover')}
           {option('recordOnly','Player phones only keep records')}

@@ -43,6 +43,7 @@ import { ENEMY_CARDS } from '../../data/enemyCards';
 import { WORLD_CARDS_BY_CAMPAIGN } from '../../data/worldCards';
 import { getActiveModifiers } from '../../utils/dynamicModifiers';
 import { chartSet, useHouseRules, setHouseRule } from '../../utils/houseRules';
+import ThreatDeckSetting from '../ThreatDeckSetting';
 import ThemeSetting from './ThemeSetting';
 import HeroWorldsSetting from './HeroWorldsSetting';
 import { filterHexWorlds } from '../../utils/hexContent';
@@ -122,7 +123,7 @@ function OptionsPanel({
   }[k] || k);
 
   const houseRules = useHouseRules();
-  const {state:{playerCharts,conditionCharts,overland:hexMap},updateAdventure,editOverland} = useAdventure();
+  const {state:{playerCharts,conditionCharts,minesThreats,overland:hexMap},updateAdventure,editOverland} = useAdventure();
   const RadioRule = ({ label, help, ruleKey, options }) => (
     <div role="radiogroup" aria-label={label}>
       <div className="font-semibold">{label}</div>
@@ -186,6 +187,7 @@ function OptionsPanel({
           <HeroWorldsSetting/>
 
           <ThemeSetting/>
+          <ThreatDeckSetting deck={minesThreats} onChange={minesThreats=>updateAdventure({minesThreats})}/>
 
           </div>
       </section>

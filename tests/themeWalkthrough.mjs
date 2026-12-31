@@ -15,6 +15,11 @@ export async function checkTheme(player,dm,click) {
   await click(dm,'Tools');
   await click(dm,'Options');
   const crossover=dm.getByLabel('Allow theme crossover');
+  const threats=dm.getByLabel('Mines Threat deck',{exact:true});
+  await threats.selectOption('spanish');
+  await dm.getByText('Add other enemies',{exact:true}).click();
+  await dm.getByLabel('Add an enemy to Spanish Fort').selectOption('Tentacles');
+  await player.waitForFunction(()=>game.adventure.state.minesThreats?.add?.includes('Tentacles'));
   await crossover.check();
   await player.waitForFunction(()=>game.adventure.state.crossThemes===true);
   await click(dm,'Adventure');
@@ -26,10 +31,13 @@ export async function checkTheme(player,dm,click) {
   await verify(true);
   for(const p of both){
     assert.equal(await p.evaluate(()=>game.adventure.state.crossThemes),true);
+    assert.deepEqual(await p.evaluate(()=>game.adventure.state.minesThreats),{mode:'spanish',add:['Tentacles']});
     assert.equal(await p.evaluate(()=>game.registry.drawGear().feudal),true);
   }
   await click(dm,'Tools');
   await click(dm,'Options');
+  await threats.selectOption('mixed');
+  await player.waitForFunction(()=>game.adventure.state.minesThreats.mode==='mixed');
   await crossover.uncheck();
   await player.waitForFunction(()=>game.adventure.state.crossThemes===false);
   await dm.evaluate(()=>game.world.setWorld('Mines'));

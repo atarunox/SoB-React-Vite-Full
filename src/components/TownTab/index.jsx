@@ -2562,6 +2562,7 @@ const foWorldArtifactOffer =
       };
 
       const res = await performSheriffsOfficeService({
+        minesThreats: adventure?.minesThreats,
         hero,
         svc,
         ui: uiApi,

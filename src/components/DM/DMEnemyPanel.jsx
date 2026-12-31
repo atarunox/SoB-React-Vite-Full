@@ -1,3 +1,5 @@
+import { threatLabel } from '../../utils/threatThemes';
+import { homeDeck } from '../../utils/homeDecks';
 import { withModeDice } from './exploreDice';
 import React, { useState, useMemo } from 'react';
 import { useWorld } from '../../context/WorldContext';
@@ -36,7 +38,7 @@ export default function DMEnemyPanel({diceMode}) {
   // Draw threat card and generate groups
   const drawThreatCard = async () => {
     if (victory(combatGroups) && !window.confirm('Start a new fight and discard the previous fight results? Unawarded XP will be lost.')) return;
-    const fight = withModeDice(diceMode === 'manual', roll => startThreat(world, threatLevel, ENEMY_CARDS, activePosse, state?.active ? state.mission : null, roll));
+    const fight = withModeDice(diceMode === 'manual', roll => startThreat(world, threatLevel, ENEMY_CARDS, activePosse, state?.active ? state.mission : null, roll, state?.minesThreats));
     if (fight === undefined) return;
     if (!fight) return alert('No playable Threat with complete enemy stats.');
     const { card, groups:newGroups } = fight;
@@ -60,6 +62,8 @@ export default function DMEnemyPanel({diceMode}) {
         </div>
       </div>
 
+      {world==='Mines' && homeDeck(world,state)==='Mines' && threatLevel!=='epic' && threatLabel(state?.minesThreats)!=='Mines' &&
+        <p className="text-sm">Threat deck · {threatLabel(state.minesThreats)}</p>}
       {/* THREAT DRAWER */}
       <div className="mb-4 flex flex-col sm:flex-row items-start gap-2">
         <div className="flex gap-2 flex-wrap items-center">

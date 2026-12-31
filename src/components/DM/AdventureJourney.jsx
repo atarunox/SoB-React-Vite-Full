@@ -30,6 +30,8 @@ import { needsPassage, newTileFit, passageBefore } from '../../utils/tileLayout'
 import { drawnTiles, hasNewWay, homeWorld, knownFit, knownRow, knownWays, leaveMine, newWay, openGates, visitResult } from '../../utils/overland';
 import { mineOf } from '../../data/hexcrawl/overlandMap';
 import { WORLD_CARDS } from '../../data/worldCards';
+import { threatLabel } from '../../utils/threatThemes';
+import { homeDeck } from '../../utils/homeDecks';
 import { crossThemesOn, themeWorlds } from '../../utils/themes';
 import { useWorld } from '../../context/WorldContext';
 import { MinePicker } from './OverlandMap';
@@ -88,7 +90,8 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
   const levels = ['low','medium','high','epic'];
   const autoLevel = levels[Math.min(3,Math.max(0,Math.ceil(posse.length/2)-1))];
   const level = override || autoLevel;
-  const { world:source, cards:threat } = threatPool(region, level);
+  const { world:poolWorld, cards:threat } = threatPool(region, level, homeDeck(region,state), state.minesThreats);
+  const source = poolWorld==='Mines' && level!=='epic' ? threatLabel(state.minesThreats) : poolWorld;
   const card = p?.card && JSON.parse(p.card);
   const table = p?.die && tableResult(card,p.die);
   const branch = card?.choices?.[p?.choice] || table || card;
@@ -255,7 +258,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
       if (awards.missing.length) return window.alert('Restore the missing hero before awarding XP.');
       patches.push(...awards.patches);
     }
-    const fight = spawn && withModeDice(manual, roll => startThreat(region, level, enemies, posse, m, roll));
+    const fight = spawn && withModeDice(manual, roll => startThreat(region, level, enemies, posse, m, roll, state.minesThreats));
     if (spawn && fight === undefined) return;
     if (spawn && !fight) return window.alert('No playable Threat with complete enemy stats.');
     const {card:drawn, groups} = fight || {};

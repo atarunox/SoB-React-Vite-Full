@@ -1,3 +1,4 @@
+import { allowsThreat } from './threatThemes.js';
 import { printedThreats } from '../data/enemies/printedThreats.js';
 import { THREAT_DECKS } from '../data/enemies/threatDecks.js';
 import { normalizeEnemyData } from './enemyUtils.js';
@@ -60,7 +61,7 @@ export function sheetStats(cards, world, sheet, brutal, heroes) {
 
 // Each draw uses exactly one source. Scaled OtherWorld cards replace standard
 // draws there, but an explicit Epic draw uses the world's Epic deck.
-export function threatPool(world, level, start) {
+export function threatPool(world, level, start, deck) {
   const key = world?.replace(/^OtherWorld: /, '');
   const region = ({Jargono:'Swamps of Jargono', Cynder:'Caverns of Cynder'})[key] || key;
   const local = printedThreats.filter(c => c.world === region);
@@ -70,11 +71,11 @@ export function threatPool(world, level, start) {
   if (scaled.some(c => !c.partial)) return {world:region, cards:scaled};
   if (region === 'Hexcrawl') return {world:region, cards:THREAT_DECKS.Hexcrawl[level] || []};
   const home = homeOf(region, start);
-  const cards = printedThreats.filter(c => c.world === home && c.level === level);
+  const cards = printedThreats.filter(c => c.world === home && c.level === level && allowsThreat(c,deck));
   return {world:home, cards:level === 'epic' ? cards : [...cards, ...scaled]};
 }
 
-export function drawThreat(world, level, sheets, heroes, brutal, random = Math.random, initial, start) {
+export function drawThreat(world, level, sheets, heroes, brutal, random = Math.random, initial, start, deck) {
   const home = homeOf(world, start);
   const size = Math.max(1, heroes);
   const standard = size <= 2 ? 'low' : size <= 4 ? 'medium' : 'high';
@@ -143,7 +144,7 @@ export function drawThreat(world, level, sheets, heroes, brutal, random = Math.r
           const region = /^OtherWorld/.test(extra.name) ? pick(otherWorlds(home, OTHER_WORLDS), random)
             : fromWorld || /^Forest/.test(extra.name) ? fromWorld || 'Forest of the Dead'
             : /^Cynder/.test(extra.name) ? 'Caverns of Cynder' : home;
-          const child = draw(threatPool(region, tier, home), elite + Number(/^Elite/.test(extra.name)), depth + 1);
+          const child = draw(threatPool(region, tier, home, deck), elite + Number(/^Elite/.test(extra.name)), depth + 1);
           if (!child) { valid = false; break; }
           names.push(child.name);
           enemies.push(...(cursed ? child.enemies.map(e => ({...e, cursed})) : child.enemies));
@@ -158,5 +159,5 @@ export function drawThreat(world, level, sheets, heroes, brutal, random = Math.r
     }
     return null;
   }
-  return draw(initial || threatPool(world, level, home));
+  return draw(initial || threatPool(world, level, home, deck));
 }

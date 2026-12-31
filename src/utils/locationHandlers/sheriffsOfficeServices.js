@@ -53,7 +53,7 @@ function pushUpdate(actions, patch) {
 }
 
 /* -------------------------------- main executor -------------------------------- */
-export async function performSheriffsOfficeService({ hero, svc, ui, posseApi }) {
+export async function performSheriffsOfficeService({ hero, svc, ui, posseApi, minesThreats }) {
   const meId = hero?.id || hero?.localId;
   const totals = getDerivedTotals(hero, posseApi); // ✅ now a flat { Stat: value } map
 
@@ -97,7 +97,8 @@ export async function performSheriffsOfficeService({ hero, svc, ui, posseApi }) 
     case 'so_sheriffs_bounty': {
       // Draw a Low Threat card. Cards the app does not have can be typed in.
       let target = null;
-      const cards = threatPool('Mines', 'low').cards.filter((c) => c.enemies?.[0]?.sheet);
+      const cards = threatPool('Mines', 'low', undefined, minesThreats).cards
+        .filter(c => c.enemies?.[0]?.sheet).flatMap(c => Array(c.copies || 1).fill(c));
       const card = cards[Math.floor(Math.random() * cards.length)];
       const sheet = card && sheetStats(ENEMY_CARDS, 'Mines', card.enemies[0].sheet, false, 1);
       if (sheet) {

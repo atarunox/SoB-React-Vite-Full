@@ -150,6 +150,12 @@ test('Sheriff: rewards add up, warrants clear every Wanted mark', async () => {
   assert.match((await run(table(make(), [4, 1, 1]), 'so_call_in_favor')).log.join(), /Cancel one event/);
   const poster = total(await run(table(make()), 'so_sheriffs_bounty')).inventory[0];
   assert.ok(poster.bounty.goldOnKill > 0);
+  const fort = table(make());
+  const themed = await Sheriff.performSheriffsOfficeService({
+    hero:fort.hero, ui:fort.ui, posseApi:fort.posseApi,
+    svc:{id:'so_sheriffs_bounty'}, minesThreats:{mode:'spanish',add:[]}
+  });
+  assert.equal(total(themed).inventory[0].bounty.target,'Creeping Shadows');
   let h = make({ inventory: [poster] });
   h = { ...h, ...A.startAdventure(h).patch };
   h = { ...h, ...A.endAdventure(h).patch };

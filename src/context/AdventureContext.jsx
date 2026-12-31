@@ -144,7 +144,7 @@ export function AdventureProvider({ children }) {
     if (!validSave(TRACK, saved)) return false;
     if (isLocal) {
       if (current.current !== view) return false;
-      updateAdventure({...saved,overland:view.overland || null}, true);
+      updateAdventure({...saved,minesThreats:view.minesThreats ?? null,overland:view.overland || null}, true);
       return true;
     }
     if (!hasRemote.current) return false;
@@ -154,7 +154,7 @@ export function AdventureProvider({ children }) {
         const now = {...DEFAULT_STATE, ...(await tx.get(ref)).data()};
         if (!sameSavedValue(now,view)) return false;
         // A backup of the track must not undo what happened on the Overland Map.
-        tx.set(ref, {...saved,overland:now.overland || null,townShared:now.townShared || null});
+        tx.set(ref, {...saved,minesThreats:now.minesThreats ?? null,overland:now.overland || null,townShared:now.townShared || null});
         return true;
       });
     } catch { return false; }
@@ -315,6 +315,7 @@ export function AdventureProvider({ children }) {
       conditionCharts: current.current.conditionCharts || null,
       crossWorldHeroes: current.current.crossWorldHeroes !== false,
       heroWorld: current.current.heroWorld || 'Western',
+      minesThreats: current.current.minesThreats ?? null,
       crossThemes: current.current.crossThemes === true,
       townShared: current.current.townShared || null,
     };
@@ -350,7 +351,7 @@ export function AdventureProvider({ children }) {
         const prepared = changes(heroes);
         prepared.forEach(({patch},i) => tx.update(refs[i], JSON.parse(JSON.stringify({...patch,updatedAt:Date.now()}))));
         tx.set(ref, {...next,playerCharts:previous.playerCharts === true,recordOnly:previous.recordOnly === true,conditionCharts:previous.conditionCharts || null,
-          crossWorldHeroes:previous.crossWorldHeroes !== false,heroWorld:previous.heroWorld || 'Western',crossThemes:previous.crossThemes === true,townShared:previous.townShared || null,overland:map});
+          crossWorldHeroes:previous.crossWorldHeroes !== false,heroWorld:previous.heroWorld || 'Western',minesThreats:previous.minesThreats ?? null,crossThemes:previous.crossThemes === true,townShared:previous.townShared || null,overland:map});
         return prepared;
       });
       setSyncError('');

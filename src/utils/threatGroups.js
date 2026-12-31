@@ -118,7 +118,7 @@ export function joinWarband(groups, warmaster = null, random = Math.random) {
 }
 
 /** Draws and builds a Threat. `mission` brings in its optional modes and Challenge decks. */
-export function startThreat(world, level, sheets, posse, mission = null, rollModeDie) {
+export function startThreat(world, level, sheets, posse, mission = null, rollModeDie, deck) {
   const brutal = getEliteAndBrutal(posse).brutal;
   const { elite, up } = threatChanges(mission);
   const at = raiseLevel(level, up);
@@ -132,11 +132,11 @@ export function startThreat(world, level, sheets, posse, mission = null, rollMod
   // With theme crossover on, the World you are in decides.
   const home = isCrossing() ? undefined : mission?.home;
   const pool = own?.pool || (theme.card ? { world: theme.card.world || 'Mines', cards: [theme.card] } : challengeThreats(challenge, at));
-  let card = drawThreat(world, at, sheets, posse.length, brutal, Math.random, pool || undefined, home)
-    || (pool && drawThreat(world, at, sheets, posse.length, brutal, Math.random, undefined, home));
+  let card = drawThreat(world, at, sheets, posse.length, brutal, Math.random, pool || undefined, home, deck)
+    || (pool && drawThreat(world, at, sheets, posse.length, brutal, Math.random, undefined, home, deck));
   // An Epic deck whose Enemies have no sheet yet would leave the DM with nothing.
   const instead = !card && at === 'epic';
-  if (instead) card = drawThreat(world, 'high', sheets, posse.length, brutal, Math.random, undefined, home);
+  if (instead) card = drawThreat(world, 'high', sheets, posse.length, brutal, Math.random, undefined, home, deck);
   const warmaster = missionById(mission?.card)?.epicWith === 'Wasteland Warmaster' ? missionWarmaster(mission) : null;
   let groups = card && buildThreatGroups(card, world, sheets, posse, elite, warmaster);
   if (instead && groups?.length) groups[0].threatNotes = ['No Epic card for this World has an enemy sheet in the app, so this is a normal Threat.', ...groups[0].threatNotes];
