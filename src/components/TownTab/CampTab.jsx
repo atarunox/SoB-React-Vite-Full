@@ -1,3 +1,4 @@
+import TableHelp from '../TableHelp';
 import React, { useState } from 'react';
 import './Town.css';
 import './Camp.css';
@@ -102,14 +103,14 @@ export default function CampTab({ heroId, diceMode, changeDice }) {
       {tabs.map((tab) => { const list = entriesAt(here.id).filter((e) => e.tab === tab && mine(e)); return list.length > 0 && <details key={tab} className="camp-tab"><summary>{tab} <small>{list.length}</small></summary>
         {list.map((e) => { const why = blocked(e, hero, camp), cost = heroPrice(e, hero, camp), poor = !why && e.kind !== 'camp' && !e.cost.rolled && !canPay(hero, cost), forget = e.removable && knows(hero, e.id.slice(5));
           return <article key={e.id} className="camp-entry"><div className="town-row"><h4>{e.name}</h4><b>{costText(e.cost.rolled ? e.cost : cost)}</b></div>
-            {e.text.map((t) => <p key={t}>{t}</p>)}{e.item && e.item.upgradeSlots > 0 && <p><small>{e.item.upgradeSlots} Upgrade Slot{e.item.upgradeSlots === 1 ? '' : 's'}</small></p>}
+            {e.text.map((t) => <p key={t}>{t}</p>)}<TableHelp own={e.table || null} text={/printed Ally card/.test(e.text.join(' ')) ? 'printed Ally card' : ''} />{e.item && e.item.upgradeSlots > 0 && <p><small>{e.item.upgradeSlots} Upgrade Slot{e.item.upgradeSlots === 1 ? '' : 's'}</small></p>}
             {why ? <p className="town-hint">{why}</p> : e.kind === 'camp' ? <Fund name={e.name} cost={cost} paid={camp.funds[e.id]} hero={hero} busy={busy} pay={(n) => pay(e.id, n)} free="Build it" />
               : <button type="button" className="btn btn-primary" aria-label={e.name} disabled={busy || poor} onClick={() => use(e)}>{poor ? 'You cannot afford this' : forget ? 'Pay to remove it' : e.kind === 'service' ? 'Do this' : e.kind === 'ally' ? 'Hire' : 'Get this'}</button>}
           </article>; })}</details>; })}
     </section> : <section className="town-directory"><h3>Locations</h3>
       {CAMP_LOCATIONS.map((l) => { const why = closed(camp, l.id); return <button key={l.id} type="button" className="camp-place" disabled={busy || !open || !!why} onClick={() => visit(l)}>
         <span><strong>{l.name}</strong><small>{why || l.about}</small></span>{unlocked(camp, l.id) && <b>Level {ROMAN[levelOf(camp, l.id)]}</b>}</button>; })}</section>}
-    {hired.length > 0 && <section className="town-box"><h3>Your Trederran Allies</h3>{hired.map((a) => <div key={a.id} className="camp-entry"><h4>{a.campAlly}</h4><p>{a.text}</p>
+    {hired.length > 0 && <section className="town-box"><h3>Your Trederran Allies</h3>{hired.map((a) => <div key={a.id} className="camp-entry"><h4>{a.campAlly}</h4><p>{a.text}</p><TableHelp text="printed Ally card" />
       <button type="button" className="btn" disabled={busy} onClick={() => act(async () => { if (await ask({ title: `Is the ${a.campAlly} gone?`, message: 'Killed, or discharged by you.', options: ['Remove'] }) === 0) ctx.set(id, (h) => ({ conditions: removeConditionById(h.conditions, a.id) })); })}>Killed or discharged</button></div>)}</section>}
     <details className="town-box"><summary>Camp Storage</summary>
       <p className="town-hint">For all Heroes. Any Gold, up to {10 * camp.size} Dark Stone and {5 * camp.size} Weight of Items.</p>

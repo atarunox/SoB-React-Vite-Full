@@ -10,12 +10,6 @@ import { BIG_SCORE_ENCOUNTERS, JUSTICE_ENCOUNTERS } from './adventureModes.js';
 // Extra decks for the Reference Library, read off the physical cards in May 2026.
 // Loaded only when the Reference Library is opened.
 export const REFERENCE_DECKS = [
- // Promo cards that came with the Greek Champion. They are not shuffled into any Darkness deck.
- { category: 'Greek Champion: Darkness cards', entries: [
-  { item: 'Shadow and Myth (x2)', description: 'Remains in Play. All Myth and Demon Enemies are +2 Health and +1 Damage on Attacks. All Enemies on the next Threat card drawn gain the Keyword Myth.', source: 'Darkness · Boost · Myth' },
-  { item: 'Battles of Legend', description: 'The next Threat card drawn is one Threat Level higher than normal. If currently in a Fight, instead draw a Threat and add it to this Fight as an Ambush.', source: 'Darkness' },
-  { item: "Hero's Hubris", description: 'Remains in Play. Whenever a Hero makes a To Hit, Defense or Willpower roll and does not roll any 6+, that Hero must use a Grit (if able) to Re-roll ALL of the dice.', source: 'Darkness · Insanity' },
- ] },
  {
   "category": "Enemy Traits: Harbinger",
   "entries": [

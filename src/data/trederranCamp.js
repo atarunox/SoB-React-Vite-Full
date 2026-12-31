@@ -4,6 +4,7 @@
 //   cost   { gold, darkStone, grit }, each: true = for every Hero in the Hero Party
 //   level  the Location Level it needs. only: Factions. role: Strike Team class. limit: 'day', 'stay' or a number per stay. shared: the limit is for all Heroes.
 //   effects: numbers that count on the Hero. start: what the Hero gains when an Adventure starts.
+import { FILLET_HELP } from './tableHelp.js';
 const U = 'The Union', C = 'Shintaro Core', F = 'Royal Foundry', K = 'Kharkarus Konfederacy', R = 'Republic of Tar-Kon', L = 'Liberation Army';
 const make = (at, tab, kind) => (id, name, cost, text, more = {}) => ({ id: 'camp_' + id, name, at, tab, kind, cost: typeof cost === 'number' ? { gold: cost } : cost, text: [].concat(text), ...more });
 const G = (gold, darkStone) => ({ gold, darkStone }), S = (darkStone) => ({ darkStone }), FREE = {}, GRIT = { grit: 1 };
@@ -66,8 +67,8 @@ export const CAMP_ENTRIES = [
   recruit('raider', 'Raider', 200, 'Joins you until killed or discharged. Use the printed Ally card.', { level: 2 }),
   recruit('grenadier', 'Z-4 Grenadier', 300, 'Joins you until killed or discharged. Use the printed Ally card.', { level: 3 }),
   recruit('mutant', 'Trench Mutant', 100, 'Must roll twice on the Trench Soldier Mutation Chart (unless it is a Basic Ally). Use the printed Ally card.', { only: [F] }),
-  play('glory_dice', 'Throw Glory Dice', S(1), ['Roll 3 dice, then more, one at a time. Get close to 18 without going over. Never Re-rolled.', '15 or less: lose. 16: 1 Dark Stone. 17: 2. 18: 6. Three 6s on the first roll: 2D6.', 'Trench Fool: with 7 or more dice and no Bust, you may stop for D6 Dark Stone.'], { limit: 3, run: 'glory' }),
-  play('five_finger', 'Trederran 5 Finger Fillet', FREE, ['Bet $25 to $200. Played on the table with 16 dice and a 30 second timer: one hand flat, roll dice one at a time with the other, and place them between your fingers in order from 1 to 6.', 'You lose with 4 of a kind in one finger slot, or 3 of a kind in two adjacent slots.', 'Win: double your Bet and gain 10 XP. Lose: lose your Bet, take D3 Wounds (ignoring Defense and Armor) and gain 5 XP.'], { limit: 4, run: 'fillet' }),
+  play('glory_dice', 'Throw Glory Dice', S(1), ['Roll 3 dice, then more, one at a time. Get close to 18 without going over. Never Re-rolled.', '15 or less: lose. 16: 1 Dark Stone. 17: 2. 18: 6. Three 6s on the first roll: 2D6.', 'Trench Foot: with 7 or more dice and no Bust, you may stop for D6 Dark Stone.'], { limit: 3, run: 'glory' }),
+  play('five_finger', 'Trederran 5 Finger Fillet', FREE, ['Bet $25 to $200 on a game you play with your own hands. Open the steps below first.', 'Win: double your Bet and gain 10 XP. Lose: lose your Bet, take D3 Wounds (ignoring Defense and Armor) and gain 5 XP.'], { limit: 4, run: 'fillet', table: FILLET_HELP }),
   goods('campfire', 'Gambling and Music')('ukulele', 'Trederran Ukulele', 450, 'Misc', ['Music'], 1, 0, ['Gain the Keyword Performer.', 'Once per Camp Stay for all Heroes, it may be played to Heal D6 Wounds from every Hero.', 'During an Adventure, all Heroes are +1 to their rolls to Catch Your Breath.'], { level: 2, unique: true }),
   play('play_ukulele', 'Play the Ukulele', FREE, 'Heal D6 Wounds from every Hero.', { limit: 'stay', shared: true, needs: 'Trederran Ukulele', run: 'ukulele' }),
 

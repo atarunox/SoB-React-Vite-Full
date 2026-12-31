@@ -2,6 +2,7 @@
 //
 // ctx = { heroes() -> active Heroes, get(id), set(id, patchOrFn), camp(), edit(fn) -> saved?, roll(n, sides, label), choose(title, labels) -> index or -1,
 //   number(label, opts), grit(id, rolls) -> rolls, drawArtifact(world) -> { artifact } | null, me (Hero id, for services) }
+import { FILLET_HELP } from '../data/tableHelp.js';
 import { CAMP_DAILY, CAMP_HAZARDS, campLocation } from '../data/trederranCamp.js';
 import { addFund, attachHere, attachPlaces, forGood, forNext, has, isTrederran, levelCost, levelOf, moveTrack, nightResult, spaceName, standing } from './camp.js';
 import { planCard } from './cardPlan.js';
@@ -301,8 +302,8 @@ export async function runService(ctx, entry, asked = {}) {
       const pays = async (n, why) => { gain(ctx, id, { darkStone: n }); log.push(`${dice.join(' + ')} = ${sum(dice)}. ${why} You win ${n} Dark Stone.`); sideBet(ctx, id, log); };
       if (first === 18) { await pays(sum(await d(ctx, 2, 'Natural 18: 2D6 Dark Stone')), 'A natural 18!'); break; }
       while (sum(dice) < 18) {
-        const fool = dice.length >= 7, i = await some(ctx, `${dice.join(' + ')} = ${sum(dice)}. Closest to 18 wins.`, ['Roll another die', `Stop at ${sum(dice)}`, ...(fool ? ['Trench Fool: stop for D6 Dark Stone'] : [])]);
-        if (i === 2) { await pays((await d(ctx, 1, 'Trench Fool: D6 Dark Stone'))[0], 'Trench Fool!'); return log; }
+        const fool = dice.length >= 7, i = await some(ctx, `${dice.join(' + ')} = ${sum(dice)}. Closest to 18 wins.`, ['Roll another die', `Stop at ${sum(dice)}`, ...(fool ? ['Trench Foot: stop for D6 Dark Stone'] : [])]);
+        if (i === 2) { await pays((await d(ctx, 1, 'Trench Foot: D6 Dark Stone'))[0], 'Trench Foot!'); return log; }
         if (i === 1) break;
         dice = [...dice, ...await d(ctx, 1, 'Glory Dice: one more')];
       }
@@ -310,7 +311,7 @@ export async function runService(ctx, entry, asked = {}) {
       if (n) await pays(n, sum(dice) === 16 ? 'You break even.' : 'Well played.'); else log.push(`${dice.join(' + ')} = ${sum(dice)}. ${sum(dice) > 18 ? 'Bust!' : 'Too low.'} You lose.`); break;
     }
     case 'fillet':
-      if (await some(ctx, 'Play it out on the table: 16 dice, 30 seconds. How did it go?', ['I won', 'I lost']) === 0) { gain(ctx, id, { gold: 2 * asked.bet, xp: 10 }); log.push(`You win $${2 * asked.bet} and gain 10 XP.`); sideBet(ctx, id, log); }
+      if (await some(ctx, `5 Finger Fillet\n\nPlay it now:\n${FILLET_HELP.steps.slice(1, 6).map((s, i) => `${i + 1}. ${s}`).join('\n')}\n\nHow did it go?`, ['I won', 'I lost']) === 0) { gain(ctx, id, { gold: 2 * asked.bet, xp: 10 }); log.push(`You win $${2 * asked.bet} and gain 10 XP.`); sideBet(ctx, id, log); }
       else { log.push(`You lose your Bet of $${asked.bet}.`); await carry(ctx, log, [id], ['Take D3 Wounds, ignoring Defense and Armor.', 'Gain 5 XP.']); } break;
     case 'ukulele': for (const h of living(ctx)) await carry(ctx, log, [h], ['Heal D6 Wounds.']); break;
     case 'watch': {
