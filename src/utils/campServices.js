@@ -187,9 +187,11 @@ const toxic = (ctx, log, ids) => carry(ctx, log, ids, ['Take 1 Wound, ignoring D
 /** The start of a Day: what is still going on, then the Daily Event. Returns { event, log }. */
 export async function runDaily(ctx, given = null) {
   const log = [];
+  if (ctx.camp().stay.phase !== 'event') return null;
+  if (!await ctx.edit(c => c.stay.phase === 'event' ? stay({ phase: 'visit' })(c) : null)) return null;
   if (ctx.camp().stay.flags.toxic) { log.push('Toxic Storm:'); await toxic(ctx, log, living(ctx)); }
   const event = eventAt(given || await d36(ctx, 'Trederran Camp Daily Event'));
-  await ctx.edit(stay({ phase: 'visit', event: event.roll }));
+  await ctx.edit(stay({ event: event.roll }));
   await doEvent(ctx, log, event);
   await ctx.edit(stay({ log }));
   return { event, log };
@@ -212,7 +214,8 @@ async function hazard(ctx, log, n) {
 export async function runNight(ctx) {
   const log = [], c = ctx.camp(), still = c.stay.today.noMove, track = still ? c.stay.track : moveTrack(c.stay.track, 1), n = Math.max(0, track);
   if (still) log.push('A good watch: the Track does not move today.');
-  await ctx.edit(stay({ track }));
+  if (c.stay.phase !== 'visit') return null;
+  if (!await ctx.edit(current => current.stay.phase === 'visit' ? stay({ track, phase: 'night' })(current) : null)) return null;
   const dice = await d(ctx, n, `The Dark of Night: space ${spaceName(track)}`);
   log.push(n ? `Space ${n}: rolled ${dice.join(', ')}.` : `Space ${spaceName(track)}: no dice to roll.`);
   const night = nightResult(ctx.camp(), dice);

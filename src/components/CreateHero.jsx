@@ -48,6 +48,7 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
   const choices=setup?available(firstDeck):[];
   const others=setup?available(secondDeck):[];
   const [pair,setPair]=useState([]);
+  const remainingPair = pair.filter(n => choices.includes(n));
   const [choice,setChoice]=useState('');
   const [other,setOther]=useState('');
   const [token,setToken]=useState('');
@@ -123,7 +124,7 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
       onCreatedId?.(hero.id);
     } catch (e) {
       console.error('Failed to add hero:', e);
-      setSaveError('Could not save this hero. Check your connection and try again.');
+      setSaveError(setup ? 'Could not save this hero. Check the remaining cards and your connection, then try again.' : 'Could not save this hero. Check your connection and try again.');
     } finally { setSaving(false); }
   }
 
@@ -186,11 +187,11 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
       )}
 
       {setup && <div className="pack-hand" key={heroClass}>
-        <button type="button" disabled={!!pair.length || choices.length<2} onClick={()=>{setPair(drawTwo(choices));setChoice('')}}>Draw two · {setup.first}</button>
-        <label>{setup.first} · {pair.length?'keep one':'or select a physical card'}
+        <button type="button" disabled={!!remainingPair.length || choices.length<2} onClick={()=>{setPair(drawTwo(choices));setChoice('')}}>Draw two · {setup.first}</button>
+        <label>{setup.first} · {remainingPair.length?'keep one':'or select a physical card'}
           <select value={choice} onChange={e=>setChoice(e.target.value)}>
             <option value="">Choose {setup.first}</option>
-            {(pair.length?pair.filter(n=>choices.includes(n)):choices).map(n=><option key={n}>{n}</option>)}
+            {(remainingPair.length?remainingPair:choices).map(n=><option key={n}>{n}</option>)}
           </select>
         </label>
         <PageButton number={setup.first==='Patron'?18:19}/>

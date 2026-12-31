@@ -1,3 +1,4 @@
+import { canClaimCards, drawStillCurrent, reserveCards } from '../utils/heroCardClaims';
 import {campaignStorage} from '../utils/campaignStorage.js';
 import {trackTransaction,snapshotStatus} from '../utils/saveStatus';
 import { ROSTER, readRoster, saveWithHistory } from '../utils/saveHistory.mjs';
@@ -214,6 +215,11 @@ export function PosseProvider({ children }) {
 
   // ---------------------- API methods ----------------------
 
+  const reserve = useCallback((tx, id, before, patch) => reserveCards(
+    tx, doc(db, 'shared', 'world'), key => doc(db, 'heroes', key),
+    posseRef.current.map(h => normalizeDocId(h.id || h.localId)), id, before, patch
+  ), []);
+
   const addHero = useCallback(
     async (heroLike, {createOnly = false} = {}) => {
       if (!heroLike || typeof heroLike !== 'object') {
@@ -233,6 +239,7 @@ export function PosseProvider({ children }) {
 
       if (!db || db?.localMode) {
         // Pure local mode
+        if (createOnly && merged.deckCards?.length && !canClaimCards({}, merged, posseRef.current)) return false;
         if (createOnly && posseRef.current.some(h => normalizeDocId(h.id || h.localId) === id)) return false;
         setActiveHeroId(id);
         const insert = prev => {
@@ -263,6 +270,7 @@ export function PosseProvider({ children }) {
         if (createOnly) {
           const created = await trackTransaction(runTransaction,db, async tx => {
             if ((await tx.get(ref)).exists()) return false;
+            if (merged.deckCards?.length && !await reserve(tx, id, {}, merged)) return false;
             tx.set(ref, strip(merged));
             return true;
           });
@@ -278,6 +286,33 @@ export function PosseProvider({ children }) {
     },
     []
   );
+
+  // Prepare the draw once. A transaction retry must never roll a different hand.
+  const commitHeroDraw = useCallback(async (before, patch) => {
+    if (!patch) return false;
+    const id = normalizeDocId(before.id || before.localId);
+    if (!db || db.localMode) {
+      const latest = posseRef.current.find(h => normalizeDocId(h.id || h.localId) === id);
+      if (!drawStillCurrent(before, latest) ||
+          !canClaimCards(latest, patch, posseRef.current.filter(h => h !== latest))) return false;
+      const merge = rows => rows.map(h => normalizeDocId(h.id || h.localId) === id ? { ...h, ...patch } : h);
+      posseRef.current = merge(posseRef.current);
+      setPosse(merge);
+      return true;
+    }
+    try {
+      const ref = doc(db, 'heroes', id);
+      return await trackTransaction(runTransaction, db, async tx => {
+        const latest = (await tx.get(ref)).data();
+        if (!drawStillCurrent(before, latest) || !await reserve(tx, id, latest, patch)) return false;
+        tx.update(ref, strip(patch));
+        return true;
+      });
+    } catch {
+      setSaveError('Card draw could not sync. Check your connection.');
+      return false;
+    }
+  }, [reserve]);
 
   const updateHero = useCallback(
     async (idOrUpdates, maybePatch, { atomic = false, expected, requirePatch = false } = {}) => {
@@ -543,11 +578,11 @@ export function PosseProvider({ children }) {
       addHero,
       updateHero,
       getLatestHero,
-      commitInventory,
+      commitInventory, commitHeroDraw,
       removeHero,
       saveAwards,
     }),
-    [posse, saveError, ready, connection, activeHeroId, addHero, updateHero, removeHero, saveAwards, commitInventory]
+    [posse, saveError, ready, connection, activeHeroId, addHero, updateHero, removeHero, saveAwards, commitInventory, commitHeroDraw]
   );
 
   return (

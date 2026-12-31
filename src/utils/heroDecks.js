@@ -61,7 +61,7 @@ export function startDraw(hero, key, deck, posse, random = Math.random) {
   return ids.length ? { deckDraw: { key, deck, ids, keep: Math.min(want.left, ids.length) } } : null;
 }
 /** A card as it is saved: Guided Hand comes with its dice, and Arthur's Library starts a Quest with 1 marker. */
-function newEntry(hero, deck, id, from, uid, random = Math.random) {
+export function newEntry(hero, deck, id, from, uid, random = Math.random) {
   const card = HERO_DECKS[deck].cards.find((c) => c.id === id);
   return { uid, deck, id, from, ...(card.stored ? { dice: Array.from({ length: card.stored }, () => 1 + Math.floor(random() * 6)) } : {}),
     ...(card.quest && (hero.upgradeTree || []).some((s) => s?.name === "Arthur's Library") ? { marks: 1 } : {}) };
@@ -110,6 +110,7 @@ export const cardUsed = (hero, card, stamp) => hero.usedOnce?.[useKey(card.uid)]
 /** Pay for a card and mark it used. Null when it is used already or the tokens are not there. */
 export function payFor(hero, card, spend, stamp) {
   const pool = heroPool(hero), cost = Math.max(0, Math.floor(Number(spend)) || 0);
+  if ((card.discard || card.stays) && !heldCard(hero, card)) return null;
   if (card.passive || card.stored || card.out || cardUsed(hero, card, stamp) || (card.upToLevel && cost > (Number(hero.level) || 1)) || cost < (card.cost ?? 0) || (cost && (!pool || pool.value < cost))) return null;
   const paid = cost ? { [pool.field]: pool.value - cost } : {};
   // A Gift is used once. Its slot is empty until the next turn. An Owl Companion stays, outside the slot.
@@ -153,9 +154,13 @@ export function castXp(hero, card, times, adventure, stamp = null) {
 
 /* ---- Greek Champion and Questing Knight ---- */
 const editEntry = (hero, uid, change) => ({ deckCards: hero.deckCards.map((e) => (e.uid === uid ? { ...e, ...change(e) } : e)) });
+// Resolve the card again inside the transaction. The open sheet may be stale.
+function heldCard(hero, card) {
+  return deckOf(hero).find(c => c.uid === card.uid && c.deck === card.deck && c.id === card.id && !c.out);
+}
 /** Once per turn, 1 Favor discards a Gift so the slot can refill. Beholden to No One: any time, and it Recovers a Grit instead. */
 export function discardGift(hero, card, stamp, maxGrit = null) {
-  if (!card.deck?.startsWith('gift') || card.out) return null;
+  if (!card.deck?.startsWith('gift') || !heldCard(hero, card)) return null;
   const deckCards = hero.deckCards.filter((e) => e.uid !== card.uid), grit = Number(hero.currentGrit) || 0;
   if (maxGrit != null) return { deckCards, currentGrit: Math.max(grit, Math.min(maxGrit, grit + 1)) };
   if (card.freeDrop) return { deckCards };
@@ -164,6 +169,9 @@ export function discardGift(hero, card, stamp, maxGrit = null) {
 }
 /** Guided Hand: take one of its dice, once per turn. The Gift is discarded with the last one. */
 export function takeStored(hero, card, at, stamp) {
+  const latest = heldCard(hero, card);
+  if (!latest || latest.dice?.[at] !== card.dice?.[at]) return null;
+  card = latest;
   if (cardUsed(hero, card, stamp) || card.dice?.[at] == null) return null;
   const left = card.dice.filter((_, i) => i !== at);
   return { usedOnce: { ...hero.usedOnce, [useKey(card.uid)]: stamp }, ...(left.length ? editEntry(hero, card.uid, () => ({ dice: left })) : { deckCards: hero.deckCards.filter((e) => e.uid !== card.uid) }) };
@@ -176,7 +184,9 @@ export function questNeed(hero, card) {
   return Math.max(1, card.quest.need + (card.quest.level ? Number(hero.level) || 1 : 0) + grail - (holds(hero, "The Lady's Blessing") ? 1 : 0));
 }
 export function markQuest(hero, uid, by, field = 'marks') {
-  const now = Number(hero.deckCards?.find((e) => e.uid === uid)?.[field]) || 0;
+  const current = hero.deckCards?.find(e => e.uid === uid);
+  if (!current) return null;
+  const now = Number(current[field]) || 0;
   return now + by < 0 ? null : editEntry(hero, uid, () => ({ [field]: now + by }));
 }
 /** Quest of Valor: at the end of an Adventure, every 5 counted become a Quest marker. */
@@ -186,9 +196,10 @@ export function countIn(hero, uid) {
 }
 /** Hand in a finished Quest: this Hero's own numbers from the Reward are added, twice for a Grail Knight. */
 export function finishQuest(hero, card) {
-  if (!card.quest || (Number(card.marks) || 0) < questNeed(hero, card)) return null;
+  card = heldCard(hero, card);
+  if (!card?.quest || (Number(card.marks) || 0) < questNeed(hero, card)) return null;
   const times = (hero.deckCards || []).some((e) => e.id === 'grail-knight') ? 2 : 1, pay = card.quest.pay || {}, patch = { deckCards: hero.deckCards.filter((e) => e.uid !== card.uid), questsDone: [...(hero.questsDone || []), card.name] };
-  const add = (n, keys, base) => { if (n) for (const k of keys) patch[k] = (Number(hero[k]) || base) + n * times; };
+  const add = (n, keys, base) => { if (n) for (const k of keys) patch[k] = Number(hero[k] ?? base) + n * times; };
   add(pay.health, ['maxHealth', 'currentHealth'], 10); add(pay.sanity, ['maxSanity', 'currentSanity'], 10); add(pay.corruption, ['maxCorruption'], 5);
   return patch;
 }

@@ -456,6 +456,11 @@ try {
   for (const key of Object.keys(docs)) delete docs[key];
   const safety = await import('./syncSafetyWalkthrough.mjs');
   await safety.syncSafety(await client(390),await client(390),click,raceCommits);
+  await Promise.all(pages.splice(0).map(p=>p.close()));
+  for (const key of Object.keys(docs)) delete docs[key];
+  docs['shared/world']={name:'Mines'};
+  await safety.sharedCardSafety(await client(390),await client(390),raceCommits);
+  assert.equal(docs['shared/world'].name,'Mines');
   assert.deepEqual(errors, []);
   console.log('Adventure ended and hero reloaded without browser errors');
 } catch (err) {

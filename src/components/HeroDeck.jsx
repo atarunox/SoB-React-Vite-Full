@@ -46,20 +46,21 @@ function CardForm({ card, busy, save, cancel }) {
   </form>;
 }
 
-function DrawSheet({ hero, want, posse, token, act, busy, close }) {
+function DrawSheet({ hero, want, posse, token, act, busy, close, error }) {
+  const warning = error && <p role="alert">Could not save this draw. Check the available cards and your connection, then try again.</p>;
   const draw = hero.deckDraw?.key === want.key ? hero.deckDraw : null;
   const [deck, setDeck] = useState(draw?.deck || (want.from.length === 1 ? want.from[0] : '')), [mode, setMode] = useState(''), [picks, setPicks] = useState([]), [full, setFull] = useState(null);
   const done = async (change) => { if (await act(change)) close(); };
   if (draw) {
     const cards = HERO_DECKS[draw.deck].cards.filter((c) => draw.ids.includes(c.id)), left = draw.keep - picks.length;
     return <HeroSheet title={`Choose ${draw.keep}`} close={close} busy={busy} footer={<button className="btn" disabled={busy || left !== 0} onClick={() => done((h) => keepDrawn(h, picks))}>{left ? `Choose ${left} more` : `Keep ${picks.map((id) => cards.find((c) => c.id === id)?.name).join(' and ')}`}</button>}>
-      <p>The rest go back in the deck.</p>
+      {warning}<p>The rest go back in the deck.</p>
       <div className="deck-choice">{cards.map((c) => <button key={c.id} type="button" aria-pressed={picks.includes(c.id)} onClick={() => setPicks((p) => (p.includes(c.id) ? p.filter((i) => i !== c.id) : [...p, c.id].slice(-draw.keep)))}><Face card={{ ...c, deck: draw.deck }} token={token} /></button>)}</div>
     </HeroSheet>;
   }
   const pool = deck ? deckPool(deck, posse) : [], scanned = deck && HERO_DECKS[deck].cards.length > 0, shown = full && pool.find((c) => c.id === full);
   return <HeroSheet title={`New ${want.from.length === 1 ? nameOf(want.from[0]) : 'card'}`} close={close} busy={busy}>
-    <p>{want.why}. Draw {want.draw}, keep {want.left}.</p>
+    {warning}<p>{want.why}. Draw {want.draw}, keep {want.left}.</p>
     {want.from.length > 1 && <div className="deck-decks">{want.from.map((d) => <button key={d} type="button" aria-pressed={deck === d} onClick={() => { setDeck(d); setMode(''); setFull(null); }}>{nameOf(d)}</button>)}</div>}
     {deck && !mode && <div className="deck-ways">
       {scanned && <button className="btn" disabled={busy || !pool.length} onClick={() => act((h) => startDraw(h, want.key, deck, posse))}>Draw in the app</button>}
@@ -152,12 +153,23 @@ function CardSheet({ hero, card: printed, cls, pool, token, adventure, stamp, ac
 }
 
 export default function HeroDeck({ hero, diceMode }) {
-  const { posse, updateHero } = usePosse(), { state } = useAdventure(), { battle: { field } } = useCombatState();
+  const { posse, updateHero, commitHeroDraw } = usePosse(), { state } = useAdventure(), { battle: { field } } = useCombatState();
   const [open, setOpen] = useState(null), [busy, setBusy] = useState(false), [version, setVersion] = useState(0);
+  const [drawError, setDrawError] = useState(false);
   const cls = deckClass(hero);
   if (!cls) return null;
   const id = hero.id || hero.localId, cards = deckOf(hero), pool = heroPool(hero), token = pool?.name || 'tokens', owed = owedDraws(hero);
   const act = async (change) => { if (!change(hero)) return false; setBusy(true); try { return !!(await updateHero(id, change, { atomic: true, requirePatch: true })); } finally { setBusy(false); } };
+  const draw = async change => {
+    setBusy(true);
+    try {
+      // Compare the saved fields, before the Hero view adds display defaults.
+      const saved = posse.find(h => (h.id || h.localId) === id);
+      const ok = saved && await commitHeroDraw(saved, change(hero));
+      setDrawError(!ok);
+      return ok;
+    } finally { setBusy(false); }
+  };
   // A draw left unfinished always comes back first, whatever it was for.
   const waiting = hero.deckDraw && (hero.deckDraw.key === ANY ? extraDraw(hero) : owed.find((d) => d.key === hero.deckDraw.key));
   const want = open?.draw && (open.draw === ANY ? extraDraw(hero) : owed.find((d) => d.key === open.draw)), shown = open?.card && cards.find((c) => c.uid === open.card);
@@ -171,7 +183,7 @@ export default function HeroDeck({ hero, diceMode }) {
       <button className="btn" disabled={busy || (!anyUsed && !(pool?.refills && pool.value < pool.max))} onClick={() => act(readyCards)}>New turn{pool?.refills ? ` · refill ${token}` : ' · ready cards'}</button>
       {!waiting && <button className="btn" onClick={() => setOpen({ draw: ANY })}>Add another card</button>}
     </div>
-    {want && <DrawSheet key={open.draw} {...{ hero, want, posse, token, act, busy }} close={() => setOpen(null)} />}
+    {want && <DrawSheet key={open.draw} {...{ hero, want, posse, token, act: draw, busy }} error={drawError} close={() => { setDrawError(false); setOpen(null); }} />}
     {shown && <CardSheet key={shown.uid} {...{ hero, cls, pool, token, act, busy, version, adventure: state }} card={shown} stamp={stampOf(shown)} manual={diceMode === 'manual'} photoSaved={() => setVersion((v) => v + 1)} close={() => setOpen(null)} />}
   </section>;
 }

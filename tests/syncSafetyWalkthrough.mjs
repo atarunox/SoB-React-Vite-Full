@@ -245,3 +245,70 @@ async function inventoryRaces(phones,click,raceCommits) {
   }
   console.log('Concurrent shop purchases respected one visit and the remaining Gold after reload');
 }
+
+export async function sharedCardSafety(a,b,raceCommits) {
+  const phones = [a,b];
+  const create = (page,id) => page.evaluate(id => game.posse.addHero({
+    id, name:id, heroClass:'Greek Champion', startingGearSettled:true,
+    deckCards:[{uid:'patron',deck:'patron',id:'apollo',from:'start:0'}]
+  },{createOnly:true}),id);
+  await raceCommits(phones.map((p,i)=>()=>create(p,'champion'+i)));
+  for (const p of phones) {
+    await p.waitForFunction(()=>game.posse.posse.length===1);
+    assert.equal(await p.evaluate(()=>game.posse.posse[0].deckCards[0].id),'apollo');
+  }
+  await a.evaluate(()=>game.posse.addHero({id:'second',name:'Second',heroClass:'Greek Champion',startingGearSettled:true}));
+  for (const p of phones) await p.waitForFunction(()=>game.posse.posse.length===2);
+  await raceCommits(phones.map((p,i)=>()=>p.evaluate(i=>{
+    const h=game.posse.posse[i];
+    return game.posse.commitHeroDraw(h,{deckDraw:{deck:'nemesis',key:'start:1',ids:['ares'],keep:1}});
+  },i)));
+  for (const p of phones) {
+    await p.reload();
+    await p.waitForFunction(()=>window.game?.posse.ready && game.posse.posse.length===2);
+    assert.equal(await p.evaluate(()=>game.posse.posse.filter(h=>h.deckDraw?.ids.includes('ares')).length),1);
+  }
+  console.log('Two phones reserved one Apollo at creation and one pending Ares after reload');
+
+  await a.evaluate(async()=>{
+    await game.posse.addHero({id:'sergeant',name:'Camp tester',heroClass:'Trederran - Sergeant',startingGearSettled:true});
+    await game.adventure.updateAdventure({townKind:'camp'});
+  });
+  for (const p of phones) {
+    await p.waitForFunction(()=>game.posse.posse.length===3 && game.adventure.state.townKind==='camp');
+    await p.getByRole('group',{name:'Switch view'}).getByRole('button',{name:'DM',exact:true}).click();
+    await p.getByRole('navigation',{name:'DM navigation'}).getByRole('button',{name:'Town',exact:true}).click();
+  }
+  await a.getByRole('button',{name:'Set up Camp',exact:true}).click();
+  for (const p of phones) await p.getByLabel('Or pick the result').selectOption('53');
+  await raceCommits(phones.map(p=>()=>p.getByRole('button',{name:'Use this event',exact:true}).click()));
+  for (const p of phones) {
+    await p.waitForFunction(()=>game.adventure.state.camp?.stay.phase==='visit');
+    await p.reload();
+    await p.waitForFunction(()=>window.game?.adventure.state.camp?.stay.phase==='visit');
+    assert.equal(await p.evaluate(()=>game.adventure.state.camp.stay.today.price),50);
+  }
+  console.log('Two DMs selected Camp Prices Up, one $50 increase survived reload');
+
+  await a.evaluate(async()=>{
+    const {packUpgrade}=await import('/src/utils/packUpgrade.js');
+    const hero={id:'knight',heroClass:'Questing Knight',name:'Valor',maxHealth:12,currentHealth:0,startingGearSettled:true};
+    const {deckCards}=packUpgrade({...hero,pack:{choice:'Grail Knight',other:'Quest of Valor',markers:30}});
+    await game.posse.addHero({...hero,deckCards:deckCards.slice(1)});
+  });
+  for (const p of phones) await p.waitForFunction(()=>game.posse.posse.some(h=>h.id==='knight'));
+  await raceCommits(phones.map(p=>()=>p.evaluate(async()=>{
+    const {deckOf,finishQuest}=await import('/src/utils/heroDecks.js');
+    const card=deckOf(game.posse.posse.find(h=>h.id==='knight')).find(c=>c.quest);
+    return game.posse.updateHero('knight',h=>finishQuest(h,card),{atomic:true,requirePatch:true});
+  })));
+  for (const p of phones) {
+    await p.waitForFunction(()=>game.posse.posse.find(h=>h.id==='knight')?.questsDone?.length);
+    assert.deepEqual(await p.evaluate(()=>{
+      const h=game.posse.posse.find(h=>h.id==='knight');
+      return [h.currentHealth,h.maxHealth,h.questsDone];
+    }),[2,14,['Quest of Valor']]);
+  }
+  console.log('Two Quest completions paid once and raised zero Health to two');
+
+}

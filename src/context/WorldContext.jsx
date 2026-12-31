@@ -22,7 +22,7 @@ export function WorldProvider({ children }) {
     if (!name) return;
     setCurrentWorld(name);
     if (!db?.localMode) {
-      setDoc(doc(db, 'shared', 'world'), { name }).catch(err =>
+      setDoc(doc(db, 'shared', 'world'), { name }, { merge: true }).catch(err =>
         console.error('Error updating world in Firestore:', err));
     }
   }, []);

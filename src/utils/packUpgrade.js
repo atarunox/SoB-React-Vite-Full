@@ -1,3 +1,4 @@
+import { newEntry } from './heroDecks.js';
 import { STRIKE_CLASS_CARDS } from '../data/strikeTeam.js';
 import { HERO_DECKS } from '../data/heroDecks.js';
 import { setupFor, gifts, patrons } from '../data/packPages.js';
@@ -11,6 +12,12 @@ export function packUpgrade(hero) {
     const printed=STRIKE_CLASS_CARDS[role]?.factions.find(f=>f.name===faction.name);
     if (printed) return {selectedFaction:printed};
   }
+  // Repair earlier conversions that saved Guided Hand without its three dice.
+  if (hero?.deckCards?.some(e => e.deck === 'giftapollo' && e.id === 'guided-hand' && e.dice == null)) {
+    return { deckCards: hero.deckCards.map(e =>
+      e.deck === 'giftapollo' && e.id === 'guided-hand' && e.dice == null
+        ? { ...e, ...newEntry(hero, e.deck, e.id, e.from, e.uid) } : e) };
+  }
   const p=hero?.pack;
   if (!p?.choice || !setupFor(hero.heroClass) || hero.deckCards?.length || hero.deckDraw) return null;
   const greek=patrons.includes(p.choice);
@@ -19,7 +26,7 @@ export function packUpgrade(hero) {
   function add(deck,name,from,extra={}) {
     const card=HERO_DECKS[deck]?.cards.find(c=>c.name===name && !deckCards.some(d=>d.deck===deck && d.id===c.id));
     if(!card) return false;
-    deckCards.push({uid:'pack-'+from,deck,id:card.id,from,...extra});
+    deckCards.push({...newEntry(hero,deck,card.id,from,'pack-'+from),...extra});
     return true;
   }
   if (!add(decks[0],p.choice,'start:0') ||

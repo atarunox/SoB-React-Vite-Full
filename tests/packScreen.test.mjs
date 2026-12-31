@@ -70,6 +70,9 @@ test('phone creation, saved Gift, Knight quest and Trederran gear',async()=>{
         await p.getByLabel('Which Town').selectOption('camp');
         await click('Set up Camp');
         await p.getByText('Day 1: Daily Event',{exact:true}).waitFor();
+        await p.getByLabel('Or pick the result').selectOption('53');
+        await click('Use this event');
+        await p.getByRole('button',{name:'End the Day',exact:true}).waitFor();
       }
       assert.deepEqual(errors,[]);
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

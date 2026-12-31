@@ -40,7 +40,7 @@ function Fund({ name, cost, paid, hero, pay, busy, free }) {
 
 export default function CampTab({ heroId, diceMode, changeDice }) {
   const { posse, activeHeroId } = usePosse(), id = heroId ?? activeHeroId, hero = posse.find((h) => (h.id || h.localId) === id);
-  const { camp, ctx, save, act, sheet, busy, error, ask } = useCamp(diceMode, id);
+  const { camp, ctx, save, act, stage, sheet, busy, error, ask } = useCamp(diceMode, id);
   const [log, setLog] = useState([]), [title, setTitle] = useState(''), [all, setAll] = useState(false);
   if (!hero) return <p>Choose a Hero first.</p>;
   const { stay } = camp, at = stay.visits[id], here = at && campLocation(at), open = stay.phase === 'visit';
@@ -70,6 +70,20 @@ export default function CampTab({ heroId, diceMode, changeDice }) {
       : entry.kind === 'ability' || entry.kind === 'honor' ? (h) => learnPatch(h, entry)
         : entry.kind === 'ally' ? (h) => ({ conditions: { ...normalizeConditionsObject(h.conditions), permanent: [...normalizeConditionsObject(h.conditions).permanent, allyFor(entry, h, uid())] } })
           : entry.kind === 'boost' && !entry.run ? (h) => { const c = normalizeConditionsObject(h.conditions); return { conditions: appendTemporary({ ...c, temporary: entry.stimm ? c.temporary.filter((x) => !x?.stimm) : c.temporary }, forNext(entry, uid())) }; } : null;
+    // Requisition draws from a separate deck, so reserve that shared use first.
+    if (entry.run && entry.run !== 'requisition') {
+      let lines;
+      const saved = await stage(async draft => {
+        const h = draft.get(id), paid = charge(h, draft.camp(), entry, cost);
+        if (!paid) return;
+        draft.edit(() => paid.camp);
+        draft.set(id, { ...paid.hero, ...goodsPatch({ ...h, ...paid.hero }, entry, asked, make) });
+        lines = await runService(draft, entry, asked);
+      });
+      if (saved) tell(entry.name, lines);
+      else if (!lines) tell(entry.name, ['This service is no longer available. Check the cost and your visit.']);
+      return;
+    }
     const ok = await save([id], (c, h) => {
       const paid = charge(h, c, entry, cost);
       if (!paid) return null;

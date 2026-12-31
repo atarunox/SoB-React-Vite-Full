@@ -33,7 +33,7 @@ export async function runTransaction(db, fn) {
     const reads = {};
     const result = await fn({
       get: async path => { reads[path] = docs[path] ?? null; return read(path, docs); },
-      set: (path, data) => changes.push([path, data]),
+      set: (path, data, options) => changes.push([path, options?.merge ? {...docs[path], ...data} : data]),
       update: (path, patch) => changes.push([path, {...docs[path], ...patch}]),
     });
     if (await window.commitChanges(reads, changes)) return result;
