@@ -38,6 +38,7 @@ test('Fortress Threat cards never bring in Western Enemies', () => {
   const feudal = new Set(printedThreats.filter((c) => themeOf(c.world) === FORTRESS).flatMap((c) => c.enemies.map((e) => e.name)));
   for (const world of [FORTRESS, 'Forest of the Dead', 'Belly of the Beast', 'Haunted Castle']) for (const level of ['low', 'medium', 'high', 'epic']) for (let i = 0; i < 40; i++) {
     const r = startThreat(world, level, sheets, posse, { home: FORTRESS });
+    if (/Rival Enemies/.test(r?.card.name)) continue; // Rivals are in every campaign.
     for (const e of r?.card.enemies || []) assert.ok(feudal.has(e.name) || feudal.has(e.sheet) || /Banner|Goryu|Spectral/.test(e.name), `${world} ${level}: ${e.name} (${r.card.name})`);
   }
   setCrossing(true);

@@ -71,7 +71,7 @@ test('Fortress Hero decks: Elemental Magik, Battle Tactics and Ninja Clans', () 
   const size = (d) => HERO_DECKS[d].cards.length;
   assert.deepEqual(['fire', 'wind', 'water', 'earth', 'warrior', 'daimyo', 'clan'].map(size), [8, 8, 8, 8, 10, 8, 4]);
   const images = Object.values(HERO_DECKS).flatMap((d) => d.cards.map((c) => c.image));
-  assert.equal(new Set(images).size, images.length - 5); // Five Gift of the Gods cards come twice.
+  assert.equal(new Set(images).size, images.length - 12); // Five Gifts of the Gods and seven Team Abilities come twice.
   for (const i of images) assert.ok(existsSync('public' + i), i);
   const ninja = { id: 'n', heroClass: 'Assassin', stats: { Lore: 3 } };
   const owed = owedDraws(ninja)[0], draw = startDraw(ninja, owed.key, 'clan', [ninja]);

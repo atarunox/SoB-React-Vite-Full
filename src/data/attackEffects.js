@@ -35,6 +35,9 @@ const notAdjacent = { on: 'melee', ask: 'Target is not adjacent to you', damage:
 // Upgrades that give +1 Combat for every kill.
 const forKills = (max, on = 'melee') => ({ on, ask: 'Enemies killed with this Attack: +1 each', dice: 1, max });
 export const ITEM_EFFECTS = {
+  strike_t_80_ds_carbine: [{ self: true, ask: 'Use 1 Strike: +1 Shot each', dice: 1, max: 3, cost: { strike: 1 }, limit: 'turn' }],
+  strike_sergeants_sabre: [{ on: 'melee', damage: 1 }, { on: 'ranged', ask: 'Target is adjacent to you', damage: 1 }],
+  war_piranha_chain_blade: [{ on: 'melee', critDamage: 1 }],
   greek_bow_of_the_hunt: [{ self: true, vs: ['Beast', 'Myth'], damage: 1 }],
   greek_heros_sword: [{ on: 'melee', note: 'Critical Hits use the D8 for Damage and ignore Armor.' }],
   knight_dragon_sword: [{ on: 'melee', damage: 1 }, { on: 'melee', size: 'Large', damage: 1 }, { on: 'melee', size: 'XL', damage: 1 }],
@@ -289,6 +292,11 @@ const perMutation = (c) => Math.min(3, c.mutations);
 
 // Level-up abilities, by the name in the class upgrade chart.
 export const SKILL_EFFECTS = {
+  // Trederran Strike Team
+  'Fire Team': [{ on: 'gun', ask: 'Use 3 Strike: +1 Shot', dice: 1, cost: { strike: 3 }, limit: 'fight' }],
+  Aggression: ['gun', 'melee'].map((on) => ({ on, ask: 'Target is unwounded', damage: 1 })),
+  'Death Strike': [{ ask: 'Use 3 Strike: one Hit ignores Armor and Endurance', ignoresArmor: true, ignoreTough: true, perHit: true, cost: { strike: 3 } }, { ask: 'Use 3 Strike: +3 Damage to one Critical Hit', damage: 3, perHit: true, cost: { strike: 3 }, limit: 'turn' }],
+  Overwhelm: ['gun', 'melee'].map((on) => ({ on, ask: 'Use 2 Grit: all Heroes +1 Combat and +1 Shot', dice: 1, cost: { grit: 2 }, limit: 'fight' })),
   // Greek Champion
   'Skilled Warrior': [{ note: 'Once per turn, Re-roll one Damage roll.' }],
   'Mythic Hunt': [{ size: 'XL', damage: 1 }, { on: 'bow', dice: 1 }],
@@ -452,6 +460,11 @@ export const SHEET_EFFECTS = {
 // Starting class cards and Trederran factions. Kept apart because some share a
 // name with a skill.
 export const CLASS_CARD_EFFECTS = {
+  'Tactical Leadership': [{ ask: 'This Enemy is Tagged', damage: 1 }],
+  'Black Ops': [{ note: 'Once per turn, Re-roll one of your To Hit rolls.' }],
+  'Republic of Tar-Kon (Strike Team)': [{ damage: 1 }],
+  'Royal Foundry (Strike Team)': [{ ask: 'Use 1 Dark Stone: +2 Damage to one Hit', damage: 2, perHit: true, cost: { darkStone: 1 }, limit: 'fight' }],
+  'Liberation Army (Strike Team)': [['gun', 2], ['melee', 3]].map(([on, max]) => ({ on, ask: 'Use 1 Strike and take 1 Wound each: +2 Damage to one Hit', damage: 2, perHit: true, max, cost: { strike: 1, wounds: 1 }, limit: 'fight' })),
   'Dragon Slayer': [{ ask: 'Ignore Endurance for one Hit', ignoreTough: true, perHit: true, limit: 'turn' }],
   Gallant: [{ note: 'A natural 8 on a D8 To Hit counts as two Hits.' }],
   // Forbidden Fortress

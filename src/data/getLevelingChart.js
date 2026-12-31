@@ -19,6 +19,7 @@ import assassin from './levelingCharts/assassinLevelingChart';
 import daimyo from './levelingCharts/daimyoLevelingChart';
 import samuraiwarrior from './levelingCharts/samuraiwarriorLevelingChart';
 import sorcerer from './levelingCharts/sorcererLevelingChart';
+import strikeTeam from './levelingCharts/strikeTeamLevelingChart';
 import sumo from './levelingCharts/sumoLevelingChart';
 import greekchampion from './levelingCharts/greekchampionLevelingChart';
 import questingknight from './levelingCharts/questingknightLevelingChart';
@@ -40,6 +41,10 @@ const baseMap = {
   SamuraiWarrior: samuraiwarrior,
   Sorcerer: sorcerer,
   Sumo: sumo,
+  'Trederran-Sergeant': strikeTeam,
+  'Trederran-Engineer': strikeTeam,
+  'Trederran-Legionnaire': strikeTeam,
+  'Trederran-Specialist': strikeTeam,
   GreekChampion: greekchampion,
   QuestingKnight: questingknight,
   TravelingMonk: travelingmonk,

@@ -9,6 +9,14 @@
 const D8_GUN = { hitDie: 8, damageDie: 8, critOn: 6 };
 
 export const WEAPONS = {
+  strike_t_16_field_pistol: { kind: 'pistol', range: 4, shots: 2 },
+  strike_arc_light_pistol: { kind: 'pistol', range: 8, shots: 1, damageDie: 'Peril', damage: 1, note: 'Any Enemy wounded gains a Stunned marker.' },
+  strike_t_80_ds_carbine: { kind: 'shotgun', range: 9, shots: 1, damageDie: 8 },
+  strike_mk_3_trench_pistol: { kind: 'pistol', range: 5, shots: 2, noCrit: true, hitsEach: '2|3', note: 'Every Hit counts as 2 Hits, or 3 on a To Hit roll of 6+.' },
+  war_piranha_chain_blade: { melee: true, damageDie: 8, ignoresArmor: true, note: 'Kickback: each missed Combat die Bounces once from your space and Hits any model there.' },
+  war_dsc_4_light_machine_gun: { kind: 'rifle', range: 12, shots: 3, note: 'Use 2 Strike before rolling for a Burst: each Hit counts as 2 Hits this turn.' },
+  war_mk_3_grenade_launcher: { kind: 'gun', range: 15, shots: 1, damageDie: 8, noCrit: true, note: 'Minimum Range 3. This rolls a Blast shell: the same Hit also strikes every model in the adjacent spaces. A miss Bounces D3 spaces. See the card for Piercing and Smoke.' },
+  war_k_2_dragon_firethrower: { kind: 'gun', range: 3, shots: 1, manual: 'Template: every model touched takes 1 automatic Hit for 2D6 Damage, ignoring Cover. Use Manual entry and discard a Fuel Token.' },
   greek_bow_of_the_hunt: { kind: 'bow', range: 10, shots: 2, critOn: 5 },
   // Feudal Village shops
   fv_light_sword: { melee: true }, fv_dissection_blade: { melee: true, note: 'Requires Cunning 4.' }, fv_katana: { melee: true }, fv_poisoned_dagger: { melee: true }, fv_pirates_blade: { melee: true },

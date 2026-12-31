@@ -1,7 +1,7 @@
 import { printedThreats } from '../data/enemies/printedThreats.js';
 import { THREAT_DECKS } from '../data/enemies/threatDecks.js';
 import { normalizeEnemyData } from './enemyUtils.js';
-import { FORTRESS, deckWorlds, otherWorlds, themeOf } from './themes.js';
+import { FORTRESS, SPANISH, deckWorlds, otherWorlds, themeOf } from './themes.js';
 import { THREAT_LEADERS } from '../data/enemies/threatLeaders.js';
 
 const pick = (array, random) => array[Math.floor(random() * array.length)];
@@ -62,6 +62,7 @@ export function sheetStats(cards, world, sheet, brutal, heroes) {
 
 // Each draw uses exactly one source. Scaled OtherWorld cards replace standard
 // draws there, but an explicit Epic draw uses the world's Epic deck.
+export const isRival = (card) => / Rival Enemies$/.test(card.name);
 export function threatPool(world, level, start) {
   const key = world?.replace(/^OtherWorld: /, '');
   const region = ({Jargono:'Swamps of Jargono', Cynder:'Caverns of Cynder'})[key] || key;
@@ -69,11 +70,14 @@ export function threatPool(world, level, start) {
   const joined = deckWorlds(region), local = printedThreats.filter(c => joined.includes(c.world) || (c.world === 'Swamps of Jargono' && joined.includes('Jargono')));
   const epic = local.filter(c => c.level === 'epic');
   const scaled = local.filter(c => c.level === null);
-  if (level === 'epic' && epic.length) return {world:region, cards:epic};
+  const home = homeOf(region, start);
+  const rivals = (at) => (at === SPANISH ? [] : printedThreats.filter(c => c.level === level && isRival(c)));
+  if (level === 'epic' && epic.length) return {world:region, cards:region === home ? [...epic, ...rivals(home)] : epic};
   if (scaled.some(c => !c.partial)) return {world:region, cards:scaled};
   if (region === 'Hexcrawl') return {world:region, cards:THREAT_DECKS.Hexcrawl[level] || []};
-  const home = homeOf(region, start);
-  const cards = printedThreats.filter(c => c.world === home && c.level === level);
+  const own = printedThreats.filter(c => c.world === home && c.level === level);
+  // Rival Enemies are in every campaign's decks. They are saved with the Spanish Fort.
+  const cards = own.length ? [...own, ...rivals(home)] : own;
   return {world:home, cards:level === 'epic' ? cards : [...cards, ...scaled]};
 }
 

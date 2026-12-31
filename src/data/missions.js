@@ -4,11 +4,13 @@
 //   start: printed spaces the markers start on (posse: one for 1-2, 3-4 and 5-6 Heroes).  posse: 'up' or 'still' when a new tile does not move it down.
 //   flee: the Darkness moves down the track.  allDread: every space but Blood Spatter is Growing Dread.  holdBelow: target while the Posse is below the Darkness.
 //   fast: a failed roll moves the Darkness one extra space.
+//   lurch: the same, but only when it fails by 2 or more.  story: lines that only count in that book's Story Campaign.
 //   holdBy: 'darkness' when the Stage is the one the Darkness is in.  pushBack: a successful roll moves the Darkness back one space.
 //   common: Enemies that replace a Threat on a D6 (from: lowest roll).  epicWith: the Epic Threat has to include this Enemy.  mode: optional mode it always uses.
 //   onFail / onDouble / onClue: reminders for the moment they matter.
 // "Space 9" and so on are the numbers printed on the Depth Track, which go down toward Darkness Starts.
 import { warlordMissions } from './warlordMissions.js';
+import { strikeMissions } from './strikeMissions.js';
 import { moreMissions } from './moreMissions.js';
 import { villageMissions } from './villageMissions.js';
 import { fortressMissions, FORTRESS_RULES } from './fortressMissions.js';
@@ -336,6 +338,7 @@ const list = {
   ...fortressMissions,
   ...villageMissions,
   ...warlordMissions({ NO_GATES, DREAD, p, act }),
+  ...strikeMissions({ ANY, NO_GATES, DREAD, p, act }),
   ...moreMissions({ STD, NO_GATES, DREAD, DREAD_OBJ, HARD, FIXED, FAST, LAST, DOOR, NO_TOWN, p, act }),
 };
 

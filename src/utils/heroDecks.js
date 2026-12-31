@@ -36,7 +36,7 @@ export function owedDraws(hero) {
   if (!cls) return [];
   const have = (key) => (hero.deckCards || []).filter((e) => e.from === key).length;
   const rows = cls.start.map((s, i) => ({ key: 'start:' + i, from: s.from, draw: s.draw, keep: s.keep, why: 'Starting card' }));
-  if (cls.slots) rows.push(...cls.slots((name) => (hero.upgradeTree || []).some((s) => s?.name === name), hero.deckCards || []));
+  if (cls.slots) rows.push(...cls.slots((name) => (hero.upgradeTree || []).some((s) => s?.name === name), hero.deckCards || [], hero));
   for (const s of hero.upgradeTree || []) { const from = newCardDecks(s?.description); if (from) rows.push({ key: 'skill:' + s.name, from, draw: 2, keep: 1, why: s.name }); }
   return rows.map(({ keep, ...r }) => ({ ...r, left: keep - have(r.key) })).filter((r) => r.left > 0);
 }
@@ -69,7 +69,7 @@ function newEntry(hero, deck, id, from, uid, random = Math.random) {
 export function keepDrawn(hero, ids, uid = newUid) {
   const draw = hero.deckDraw;
   if (!draw || ids.length !== draw.keep || new Set(ids).size !== ids.length || ids.some((id) => !draw.ids.includes(id))) return null;
-  return { deckDraw: null, deckCards: [...(hero.deckCards || []), ...ids.map((id) => newEntry(hero, draw.deck, id, draw.key, uid()))] };
+  return { deckDraw: null, ...(draw.key === 'team' ? { teamDue: hero.teamDue - 1 } : {}), deckCards: [...(hero.deckCards || []), ...ids.map((id) => newEntry(hero, draw.deck, id, draw.key, uid()))] };
 }
 export const newUid = () => 'dc' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
@@ -86,7 +86,7 @@ export function addCard(hero, key, deck, { id, own }, uid = newUid()) {
   const want = findDraw(hero, key);
   if (!want?.from.includes(deck) || !(own?.name || HERO_DECKS[deck].cards.some((c) => c.id === id))) return null;
   if (id && (hero.deckCards || []).some((e) => e.deck === deck && e.id === id)) return null;
-  return { deckCards: [...(hero.deckCards || []), id ? newEntry(hero, deck, id, key, uid) : { uid, deck, from: key, own }] };
+  return { ...(key === 'team' ? { teamDue: hero.teamDue - 1 } : {}), deckCards: [...(hero.deckCards || []), id ? newEntry(hero, deck, id, key, uid) : { uid, deck, from: key, own }] };
 }
 export function editCard(hero, uid, own) {
   if (!own) return null;

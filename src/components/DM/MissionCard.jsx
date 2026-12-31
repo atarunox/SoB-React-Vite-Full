@@ -21,6 +21,7 @@ export function MissionText({ mission: m }) {
     <Rows title="Objectives" rows={m.steps} />
     <div><h4 className="font-bold">Reward</h4>{lines(m.win).map((t) => <p key={t}>{t}</p>)}</div>
     <div><h4 className="font-bold">Failure</h4>{lines(m.lose).map((t) => <p key={t}>{t}</p>)}</div>
+    {m.story && <div><h4 className="font-bold">Only in the Story Campaign</h4>{m.story.map((t) => <p key={t} className="mt-1 break-words">{t}</p>)}</div>}
   </div>;
 }
 

@@ -26,6 +26,7 @@ import { getConditionRules } from './conditionRules.js';
 import { activeKeywords } from './keywords.js';
 import { cardIdOf, equippedItems, HANDS } from './items.js';
 import { WEAPONS } from '../data/items/weaponProfiles.js';
+import { isStrikeFaction } from '../data/factions.js';
 import { HERO_DECKS } from '../data/heroDecks.js';
 import { ITEM_EFFECTS, UPGRADE_EFFECTS, SKILL_EFFECTS, CLASS_CARD_EFFECTS, DECK_CARD_EFFECTS, LEVEL_EFFECTS, SHEET_EFFECTS } from '../data/attackEffects.js';
 
@@ -69,12 +70,12 @@ function applies(effect, type, kind) {
 }
 
 // Create Hero saves the picked card as selectedClassCard; older heroes use classCard.
-const classCardsOf = (hero) => [hero.selectedClassCard || hero.classCard, hero.selectedFaction].filter((c) => c?.name);
+const classCardsOf = (hero) => [hero.selectedClassCard || hero.classCard, isStrikeFaction(hero.selectedFaction) ? { name: hero.selectedFaction.name + ' (Strike Team)' } : hero.selectedFaction].filter((c) => c?.name);
 
 function collectEffects(hero, gear) {
-  const list = [];
+  const list = [], trained = (hero.upgradeTree || []).some((s) => s?.name === 'Expert Training');
   const add = (effects, source, item = null, key = source) => (effects || []).forEach((e, i) =>
-    list.push({ ...e, source, item, id: `${key}:${i}` }));
+    list.push({ ...e, ...(e.cost?.strike > 1 && trained ? { cost: { ...e.cost, strike: e.cost.strike - 1 }, ask: `${e.ask} (1 Strike less)` } : {}), source, item, id: `${key}:${i}` }));
   for (const { item } of gear) {
     add(ITEM_EFFECTS[cardIdOf(item)], item.name, item, `item ${item.id}`);
     for (const up of item.upgrades || []) add(UPGRADE_EFFECTS[up?.name], `${up?.name} (${item.name})`, item, `upgrade ${up?.id || up?.name}@${item.id}`);

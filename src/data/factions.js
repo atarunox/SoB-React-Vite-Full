@@ -8,4 +8,14 @@ const FACTIONS = {
   'Republic of Tar-Kon': { noLootXp: true },
   'The Union': { keepsToken: 5 },
 };
-export const factionOf = (hero) => FACTIONS[hero?.selectedFaction?.name] || null;
+// The Strike Team's Faction cards share the names, not the rules. Their ids start with "strike_".
+const STRIKE_FACTIONS = {
+  'Royal Foundry': { mods: { 'Max Corruption': -2 }, strikePerMutation: 1 },
+  'Shintaro Core': { mods: { Armor: '5+' } },
+  'Kharkarus Konfederacy': { mods: { 'Max Strike': -1 } },
+  'Liberation Army': { keywords: ['Fanatic'], endSanity: { success: 1, failed: -2 } },
+  'Republic of Tar-Kon': {},
+  'The Union': {},
+};
+export const isStrikeFaction = (f) => /^strike_/.test(f?.id || '');
+export const factionOf = (hero) => (isStrikeFaction(hero?.selectedFaction) ? STRIKE_FACTIONS : FACTIONS)[hero?.selectedFaction?.name] || null;

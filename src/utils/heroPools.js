@@ -3,6 +3,8 @@
 import { printedHero } from './heroCard.js';
 import { CLASSIC_HEROES } from '../data/classicHeroes.js';
 import { deckMods } from '../data/heroDecks.js';
+import { factionOf } from '../data/factions.js';
+import { mutationsOf } from './conditionList.js';
 import { progressionEffects } from './progression.js';
 import { collectGearMods } from './calculateStats.js';
 import { equippedItems } from './items.js';
@@ -38,8 +40,9 @@ export function heroPool(hero) {
   if (!name) return null;
   const stat = shaman ? 'Spirit Magik' : 'Max ' + name;
   const base = shaman ? CLASSIC_HEROES['Dark Stone Shaman'].special : printed ? Number(printed[2]) : gunslinger ? SIX_SHOOTER : name === 'Fury' ? 2 : 0;
-  const max = [card, collectGearMods(hero.gear || {}), ...deckMods(hero), ...progressionEffects(hero)]
+  let max = [card, collectGearMods(hero.gear || {}), ...deckMods(hero), factionOf(hero)?.mods, ...progressionEffects(hero)]
     .reduce((sum, e) => sum + (Number(e?.[stat]) || 0), base + printedOnGear(hero.gear || {}, name, stat));
+  if (name === 'Strike') max = Math.max(0, max + (factionOf(hero)?.strikePerMutation || 0) * mutationsOf(hero).length - (Number(hero.strikePenalty) || 0));
   const refills = REFILL.includes(name);
   const saved = hero[poolField(name)];
   const value = Number(saved ?? (STARTS_FULL.includes(name) ? max : 0)) || 0;
@@ -53,5 +56,6 @@ export function fillForAdventure(hero, random = Math.random) {
     const more = ((hero.selectedClassCard || hero.classCard)?.name === 'Hero of Legend' ? 1 : 0) + ([].concat(hero.upgradeTree || []).some((s) => s?.name === 'A Watchful Eye') ? 1 + Math.floor(random() * 3) : 0);
     return { [pool.field]: Math.min(pool.max, 1 + more) };
   }
+  if (pool?.name === 'Strike') return { [pool.field]: (hero.selectedClassCard || hero.classCard)?.name === 'Heavy Hitter' ? pool.max : 0 };
   return ['Dead Eye', 'Honor'].includes(pool?.name) ? { [pool.field]: pool.max } : {};
 }

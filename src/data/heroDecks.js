@@ -1,5 +1,6 @@
 // The Gambler's, Preacher's and other Heroes' own card decks. Texts and pictures are from the
 // printed cards. A deck with no cards has not been scanned: players add theirs by name.
+import { STRIKE_DECKS, TEAM_DECK } from './strikeTeam.js';
 import { GIFT_DECKS, LEGEND_DECKS } from './legendHeroes.js';
 const card = (name, cost, text, extra = {}) => ({ id: name.toLowerCase().replace(/[^a-z]+/g, '-').replace('-s-', 's-'), name, cost, text, ...extra });
 const withArt = (deck) => ({ ...deck, cards: deck.cards.map((c) => ({ ...c, image: `/assets/images/heroCards/${c.id}.jpg` })) });
@@ -12,6 +13,7 @@ const form = (name, target, power, xp, text) => spell(name, target, power, text 
 
 export const HERO_DECKS = {
   ...LEGEND_DECKS,
+  ...STRIKE_DECKS,
   tricks: withArt({ name: 'Gambling Tricks', one: 'Gambling Trick', cards: [
     card("Fortune's Favor", 1, 'Starting Trick. Spend 1 Fortune to reroll a just-rolled die, even if rerolled before. May also force any single die on a Chart roll to be Re-rolled, except a Hero’s level-up chart or another Hero’s Chart roll against their wishes.', { starting: true }),
     card('Ace in the Hole', 1, 'If empty spend 1 Fortune to store a rolled 6 and reroll that die. If occupied spend 1 Fortune and pass Luck 5+ to replace a just-rolled die with the stored 6, removing it.', x(10)),
@@ -166,6 +168,10 @@ function giftSlots(has, held) {
     gods[0] && { key: 'gift:0', from: [gods[0]], draw: 1, keep: 1, why }, gods[1] && { key: 'gift:1', from: [gods[1]], draw: 1, keep: 1, why },
     gods[0] && has('Vested Interest') && { key: 'gift:extra', from: gods, draw: 1, keep: 1, why }].filter(Boolean);
 }
+// Every Adventure a Strike Team Hero adds 1 card to the pool. adventureEffects.js counts them (teamDue) and rolls the deck (teamFrom).
+const teamDecks = (hero) => ['team', TEAM_DECK[hero?.selectedFaction?.name]].filter(Boolean);
+const strike = { title: 'Team Ability cards', decks: Object.keys(STRIKE_DECKS), fixed: [], start: [], extra: 1,
+  slots: (has, held, hero) => (hero.teamDue > 0 ? [{ key: 'team', from: has('Pride') || !hero.teamFrom ? teamDecks(hero) : [hero.teamFrom], draw: 1, keep: held.filter((e) => e.from === 'team').length + hero.teamDue, why: 'Start of the Adventure' }] : []) };
 /** What each class starts with. `fixed` cards are always theirs: [deck, name]. */
 export const DECK_CLASSES = {
   gambler: { title: 'Gambling Tricks', decks: ['tricks'], fixed: [['tricks', "Fortune's Favor"]], start: [start(['tricks'])] },
@@ -177,6 +183,7 @@ export const DECK_CLASSES = {
   assassin: { title: 'Ninja Clan', decks: ['clan'], fixed: [], start: [start(['clan'], 4, 1)] },
   daimyo: { title: 'Battle Tactics', decks: TACTICS, fixed: [], start: [start(TACTICS), start(TACTICS)] },
   greekchampion: { title: 'Patron, Nemesis and Gifts', decks: ['patron', 'nemesis', ...GIFT_DECKS], fixed: [], start: [start(['patron']), start(['nemesis'], 1, 1)], slots: giftSlots, extra: 1 },
+  trederransergeant: strike, trederranengineer: strike, trederranlegionnaire: strike, trederranspecialist: strike,
   questingknight: { title: 'Heraldry and Quest', decks: ['heraldry', 'quest'], fixed: [], start: [start(['heraldry']), start(['quest'], 1, 1)], slots: (has) => (has('Coat of Arms') ? [{ key: 'heraldry:2', from: ['heraldry'], draw: 2, keep: 1, why: 'Coat of Arms' }] : []), extra: 1 },
 };
 /** Starting Upgrades that add a card, or a deck to a class without one. */

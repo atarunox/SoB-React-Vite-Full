@@ -19,7 +19,7 @@ const FEUDAL = new Set(Object.keys(FORTRESS_HEROES).map(keyOf));
 export function personalDeck(heroClass) {
   const key = keyOf(heroClass);
   const count = key === 'drifter' ? 2 : 1;
-  if (key === 'trederranveteran') return { name: 'Trederran', own: true, count, cards: personalItems.filter(trederra) };
+  if (key.startsWith('trederran')) return { name: 'Trederran', own: true, count, cards: personalItems.filter(trederra) };
   if (key === 'jargononative') return { name: 'Jargono', own: true, count, cards: personalItems.filter(jargono) };
   if (key === 'greekchampion') return { name: 'Greek', own: true, count, cards: personalItems.filter(greek) };
   if (key === 'questingknight') return { name: 'Knight', own: true, count, cards: personalItems.filter(knight) };

@@ -12,6 +12,7 @@ import { ALLY_WEAPONS } from '../src/data/allies.js';
 import * as dec28 from '../src/data/items/dec28Cards.js';
 import * as oneShot from '../src/data/oneShot.js';
 import * as personalMod from '../src/data/items/personalItems.js';
+import { STRIKE_CLASS_CARDS } from '../src/data/strikeTeam.js';
 
 const items = new Map();
 const walk = (x) => {
@@ -33,7 +34,8 @@ test('every table entry matches a real item, ability or class card', () => {
   const trees = fs.readdirSync('src/data/skillTrees').map((f) => fs.readFileSync(`src/data/skillTrees/${f}`, 'utf8')).join('')
     + fs.readFileSync('src/data/levelingCharts/jargononativeLevelingChart.js', 'utf8');
   for (const name of Object.keys(SKILL_EFFECTS)) assert.ok(trees.replace(/\\/g, '').includes(name), name);
-  const cards = fs.readFileSync('src/data/heroClassCards.js', 'utf8') + fs.readFileSync('src/data/fortressHeroes.js', 'utf8') + fs.readFileSync('src/data/legendHeroes.js', 'utf8');
+  const cards = fs.readFileSync('src/data/heroClassCards.js', 'utf8') + fs.readFileSync('src/data/fortressHeroes.js', 'utf8') + fs.readFileSync('src/data/legendHeroes.js', 'utf8') + fs.readFileSync('src/data/strikeTeam.js', 'utf8')
+    + Object.keys(CLASS_CARD_EFFECTS).filter((n) => n.endsWith(' (Strike Team)') && STRIKE_CLASS_CARDS['Trederran - Engineer'].factions.some((x) => n === x.name + ' (Strike Team)')).join();
   for (const name of Object.keys(CLASS_CARD_EFFECTS)) assert.ok(cards.includes(name), name);
 });
 

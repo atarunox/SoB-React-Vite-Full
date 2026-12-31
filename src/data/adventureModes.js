@@ -132,7 +132,7 @@ const FORTRESS_MODES = [
       ['Hope', 'Whenever a Threat card is drawn, each Hero may Recover a Grit or remove a Corruption Point.']] },
 ];
 
-// Adventure cards of the 2021 Kickstarter packs, scanned 30 December 2026. The Ragnarok Encounters and the back of the City of Gold card are not scanned yet.
+// Adventure cards of the 2021 Kickstarter packs, scanned 30 December 2026. The Ragnarok Encounters are not scanned yet. The City of Gold card has its cover on one side and all of its rules on the other.
 const TRIBAL = (health) => ({ name: 'A Lost City of Legend', text: `+2 Damage on its Attacks and +${health} Health.`, stats: { damage: 2, health } });
 const PLEDGE_MODES = [
   { id: 'cityOfGold', name: 'City of Gold Adventure', pack: 'Valley of the Serpent Kings', needs: [], deck: valleyEncounters.filter((c) => c.stamp), deckName: 'City of Gold', chance: 4, from: 3,

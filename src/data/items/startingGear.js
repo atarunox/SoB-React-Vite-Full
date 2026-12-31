@@ -10,6 +10,7 @@ import { gearCards } from './gearCards.js';
 import { ADVENTURE_HEROES } from '../adventureHeroes.js';
 import { FORTRESS_GEAR, FORTRESS_HEROES } from '../fortressHeroes.js';
 import { LEGEND_GEAR } from '../legendHeroes.js';
+import { STRIKE_GEAR } from '../strikeTeam.js';
 import { newItem, fitsSlot, isRealItem, equippedItems, HANDS } from '../../utils/items.js';
 
 // Starting cards that are not in the Gear deck. They stay out of gearCards so
@@ -22,6 +23,7 @@ const card = (id, name, slot, extra = {}) => ({ id, name, slot, starting: true,
 export const STARTING_CARDS = [
   ...FORTRESS_GEAR,
   ...LEGEND_GEAR,
+  ...STRIKE_GEAR,
   // The Sorcerer's Starting Upgrade. Its card has not been scanned.
   card('spell_elemental_blast', 'Elemental Blast', 'Spell'),
   { id: 'marshal_badge', name: 'Marshal Badge', slot: 'Badge', starting: true, twoHanded: false,
@@ -92,7 +94,7 @@ export const CLASS_STARTING_GEAR = {
   wanderingsamurai: { items: ['wanderers_katana'], source: 'printed Hero sheet' },
 };
 
-const itemIdNamed = (name) => STARTING_CARDS.find((c) => c.name === name && (c.id.startsWith('starter_') || LEGEND_GEAR.includes(c))).id;
+const itemIdNamed = (name) => STARTING_CARDS.find((c) => c.name === name && (c.id.startsWith('starter_') || LEGEND_GEAR.includes(c) || STRIKE_GEAR.includes(c))).id;
 for (const [name, h] of Object.entries(ADVENTURE_HEROES))
   CLASS_STARTING_GEAR[name.toLowerCase().replace(/[^a-z0-9]/g, '')] = { items: h.startingItems.map(itemIdNamed), source: 'printed Hero sheet' };
 

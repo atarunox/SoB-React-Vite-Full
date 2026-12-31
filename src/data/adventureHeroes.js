@@ -1,5 +1,6 @@
 // Read off the printed Hero sheets in Bryan's scans. Rules are condensed.
 // The Greek Champion and Questing Knight have their cards in legendHeroes.js. The others still need their charts, decks and starting cards scanned.
+import { STRIKE_HEROES } from './strikeTeam.js';
 const hero = (skills, [ranged, melee], [health, defense], [sanity, willpower], keywords, abilities, startingItems, extra = {}) => {
   const [Agility, Cunning, Spirit, Strength, Lore, Luck, Initiative] = skills;
   return {
@@ -24,6 +25,7 @@ const viking = (rage) => [
 const proud = { maxCorruption: 4 };
 
 export const ADVENTURE_HEROES = {
+  ...STRIKE_HEROES,
   'Conquistador - Explorer': hero([3, 3, 2, 2, 4, 1, 4], ['4+', '4+'], [12, '4+'], [10, '4+'],
     ['Spanish', 'Soldier'], conquistador, ["Explorer's Armor", 'Morion Helmet', 'Spanish Sword'], proud),
   'Conquistador - El Capitan': hero([2, 4, 1, 3, 3, 2, 3], ['4+', '4+'], [12, '4+'], [10, '4+'],

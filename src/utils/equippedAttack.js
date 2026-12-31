@@ -114,8 +114,8 @@ export async function equippedAttack({option,picks,scopes,hero,enemy,ui,getStat,
     }
     // Elemental Blast: each Hit counts as D3 Hits.
     for (const h of [...hits]) if (h.p.hitsEach) {
-      const n=await die(h.p.hitsEach,h.p.name+' Hits');
-      log.push(h.p.name+' '+h.p.hitsEach+' ['+n+'] · '+n+' Hits');
+      const n=h.p.hitsEach==='2|3' ? h.r>=6 ? 3 : 2 : await die(h.p.hitsEach,h.p.name+' Hits');
+      log.push(h.p.name+(h.p.hitsEach==='2|3' ? '' : ' '+h.p.hitsEach+' ['+n+']')+' · '+n+' Hits');
       hits.splice(hits.indexOf(h),1,...Array.from({length:n},()=>({...h,bonuses:[]})));
     }
   }

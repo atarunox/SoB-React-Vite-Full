@@ -93,7 +93,7 @@ test('Spider pack: Webbed Egg Sacks and Worlds without a Threat deck', async () 
   }
   assert.deepEqual([(await rollSpec({ roll: () => [1] }, 'D3-1')).total, (await rollSpec({ roll: () => [3] }, 'D3-1')).total, (await rollSpec({ roll: () => [3] }, 'D3+1')).total], [0, 2, 4]);
   const pool = threatPool('Trederra', 'low');
-  assert.equal(pool.cards.length, deck('low').length + 1);
+  assert.equal(pool.cards.length, deck('low').length + 1 + 4); // plus the Rival Enemies;
   const spiders = pool.cards.find((c) => c.name === 'Trench Spiders and Egg Sacks');
   assert.deepEqual(buildThreatGroups(spiders, 'Trederra', S, posse).map((g) => g.name), ['Trench Spiders', 'Egg Sacks']);
 });

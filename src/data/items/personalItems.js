@@ -1,4 +1,5 @@
 import { FEUDAL_PERSONAL } from './feudalGear.js';
+import { STRIKE_PERSONAL } from '../strikeTeam.js';
 import { LEGEND_PERSONAL } from '../legendHeroes.js';
 import { DEC28_PERSONAL } from './dec28Cards.js';
 // Personal Item cards, read off the physical cards in May 2026.
@@ -219,4 +220,5 @@ export const personalItems = [
   ...DEC28_PERSONAL,
   ...FEUDAL_PERSONAL,
   ...LEGEND_PERSONAL,
+  ...STRIKE_PERSONAL,
 ];

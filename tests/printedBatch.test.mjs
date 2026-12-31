@@ -67,7 +67,7 @@ test('printed effects scale by roll, figures and Hero count',()=>{
 test('physical copies do not multiply definitions or mix worlds and prices',()=>{
   assert.equal(printedArtifacts.length,49);
   unique(printedArtifacts); unique(personalItems);
-  assert.equal(personalItems.length,76);
+  assert.equal(personalItems.length,82);
   assert.equal(personalItems.filter(c=>c.name==='Weathered Newspaper').length,1);
   assert.equal(gearCards.filter(c=>c.id==='dark_stone_blade').length,1);
   assert.ok(!otherWorldArtifacts.some(c=>c.id==='dark_stone_blade'));
