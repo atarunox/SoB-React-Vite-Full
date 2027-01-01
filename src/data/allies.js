@@ -4,7 +4,9 @@ const pic = (name) => `/assets/images/heroCards/ally-${name}.jpg`;
 const skills = (n) => ({ Strength: n, Agility: n, Cunning: n, Spirit: n, Lore: n, Luck: n });
 
 /** What an Ally fights with. Stats are in items/weaponProfiles.js. */
+import { expeditionAllies, expeditionWeapons } from './adventureAllies.js';
 export const ALLY_WEAPONS = [
+  ...expeditionWeapons,
   { id: 'ally_blacksmith_tools', name: 'Blacksmith Tools', slot: 'Hand Weapon', twoHanded: true, tags: ['Hand Weapon'], effects: ['Melee Hits use the Peril Die for Damage.'] },
   { id: 'ally_pick_axe', name: 'Pick Axe', slot: 'Hand Weapon', tags: ['Hand Weapon'], effects: ['+1 Damage on Melee Hits.'] },
   { id: 'ally_pistol', name: 'Pistol', slot: 'Gun', tags: ['Gun', 'Pistol'], effects: ['Range 6, Shots 2.'] },
@@ -244,6 +246,7 @@ export const ALLY_CARDS = {
       { name: 'Human Speech', text: 'Whenever a Growing Dread card is drawn, roll a D6. On the roll of 6, cancel it. On the roll of 1, draw another Growing Dread card.' },
     ] },
   },
+  ...expeditionAllies,
 };
 
 /** Specialty cards. One can be bought with an Advanced Ally. cost is added to his price. */

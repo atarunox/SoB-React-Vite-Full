@@ -510,7 +510,9 @@ export const WARBANDS = [
 ];
 const isWarband = (name) => /^(?:wasteland |scavenger )*(?:scavengers?|scavenger heav(?:y|ies)|warlord|heavy)$/i.test(name || '');
 
+import { packTraits } from './missionPackThreats.js';
 completeTraits(ENEMY_TRAITS, PACK_TRAITS, OTHER_TRAITS);
+Object.assign(ENEMY_TRAITS, {'Monarchy Iron Swords':packTraits.monarchy,'Cobarri Headhunters':packTraits.cobarri,'Prometheon Defenders':packTraits.prometheon});
 for (const [name, cards] of Object.entries(FORTRESS_TRAITS)) ENEMY_TRAITS[name] = { cards };
 PACK_TRAITS['Feudal Bandits'] = { label: 'Infamous Gang', on: 'Infamous', cards: FEUDAL_GANGS };
 

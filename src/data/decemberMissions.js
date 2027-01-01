@@ -1,0 +1,28 @@
+// Each summary links to its printed objectives and to the common campaign rules.
+// Keep conditional payouts manual so that finding a Clue alone never pays a reward.
+function mission(name,page,setup,goal,objective,win,lose,more={}) {
+  const intro=page<100?87:page===108?107:page<130?111:132;
+  return {name,page,setup,goal,steps:[['Finish',objective]],rules:page===108?[]:[['Enemy theme','Use the pack’s themed Adventure rules and its Common Enemy. See the linked rules for the chart and campaign modifiers.']],
+    win:[{plain:win}],lose:[{plain:lose}],references:[intro,...(page===108?[]:[intro+1])],...more};
+}
+export const decemberMissions = {
+  'Cobarri Headhunters':[
+    mission('Trophy Hunt',89,'Start in the Swamps of Jargono. Prepare a Hunt deck of Threats containing a Beast.','Hunt large Beasts for trophies.','After a Fight against Beasts, choose whether to press on. Defeat the fourth Hunt Threat or head back early with trophies.','Each Hero gets $200 (top Stage), $400 (middle) or $800 (bottom).','Each Hero rolls D6 in addition to KO rolls. 1–2 Madness, 3–4 Injury, 5–6 escape.',{home:'Swamps of Jargono'}),
+    mission('Deadliest Prey',90,'Start in the Swamps of Jargono. No Gates or fleeing. Resolve a trap at each Clue.','Find 7 Door icons on Exploration Tokens. Gates do not count.','At 7 or more Doors, resolve all Growing Dread and finish the final Exploration Token.','Each Hero chooses +1 Sanity or +1 Health.','Each Hero discards one Gear or Artifact card of their choice.',{home:'Swamps of Jargono',hold:8}),
+    mission('Coiled to Strike',91,'Start at the Entrance. Use two Exploration Tokens per Room and resolve both in the order you choose.','Clear four Rooms to secure the camp.','Passages do not count. Fully resolve the four Rooms and defeat all Enemies.','Each Hero gains $200 per Clue and may remove an Injury, Madness, Mutation or Curse.','Each Hero loses 2 Sanity permanently.'),
+    mission('The Serpent’s Lair',92,'Set the Cobarri Camp Site aside. Prepare four hidden Story Characters.','Rescue the captives and defeat the Huntmaster.','The first Clue opens a Gate. The third leads to the Camp Site. Resolve its Epic Attack and defeat every Enemy.','All Heroes gain 50 XP and $200. Draw one Loot per saved Story Character for each Hero.','Lose 1 Sanity permanently per Story Character still by the Depth Track. Gain Tainted by Poison.',{clues:3,continuation:93})
+  ],
+  'Crimson Hand Dark Acolytes':[
+    mission('Reliquary',108,'Start on a T-Junction with open Doors in an Earth-based World. Roll D3 for the Relic.','Steal the Relic and escape the maze.','Take the cursed Relic at the first Clue. At the third, reveal Growing Dread, resolve Relic Thieves and clear the board.','Each Hero gets D6 × $150. The carrier may keep the Relic instead.','Each Hero takes 2D6 Corruption Hits.',{clues:3,rules:[['Relic Thieves','Add Dark Acolytes at every Clue. On the last Clue a roll of 1–2 replaces them with an Epic Threat including the High Priest.']]})
+  ],
+  'Prometheon Defenders':[
+    mission('Recharge',113,'Start on Targa Plateau. Choose a Battery Pack carrier. Gates count as Doors.','Charge the Battery Pack before leaving.','Search for power nodes. After adding Charge, head back with 3 or more Charges. At 10 you must return.','Each Hero gains 10 XP and $100 per Charge. At 5+ the carrier gains 50 extra XP. At 7+ each Hero may draw an Artifact.','Each Hero loses 1 Max Grit and 1 Max Ability Token until the next successful Adventure.',{home:'Targa Plateau'}),
+    mission('Shattered Timeline',114,'Prepare Future Heroes and a pool of Paradox tokens.','Return to Targa and confront the Intelligence.','The first Clue opens a Gate. Use the Objective Room instructions and resolve Paradox at the end.','Each Hero gains 50 XP and D6 × $100.','Each Hero loses 100 XP, plus 1 permanent Sanity per Paradox token they had. Discard all Paradox tokens.',{continuation:115})
+  ],
+  'Trederran Monarchy':[
+    mission('Broken Ground',134,'Choose a World. Gates count as Doors. Use the Monarchy theme.','Sabotage the Mole-Mite Assault Drills.','Resolve the guards at each Clue. After the second sabotage decide whether to press on. Four ends the Mission.','Each Hero gains 25 XP and $100 per Drill. At four, each also draws a Trederra Artifact.','Monarchy Enemies permanently gain +1 Damage against you.'),
+    mission('The Ice Queen’s Edict',135,'Use the Primary World. Build three search routes and prepare four face-down Search decks.','Drive off three Search Teams before they find the target.','Resolve the Search chart. Clear each guarded Search Room and check the Loot count.','Each Hero draws an Artifact.','Start the next Adventure with D3 extra Growing Dread. See the sheet for campaign penalties.',{continuation:136}),
+    mission('Into the Underground',137,'Start in the Trederran Underground Tunnels. Set aside the Frozen Chamber and prepare Key Target tokens.','Plant explosives in the tunnels.','Place the Objective Room when the party reaches the star. Detonate after reaching it and defeating every Enemy.','Each Hero may draw one Loot per Clue. Add 2 to Loot rolls, capped at the chart maximum.','Each Hero suffers Kharkadon Bite. See the printed Injury.',{home:'Trederra'}),
+    mission('The Devil’s Run',138,'Start in the Frozen Chamber. Prepare the escape route and move back toward the Entrance.','Escape before the tunnels collapse.','Reach the exit, then escape through the Gate. Check the blast and falling debris for Heroes left behind.','Each Hero gains 40 XP and may draw 3 Loot cards.','Each Hero still on the board rolls an extra Injury using D8.',{home:'Trederra'})
+  ]
+};

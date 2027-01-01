@@ -21,7 +21,7 @@ const deck = (level) => printedThreats.filter((c) => c.world === 'Mines' && c.le
 const total = (cards) => cards.reduce((n, c) => n + (c.copies || 1), 0);
 
 test('the Low and Medium Mine Threat decks hold what is in the box, with the Spider and Warden packs', () => {
-  assert.deepEqual([total(deck('low')), total(deck('medium'))], [69, 97]);
+  assert.deepEqual([total(deck('low')), total(deck('medium'))], [70, 98]);
   const dead = deck('medium').find((c) => /Hungry Dead \+ 2/.test(c.name) && /Tentacles/.test(c.name));
   assert.equal(dead.enemies.find((e) => e.name === 'Hungry Dead').quantity, 'Peril');
   assert.deepEqual(deck('medium').filter((c) => /Black Fang/.test(c.name)).map((c) => !!c.rules), [true, false]);
@@ -93,7 +93,7 @@ test('Spider pack: Webbed Egg Sacks and Worlds without a Threat deck', async () 
   }
   assert.deepEqual([(await rollSpec({ roll: () => [1] }, 'D3-1')).total, (await rollSpec({ roll: () => [3] }, 'D3-1')).total, (await rollSpec({ roll: () => [3] }, 'D3+1')).total], [0, 2, 4]);
   const pool = threatPool('Trederra', 'low');
-  assert.equal(pool.cards.length, deck('low').length + 1 + 4); // plus the Rival Enemies;
+  assert.equal(pool.cards.length, deck('low').length + 2 + 4); // plus the Rival Enemies;
   const spiders = pool.cards.find((c) => c.name === 'Trench Spiders and Egg Sacks');
   assert.deepEqual(buildThreatGroups(spiders, 'Trederra', S, posse).map((g) => g.name), ['Trench Spiders', 'Egg Sacks']);
 });

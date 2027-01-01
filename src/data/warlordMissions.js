@@ -1,7 +1,7 @@
 // The Missions in the Warlord pledge booklet, read off Bryan's scans of 30 December 2026. Same format as missions.js, which
 // passes in its shared rules. home: the World it starts in. threatsFrom: the World whose Threats are used everywhere.
 import { NORSE, VALLEY } from '../utils/settingNames.js';
-const TANK = 'The app has no sheet for the MkIIs Scout Tank yet. Use your own, with its Tank Weapons of War cards (Main, Support and Sponson) and a Trederran Faction card for extra challenge.';
+const TANK = 'Use the MkIIs Scout Tank with its Tank Weapons of War cards (Main, Support and Sponson) and a Trederran Faction card for extra challenge.';
 
 export const warlordMissions = ({ NO_GATES, DREAD, p, act }) => ({
   [VALLEY]: [

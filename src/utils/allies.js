@@ -25,7 +25,7 @@ const here = (a) => !a.dead && !a.over;
 export function sideOf(ally) {
   const card = ALLY_CARDS[ally.card], side = ally.own || card?.[ally.kind] || {};
   const rules = side.rules || ALLIES.find((a) => a.name === card?.name)?.rules || [];
-  return { ...side, rules, type: card?.type || 'Ally', keywords: card?.keywords || [], chart: card?.upgrades, warps: card?.mutations };
+  return { ...side, rules, type: card?.type || 'Ally', keywords: card?.keywords || [], chart: ally.card === 'trenchMutant' ? null : card?.upgrades, warps: card?.mutations };
 }
 export const specialtyOf = (a) => ALLY_SPECIALTIES.find((s) => s.id === a?.specialty && s.card === a.card) || null;
 export const specialtiesFor = (card) => ALLY_SPECIALTIES.filter((s) => s.card === card);
@@ -44,10 +44,10 @@ export function allyNumbers(ally, posse = []) {
   for (const t of traits) for (const [k, v] of Object.entries(t.stats || {})) stats[k] = num(stats[k]) + v;
   for (const t of traits) for (const [k, v] of Object.entries(t.perMutation || {})) stats[k] = num(stats[k]) + v * (ally.mutations || []).length;
   const twisted = traits.reduce((s, t) => s + num(t.healthPerMutation), 0) * (ally.mutations || []).length;
-  if (stats.Move != null) stats.Move = Math.max(0, stats.Move);
+  if (Number.isFinite(stats.Move)) stats.Move = Math.max(0, stats.Move);
   const plus = (k) => traits.reduce((s, t) => s + num(t[k]), 0), load = { weight: 0, darkStone: 0, tokens: 0, ...side.carry };
   for (const t of traits) for (const [k, v] of Object.entries(t.carry || {})) load[k] += v;
-  const special = traits.find((t) => t.from === 'Specialty' && t.weapons), weapons = traits.some((t) => t.noWeapon) ? [] : special ? special.weapons : side.weapons || [ally.swapped && side.swap ? side.swap : side.weapon].filter(Boolean);
+  const special = traits.find((t) => t.weapons), weapons = traits.some((t) => t.noWeapon) ? [] : special ? special.weapons : side.weapons || [ally.swapped && side.swap ? side.swap : side.weapon].filter(Boolean);
   return { stats, health: Math.max(1, num(side.health) * times + n * num(up.health) + plus('health') + twisted + aura), sanity: Math.max(1, num(side.sanity) * times + n * num(up.sanity) + plus('sanity') + aura),
     resistance: Math.max(num(side.resistance) && 1, num(side.resistance) + plus('resistance')), grit: traits.reduce((s, t) => s + num(t.grit), 0), crits: traits.some((t) => t.crits),
     rangedCrits: traits.some((t) => t.rangedCrits), weapons, weapon: weapons[0] || null, keywords: [...new Set([...side.keywords, ...traits.flatMap((t) => t.keywords || [])])],
@@ -64,6 +64,14 @@ export function hirePrice(ally, hero) {
 /** Why the rules do not allow one more, or ''. */
 export function hireProblem(posse, card, kind, { hero = null, specialty = null } = {}) {
   const all = active(posse).flatMap(alliesOf).filter(here), limit = ALLY_CARDS[card]?.[kind]?.limit;
+  const data = ALLY_CARDS[card], side = data?.[kind];
+  if (side?.transformOnly) return 'A Trench Soldier becomes a Trench Mutant after two Mutations.';
+  if (side?.faction && hero?.selectedFaction?.name !== side.faction) return 'Requires ' + side.faction + '.';
+  const required = side?.requires ?? data?.requires;
+  if (required?.length && hero && !required.some(k => hasKeyword(hero,k) || hero.heroClass?.startsWith(k))
+      && !(card === 'vikingWarrior' && /^Viking/.test(hero.heroClass))
+      && !(card === 'conquistadorFootman' && /Jaguar/.test(hero.heroClass))) return 'Requires a ' + required.join(' or ') + ' Hero.';
+  if (side?.partyLimit && all.filter(a => a.card === card && a.kind === kind).length >= side.partyLimit) return 'Limit ' + side.partyLimit + ' per Posse.';
   const per = ALLY_CARDS[card]?.[kind]?.per || 'Posse', near = per === 'Hero' ? alliesOf(hero).filter(here) : all;
   if (limit && near.filter((a) => a.card === card && a.kind === kind).length >= limit) return `Limit ${limit} ${kind === ADVANCED ? 'Advanced' : 'Basic'} ${ALLY_CARDS[card].name} per ${per}.`;
   const extra = kind === ADVANCED && specialtyOf({ card, specialty });
@@ -93,6 +101,7 @@ const MINE = { currentHealth: 'health', currentSanity: 'sanity', currentCorrupti
 export function wear(ally, patch) {
   const next = { ...ally };
   for (const [k, v] of Object.entries(patch)) if (MINE[k] && v !== undefined) next[MINE[k]] = v;
+  if (ally.card === 'trenchMutant' || traitsOf(ally).some(t => t.sanityImmune)) next.sanity = ally.sanity;
   return next.health <= 0 || next.sanity <= 0 ? { ...next, health: Math.max(0, next.health), sanity: Math.max(0, next.sanity), dead: true } : next;
 }
 export const mutationDue = (ally, n) => ally.kind === ADVANCED && !ally.dead && n.resistance > 0 && num(ally.corruption) >= n.resistance;
@@ -137,6 +146,7 @@ export function mutate(ally, die) {
   const had = (ally.mutations || []).includes(die), was = allyNumbers(ally).grit;
   const swap = sideOf(ally).warps?.chart[die - 1]?.replaces;
   const next = { ...ally, corruption: 0, mutations: had ? ally.mutations : [...(ally.mutations || []).filter((m) => m !== swap), die] };
+  if (!had && ally.card === 'trenchSoldier' && ally.kind === ADVANCED && next.mutations.length >= 2) next.card = 'trenchMutant';
   return had ? { ...next, health: 0, dead: true } : grown(ally, { ...next, grit: num(ally.grit) + allyNumbers(next).grit - was });
 }
 export function levelUp(ally, die) {

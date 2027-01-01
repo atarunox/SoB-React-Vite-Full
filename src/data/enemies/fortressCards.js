@@ -95,7 +95,9 @@ export const TAKOBAKE_TRAITS = [
 ];
 
 /** The decks a Threat card or an Enemy sheet tells you to draw from. `auto` finds them by the sheet's own ability. */
+import { packTraits } from './missionPackThreats.js';
 export const ENEMY_DECKS = {
+  ...packTraits,
   ...VALLEY_ENEMY_DECKS, ...RIVAL_DECKS, troll: { name: 'Troll Trait', cards: TROLL_TRAITS },
   gang: { name: 'Infamous Feudal Bandit Gangs', cards: FEUDAL_GANGS }, storm: { name: 'Raijin Storm Lord', cards: STORM_LORDS },
   memory: { name: 'Haunted Memory', cards: MEMORIES }, relic: { name: 'Wraith Relic', cards: RELICS, auto: /^Relics of Death/ }, spectre: { name: 'Legendary Spectre', cards: SPECTRES },

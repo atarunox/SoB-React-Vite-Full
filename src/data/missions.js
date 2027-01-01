@@ -30,7 +30,9 @@ const NO_TOWN = 'The nearby Towns are destroyed. Go straight to the next Adventu
 const p = (plain) => ({ plain });
 const act = (action, text) => ({ action, text });
 
+import { decemberMissions } from './decemberMissions.js';
 const list = {
+  ...decemberMissions,
   'Ancient Gate': [{ name: 'When Worlds Collide', hold: null,
     setup: 'Start on A Mining Room with End Caps on both side exits and the Ancient Gate on the center exit. Put 3 Random World cards, each with a Gate End Cap, in the 3 World slots. The Gate starts connected to the second World.',
     goal: 'Go through the Ancient Gate to each of the 3 Worlds, Scavenge a crystal Fragment in each, and bring all 3 back to shut the Gate down.',

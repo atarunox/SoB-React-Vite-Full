@@ -629,9 +629,12 @@ function FrontierOutpostArtifactOfferPanel({ townStateApi, posseApi, uiApi }) {
 
 
 /** The Trederran Camp has its own rules and its own screen. */
+import ExpeditionCamp from './ExpeditionCamp';
 export default function TownTab(props) {
   const { state } = useAdventure(), { world } = useWorld();
-  return townKind(state, world) === 'camp' ? <><CampTab {...props} /><PackPages group="Trederran Camp"/></> : <Town {...props} />;
+  const kind = townKind(state, world);
+  if (kind === 'viking' || kind === 'conquistador') return <ExpeditionCamp kind={kind} heroId={props.heroId} />;
+  return kind === 'camp' ? <><CampTab {...props} /><PackPages group="Trederran Camp"/></> : <Town {...props} />;
 }
 
 function Town({ heroId, diceMode, changeDice }) {

@@ -28,10 +28,10 @@ test('both Mines map sets are in the deck', () => {
   assert.ok(deck.find((c) => c.id === 'void_dance_chamber').note.includes('Cross Path Passage'));
 });
 
-test('the Targa Threat deck has its 18 cards and every one builds a Fight', () => {
+test('the Targa Threat deck has its 21 cards and every one builds a Fight', () => {
   const { world, cards } = threatPool('Targa Plateau', 'low');
   assert.equal(world, 'Targa Plateau');
-  assert.equal(cards.reduce((n, c) => n + c.copies, 0), 18);
+  assert.equal(cards.reduce((n, c) => n + c.copies, 0), 21);
   for (const c of cards) for (const n of [2, 4, 6]) assert.ok(buildThreatGroups(c, world, ENEMY_CARDS, posse(n)).length, c.name + ' ' + n);
   const card = cards.find((c) => c.name === 'Damaged Guardian');
   for (const [n, wounds] of [[2, 25], [4, 15], [6, 5]]) {

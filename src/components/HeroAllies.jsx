@@ -1,3 +1,4 @@
+import { PageButton } from './PackPages';
 import React, { useState } from 'react';
 import HeroSheet from './HeroSheet';
 import IncomingHits, { manualRoll } from './IncomingHits';
@@ -42,6 +43,7 @@ function Hire({ hero, posse, busy, act, close }) {
     <label className="ally-check"><input type="checkbox" checked={free} onChange={(e) => setFree(e.target.checked)} /> Free, from a card or event. This Adventure only.</label>
     {side === ADVANCED && senior && <label className="ally-check"><input type="checkbox" checked={veteran} onChange={(e) => { setVeteran(e.target.checked); setPaid(''); }} /> Veteran: double cost, double Health and Sanity</label>}
     {!free && <label>Price<input type="number" inputMode="numeric" min="0" value={paid} placeholder={String(hirePrice(spec, hero))} onChange={(e) => setPaid(e.target.value)} /></label>}
+    {view.image?.includes('/adventure-packs/') && <PageButton number={parseInt(view.image.split('/').pop(),10)}>Open printed Ally card</PageButton>}
     {view.image && <img className="ally-card" src={view.image} alt={`${known.name}, ${side} side`} />}
     {!view.image && known && <Rules side={view} />}
   </HeroSheet>;
@@ -114,7 +116,7 @@ function Sheet({ hero, ally, posse, busy, act, manual, close, tell }) {
     {big && <>
       <div className="ally-steps">
         <Step label="Health" value={ally.health} max={n.health} busy={busy} less={() => step('currentHealth', -1)} more={() => step('currentHealth', 1, n.health)} />
-        <Step label="Sanity" value={ally.sanity} max={n.sanity} busy={busy} less={() => step('currentSanity', -1)} more={() => step('currentSanity', 1, n.sanity)} />
+        {ally.card !== 'trenchMutant' && <Step label="Sanity" value={ally.sanity} max={n.sanity} busy={busy} less={() => step('currentSanity', -1)} more={() => step('currentSanity', 1, n.sanity)} />}
         <Step label="Corruption" value={ally.corruption || 0} max={n.resistance || undefined} busy={busy} less={() => step('currentCorruption', -1)} more={() => step('currentCorruption', 1)} />
         {n.grit > 0 && <Step label="Grit" value={ally.grit || 0} max={n.grit} busy={busy} less={() => step('currentGrit', -1)} more={() => step('currentGrit', 1, n.grit)} />}
         <Step label="Ally XP" value={ally.xp || 0} busy={busy} less={() => set((a) => ({ ...a, xp: a.xp - 1 }))} more={() => set((a) => ({ ...a, xp: (a.xp || 0) + 1 }))} />
@@ -139,6 +141,7 @@ function Sheet({ hero, ally, posse, busy, act, manual, close, tell }) {
         {(n.carry.darkStone > 0 || load.darkStone > 0) && <Step label="Dark Stone" value={load.darkStone} max={ally.dead ? load.darkStone : Math.min(n.carry.darkStone, load.darkStone + (Number(hero.darkStone) || 0))} busy={busy} less={() => act((h) => moveStone(h, id, -1))} more={() => act((h) => moveStone(h, id, 1))} />}
       </details>}
       {big && <p className="ally-fine">{side.noAttack ? 'Draws no Loot, and does not Explore or take Skill tests.' : 'Fights like a Hero, but gets no Critical Hits unless its card says so, draws no Loot, and does not Explore or take Skill tests.'}</p>}</>
+    {side.image?.includes('/adventure-packs/') && <PageButton number={parseInt(side.image.split('/').pop(),10)}>Open printed Ally card</PageButton>}
     {side.image ? <img className="ally-card" src={side.image} alt={`${name} card`} /> : <Rules side={side} />}
     {extra && <details><summary>Specialty card</summary><img className="ally-card" src={extra.image} alt={extra.name} loading="lazy" /></details>}
     {big && side.chart && <details><summary>Upgrade and Mutation cards</summary><img className="ally-card" src={side.chart.image} alt="Upgrades" loading="lazy" /><img className="ally-card" src={side.warps.image} alt="Mutations" loading="lazy" /></details>}
@@ -163,7 +166,7 @@ export default function HeroAllies({ hero, diceMode }) {
     {told && <p role="status" className="ally-note">{told}</p>}
     {mine.map((a) => { const n = allyNumbers(a, team), side = sideOf(a), big = a.kind === ADVANCED; return <button key={a.uid} type="button" className="ally-row" onClick={() => setOpen(a.uid)}>
       {side.image && <img src={side.image} alt="" loading="lazy" />}<span><strong>{allyNamed(a)}{specialtyOf(a) && ` · ${specialtyOf(a).name}`}</strong>
-        <small>{a.dead ? 'Killed' : a.over ? 'Keep him or let him go' : big ? `Health ${a.health}/${n.health} · Sanity ${a.sanity}/${n.sanity}` : 'Basic Ally'}</small>
+        <small>{a.dead ? 'Killed' : a.over ? 'Keep him or let him go' : big ? `Health ${a.health}/${n.health}${a.card === 'trenchMutant' ? '' : ' · Sanity '+a.sanity+'/'+n.sanity}` : 'Basic Ally'}</small>
         {big && mutationDue(a, n) && <small className="ally-alert">Mutation roll owed</small>}{big && !a.dead && side.chart && a.xp >= side.chart.xp && <small>Ready to level up</small>}</span></button>; })}
     <button type="button" className="btn ally-wide" onClick={() => setOpen('hire')}>Hire an Ally</button>
     {open === 'hire' && <Hire {...{ hero, busy, act }} posse={team} close={() => setOpen(null)} />}

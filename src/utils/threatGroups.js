@@ -96,7 +96,15 @@ export function buildThreatGroups(card,world,ENEMY_CARDS,posse,extraElite = 0,wa
       threatCard: card
     }, eg.cards);
   });
-  return groups.every(Boolean) ? joinWarband(groups, warmaster) : [];
+  if (!groups.every(Boolean)) return [];
+  // These Epic cards give the leader the same Trait as the escort.
+  for (let i=0; i<groups.length-1; i++) {
+    if (['Huntmaster','Defender Primus','Guard Captain'].includes(groups[i].name)) {
+      const trait = groups[i+1].traits?.[0];
+      if (trait) groups[i] = addTrait(groups[i],{...trait,stats:trait.stats || {}},trait.note);
+    }
+  }
+  return joinWarband(groups, warmaster);
 }
 
 /** One model, or each of them, gets a card of its own: it is tracked as its own group. */

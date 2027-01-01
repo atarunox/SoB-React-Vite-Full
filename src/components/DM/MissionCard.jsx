@@ -16,7 +16,9 @@ const Fold = ({ title, children, ...rest }) => <details className="rounded borde
 
 export function MissionText({ mission: m }) {
   return <div className="space-y-3 text-sm">
-    {m.page && <div className="pack-hand"><PageButton number={m.page}>Printed mission · {m.name}</PageButton></div>}
+    {m.page && <div className="pack-hand"><PageButton number={m.page}>Printed mission · {m.name}</PageButton>
+      {m.continuation && <PageButton number={m.continuation}>Objectives &amp; results</PageButton>}
+      {m.references?.map(n=><PageButton key={n} number={n}/>)}</div>}
     <p><b>Goal.</b> {m.goal}</p>
     <p><b>Set up.</b> {m.setup}</p>
     <Rows title="Special Rules" rows={m.rules} />

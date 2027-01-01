@@ -129,7 +129,8 @@ export function drawEnemyCards(group, wanted = [], random = Math.random) {
       notes.push(`${deck.name} roll: ${die}${die >= 4 ? '.' : ', no card.'}`);
       if (die < 4) continue;
     }
-    give(deck.name, name ? deck.cards.find((c) => c.name === name) : draw(deck.cards));
+    const remaining = deck.cards.filter(c => !named(next).some(t => t.name === c.name));
+    give(deck.name, name ? deck.cards.find((c) => c.name === name) : draw(remaining));
   }
   // The sheet's own rule. Legendary Spectres lose it, and a Minor Wraith never had it.
   for (const deck of Object.values(ENEMY_DECKS)) if (deck.auto && [].concat((next.modifiedStats || next.baseStats)?.abilities || []).some((a) => deck.auto.test(a?.text ?? a))) give(deck.name, draw(deck.cards));

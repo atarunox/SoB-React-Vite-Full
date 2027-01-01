@@ -1,4 +1,5 @@
 // Pages follow the Dec 30 scan manifest. Only load a page when it is opened.
+import { adventurePages } from './adventurePages.js';
 export const pages = [
   "Divine Nemesis - six cards",
   "Divine Nemesis - Circe, Hermes, Medusa and card list",
@@ -64,7 +65,7 @@ export const pages = [
   "Enemy Rivals supplement",
   "Veteran Rivals and group initiative"
 ]
-.map((title,i)=>({number:i+1,title,group:i<18?'Greek Champion':i<28?'Questing Knight':i<30?'Trederran Strike Team':i<43?'Trederran Camp':i<49?'Gates of Valhalla':i<53?'Shadows of Brimstone':i<57?'Valley of the Serpent Kings':'Warlord Pledge'}));
+.map((title,i)=>({number:i+1,title,group:i<18?'Greek Champion':i<28?'Questing Knight':i<30?'Trederran Strike Team':i<43?'Trederran Camp':i<49?'Gates of Valhalla':i<53?'Shadows of Brimstone':i<57?'Valley of the Serpent Kings':'Warlord Pledge'})).concat(adventurePages);
 
 export const patrons = ['Apollo','Athena','Hephaestus','Poseidon','Zeus'];
 export const gifts = [
@@ -92,6 +93,9 @@ const supplements=[
   [/feljeag/i,48,49],[/archive guardian|archive tower/i,49],[/dread inquisitor/i,50,51],
   [/shadow lurker/i,51,52],[/harvester drill/i,52,53],[/lumia vampire/i,53,54],
   [/children of the mountain/i,54,55],[/swamp stinger/i,55,56],[/venom strike ballista/i,56,57],
-  [/serpent king/i,57,58],[/trederran.*tank|scout tank/i,60],
+  [/serpent king/i,57,58],[/trederran.*tank|scout tank/i,67,66,60],
+  [/thunderforged titan/i,68,69,129], [/trederran strike team/i,71,70],
+  [/cobarri|huntmaster/i,99,100,95,88], [/prometheon|defender primus/i,123,124,125,112],
+  [/monarchy iron swords|guard captain/i,253,252,254,133], [/dark acolyte/i,107],
 ];
 export const enemyPages = name=>supplements.find(([pattern])=>pattern.test(name))?.slice(1) || [];

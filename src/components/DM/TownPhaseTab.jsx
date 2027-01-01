@@ -13,6 +13,7 @@ import './TownPhase.css';
 import TownStayManager from './TownStayManager';
 import TownTypePanel from './TownTypePanel';
 import PackPages from '../PackPages';
+import ExpeditionCamp from '../TownTab/ExpeditionCamp';
 import CampPanel from './CampPanel';
 
 export default function TownPhaseTab({ posse = [], updateHero }) {
@@ -37,6 +38,7 @@ export default function TownPhaseTab({ posse = [], updateHero }) {
     setTraitRolled(townTraitsChart[idx]);
   };
 
+  if (town === "viking" || town === "conquistador") return <ExpeditionCamp kind={town} dm />;
   return (
     <div className="dm-town">
       {town === 'camp' ? <><CampPanel /><PackPages group="Trederran Camp"/></> : <TownStayManager posse={posse} updateHero={updateHero} travel={travel}>

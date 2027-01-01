@@ -70,7 +70,7 @@ function CampaignMenu({close,held}){
   const used=React.useMemo(storageBytes,[local]);
   const [shared,setShared]=useState([]);
   const [cloud,setCloud]=useState(originalSlot.local?'disabled':'loading');
-  const [form,setForm]=useState({name:'',excluded:[],core:'fortress',local:true,dice:'auto',
+  const [form,setForm]=useState({name:'',excluded:[],core:'fortress',oneShot:false,local:true,dice:'auto',
     crossWorldHeroes:false,crossThemes:false,recordOnly:false,playerCharts:false,conditionCharts:'2d6'});
   const change=patch=>setForm(old=>({...old,...patch}));
   const blocked=!!pending || [connection,track,battle].some(x=>['Saving','Unsynced'].includes(x));
@@ -195,6 +195,11 @@ function CampaignMenu({close,held}){
       </>:<form onSubmit={submit}>
         <label>Campaign name<input required maxLength={48} value={form.name} placeholder="e.g. Sunday Samurai" onChange={e=>change({name:e.target.value})}/></label>
         {page==='new'?<>
+          <label>Game type<select value={form.oneShot?'oneShot':'campaign'} onChange={e=>change({oneShot:e.target.value==='oneShot'})}>
+            <option value="campaign">Campaign</option>
+            <option value="oneShot">One Shot</option>
+          </select></label>
+          {form.oneShot && <p>Starts with One Shot selected for your first Adventure. Use special Loot and Scavenge decks and buy temporary Bonus Upgrades.</p>}
           <label>Core set<select value={form.core} onChange={e=>change({core:e.target.value})}>
             {Object.entries(cores).map(([id,label])=><option value={id} key={id}>{label}</option>)}
           </select></label>

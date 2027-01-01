@@ -47,6 +47,8 @@ export async function checkCampaigns(a,b,click){
   await button(a,'Save copy').click();
   await button(a,'Start new campaign').click();
   await a.getByLabel('Campaign name').fill('Kyoto');
+  assert.equal(await a.getByLabel('Game type').inputValue(),'campaign');
+  await a.getByLabel('Game type').selectOption({label:'One Shot'});
   await a.getByText(/^Expansions ·/).click();
   await a.getByLabel('Trederra',{exact:true}).uncheck();
   await a.getByLabel('Starting dice mode').selectOption('manual');
@@ -70,8 +72,11 @@ export async function checkCampaigns(a,b,click){
   const mission=a.getByLabel('Printed Mission (optional)');
   assert.equal(await mission.locator('optgroup').first().getAttribute('label'),'Forbidden Fortress: Basic Missions');
   await mission.selectOption('riders_of_the_storm');
+  await a.getByText('On: One Shot game',{exact:true}).waitFor();
   await click(a,'Start Adventure');
   await a.waitForFunction(()=>game.adventure.state.active);
+  assert.equal(await a.evaluate(()=>game.adventure.state.mission.modes?.oneShot?.on),true);
+  assert.ok(!await a.evaluate(()=>game.adventure.state.startOneShot));
   const drawn=await a.evaluate(()=>game.registry.drawGear().id);
   await click(a,'Stats');
   await b.evaluate(()=>game.adventure.updateAdventure({turn:7}));
@@ -84,10 +89,11 @@ export async function checkCampaigns(a,b,click){
   await menu(b); // Already open when the DM creates a campaign.
   await menu(a);await button(a,'Start new campaign').click();
   await a.getByLabel('Campaign name').fill('Co-op');
+  await a.getByLabel('Game type').selectOption({label:'One Shot'});
   await a.getByLabel('Save location').selectOption('cloud');
   await go(a,'Create campaign');
   await go(b,/^Co-op/);
-  await b.waitForFunction(()=>game.world.world==='Forbidden Fortress');
+  await b.waitForFunction(()=>game.world.world==='Forbidden Fortress' && game.adventure.state.startOneShot);
   assert.equal(await b.evaluate(()=>game.posse.posse.length),0);
   await click(b,'Create your first hero');
   await b.getByLabel('Hero Name').fill('Co-op hero');

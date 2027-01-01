@@ -44,11 +44,12 @@ function writeSlot(slot,values){
     throw Error('Not enough device storage. Your current campaign is unchanged.');
   }
 }
-export async function startCampaign({name,core,local,minesThreats=null,crossThemes,crossWorldHeroes,recordOnly,playerCharts,conditionCharts,dice,excluded=[]}){
+export async function startCampaign({name,core,local,oneShot=false,minesThreats=null,crossThemes,crossWorldHeroes,recordOnly,playerCharts,conditionCharts,dice,excluded=[]}){
   const slot=makeSlot(name,core,local);
   const fortress=core==='fortress';
   const world=fortress?'Forbidden Fortress':core==='spanish'?'Spanish Fort':core==='norse'?'Norse Lands':'Mines';
   const track={...PRINTED_TRACK,depth:0,turn:1,darkness:PRINTED_TRACK.trackLength,active:false,
+    ...(oneShot ? { startOneShot:true } : {}),
     minesThreats,heroWorld:fortress?'Forbidden Fortress':'Western',crossThemes,crossWorldHeroes,recordOnly,playerCharts,conditionCharts};
   slot.dice=dice;
   slot.excluded=excluded;

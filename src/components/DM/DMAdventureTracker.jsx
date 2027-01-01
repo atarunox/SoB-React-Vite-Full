@@ -67,7 +67,10 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
   const { posse: roster, updateHero, saveAwards } = usePosse();
   const [showConfig, setShowConfig] = useState(false);
   const [ending, setEnding] = useState(false);
-  const [configDraft, setConfigDraft] = useState({});
+  const [draft, setConfigDraft] = useState({});
+  // The shared setup may arrive after mount. An explicit empty selection wins.
+  const configDraft = state.startOneShot && draft.modes == null
+    ? { ...draft, modes: ['oneShot'] } : draft;
   // A Mission's own Hold Back the Darkness target ends with that Mission.
   const lastMission = missionById(state.mission?.card);
   const normalHold = lastMission?.hold ? 7 : state.hbtdThreshold;
@@ -123,7 +126,8 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
     if (begins !== world) setWorld?.(begins);
     setStartNotes(updates.map(({name,patch,log,remind})=>({name,grit:patch.currentGrit,log,remind})));
     setDrawnNightmares([]);
-    setConfigDraft(p => ({...p,mine:undefined,saved:undefined}));
+    setConfigDraft(p => ({...p,mine:undefined,saved:undefined,
+      ...(state.startOneShot ? { modes: p.modes?.filter(id => id !== 'oneShot') } : {})}));
   }
 
   const missionFailed = darknessWon(state) && state.active;

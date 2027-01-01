@@ -3,7 +3,11 @@
 // (cefe18c) and lost in a later cleanup.
 //   double: 'health' | 'both' (Health and Combat)   xp: as written on the card
 const tough = 'Tough – Immune to Critical Hits.';
+const sweep = 'Full Combat against each adjacent Hero.';
 export const THREAT_LEADERS = {
+  'Huntmaster': {sheet:'Cobarri Headhunters', health:8, brutalHealth:16, combat:3, killXp:[10,5], loses:['Shield Block'],abilities:[tough,sweep,'Shield Block – Prevent the first 3 Wounds during each Hero’s Activation.']},
+  'Defender Primus': {sheet:'Prometheon Defenders', health:12, brutalHealth:24, combat:2, shots:1, abilities:[tough,sweep]},
+  'Guard Captain': {sheet:'Monarchy Iron Swords', health:10, brutalHealth:20, combat:3, killXp:[15,5], abilities:[tough,sweep]},
   'Feral Kin Pack Master': { sheet: 'Werewolf Feral Kin', double: 'health', defense: 2,
     abilities: [tough, 'Savage Creature – Moves through other models and changes targets each turn. Also, after moving, Attacks all adjacent Heroes.'] },
   'Lost Army Generalisimo': { sheet: 'The Lost Army', double: 'both', killXp: [15, 5],
@@ -81,7 +85,7 @@ export function applyLeader(stats, name, heroes = 1) {
   if (!l) return stats;
   const health = Number(stats.health), combat = Number(stats.combat);
   stats.name = name;
-  stats.health = health + (l.double ? Number(stats.baseHealth ?? health) : 0) + (l.health || 0) + (l.perHero || 0) * Math.max(1, heroes);
+  stats.health = health + (l.double ? Number(stats.baseHealth ?? health) : 0) + (stats.brutal && l.brutalHealth || l.health || 0) + (l.perHero || 0) * Math.max(1, heroes);
   if (l.setHealth) stats.health = l.setHealth + (l.perHero || 0) * Math.max(1, heroes);
   if (l.move) stats.move = Number(stats.move) + l.move;
   if (l.half) stats.health = Math.ceil(health / 2);

@@ -12,7 +12,9 @@ import { otherWorldThreats } from './otherWorldThreats.js';
 import { fortressThreats } from './fortressThreats.js';
 import { spanishThreats } from './valleyThreats.js';
 import { norseThreats } from './norseThreats.js';
+import { missionPackThreats } from './missionPackThreats.js';
 export const printedThreats = [
+
   {"name":"1 Serpentmen Shaman and Peril Die Serpentmen Warriors","world":"Mines","level":"high","enemies":[{"heroes":"all","name":"Serpentmen Shaman","quantity":"1","sheet":"Serpentmen Shaman"},{"heroes":"all","name":"Serpentmen Warriors","quantity":"Peril","sheet":"Serpentmen Warriors"}]},
   {"name":"6 Infamous Bandits","world":"Mines","level":"high","enemies":[{"heroes":"all","name":"Infamous Bandits","quantity":"6","sheet":"Bandits","keepName":true}],"rules":"Draw an Infamous Bandit Gangs card to determine which gang this is."},
   {"name":"D3 Slashers and 1 Low Threat Card","world":"Mines","level":"high","enemies":[{"heroes":"all","name":"Slashers","quantity":"D3","sheet":"Slashers"}],"extras":[{"heroes":"all","name":"Low Threat Card","quantity":"1"}]},
@@ -293,6 +295,7 @@ export const printedThreats = [
   ...spanishThreats,
   ...norseThreats,
   ...otherWorldThreats,
+  ...missionPackThreats,
 ];
 
 // How many of each card Bryan's scans show. A card not listed is a single.
