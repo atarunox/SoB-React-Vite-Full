@@ -270,10 +270,15 @@ export function collectGearMods(gearObj = {}, hero = null) {
   return bucket;
 }
 
+const ARMS = ['Hand Weapon', 'Bow', 'Gun'];
+/** A Camp with its forge at Level IV: +1 Health for every worn Item with an Upgrade on it that is not a weapon. */
+const forgedHealth = (hero) => ([].concat(hero?.conditions?.permanent || []).some((c) => c?.forged && !c.removed)
+  ? new Set(Object.values(hero.gear || {}).filter((i) => i?.upgrades?.length && ![i.slot, ...(i.tags || [])].some((t) => ARMS.includes(t))).map((i) => i.id)).size : 0);
+
 /** Max Health and Sanity from worn gear. applyConditionMax saves it into the hero and notes it in `gearPools`. */
 export function gearPools(hero) {
   const mods = collectGearMods(hero?.gear || {}, hero);
-  return { Health: toNumber(mods.Health), Sanity: toNumber(mods.Sanity) };
+  return { Health: toNumber(mods.Health) + forgedHealth(hero), Sanity: toNumber(mods.Sanity) };
 }
 
 function collectSkillMods(hero = {}) {

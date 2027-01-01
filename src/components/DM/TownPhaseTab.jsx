@@ -6,6 +6,7 @@ import { fortressTravelHazardChart } from '../../data/charts/fortressTravelHazar
 import { expandedTravelHazardChart } from '../../data/charts/expandedTravelHazardChart';
 import { useAdventure } from '../../context/AdventureContext';
 import { townKind } from '../../utils/townTypes';
+import { setForTown } from '../../data/campSets';
 import { useWorld } from '../../context/WorldContext';
 import { townTraitsChart } from '../../data/charts/townTraitsChart';
 import '../TownTab/Town.css';
@@ -23,7 +24,7 @@ export default function TownPhaseTab({ posse = [], updateHero }) {
   const [picked, setPicked] = useState(null);
   const { state } = useAdventure();
   const town = townKind(state, world);
-  const kind = picked ?? { wastes: 'wastes', feudal: 'expanded', frontier: 'frontier', camp: 'wastes' }[town];
+  const kind = picked ?? { wastes: 'wastes', feudal: 'expanded', frontier: 'frontier', camp: 'wastes' }[town] ?? 'frontier';
   const rollHazard = () => {
     const chart = { wastes: wastelandTravelHazardChart, fortress: fortressTravelHazardChart, expanded: expandedTravelHazardChart, frontier: travelHazardChart }[kind];
     const die = () => 1 + Math.floor(Math.random() * 6);
@@ -38,7 +39,7 @@ export default function TownPhaseTab({ posse = [], updateHero }) {
 
   return (
     <div className="dm-town">
-      {town === 'camp' ? <CampPanel /> : <TownStayManager posse={posse} updateHero={updateHero} travel={travel}>
+      {setForTown(town) ? <CampPanel key={town} /> : <TownStayManager posse={posse} updateHero={updateHero} travel={travel}>
         <TownTypePanel />
       </TownStayManager>}
 

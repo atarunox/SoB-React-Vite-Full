@@ -36,7 +36,7 @@ export const traitsOf = (a) => [...(specialtyOf(a) ? [{ ...specialtyOf(a), from:
 
 /** His numbers now, with Upgrades, Mutations, and what Heroes in the Posse give every Ally. */
 export function allyNumbers(ally, posse = []) {
-  const side = sideOf(ally), traits = traitsOf(ally), n = (ally.upgrades || []).length - num(ally.freeUpgrades), up = side.chart || {}, times = ally.veteran ? 2 : 1;
+  const side = sideOf(ally), camp = active(posse).flatMap((h) => h.conditions?.permanent || []).find((c) => c?.allies?.[ally.card] && !c.removed), traits = [...traitsOf(ally), ...(camp ? [{ name: 'Elite Allies', ...camp.allies[ally.card], from: 'Camp' }] : [])], n = (ally.upgrades || []).length - num(ally.freeUpgrades), up = side.chart || {}, times = ally.veteran ? 2 : 1;
   const aura = active(posse).reduce((sum, h) => sum + ((h.upgradeTree || []).some((s) => s?.name === 'Inspiring Figure') ? 1 : 0)
     + (Object.values(h.gear || {}).some((g) => g?.name === 'Impressive Helmet') ? 1 : 0), 0);
   const stats = { ...side.stats };

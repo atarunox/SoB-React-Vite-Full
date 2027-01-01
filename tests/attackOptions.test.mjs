@@ -1,4 +1,5 @@
-import { CAMP_GOODS } from '../src/data/trederranCamp.js';
+import { CAMPS, goodsOf } from '../src/data/campSets.js';
+const CAMP_GOODS = Object.values(CAMPS).flatMap(goodsOf);
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import { STARTING_CARDS } from '../src/data/items/startingGear.js';

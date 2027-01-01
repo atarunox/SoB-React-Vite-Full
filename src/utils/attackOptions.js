@@ -80,6 +80,8 @@ function collectEffects(hero, gear) {
   for (const { item } of gear) {
     add(ITEM_EFFECTS[cardIdOf(item)], item.name, item, `item ${item.id}`);
     for (const up of item.upgrades || []) add(UPGRADE_EFFECTS[up?.name], `${up?.name} (${item.name})`, item, `upgrade ${up?.id || up?.name}@${item.id}`);
+    // A Camp with its forge at Level IV.
+    if (item.upgrades?.length && [].concat(hero.conditions?.permanent || []).some((c) => c?.forged && !c.removed)) add([{ self: true, damage: 1 }], 'Camp forge', item, `forge ${item.id}`);
     // A Mark works the same on another Item.
     for (const up of item.upgrades || []) add(ITEM_EFFECTS[cardIdOf(up?.card || up)], `${up?.name} (${item.name})`, item, `mark ${up?.id || up?.name}@${item.id}`);
   }

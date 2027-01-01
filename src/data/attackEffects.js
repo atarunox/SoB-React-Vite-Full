@@ -30,12 +30,23 @@ const halfHealth = (c) => (c.hero.currentHealth ?? 10) * 2 <= (c.hero.maxHealth 
 const spendGrit = (damage, extra) => ({ ask: `Use 1 Grit: +${damage} Damage to one Hit`, damage, perHit: true, cost: { grit: 1 }, limit: 'turn', ...extra });
 
 const stoneHit = (self) => ({ ...(self ? { self: true } : { on: 'melee' }), ask: 'Use 1 Dark Stone: +2 Damage to one Hit', damage: 2, perHit: true, cost: { darkStone: 1 }, limit: 'turn' });
+const halfRange = { self: true, ask: 'Target is at half Range or less', damage: 1 };
 const notAdjacent = { on: 'melee', ask: 'Target is not adjacent to you', damage: 2 };
 
 // Upgrades that give +1 Combat for every kill.
 const forKills = (max, on = 'melee') => ({ on, ask: 'Enemies killed with this Attack: +1 each', dice: 1, max });
 export const ITEM_EFFECTS = {
   strike_t_80_ds_carbine: [{ self: true, ask: 'Use 1 Strike: +1 Shot each', dice: 1, max: 3, cost: { strike: 1 }, limit: 'turn' }],
+  // Viking Camp and Conquistador Camp
+  vike_grip: [{ self: true, on: 'ranged', dice: 1 }], conq_grip: [{ self: true, on: 'ranged', dice: 1 }],
+  vike_axe_norse: [{ on: 'melee', vs: ['Beast'], damage: 1 }, { on: 'melee', note: 'The first Rage you spend on each Combat Hit adds +2 Damage instead of +1.' }],
+  vike_battle_hammer: [{ on: 'melee', when: (c) => c.meleeItems.filter((i) => i.name === 'Battle Hammer').length > 1, self: true, critDamage: 1, note: '2 Battle Hammers: Critical Hits ignore Armor.' }],
+  vike_hide_gloves: [{ ask: 'First Critical Hit this turn: +1 Damage', damage: 1, perHit: true, limit: 'turn' }], vike_stone_arrows: [{ on: 'bow', damage: 1 }], vike_troll_arrows: [{ on: 'bow', damageDie: 8 }],
+  vike_runic_arrows: [{ on: 'bow', ask: 'Use Rage: +1 Damage each', damage: 1, perHit: true, max: 6, cost: { rage: 1 } }],
+  conq_sword: [{ on: 'melee', critDamage: 1 }], conq_toledo: [{ on: 'melee', ask: 'Toledo Steel in both hands: D8 for Damage', damageDie: 8 }],
+  conq_crossbow: [halfRange], conq_war_crossbow: [halfRange], conq_rep_crossbow: [halfRange],
+  conq_harquebus: [{ self: true, ask: 'Shots D3: rolled 2 or 3, +1 Shot each', dice: 1, max: 2 }],
+  conq_armored_gloves: [{ on: 'melee', ask: 'Armored Gloves: +1 Damage to one Hit', damage: 1, perHit: true, limit: 'turn' }], conq_plume_red: [{ ask: 'First Hit this turn: +1 Damage', damage: 1, perHit: true, limit: 'turn' }],
   camp_sidearm: [{ self: true, critDamage: 1 }], camp_dark_bullets: [{ on: 'gun', damage: 1 }],
   camp_terror_gun: [{ self: true, ask: 'Use 1 Strike: +1 Damage to one Hit', damage: 1, perHit: true, max: 3, cost: { strike: 1 } }],
   camp_field_knife: [{ on: 'melee', ask: 'Field Knife, 2 Strike: +D3 Damage to one Hit', damageDice: 'D3', perHit: true, cost: { strike: 2 }, limit: 'turn' }],

@@ -5,6 +5,7 @@ import TownEvents from './TownEvents';
 import CampTab from './CampTab';
 import TownTypeGoods from './TownTypeGoods';
 import { TOWN_KINDS, townKind, townRules } from '../../utils/townTypes';
+import { setForTown } from '../../data/campSets';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   loadTownState,
@@ -626,10 +627,11 @@ function FrontierOutpostArtifactOfferPanel({ townStateApi, posseApi, uiApi }) {
 }
 
 
-/** The Trederran Camp has its own rules and its own screen. */
+/** The Camps have their own rules and their own screen. */
 export default function TownTab(props) {
   const { state } = useAdventure(), { world } = useWorld();
-  return townKind(state, world) === 'camp' ? <CampTab {...props} /> : <Town {...props} />;
+  const kind = townKind(state, world);
+  return setForTown(kind) ? <CampTab key={kind} {...props} /> : <Town {...props} />;
 }
 
 function Town({ heroId, diceMode, changeDice }) {

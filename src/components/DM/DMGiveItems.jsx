@@ -6,14 +6,14 @@ import { useDeckRegistry } from '../../context/DeckRegistryContext';
 import { useScannedCards } from '../../hooks/useScannedCards';
 import { useHouseRules } from '../../utils/houseRules';
 import { tabsByShop } from '../../data/townLocations/tabsByShop.js';
-import { CAMP_GOODS } from '../../data/trederranCamp';
+import { CAMPS, goodsOf } from '../../data/campSets';
 import { shopDataById } from '../../data/shopDataByID';
 import { KINDS, alreadyHas, bagOf, deckEntries, belongings, gift, giveAll, readStack, ungiveAll, givePatch, itemCatalog, returnPatch, searchItems, takePatch, ungivePatch } from '../../utils/itemCatalog';
 import CardPicture from '../CardPicture';
 import { RichText } from '../../utils/richText.jsx';
 
 const SHOPS = Object.entries(tabsByShop).map(([id, tabs]) => ({ name: shopDataById[id]?.name || id, items: (typeof tabs === 'function' ? tabs({}) : tabs).flatMap((t) => t.items) }));
-SHOPS.push({ name: 'Trederran Camp', items: CAMP_GOODS });
+for (const c of Object.values(CAMPS)) SHOPS.push({ name: c.name, items: goodsOf(c) });
 const idOf = (h) => h.id || h.localId;
 const nameOf = (h) => h?.name || h?.heroName || h?.heroClass || 'Hero';
 const PAGE = 20;
