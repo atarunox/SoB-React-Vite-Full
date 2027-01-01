@@ -21,6 +21,8 @@ import skillTree_SamuraiWarrior from './skillTrees/skillTree_SamuraiWarrior.js';
 import skillTree_Sorcerer from './skillTrees/skillTree_Sorcerer.js';
 import skillTree_StrikeTeam from './skillTrees/skillTree_StrikeTeam.js';
 import skillTree_Sumo from './skillTrees/skillTree_Sumo.js';
+import skillTree_Viking from './skillTrees/skillTree_Viking.js';
+import skillTree_Conquistador from './skillTrees/skillTree_Conquistador.js';
 import skillTree_JaguarWarrior from './skillTrees/skillTree_JaguarWarrior.js';
 import skillTree_GreekChampion from './skillTrees/skillTree_GreekChampion.js';
 import skillTree_QuestingKnight from './skillTrees/skillTree_QuestingKnight.js';
@@ -28,6 +30,8 @@ import skillTree_TravelingMonk from './skillTrees/skillTree_TravelingMonk.js';
 import skillTree_Lawman from './skillTrees/skillTree_Lawman.js';
 import skillTree_Preacher from './skillTrees/skillTree_Preacher.js';
 import skillTree_Rancher from './skillTrees/skillTree_Rancher.js';
+
+function swap(tree, from, to) { return tree.map((row) => row.map((s) => (s.bonus?.includes(from) ? { ...s, bonus: s.bonus.replace(from, to) } : s))); }
 
 const baseMap = {
   Bandido: skillTree_Bandido,
@@ -57,6 +61,15 @@ const baseMap = {
   'Trederran-Specialist': skillTree_StrikeTeam,
   GreekChampion: skillTree_GreekChampion,
   JaguarWarrior: skillTree_JaguarWarrior,
+  'Viking-Raider': skillTree_Viking,
+  'Viking-Jarl': skillTree_Viking,
+  // Printed on the same chart: a Huscarl shoots better, a Berserker and a Duelist worse.
+  'Viking-Huscarl': swap(skillTree_Viking, 'Ranged To Hit 4+', 'Ranged To Hit 3+'),
+  'Viking-Berserker': swap(skillTree_Viking, 'Melee To Hit 3+', 'Melee To Hit 4+'),
+  'Conquistador-Explorer': skillTree_Conquistador,
+  'Conquistador-ElCapitan': skillTree_Conquistador,
+  'Conquistador-Soldier': skillTree_Conquistador,
+  'Conquistador-Duelist': swap(skillTree_Conquistador, 'Ranged To Hit 3+', 'Ranged To Hit 4+'),
   QuestingKnight: skillTree_QuestingKnight,
   TravelingMonk: skillTree_TravelingMonk,
   Lawman: skillTree_Lawman,

@@ -307,6 +307,17 @@ export const SKILL_EFFECTS = {
   'Skilled Warrior': [{ note: 'Once per turn, Re-roll one Damage roll.' }],
   'Mythic Hunt': [{ size: 'XL', damage: 1 }, { on: 'bow', dice: 1 }],
   'Avatar of War': [forKills(6), { ask: 'Ignore Endurance for one Hit', ignoreTough: true, perHit: true, limit: 'turn' }],
+  // Vikings
+  'Splitting Chop': [{ on: 'melee', ask: 'Use 1 Rage: +D3 Damage to one Critical Hit', damageDice: 'D3', perHit: true, cost: { rage: 1 }, limit: 'turn' }],
+  'Bash and Slash': [{ on: 'melee', when: (c) => hasShield(c) && c.meleeItems.length > 0, dice: 1 }],
+  'Trusted Guard': [{ on: 'bow', ask: 'Use 1 Grit: +2 Shots', dice: 2, cost: { grit: 1 }, limit: 'turn' }],
+  'Furious Hack': [{ on: 'melee', note: 'Once per turn, use 3 Rage to double the Damage just rolled for one Combat Hit, or 6 Rage to triple it.' }],
+  'Legendary Shot': [{ on: 'ranged', note: 'Once per Hit, use 2 Rage to make it count as 2 Hits on that target.' }],
+  // Conquistadors
+  'Deadly Accuracy': [{ ask: 'Use 1 Ambition: +1 Combat or +1 Shot', dice: 1, cost: { ambition: 1 }, limit: 'turn' }],
+  'Lunging Thrust': [{ on: 'melee', note: 'Once per Attack, roll a D8 for one To Hit roll.' }],
+  'Incredible Journey': [{ on: 'melee', ask: 'In a World you have not visited before', dice: 2 }],
+  'Through the Heart': [{ note: 'With a Blade, when you assign a Critical Hit to a Large or smaller Enemy, roll a D6. Higher than its Defense kills it.' }],
   // Jaguar Warrior
   'Jungle Hunter': [{ vs: ['Beast', 'Serpentmen'], damage: 1 }],
   'Shield Swipe': [{ on: 'melee', when: hasShield, dice: 1 }],

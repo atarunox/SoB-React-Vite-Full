@@ -29,9 +29,9 @@ export function limited(item,uses) {
   return !!usedLimit(item,uses);
 }
 
-const resources = {grit:'currentGrit',darkStone:'darkStone',fury:'currentFury',ki:'currentKi',mana:'currentMana',favor:'currentFavor',honor:'currentHonor',strike:'currentStrike'};
+const resources = {grit:'currentGrit',darkStone:'darkStone',fury:'currentFury',ki:'currentKi',mana:'currentMana',favor:'currentFavor',honor:'currentHonor',strike:'currentStrike',rage:'currentRage',ambition:'currentAmbition'};
 export function costText(cost) {
-  const labels={grit:'Grit',darkStone:'Dark Stone',fury:'Fury',ki:'Ki',mana:'Mana',favor:'Favor',honor:'Honor',strike:'Strike',corruptionHits:'Corruption hits',wounds:'Wounds'};
+  const labels={grit:'Grit',darkStone:'Dark Stone',fury:'Fury',ki:'Ki',mana:'Mana',favor:'Favor',honor:'Honor',strike:'Strike',rage:'Rage',ambition:'Ambition',corruptionHits:'Corruption hits',wounds:'Wounds'};
   return Object.entries(cost).map(([key,n])=>n+' '+labels[key]).join(' · ');
 }
 function balance(hero,key) {

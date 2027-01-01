@@ -27,3 +27,9 @@ test('the Titan counts Heroes, and every Elite ability makes it bigger', () => {
   assert.equal(eliteStats(g).stats.health, 120);
   assert.equal(eliteStats(g).stats.combat, 6);
 });
+test('Vikings and Conquistadors have their charts, with the class exceptions', () => {
+  const at = (c, r, k) => getSkillTree(c)[r][k].bonus;
+  for (const c of ['Viking - Raider', 'Viking - Jarl', 'Viking - Huscarl', 'Viking - Berserker', 'Conquistador - Explorer', 'Conquistador - El Capitan', 'Conquistador - Soldier', 'Conquistador - Duelist']) assert.deepEqual(getSkillTree(c).map((r) => r.length), [4, 4, 4, 4], c);
+  assert.match(at('Viking - Huscarl', 2, 3), /3\+/); assert.match(at('Viking - Jarl', 2, 3), /4\+/);
+  assert.match(at('Viking - Berserker', 3, 1), /4\+/); assert.match(at('Conquistador - Duelist', 3, 2), /4\+/);
+});
