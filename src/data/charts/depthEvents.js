@@ -3,7 +3,7 @@
 import { VILLAGE_DEPTH_EVENTS } from '../townLocations/FeudalVillage/expanded.js';
 import { VOID_STORM } from '../missions.js';
 import { LIBRARY, NORSE, SPANISH, VALLEY } from '../../utils/settingNames.js';
-import { playsAs } from '../worldCards.js';
+import { tilesOf as playsAs } from '../worldCards.js';
 import { deckWorlds } from '../../utils/themes.js';
 const RECOVER = "KO'd Heroes may immediately Recover, rolling for their Injury/Madness and Healing 2D6 Wounds/Sanity (any mix) as normal for Recovering.";
 const same = [

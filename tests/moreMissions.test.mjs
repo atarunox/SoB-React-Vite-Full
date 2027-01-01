@@ -34,7 +34,7 @@ test('Under Siege rolls against the Stage the Darkness is in and pushes it back'
 test('a pack Mission brings its own optional mode', () => {
   assert.deepEqual(startModes([], posse(2), Math.random, 'supply_chain'), { lostArmy: { on: true } });
   assert.equal(startModes([], posse(2), Math.random, 'dark_deal'), null);
-  assert.ok(MISSIONS.filter((x) => x.mode).length === 8);
+  assert.ok(MISSIONS.filter((x) => x.mode).length === 18);
 });
 
 test("Missions with their own Threat roll use it", () => {

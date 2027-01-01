@@ -30,6 +30,7 @@ export const LIBRARY_ENTRIES = [
       { item: "Merlin's Powder", description: "Free Attack. Discard to throw it: Range Strength +3. If it misses, it Bounces D3 times like Dynamite. Everyone in that space and the spaces next to it takes D3 Wounds that cannot be prevented, and is -1 Defense until the end of the turn. A Questing Knight may buy them for $100 anywhere that Dark Stone Item Upgrades are sold.", source: "Questing Knight" },
       { item: "Magik Tonic", description: "Discard to Recover a Grit and, until the end of the turn, you may Re-roll dice with Grit even if they have already been Re-rolled. (Limit 1 per turn)", source: "Various" },
       { item: "Nectar", description: "Discard to Recover D3 Grit.", source: "Desert Marketplace, Temple" },
+      { item: "Plasma Bomb", description: "Attack. Discard to throw it: Range Strength +3. If it misses, it Bounces D3 times like Dynamite. Everyone in that space and the spaces next to it takes D8 Wounds, ignoring Defense, Armor and Endurance.", source: "Targa Plateau" },
       { item: "Potion", description: "Discard to add +2 to one basic Skill (Agility, Lore and so on) until the end of the turn.", source: "Street Market" },
       { item: "Raw Meat", description: "Discard to Heal D3+1 Wounds. You also take 1 Corruption Hit.", source: "Various" },
       { item: "Rum", description: "Discard to Heal D6 Sanity Damage.", source: "Various" },

@@ -8,6 +8,10 @@ const card = (name, tags, effect, more = {}) => ({ id: 'spa_' + idOf(name), name
 const boost = (keywordFilter, effects) => ({ remainsInPlay: true, statModifiers: { keywordFilter, effects } });
 
 export const SPANISH_DARKNESS = [
+  // Cobarri Headhunters Mission Pack, scanned 31 December 2026.
+  card('Hidden Cobarri Trap', ['Trap', 'Serpentmen'], 'Every Hero must make a Cunning 6+ test. If failed, take D8 Wounds, ignoring Defense.', { copies: 2, rules: ['Each Hero: Cunning 6+. If failed, take D8 Wounds, ignoring Defense.'] }),
+  card('Hissing Hate', ['Boost', 'Serpentmen'], 'All Serpentmen and Beast Enemies are +2 Health and gain Fear (1). A Hero starting their Activation adjacent takes 1 Horror Hit.', boost(['Serpentmen', 'Beast'], { health: 2 })),
+  card('Trail of Blood', ['Death'], 'Whenever a Clue is found, draw a Darkness card.', { remainsInPlay: true }),
   card('Wrath and Ruin', [], 'Heroes need to roll 1 higher than normal for their Armor rolls (rolls of 6+ still succeed).', { remainsInPlay: true }),
   card('Wretched Corruption', ['Corruption'], "Every Hero immediately takes 2 Wounds or 2 Sanity Damage (Hero's choice), ignoring Defense/Willpower, for each Corruption Point they currently have (any mix). Any Hero that has no Corruption instead takes 4 Corruption Hits.",
     { copies: 2, rules: [plain('For each Corruption Point you have, choose one:'), act('Wounds', 'Take 2 Wounds, ignoring Defense.'), act('Or Sanity', 'Take 2 Sanity Damage, ignoring Willpower.'), act('A Hero with no Corruption', 'Take 4 Corruption Hits.')] }),

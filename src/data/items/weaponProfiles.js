@@ -15,6 +15,9 @@ export const WEAPONS = {
   strike_mk_3_trench_pistol: { kind: 'pistol', range: 5, shots: 2, noCrit: true, hitsEach: '2|3', note: 'Every Hit counts as 2 Hits, or 3 on a To Hit roll of 6+.' },
   camp_sidearm: { kind: 'pistol', range: 6, shots: 2 }, camp_trench_pistol: { kind: 'pistol', range: 5, shots: 3, damage: 1, cost: { corruptionHits: 1 } },
   camp_carbine: { kind: 'shotgun', range: 10, shots: 2, damageDie: 8, cost: { corruptionHits: 1 } }, camp_terror_gun: { kind: 'shotgun', range: 10, shots: 2, damageDie: 'Peril' },
+  // 2025 Mission Packs
+  vsk_headhunters_sword: { melee: true }, trederra_ironmark_sword: { melee: true }, trederra_kharkadon_pistol: { kind: 'pistol', range: 8, shots: 2, damageDie: 8, ignoresArmor: true },
+  lib_staff_of_primus_kedoon: { kind: 'rifle', range: 12, shots: 2, hitDie: 8, damageDie: 8, note: 'Requires Strength 3. All other models adjacent to a target you Hit also take 1 basic Hit.' },
   // Viking Forge and Spanish Armory
   vike_blade: { melee: true }, vike_axe_norse: { melee: true }, vike_war_hammer: { melee: true, hitDie: 8, damageDie: 8 }, vike_battle_hammer: { melee: true, hitDie: 8 },
   vike_hunters_bow: { kind: 'bow', range: 8, shots: 2, critOn: 5, free: 'fight' },

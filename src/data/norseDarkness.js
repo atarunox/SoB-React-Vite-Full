@@ -25,6 +25,12 @@ const greek = (home) => {
 export const GREEK_DARKNESS = greek();
 
 export const NORSE_DARKNESS = [
+  // Prometheon Defenders Mission Pack, scanned 31 December 2026.
+  card('Ancient Secrets', ['Targa', 'Ancient'], 'Remove D6 Archive markers from the Depth Track. For each marker removed in this way, every Hero takes 2 Wounds and 2 Sanity Damage, ignoring Defense/Willpower. If no markers were removed, instead add D3 Growing Dread cards to the stack.',
+    { copies: 2, rules: [plain('Remove D6 Archive markers from the Depth Track.'), act('For each marker removed: every Hero', 'Take 2 Wounds, ignoring Defense. Take 2 Sanity Damage, ignoring Willpower.'), act('No markers were removed', 'Draw D3 Growing Dread cards.')] }),
+  card('Time Slip', ['Time'], 'The first time each Turn that a Hero rolls a die of a number that does not match a die on this card (not including for a Hold Back the Darkness roll), move that die to this card. Whatever the die was being rolled for is left with a 0 result. If more than one, Hero\'s choice. When there are 6 dice on this card, discard it.', stay),
+  card('Knowledge is Power', ['Targa', 'Ancient'], 'Add 1 Library Knowledge to the Hero Party Campaign Log. Then, for each Library Knowledge the Hero Party has, draw a Growing Dread card and add it to the stack.',
+    { rules: [plain('Add 1 Library Knowledge.'), act('For each Library Knowledge the Hero Party now has', 'Draw a Growing Dread card.')] }),
   card('Divine Judgement', ['Myth'], 'While a Hero has 2 or more Corruption Points, they may not Heal Wounds.', { ...stay, flavor: 'The gods are watching, and they are judging you.' }),
   card('Draugar Assault', ['Draugar'], 'Every Hero takes 4 Hits that each do Damage equal to your Hero Level, ignoring Defense. Heroes may make an Agility 5+ test, canceling one Hit for each 5+ rolled.',
     { copies: 2, flavor: 'The angry dead come stumbling out of the dark.', rules: [plain('Each Hero may make an Agility 5+ test. Each 5+ rolled cancels one of 4 Hits.'), plain('Each Hit that is left does Damage equal to your Hero Level, ignoring Defense. Armor still works.'), act('For each Hit not canceled, and for each Hero Level you have', 'Take 1 Wound, ignoring Defense.')] }),

@@ -1,3 +1,4 @@
+import { TUNNELS } from './settingNames.js';
 import { printedThreats } from '../data/enemies/printedThreats.js';
 import { THREAT_DECKS } from '../data/enemies/threatDecks.js';
 import { normalizeEnemyData } from './enemyUtils.js';
@@ -65,20 +66,20 @@ export function sheetStats(cards, world, sheet, brutal, heroes) {
 export const isRival = (card) => / Rival Enemies$/.test(card.name);
 export function threatPool(world, level, start) {
   const key = world?.replace(/^OtherWorld: /, '');
-  const region = ({Jargono:'Swamps of Jargono', Cynder:'Caverns of Cynder'})[key] || key;
+  const region = ({Jargono:'Swamps of Jargono', Cynder:'Caverns of Cynder', [TUNNELS]:'Trederra'})[key] || key;
   // Two printings of one World are one deck when the DM joined them.
   const joined = deckWorlds(region), local = printedThreats.filter(c => joined.includes(c.world) || (c.world === 'Swamps of Jargono' && joined.includes('Jargono')));
   const epic = local.filter(c => c.level === 'epic');
   const scaled = local.filter(c => c.level === null);
   const home = homeOf(region, start);
   const rivals = (at) => (at === SPANISH ? [] : printedThreats.filter(c => c.level === level && isRival(c)));
-  if (level === 'epic' && epic.length) return {world:region, cards:region === home ? [...epic, ...rivals(home)] : epic};
+  if (level === 'epic' && epic.some(c => !c.partial)) return {world:region, cards:region === home ? [...epic, ...rivals(home)] : epic};
   if (scaled.some(c => !c.partial)) return {world:region, cards:scaled};
   if (region === 'Hexcrawl') return {world:region, cards:THREAT_DECKS.Hexcrawl[level] || []};
   const own = printedThreats.filter(c => c.world === home && c.level === level);
   // Rival Enemies are in every campaign's decks. They are saved with the Spanish Fort.
   const cards = own.length ? [...own, ...rivals(home)] : own;
-  return {world:home, cards:level === 'epic' ? cards : [...cards, ...scaled]};
+  return {world:home, cards:[...cards, ...(level === 'epic' ? epic : scaled)]};
 }
 
 export function drawThreat(world, level, sheets, heroes, brutal, random = Math.random, initial, start) {

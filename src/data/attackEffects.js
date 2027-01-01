@@ -37,6 +37,9 @@ const notAdjacent = { on: 'melee', ask: 'Target is not adjacent to you', damage:
 const forKills = (max, on = 'melee') => ({ on, ask: 'Enemies killed with this Attack: +1 each', dice: 1, max });
 export const ITEM_EFFECTS = {
   strike_t_80_ds_carbine: [{ self: true, ask: 'Use 1 Strike: +1 Shot each', dice: 1, max: 3, cost: { strike: 1 }, limit: 'turn' }],
+  // 2025 Mission Packs
+  vsk_headhunters_sword: [{ on: 'melee', critOn: 5, note: 'Critical Hits ignore Armor.' }], vsk_cobarri_shield: [{ on: 'melee', critDamage: 1 }], vsk_cobarri_fangs: [{ self: true, ask: 'First Critical Hit this Turn: +3 Damage', damage: 3, perHit: true, limit: 'turn' }],
+  lib_powered_gauntlet: [{ on: 'melee', damage: 1 }], trederra_ironmark_sword: [{ on: 'melee', critDamage: 1, note: 'Critical Hits ignore Armor.' }],
   // Viking Camp and Conquistador Camp
   vike_grip: [{ self: true, on: 'ranged', dice: 1 }], conq_grip: [{ self: true, on: 'ranged', dice: 1 }],
   vike_axe_norse: [{ on: 'melee', vs: ['Beast'], damage: 1 }, { on: 'melee', note: 'The first Rage you spend on each Combat Hit adds +2 Damage instead of +1.' }],

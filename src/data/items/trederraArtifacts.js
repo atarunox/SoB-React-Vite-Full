@@ -3,6 +3,11 @@ const art = (id, name, slot, tags, value, effects, rest = {}) => ({ id: 'trederr
 const light = { weight: 0 };
 
 export const trederraArtifacts = [
+  // Trederran Monarchy Mission Pack, scanned 31 December 2026.
+  art('royal_clasp', 'Royal Clasp', 'None', [], 450, ['Once per Adventure, choose an Enemy Group on the board. Until the end of the Turn, those Enemies are -2 Damage on all of their Attacks.'], light),
+  art('monarchy_cloak', 'Monarchy Cloak', 'Shoulders', ['Clothing', 'Shoulders'], 600, ['+4 Health'], { upgradeSlots: 2 }),
+  art('kharkadon_pistol', 'Kharkadon Pistol', 'Gun', ['Gun', 'Pistol'], 700, ['Range 8', 'Shots 2', 'Uses the D8 for Damage.', 'Ignores Armor.'], { darkStone: true, upgradeSlots: 2 }),
+  art('ironmark_sword', 'Ironmark Sword', 'Hand Weapon', ['Hand Weapon', 'Blade'], 450, ['+1 Combat', 'Your Melee Critical Hits are +1 Damage and ignore Armor.'], { copies: 2, upgradeSlots: 2 }),
   art('war_maps', 'War Maps', 'None', ['Map'], 150, ['Discard to cancel and re-draw an Exploration Token, Map card, or Threat card just drawn.'], { ...light, copies: 2 }),
   art('emergency_surgery_kit', 'Emergency Surgery Kit', 'None', ['Medical'], 350, ['Discard to choose an Injury just rolled by another Hero and make a Cunning 5+ test. If successful, cancel that Injury and gain 50 XP. If failed and two or more 1s were rolled, that Hero loses D3 Health permanently.'], { ...light, copies: 2 }),
   art('military_field_rations', 'Military Field Rations', 'None', ['Food'], 200, ['Discard to Heal D6 Wounds and Recover 1 Grit.'], { ...light, copies: 2 }),

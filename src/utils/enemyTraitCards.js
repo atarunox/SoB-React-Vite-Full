@@ -117,6 +117,8 @@ export function rollTrait(name, die, random = Math.random) {
 export function drawEnemyCards(group, wanted = [], random = Math.random) {
   let next = group;
   const notes = [], draw = (list) => list[Math.floor(random() * list.length)];
+  // "Draw 2 Trait cards" never gives the same one twice.
+  const fresh = (cards) => { const left = cards.filter((c) => !named(next).some((t) => t.name === c.name)); return left.length ? left : cards; };
   const give = (deck, card) => {
     if (!card || named(next).some((t) => t.name === card.name)) return;
     next = addTrait(next, card, deck);
@@ -129,7 +131,7 @@ export function drawEnemyCards(group, wanted = [], random = Math.random) {
       notes.push(`${deck.name} roll: ${die}${die >= 4 ? '.' : ', no card.'}`);
       if (die < 4) continue;
     }
-    give(deck.name, name ? deck.cards.find((c) => c.name === name) : draw(deck.cards));
+    give(deck.name, name ? deck.cards.find((c) => c.name === name) : draw(fresh(deck.cards)));
   }
   // The sheet's own rule. Legendary Spectres lose it, and a Minor Wraith never had it.
   for (const deck of Object.values(ENEMY_DECKS)) if (deck.auto && [].concat((next.modifiedStats || next.baseStats)?.abilities || []).some((a) => deck.auto.test(a?.text ?? a))) give(deck.name, draw(deck.cards));

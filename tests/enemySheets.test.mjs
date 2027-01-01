@@ -10,7 +10,7 @@ const sheet = name => officialEnemies.find(e => e.name === name);
 const names = new Set(officialEnemies.map(e => e.name));
 
 test('every sheet yields trackable health, XP and a six-result Elite chart on both sides', () => {
-  assert.equal(names.size,156);
+  assert.equal(names.size,159);
   assert.doesNotMatch(JSON.stringify(officialEnemies),/UNREADABLE|\[P\]|icon\]/);
   for (const raw of officialEnemies) for (const brutal of [false,true]) {
     const s = normalizeEnemyData(raw,brutal,4);
@@ -51,7 +51,7 @@ test('threat cards only name enemies that exist', () => {
     assert.ok(names.has(e.name) || placeholders.has(e.name), card.name + ': ' + e.name);
     assert.ok(Number.isInteger(e.count) && e.count > 0);
   }
-  assert.equal(printedThreats.length,656);
+  assert.equal(printedThreats.length,674);
   for (const card of printedThreats) for (const e of card.enemies) assert.ok(e.sheet === null || names.has(e.sheet) || noSheetYet.has(e.sheet), e.name);
 });
 

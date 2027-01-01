@@ -19,7 +19,7 @@ const posse = (n) => Array.from({ length: n }, (_, i) => ({ id: 'h' + i, name: '
 
 test('both Mines map sets are in the deck', () => {
   const deck = MAP_DECKS.Mines, copies = (name) => deck.find((c) => c.name === name).copies || 1;
-  assert.equal(deck.length, 50);
+  assert.equal(deck.length, 51);
   assert.equal(copies('A Rail Tunnel') + copies('A Mining Room'), 8);
   assert.equal(copies('A Rail Split'), 3);
   assert.equal(copies('Cross Passage'), 3);

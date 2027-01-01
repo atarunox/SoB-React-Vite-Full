@@ -21,7 +21,7 @@ const deck = (level) => printedThreats.filter((c) => c.world === 'Mines' && c.le
 const total = (cards) => cards.reduce((n, c) => n + (c.copies || 1), 0);
 
 test('the Low and Medium Mine Threat decks hold what is in the box, with the Spider and Warden packs', () => {
-  assert.deepEqual([total(deck('low')), total(deck('medium'))], [69, 97]);
+  assert.deepEqual([total(deck('low')), total(deck('medium'))], [70, 98]);
   const dead = deck('medium').find((c) => /Hungry Dead \+ 2/.test(c.name) && /Tentacles/.test(c.name));
   assert.equal(dead.enemies.find((e) => e.name === 'Hungry Dead').quantity, 'Peril');
   assert.deepEqual(deck('medium').filter((c) => /Black Fang/.test(c.name)).map((c) => !!c.rules), [true, false]);
@@ -70,7 +70,7 @@ test('Hell Bound: its own decks, and every Enemy but the Heretic Preacher is Bou
   const sheet = (n) => officialEnemies.find((e) => e.name === n);
   for (const t of c.threats) for (const e of t.enemies) assert.ok(e.name === 'Spectral Horde' || sheet(e.name), e.name);
   for (let i = 0; i < 40; i++) for (const g of startThreat('Mines', 'medium', S, posse, HELL).groups) {
-    assert.deepEqual(g.traits.filter((t) => !/^Rival Spec/.test(t.note || '')).map((t) => t.name), ['Bound by Darkness'], g.name);
+    assert.ok(g.traits.some((t) => t.name === 'Bound by Darkness'), g.name); // next to any Trait its own Threat card gives it
     assert.ok(g.modifiedStats.keywords.includes('Unholy'));
   }
   const boss = startThreat('Mines', 'epic', S, posse, HELL).groups;
@@ -93,7 +93,7 @@ test('Spider pack: Webbed Egg Sacks and Worlds without a Threat deck', async () 
   }
   assert.deepEqual([(await rollSpec({ roll: () => [1] }, 'D3-1')).total, (await rollSpec({ roll: () => [3] }, 'D3-1')).total, (await rollSpec({ roll: () => [3] }, 'D3+1')).total], [0, 2, 4]);
   const pool = threatPool('Trederra', 'low');
-  assert.equal(pool.cards.length, deck('low').length + 1 + 4); // plus the Rival Enemies;
+  assert.equal(pool.cards.length, deck('low').length + 1 + 4 + 1); // plus the Rival Enemies and the Iron Swords
   const spiders = pool.cards.find((c) => c.name === 'Trench Spiders and Egg Sacks');
   assert.deepEqual(buildThreatGroups(spiders, 'Trederra', S, posse).map((g) => g.name), ['Trench Spiders', 'Egg Sacks']);
 });

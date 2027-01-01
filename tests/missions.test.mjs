@@ -9,8 +9,8 @@ import { depthChart } from '../src/data/charts/depthEvents.js';
 import { applyLeader } from '../src/data/enemies/threatLeaders.js';
 
 test('every scanned Mission is complete and its Reward and Failure can be carried out', () => {
-  assert.equal(MISSIONS.length, 115);
-  assert.equal(new Set(MISSIONS.map((m) => m.id)).size, 115);
+  assert.equal(MISSIONS.length, 127);
+  assert.equal(new Set(MISSIONS.map((m) => m.id)).size, 127);
   for (const m of MISSIONS) {
     assert.ok(m.pack && m.setup && m.goal && m.rules && m.steps.length, m.name);
     for (const k of ['win', 'lose', 'clueCard', 'failCard', 'doubleCard']) if (m[k]) {

@@ -13,6 +13,8 @@ export function applyThreatEffects(stats, line, heroes) {
   const isLeader = leader && name.includes(leader);
   if (isLeader || (/Very Ancient/.test(rules) && name === 'Ancient Horror') ||
       (/Heavy Brute/.test(rules) && name === 'Dark Stone Brutes')) stats.health *= 2;
+  if (/Depleted Cores/.test(rules) && !(/With 1-2 Heroes/.test(rules) && heroes > 2)) stats.health = Math.max(1, Number(stats.health) - 4);
+  if (/These Enemies have double their base Health/.test(rules)) stats.health = Number(stats.health) + Number(stats.baseHealth ?? stats.health);
   if (/Super Brute/.test(rules) && name === 'Dark Stone Brutes') stats.health *= 3;
   if (isLeader && rules.includes('+2 Combat')) stats.combat += 2;
   const shots = isLeader && /\+(\d+) Shot/.exec(rules);

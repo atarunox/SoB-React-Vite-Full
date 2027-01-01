@@ -69,6 +69,8 @@ export function buildThreatGroups(card,world,ENEMY_CARDS,posse,extraElite = 0,wa
     if (!card) return [];
   }
   const names = Object.keys(WARMASTERS), chosen = warmaster || names[Math.floor(Math.random() * names.length)];
+  // "=key": a leader and his group share one Random card.
+  const shared = {}, same = (k) => { if (k[0] !== '=') return k; const key = k.slice(1), { cards } = ENEMY_DECKS[key]; return (shared[key] ??= `${key}:${cards[Math.floor(Math.random() * cards.length)].name}`); };
   const groups = card.enemies.flatMap(splitLine).map((line, i) => {
     const eg = /^(?:Wasteland|Scavenger) Warmaster$/.test(line.name) ? {...line, name:chosen} : line;
     const region = eg.world || world;
@@ -94,7 +96,7 @@ export function buildThreatGroups(card,world,ENEMY_CARDS,posse,extraElite = 0,wa
       traits: [],
       keywords: [...(enemyData.keywords || [])],
       threatCard: card
-    }, eg.cards);
+    }, eg.cards?.map(same));
   });
   return groups.every(Boolean) ? joinWarband(groups, warmaster) : [];
 }

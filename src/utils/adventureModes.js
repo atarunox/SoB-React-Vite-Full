@@ -1,7 +1,7 @@
 // The optional pack modes during an Adventure. Their state lives on the shared
 // mission as `modes`, so every phone sees the same Roles, tokens and cards.
 import { BIG_SCORE_ROLES, COMPLICATIONS, MODES, PERSONAL_STAKES, WARRANTS, modeById } from '../data/adventureModes.js';
-import { OTHER_TRAITS } from '../data/enemies/enemyTraits.js';
+import { OTHER_TRAITS, traitDeckFor } from '../data/enemies/enemyTraits.js';
 import { missionById } from '../data/missions.js';
 import { printedThreats } from '../data/enemies/printedThreats.js';
 import { hasKeyword } from './keywords.js';
@@ -134,6 +134,8 @@ function changeFor(g, { any, not, card, big, varies, trait }) {
   return addTrait(g, big && /extra large|xx?l\b/i.test(g.baseStats?.size || g.size || '') ? big : card);
 }
 
+/** The Threat card already gave it a Trait: the limit is 1. */
+const hasOwnTrait = (g, name) => (g.traits || []).some((t) => traitDeckFor(name).trait?.cards.some((c) => c.name === t.name));
 /** Changes the modes make to every Enemy Group that enters a Fight. */
 export function themeGroups(groups, mission, random = Math.random, manual) {
   let next = groups;
@@ -144,7 +146,7 @@ export function themeGroups(groups, mission, random = Math.random, manual) {
     const name = mode.threat.enemies[0].name, mine = (g) => (g.baseStats?.name === name || g.name === name || g.name === mode.threat.leader || (name === 'The Lost Army' && /^Lost Army/.test(g.name)));
     if (!next.some(mine)) continue;
     const die = mode.traitAlways ? 1 : dieFor(random,manual,mode.name + ' · Trait'), { card } = die <= 3 ? rollTrait(name, 1, random) : {};
-    next = next.map((g) => (!mine(g) ? g : card ? addTrait(g, card, mode.traitAlways ? mode.name : `Rolled ${die}`) : { ...g, threatNotes: [...(g.threatNotes || []), `Trait roll: ${die}, no.`] }));
+    next = next.map((g) => (!mine(g) || hasOwnTrait(g, name) ? g : card ? addTrait(g, card, mode.traitAlways ? mode.name : `Rolled ${die}`) : { ...g, threatNotes: [...(g.threatNotes || []), `Trait roll: ${die}, no.`] }));
   }
   return next;
 }

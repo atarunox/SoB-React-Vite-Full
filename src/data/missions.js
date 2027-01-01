@@ -11,6 +11,7 @@
 // "Space 9" and so on are the numbers printed on the Depth Track, which go down toward Darkness Starts.
 import { warlordMissions } from './warlordMissions.js';
 import { strikeMissions } from './strikeMissions.js';
+import { packMissions } from './packMissions.js';
 import { moreMissions } from './moreMissions.js';
 import { villageMissions } from './villageMissions.js';
 import { fortressMissions, FORTRESS_RULES } from './fortressMissions.js';
@@ -339,6 +340,7 @@ const list = {
   ...villageMissions,
   ...warlordMissions({ NO_GATES, DREAD, p, act }),
   ...strikeMissions({ ANY, NO_GATES, DREAD, p, act }),
+  ...packMissions({ ANY, NO_GATES, DREAD, p, act }),
   ...moreMissions({ STD, NO_GATES, DREAD, DREAD_OBJ, HARD, FIXED, FAST, LAST, DOOR, NO_TOWN, p, act }),
 };
 
