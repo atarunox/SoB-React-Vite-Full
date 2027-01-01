@@ -364,6 +364,7 @@ export function AdventureProvider({ children }) {
         const prepared = changes(heroes);
         prepared.forEach(({patch},i) => tx.update(refs[i], JSON.parse(JSON.stringify({...patch,updatedAt:Date.now()}))));
         tx.set(ref, {...next,playerCharts:previous.playerCharts === true,recordOnly:previous.recordOnly === true,conditionCharts:previous.conditionCharts || null,
+          rivalCards:previous.rivalCards ?? null,
           crossWorldHeroes:previous.crossWorldHeroes !== false,camp:leaveCamp(previous.camp),libraryKnowledge:knowledgeOf(previous),heroWorld:previous.heroWorld || 'Western',minesThreats:previous.minesThreats ?? null,crossThemes:previous.crossThemes === true,combineJargono:previous.combineJargono === true,combineTarga:previous.combineTarga === true,townShared:previous.townShared || null,overland:map});
         return prepared;
       });

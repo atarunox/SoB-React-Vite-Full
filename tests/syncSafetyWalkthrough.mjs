@@ -56,7 +56,27 @@ export async function syncSafety(a,b,click,raceCommits) {
 
   for (const p of phones) { await click(p,'DM'); await click(p,'Adventure'); }
   await a.locator('#printed-mission').selectOption({label:'The Vengeful Spirit'});
+  // Hold the first start transaction until the other phone changes Rival cards.
+  // Firestore retries with the new document but the original start configuration.
+  await a.evaluate(()=>{
+    const commit = window.commitChanges;
+    window.commitChanges = async (reads,changes)=>{
+      if (changes.some(([path,data])=>path==='gameState/adventure' && data.active)) {
+        window.commitChanges = commit;
+        await new Promise(resolve=>{window.resumeStart=resolve;});
+      }
+      return commit(reads,changes);
+    };
+  });
   await click(a,'Start Adventure');
+  await a.waitForFunction(()=>!!window.resumeStart);
+  await b.evaluate(()=>game.adventure.updateAdventure({rivalCards:'heroic'}));
+  await a.evaluate(()=>window.resumeStart());
+  for (const phone of phones) {
+    await phone.waitForFunction(()=>game.adventure.state.active);
+    assert.equal(await phone.evaluate(()=>game.adventure.state.rivalCards),'heroic');
+  }
+  console.log('Rival Specialty change survived a concurrent Adventure start on both phones');
   for (const p of phones) {
     await p.getByText('End of the Mission',{exact:true}).click();
     await click(p,'Success');
