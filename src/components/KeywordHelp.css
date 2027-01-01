@@ -1,0 +1,15 @@
+.keyword-help {margin:auto;padding:0;border:2px solid #705134;border-radius:12px;width:min(94vw,30rem);color:#302015;background:#fff6df}
+.keyword-help::backdrop {background:#1f140ec4}
+.keyword-help>div {display:flex;flex-direction:column;max-height:82dvh;padding:12px;gap:10px}
+.keyword-help header {display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:bold}
+.keyword-help input {width:100%;border:1px solid #775633;border-radius:6px;padding:8px;font-size:max(16px,1rem);background:#fff}
+.keyword-help :is(input,button,summary),button.keyword-chip {min-height:44px}
+.keyword-results {overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+.keyword-results summary {padding:10px 4px;cursor:pointer;border-bottom:1px solid #b89774;font-weight:bold}
+.keyword-results .reminder {padding:4px 8px;background:#f5e7cb}
+.keyword-results p {margin:6px 0}
+button.keyword-chip {text-decoration:underline dotted;text-underline-offset:4px;cursor:help;min-width:44px}
+@media(max-width:365px) {
+  .topbar .mode-name {display:none}
+  .topbar button {padding-inline:4px}
+}

@@ -1,3 +1,4 @@
+import {Keyword} from '../KeywordHelp';
 import { liveStats } from '../../utils/eliteStats';
 import { useAdventure } from '../../context/AdventureContext';
 import EliteRolls from './EliteRolls';
@@ -116,7 +117,7 @@ export default function EnemyGroupCard({
               {group.count > 1 && <span className="ml-2 text-brass font-bold">×{group.count}</span>}
             </div>
             <div className="text-parchment text-sm tracking-wide">
-              {keywords.join(' ♦ ')}
+              {keywords.map((name,i)=><React.Fragment key={name}>{i>0 && ' ♦ '}<Keyword name={name}/></React.Fragment>)}
             </div>
           </div>
           {/* Initiative */}

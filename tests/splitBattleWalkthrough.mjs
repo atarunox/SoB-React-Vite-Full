@@ -49,6 +49,16 @@ export async function splitBattle(a,b,click) {
   await hero(row(map(a),2),'Test Ranger').waitFor();
 
   await fixed(0.53,()=>pane.getByRole('button',{name:/^Spawn enemies/}).click());
+  const face = pane.locator('.threat-face').first();
+  await face.waitFor();
+  assert.match(await face.innerText(),/3×\s*Shikarri Nomad Crusaders/);
+  await press(b,'Keyword help');
+  const help=b.getByRole('dialog',{name:'Keyword reminders'});
+  await help.getByText('Shikarri',{exact:true}).first().waitFor();
+  await help.getByRole('searchbox').fill('Terror');
+  await help.getByText(/same Map Tile.*Willpower/).first().waitFor();
+  await press(help,'Close');
+  await face.waitFor();
   await click(b,'Combat');
   const board=b.locator('.battle-board:visible');
   await press(board,'Tiles');

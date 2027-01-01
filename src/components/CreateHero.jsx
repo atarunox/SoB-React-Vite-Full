@@ -1,3 +1,4 @@
+import {Keyword} from './KeywordHelp';
 import {withVitals} from '../utils/heroVitals';
 import {campaign} from '../utils/campaignStorage';
 const starters={city:['Bandida','Gunslinger','Saloon Girl','US Marshal'],swamps:['Indian Scout','Lawman','Preacher','Rancher']};
@@ -181,7 +182,7 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
 
       {heroData?.printedSheet && (
         <div className="bg-[#fdf6e3] rounded p-2 text-sm mb-2 border border-[#e0cfa2] space-y-1">
-          <p className="font-semibold">{heroData.keywords.join(' · ')}</p>
+          <p className="font-semibold">{heroData.keywords.map((name,i)=><React.Fragment key={name}>{i>0 && ' · '}<Keyword name={name}/></React.Fragment>)}</p>
           {heroData.abilities.map(a => <p key={a}>{a}</p>)}
         </div>
       )}

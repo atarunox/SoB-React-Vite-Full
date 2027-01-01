@@ -1,4 +1,5 @@
 import { allowsThreat } from './threatThemes.js';
+import { threatArtId } from './threatArt.js';
 import { TUNNELS } from './settingNames.js';
 import { printedThreats } from '../data/enemies/printedThreats.js';
 import { THREAT_DECKS } from '../data/enemies/threatDecks.js';
@@ -121,6 +122,9 @@ export function drawThreat(world, level, sheets, heroes, brutal, random = Math.r
       if (card.rules?.startsWith('Draw a World')) extras.push({name:'OtherWorld Threat Card',quantity:1});
       if (card.rules?.startsWith('Draw a Forest of the Dead')) extras.push({name:'Forest Threat Card',quantity:1});
       const names = [card.name], notes = [];
+      // Keep the faces of successful draws in order, even a parent that only draws more cards.
+      const draws = [{ name:card.name, world:pool.world, level:card.level || '', rules:card.rules || '', notes,
+        ...(printedThreats.includes(card) && {art:threatArtId(card)}) }];
       const cursed = /Cursed Dead/.test(card.rules || '') && (/Rotting Bodies/.test(card.rules) ? 'rotting' : true);
       if (/Ghostly Host - Roll/.test(card.rules || '')) {
         const roll = quantity('D6', random), who = roll <= 3 ? 'Spectral Horde' : 'Goryu', count = quantity('D3', random);
@@ -158,13 +162,15 @@ export function drawThreat(world, level, sheets, heroes, brutal, random = Math.r
           const child = draw(threatPool(region, tier, home, deck), elite + Number(/^Elite/.test(extra.name)), depth + 1);
           if (!child) { valid = false; break; }
           names.push(child.name);
+          for (const e of child.enemies) e.drawIndex = (e.drawIndex || 0) + draws.length;
+          draws.push(...child.draws);
           enemies.push(...(cursed ? child.enemies.map(e => ({...e, cursed})) : child.enemies));
         }
         if (!valid) break;
       }
       if (valid && enemies.length) {
         for (const e of ownEnemies) e.notes = notes;
-        return {name:names.join(' + '), enemies, effect:notes.join(', ')};
+        return {name:names.join(' + '), enemies, draws, effect:notes.join(', ')};
       }
       for (const c of seen) if (!checkpoint.has(c)) seen.delete(c);
     }

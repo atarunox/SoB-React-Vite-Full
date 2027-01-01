@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { threatArtId, threatImage } from '../src/utils/threatArt.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { printedThreats } from '../src/data/enemies/printedThreats.js';
@@ -33,6 +35,10 @@ test('use one deck per draw, including Low and Medium extras', () => {
   assert.deepEqual(spawn(/^D3 Slashers and 1 Low/).map(g=>g.count),[1,1,3]);
   const med = spawn(/^2 Med Threat/);
   assert.equal(new Set(med[0].threatCard.enemies.map(e=>e.source)).size,2);
+  const {draws,enemies} = med[0].threatCard;
+  assert.ok(draws.length >= 2);
+  assert.ok(draws.every(d=>d.art));
+  for (const enemy of enemies) assert.equal(draws[enemy.drawIndex || 0].name,enemy.source);
   const elite = spawn(/^2 Elite Threat/);
   assert.equal(elite.length,3); // Night Terror and Void Spiders, then a Harvester
   assert.ok(elite.every(g=>g.eliteAbilityList.length === 1));
@@ -157,4 +163,14 @@ test('Threat leaders use their base sheet with the changes on their card', () =>
   }
   const shaman = spawn(/^D3\+1 Black Fang Tribe$/, 2);
   assert.deepEqual(shaman.map(g => g.name), ['Black Fang Tribe', 'Black Fang War Shaman']);
+});
+
+test('each printed Threat has its own local WebP, including same-name variants',()=>{
+  const ids = printedThreats.map(threatArtId);
+  assert.equal(new Set(ids).size,ids.length);
+  for (const id of ids) {
+    const bytes = readFileSync(new URL('../public'+threatImage(id),import.meta.url));
+    assert.equal(bytes.toString('ascii',8,12),'WEBP',id);
+  }
+  assert.equal(threatImage('../custom'),null);
 });

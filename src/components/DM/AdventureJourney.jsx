@@ -1,3 +1,4 @@
+import ThreatCards from './ThreatCards';
 import { passageEncounters } from '../../data/encounters/bellyEncounters.js';
 import VotePanel from './VotePanel';
 import { promptOf, tally } from '../../utils/encounterVote';
@@ -334,6 +335,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
       <p>{p ? 'Choose the tile outcome on the Map.' : 'Draw encounters from the Map.'}</p>
       {mapLink}
     </>}
+    {fighting && (mapView || encounterView) && <ThreatCards groups={field.groups} />}
     {fighting ? <button className={primary} onClick={() => openDrawer(victory(field.groups) ? 'results' : 'battle')}>
       {victory(field.groups) ? 'Review fight' : 'Resume fight'}
     </button> : mapView && card ?

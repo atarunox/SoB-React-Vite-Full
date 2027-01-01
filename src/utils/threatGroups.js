@@ -72,6 +72,7 @@ export function buildThreatGroups(card,world,ENEMY_CARDS,posse,extraElite = 0,wa
   const names = Object.keys(WARMASTERS), chosen = warmaster || names[Math.floor(Math.random() * names.length)];
   // "=key": a leader and his group share one Random card.
   const shared = {}, same = (k) => { if (k[0] !== '=') return k; const key = k.slice(1), { cards } = ENEMY_DECKS[key]; return (shared[key] ??= `${key}:${cards[Math.floor(Math.random() * cards.length)].name}`); };
+  const drawnAt = Date.now();
   const groups = card.enemies.flatMap(splitLine).map((line, i) => {
     const eg = /^(?:Wasteland|Scavenger) Warmaster$/.test(line.name) ? {...line, name:chosen} : line;
     const region = eg.world || world;
@@ -82,7 +83,7 @@ export function buildThreatGroups(card,world,ENEMY_CARDS,posse,extraElite = 0,wa
     const rolled = rollEliteAbilities(chart, eliteCount + bonus + extraElite);
 
     return drawEnemyCards({
-      id: `${Date.now()}-${card.name}-grp${i}`,
+      id: `${drawnAt}-${card.name}-grp${i}`,
       name: eg.name,
       count: eg.count,
       // Damaged Guardian: Wounds it starts the Fight with.
@@ -96,6 +97,7 @@ export function buildThreatGroups(card,world,ENEMY_CARDS,posse,extraElite = 0,wa
       threatNotes: [eg.rules, ...(eg.notes || [])].filter(Boolean),
       traits: [],
       keywords: [...(enemyData.keywords || [])],
+      ...(eg.drawIndex && { drawIndex: eg.drawIndex }),
       threatCard: card
     }, eg.cards?.map(same));
   });

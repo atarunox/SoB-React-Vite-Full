@@ -1,3 +1,4 @@
+import KeywordHelp from '../components/KeywordHelp';
 import Campaigns from '../components/Campaigns';
 import React, {useRef} from 'react';
 import {useUIScale} from '../context/UIScaleContext';
@@ -59,7 +60,7 @@ export function TopBar({held,mode, setMode, dm, switchSide, setUndoSlot}) {
       <button aria-pressed={!dm} onClick={()=>switchSide(false)}>Hero</button>
       <button aria-pressed={dm} onClick={()=>switchSide(true)}>DM</button>
     </div>}
-    <button aria-label="Device settings" aria-haspopup="dialog" onClick={()=>settings.current.showModal()}><span aria-hidden="true">⚙ </span>{mode} ▾</button>
+    <button aria-label="Device settings" aria-haspopup="dialog" onClick={()=>settings.current.showModal()}><span aria-hidden="true">⚙ </span><span className="mode-name">{mode}</span> ▾</button>
     <dialog className="device-settings" ref={settings} aria-label="Device settings">
       <h2>On this device</h2>
       <fieldset>
@@ -75,6 +76,7 @@ export function TopBar({held,mode, setMode, dm, switchSide, setUndoSlot}) {
       <Campaigns held={held} beforeOpen={()=>settings.current.close()}/>
       <button className="btn btn-primary w-full" onClick={()=>settings.current.close()}>Done</button>
     </dialog>
+    <KeywordHelp />
     <div className="fortress-landscape" aria-hidden="true"/>
     <div className="undo-slot" ref={setUndoSlot}>
       <button className="undo-empty" title="No undo available for this screen" disabled>↶ Undo</button>

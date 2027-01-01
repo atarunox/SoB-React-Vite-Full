@@ -133,6 +133,11 @@ try {
   await a.getByLabel('Hero Name').fill('Test Ranger');
   const starters = () => a.locator('[aria-label="Starting gear"] li.card-row').evaluateAll((rows) => rows.map((r) => r.querySelector('strong').textContent + ' · ' + r.querySelector('strong + small').textContent));
   await a.getByLabel('Class',{exact:true}).selectOption({label:'Outlaw'});
+  await a.locator('.keyword-chip').first().click();
+  const keywordDialog = a.getByRole('dialog',{name:'Keyword reminders'});
+  await keywordDialog.getByText('Starting classes',{exact:true}).waitFor();
+  await keywordDialog.getByRole('button',{name:'Close'}).click();
+  assert.equal(await a.getByLabel('Hero Name').inputValue(),'Test Ranger');
   await a.getByLabel('Class Card').selectOption({label:'Hitman'});
   assert.deepEqual(await starters(), ['Sawed-Off Shotgun · Hitman','Outlaw Pistol · Outlaw sheet','Bandana · Outlaw sheet']);
   await a.getByLabel('Class',{exact:true}).selectOption({label:'Bandida'});
@@ -397,6 +402,15 @@ try {
     await local.evaluate(() => { Math.random = window.originalRandom; });
   }
   await local.getByText(/standing$/).first().waitFor();
+  const scan = local.locator('.threat-face:visible .threat-scan').first();
+  await scan.click();
+  const enlarged = local.getByRole('dialog',{name:'Threat: 2 Ancient Horrors'});
+  await enlarged.locator('img').evaluate(img=>img.decode());
+  assert.match(await enlarged.locator('img').getAttribute('src'),/mines-high-2-ancient-horrors.webp$/);
+  await enlarged.getByRole('button',{name:'Zoom'}).click();
+  await enlarged.getByRole('button',{name:'Fit'}).click();
+  await enlarged.getByRole('button',{name:'Close'}).click();
+  assert.match(await local.locator('.threat-face:visible').first().innerText(),/2×\s*Ancient Horror/);
   assert.deepEqual(await local.evaluate(() => {
     const [g] = JSON.parse(localStorage.getItem('sob_field_v1')).groups;
     return [g.name, g.count, g.modifiedStats.health];
@@ -405,6 +419,7 @@ try {
   await local.waitForFunction(() => JSON.parse(localStorage.getItem('sob_field_v1')).groups[0].figures?.[0]?.wounds === 1);
   await local.reload();
   await local.getByText(/#1 · .* HP/).first().waitFor();
+  await scan.locator('img').evaluate(img=>img.decode());
   assert.equal(await local.evaluate(() => JSON.parse(localStorage.getItem('sob_field_v1')).groups[0].figures[0].wounds),1);
   // Local saves must reject the same stale actions as cloud transactions,
   // even if both requests are made before React renders the first change.

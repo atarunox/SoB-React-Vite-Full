@@ -1,3 +1,4 @@
+import {Keyword} from './KeywordHelp';
 // Keywords & Traits box on the Stats page: shows, adds and removes keywords,
 // and shows the Hero's Spirit Guide from the Medicine Man's Vision Quest.
 import React, { useState } from 'react';
@@ -58,10 +59,10 @@ export default function HeroKeywordsPanel({ hero, onChange }) {
                   {kw} ✕
                 </button>
               ) : (
-                <span key={kw} className={chip}>{kw}</span>
+                <Keyword key={kw} name={kw} className={chip}/>
               )
             )}
-            {worn.map((kw) => <span key={'worn-' + kw} className={chip}>{kw} (worn item)</span>)}
+            {worn.map((kw) => <Keyword key={'worn-' + kw} name={kw} className={chip}>{kw} (worn item)</Keyword>)}
           </div>
 
           {missingClass && (

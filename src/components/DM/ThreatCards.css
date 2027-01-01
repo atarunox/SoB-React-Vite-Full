@@ -1,0 +1,29 @@
+.drawn-threats {min-width:0;overflow-wrap:anywhere;color:var(--ink,#302015)}
+.drawn-threats summary {cursor:pointer;min-height:44px;padding:10px 6px;font-weight:bold}
+.threat-faces {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:8px;margin:6px 0}
+.threat-face {background:radial-gradient(ellipse at top,#fffaf0,#f3e0b6);border:3px solid #433529;border-radius:10px;overflow:hidden;box-shadow:0 2px 4px #37180032;color:#291a10}
+.threat-face header {background:#53433b;color:white;padding:5px 10px;text-transform:uppercase;font-size:.83em;letter-spacing:.05em}
+.threat-face[data-tier=low] header {background:#36532a}
+.threat-face[data-tier=medium] header {background:#80530b}
+.threat-face[data-tier=high] header {background:#812523}
+.threat-face[data-tier=epic] header {background:#4b3061}
+.threat-face h3 {font-weight:bold;text-align:center;padding:9px}
+.threat-face .pull-model {display:flex;gap:10px;align-items:center;border-top:1px solid #61402255;font-weight:bold;padding:6px 10px}
+.pull-model b {font-size:1.45em;font-variant-numeric:tabular-nums;color:#762917}
+.threat-face p {padding:4px 10px 8px;font-size:.93em}
+
+.pull-model small {display:block;font-weight:400}
+.threat-pull {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;padding:0 8px 8px}
+.threat-models {flex:1 1 130px;min-width:0}
+.threat-pull .pull-model {padding:6px 2px;gap:6px;flex-wrap:wrap}
+.pull-model span {flex:1 1 76px}
+.threat-pull button.threat-scan {flex:1 1 100px;max-width:180px;padding:0;background:#38271c;color:white;border-radius:7px;overflow:hidden;font-size:.85rem}
+.threat-scan img {width:100%;max-height:235px;object-fit:contain}
+.threat-scan span {display:block;padding:3px}
+.threat-viewer {margin:auto;padding:0;width:min(96vw,620px);max-height:94dvh;border-radius:10px;background:#241a14}
+.threat-viewer::backdrop {background:#160e0ad9}
+.threat-viewer>div {display:flex;justify-content:space-between;padding:6px;gap:8px}
+.threat-viewer button {min-height:44px}
+.threat-viewer section {overflow:auto;max-height:calc(94dvh - 64px);overscroll-behavior:contain}
+.threat-viewer img {display:block;width:100%;max-height:calc(94dvh - 64px);object-fit:contain}
+.threat-viewer img.magnified {width:180%;max-width:none;max-height:none}

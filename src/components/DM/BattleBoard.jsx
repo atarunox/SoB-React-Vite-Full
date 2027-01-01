@@ -1,3 +1,4 @@
+import ThreatCards from './ThreatCards';
 import { liveStats } from '../../utils/eliteStats';
 import {sameSavedValue} from '../../utils/sameSavedValue';
 import React,{useLayoutEffect,useRef,useState} from 'react';
@@ -146,6 +147,7 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
         </button>
       </aside>}
       {alreadyResolved && <details><summary>Start effects resolved</summary>{effectPanel}</details>}
+      <ThreatCards groups={groups} compact />
       {actor && <article className="acting-enemy">
         <strong>{actor.name} · Initiative {current.initiative}</strong>
         <p>Hit {enemyStats.melee?.toHit ?? enemyStats.ranged?.toHit ?? '—'} · Combat {enemyStats.combat} · Damage {enemyStats.melee?.damage ?? enemyStats.damage} · Def {enemyStats.defense}</p>

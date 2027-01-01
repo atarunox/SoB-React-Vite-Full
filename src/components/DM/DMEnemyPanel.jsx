@@ -1,3 +1,4 @@
+import ThreatCards from './ThreatCards';
 import { threatLabel } from '../../utils/threatThemes';
 import { homeDeck } from '../../utils/homeDecks';
 import { withModeDice } from './exploreDice';
@@ -41,8 +42,8 @@ export default function DMEnemyPanel({diceMode}) {
     const fight = withModeDice(diceMode === 'manual', roll => startThreat(world, threatLevel, ENEMY_CARDS, activePosse, state?.active ? state.mission : null, roll, state?.minesThreats));
     if (fight === undefined) return;
     if (!fight) return alert('No playable Threat with complete enemy stats.');
-    const { card, groups:newGroups } = fight;
-    if (await setCombatGroups(prev => [...(prev || []), ...newGroups])) setDrawnCard(card);
+    const { groups:newGroups } = fight;
+    await setCombatGroups(prev => [...(prev || []), ...newGroups]);
   };
 
   // Check for Drifter presence for display
@@ -84,20 +85,15 @@ export default function DMEnemyPanel({diceMode}) {
             <button
               className="btn btn-sm btn-error btn-outline"
               onClick={async () => {
-                if (window.confirm('Clear all enemies and unawarded XP for everyone?') && await setCombatGroups([])) setDrawnCard(null);
+                if (window.confirm('Clear all enemies and unawarded XP for everyone?')) await setCombatGroups([]);
               }}
             >
               Clear All
             </button>
           )}
         </div>
-        {drawnCard && (
-          <div className="mt-2 sm:mt-0">
-            <div className="font-bold">{drawnCard.name}</div>
-            <div className="text-xs text-gray-500">{drawnCard.effect}</div>
-          </div>
-        )}
       </div>
+      <ThreatCards groups={combatGroups} />
 
       {/* Active enemies display with cycling/show-all view */}
       <DMActiveEnemiesPanel manual={diceMode === 'manual'}
