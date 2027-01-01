@@ -100,6 +100,7 @@ export function AttackFields({targets,chooseTarget,table,setTable,options,weapon
       {weapon.notes.map((note,i)=><p key={i}>{note}</p>)}
       {weapon.warnings.map((warning,i)=><p className="attack-warning" key={i}>{warning}</p>)}
       {!!weapon.targetDefense && <p>Defense modifier {weapon.targetDefense} applied on roll.</p>}
+      {!staged && pending && stats.defenseRule && <p>{stats.defenseRule}</p>}
       {!staged && (pending || table) && <div className="roll-values">
         <label>Defense<input key={'def'+source} name="defense" type="number" min="0" max="20" required defaultValue={stats.defense ?? ''}/></label>
         <label>Armor (optional)<input key={'armor'+source} name="armor" type="number" min="1" max="6" defaultValue={parseInt(stats.armor,10)||''}/></label>

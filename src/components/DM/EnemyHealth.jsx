@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
+import TableHits from './TableHits';
 import { groupMechanics } from '../../utils/enemyMechanics';
 import { figures, survivors, changeFigure, changeMarker, enemyMax } from '../../utils/battle.mjs';
 
 export default function EnemyHealth({ group, setCombatGroups }) {
   const edit = fn => setCombatGroups(groups => groups.map(g => g.id === group.id ? fn(g) : g), true);
+  const [hitting, setHitting] = useState(null);
   const alive = survivors(group).length;
   const onDeath = alive < group.count ? groupMechanics(group).onDeath : [];
   return (
@@ -22,6 +24,7 @@ export default function EnemyHealth({ group, setCombatGroups }) {
         <div key={f.index} className="border-t border-amber-900/20 py-2">
           <div className="flex flex-wrap items-center gap-2">
             <strong className="mr-auto">#{f.index + 1} · {f.hp === null ? 'Set max HP' : f.alive ? f.hp + '/' + f.max + ' HP' : 'Defeated'}</strong>
+            <button className="btn btn-primary" disabled={!f.hp} aria-label={'Enter hits on #'+(f.index+1)} onClick={() => setHitting(f.index)}>Hits</button>
             <button className="btn" disabled={!f.hp} onClick={() => edit(g => changeFigure(g,f.index,1))}>Wound</button>
             <button className="btn" disabled={f.hp === f.max} onClick={() => edit(g => changeFigure(g,f.index,-1))}>Heal</button>
           </div>
@@ -38,6 +41,7 @@ export default function EnemyHealth({ group, setCombatGroups }) {
           </details>}
         </div>
       ))}
+      {hitting != null && <TableHits groupId={group.id} index={hitting} close={() => setHitting(null)} />}
     </section>
   );
 }

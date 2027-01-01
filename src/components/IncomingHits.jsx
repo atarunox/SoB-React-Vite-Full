@@ -2,7 +2,7 @@ import {attackTargets} from '../utils/attackTargets';
 import { liveStats } from '../utils/eliteStats';
 import {krakenMarker,nameFace} from './krakenMarker';
 import {queueAttack,saveRoll,applyHit} from '../utils/hitQueue';
-import {enemyDefense} from '../utils/enemyDefense';
+import {enemyDefense,starDefense} from '../utils/enemyDefense';
 import {enemyMechanics} from '../utils/enemyMechanics';
 import {isDice,specialDamage,combatPool,blindMaster} from '../utils/enemyAttack';
 import EnemyAbilities from './DM/EnemyAbilities';
@@ -117,7 +117,8 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
   const profile = attackProfile(printed, mode);
   const abilities = [...(printed.abilities || []), ...(group?.eliteAbilityList || []).map(a => a.text || a)];
   const enemy={...printed,abilities,name:group?.name};
-  const stats={...printed,armor:printed.armor ?? enemyDefense(enemy).armor};
+  const star=outgoing ? starDefense(enemy,{cunning:stat('Cunning'),level:Math.max(1,...(posse || []).map(h=>Number(h.level) || 1))}) : null;
+  const stats={...printed,armor:printed.armor ?? enemyDefense(enemy).armor,...(star && {defense:star.value,defenseRule:star.rule})};
   const deathBlow = abilities.some(a => /^Death Blow.*D8/i.test(a));
   const damageSpec = profile.damage ?? stats.damage;
   const special=damageSpec==='*' && specialDamage(abilities);

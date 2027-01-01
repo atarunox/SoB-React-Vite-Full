@@ -51,3 +51,11 @@ export async function defensesFor(enemy,type,ui) {
   }
   return {...rules,immune,cover};
 }
+
+/** A printed "*" Defense: the rule that sets it, and the number when the app can know it. Null for a plain number. */
+export function starDefense(enemy={},{cunning,level}={}) {
+  if (enemy.defense==null || Number.isFinite(Number(enemy.defense))) return null;
+  const rule=(enemy.abilities || []).map(a=>String(a?.text ?? a)).find(a=>/Defense is equal to/i.test(a)) || '';
+  const value=/Attacker.s Cunning/i.test(rule) ? cunning : /Posse Level/i.test(rule) ? level : null;
+  return {rule:rule.replace(/^\*/,''),value:Number.isFinite(Number(value)) && value!=null ? Number(value) : null};
+}

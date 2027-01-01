@@ -14,6 +14,7 @@ import EnemyAbilities, { AbilitySummary } from './EnemyAbilities';
 import EnemySpells from './EnemySpells';
 import EnemyRules from './EnemyRules';
 import './BattleBoard.css';
+import TableHits from './TableHits';
 import TileMap from './TileMap';
 import LanternMark from '../LanternMark';
 import {useAdventure} from '../../context/AdventureContext';
@@ -190,6 +191,7 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
         <span>{isEnemy && hero ? hero.name+' · Def '+values.Defense :
           selected ? selected.name+' #'+(target.index+1)+' · Def '+(statsFor(selected).defense ?? '?') : ''}</span>
       </button> : isEnemy && hero ? <div className="battle-target"><b>{hero.name}{location(idOf(hero))}</b><span>Defense {values.Defense} · Will {values.Willpower}</span></div> : selected && <div className="battle-target"><b>{selected.name} #{target.index+1}{tiles && ' · T'+figurePlace(state,selected,target.index).join('/')}</b><span>Defense {statsFor(selected).defense ?? '?'}</span>
+        {!won && !pending && !start && <button type="button" className="btn" disabled={busy} onClick={()=>show('hits')}>Table hits</button>}
         {target.hp>1 && !won && current && <select className="min-h-[44px] min-w-[44px]" aria-label="Wounds to apply" value={wounds} onChange={e=>setWounds(Number(e.target.value))}>
           {Array.from({length:target.hp},(_,i)=><option key={i} value={i+1}>×{i+1}</option>)}
         </select>}</div>}
@@ -216,6 +218,7 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
         <strong>{stripValue(sheet)}</strong><button onClick={()=>adjust(sheet,1)}>+</button></div>
     </HeroSheet>}
     {sheet==='tiles' && <HeroSheet title="Who is where" close={()=>show('')}><TileMap combat initialPick={moveStack} posse={posse} manual={diceMode==='manual'}/></HeroSheet>}
+    {sheet==='hits' && <TableHits groupId={selected?.id} index={target?.index} attacker={current?.hero ? idOf(current.hero) : ''} close={()=>show('')}/>}
     {sheet==='strike' && actor && <EnemyStrike {...{hero,posse,diceMode,commit,state,turnKey,acted}} group={actor} close={()=>show('')}/>}
   </section>;
 }
