@@ -466,6 +466,11 @@ export function calculateCurrentStats(hero = {}) {
   const change = (stat, to) => { conditions[stat] = toNumber(conditions[stat]) + to - toNumber(stats[stat]); stats[stat] = to; };
   for (const stat of halve) change(stat, Math.ceil(toNumber(stats[stat]) / 2));
   Object.assign(stats, setStats);
+  // Underworld Shield: 1 better than the best Armor from everything else, or 6+ with none.
+  if (Object.values(hero.gear || {}).some((it) => (it?.effects || []).some((line) => /^Any Armor you have is 1 better/i.test(line)))) {
+    const had = Number(String(stats.Armor ?? '').match(/\d/)?.[0]) || null;
+    stats.Armor = `${had == null ? 6 : Math.max(2, had - 1)}+`;
+  }
   if (gritCap != null) stats.Grit = Math.min(Number(stats.Grit) || 0, gritCap);
   // Basic Skills stop at 6, whatever is worn.
   for (const s of ['Agility', 'Cunning', 'Spirit', 'Strength', 'Lore', 'Luck']) if (Number(stats[s]) > 6) stats[s] = 6;

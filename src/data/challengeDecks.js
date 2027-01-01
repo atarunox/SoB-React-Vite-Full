@@ -15,6 +15,10 @@ const cp1 = (name, level, ...rest) => { const t = threat(name, level, ...rest); 
 const hellNest = 'Hell Nest - Any time the Rats Nest would spawn 3 or more Scourge Rats, it spawns 1 new Hell Vermin instead.';
 const bodies = 'Possessing Bodies - At the end of every turn, roll 2 dice for each Spectral Horde in play. For each roll of 5+, add 1 new Hungry Dead to an empty space adjacent to it.';
 
+/** From the Depths of Darkness card supplement. It has the Challenge skull and no setting symbol, so every Challenge Mission shuffles it in, and nothing else does. */
+export const SHARED_CHALLENGE_DARKNESS = [
+  { id: 'cp_darkness_released', name: 'Darkness Released', tags: ['Darkness', 'Challenge'], remainsInPlay: true, effect: 'While the Darkness is in the middle Stage of the Depth Track or higher, all Non-Epic Threats are one Threat Level higher than normal.' },
+];
 export const CHALLENGES = {
   hell_bound: {
     // Scanned 29 December 2026: 5 Threats for each level and 4 Darkness cards.

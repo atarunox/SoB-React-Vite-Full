@@ -23,6 +23,20 @@ const nUp = upgrade(n), tUp = upgrade(t), gUp = upgrade(gear);
 const ONE_SONG = 'Limit of 1 Song may be used per Turn.';
 
 export const NORSE_ARTIFACTS = [
+  // Norse Lands Artifacts #2 card supplement (15 cards), scanned 31 December 2026.
+  n('hellborn_axe', 'Hellborn Axe', 'Hand Weapon', hand, 250, ['Your Combat Hits are +1 Damage for every Enemy adjacent to you.'], slots(2, twice)),
+  n('song_of_death', 'Song of Death', 'None', ['Song'], 500, ["Once per Adventure, choose a KO'd Hero to immediately Recover. Roll for Healing and Injury/Madness as normal.", ONE_SONG], { ...SONG, ...twice }),
+  n('andvaris_ring', "Andvari's Ring", 'None', ['Ring', 'Curse'], 0, ['+1 Combat', 'Endurance (2) - You may not take more than 2 Wounds from any Hit.', 'You are -2 on Injury/Madness chart rolls.', 'May not be sold, traded, or discarded. May be removed as a Curse.'], free),
+  n('fenris_furs', 'Fenris Furs', 'Shoulders', ['Clothing', 'Shoulders'], 525, ['+2 Health', '+2 Sanity', 'Adjacent Enemies may not Heal Wounds.'], slots(1)),
+  n('demon_helm', 'Demon Helm', 'Hat', ['Clothing', 'Hat'], 825, ['+1 Lore', 'Free Attack (Once per Fight): Use 1 Grit to choose a space within Range 3 to shout at. All models in and adjacent to that space are pushed back 1 space directly away (if able) and take 1 Hit that does D6 + your Hero Level Damage.'], slots(2)),
+  nUp('mark_of_the_hellborn', 'Mark of the Hellborn', ['Mark'], 350, up('5 Dark Stone', 2, undefined, undefined, { darkStone: 2 }), ['Whenever you take 1 or more Wounds from a Hit, you may do 1 Wound to an adjacent Enemy, ignoring Defense.']),
+  n('thunderforged_hammer', 'Thunderforged Hammer', 'Hand Weapon', [...hand, 'Thunderforged'], 725, ['Your Melee Critical Hits ignore Armor.', 'Once per Turn, use 1 Grit to add +D6 Damage to one of your Combat Hits. This Hit also ignores Endurance.'], slots(3, ds)),
+  n('thunderforged_helm', 'Thunderforged Helm', 'Hat', ['Clothing', 'Hat', 'Thunderforged'], 650, ['+1 Strength', 'Once per Turn, prevent up to 2 Wounds you are about to take.'], slots(2, { ...free, ...ds })),
+  n('feljeagor_battle_axe', 'Feljeagor Battle Axe', 'Hand Weapon', [...hand, 'Thunderforged'], 800, ['Your Melee Attacks use the D8 To Hit.', 'Whenever you kill an Enemy with a Combat Hit, gain 2 more Combat for this Attack.'], slots(3, { ...two, ...ds })),
+  n('thunderforged_plate', 'Thunderforged Plate', 'Torso', ['Clothing', 'Torso', 'Thunderforged'], 1100, ['+1 Strength', '+2 Health', 'Armor 5+'], slots(2, { ...free, darkStone: 3 })),
+  n('underworld_shield', 'Underworld Shield', 'Main Hand', ['Shield', 'Thunderforged'], 650, ['+1 Strength', 'Any Armor you have is 1 better. If you have none, you gain Armor 6+.'], slots(1, { ...SHIELD, ...free, darkStone: 2 })),
+  n('boots_of_battle', 'Boots of Battle', 'Feet', ['Clothing', 'Boots'], 475, ['Add 1 to all of your Escape tests.', 'At the start of each Turn of a Fight, gain D3 Rage.'], slots(1)),
+  n('song_of_the_unknown', 'Song of the Unknown', 'None', ['Song'], 400, ['Once per Turn, when an Exploration Token is revealed on your Map Tile, Recover a Grit.', ONE_SONG], SONG),
   n('oath_shield', 'Oath Shield', 'Main Hand', ['Shield'], 500, ['Once per Turn, prevent up to 3 Wounds/Sanity (any mix) you are about to take.'], slots(2, SHIELD)),
   n('song_of_battle', 'Song of Battle', 'None', ['Song'], 600, ['Once per Fight, use 1 Grit to give all Heroes +1 Combat and +1 Shot on Ranged Attacks, until the end of the turn.', ONE_SONG], { ...SONG, ...twice }),
   n('fenris_axe', 'Fenris Axe', 'Hand Weapon', hand, 550, ['+1 Agility', 'Once per Fight, gain 2 more Combat until the end of the turn.'], slots(3, twice)),

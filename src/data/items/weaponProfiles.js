@@ -89,6 +89,8 @@ export const WEAPONS = {
   starter_crossbow: { kind: 'crossbow', range: 8, shots: 1, hitDie: 8, ignoresArmor: true, note: 'Requires Strength 3. 1 more Damage at half Range or less.' },
   starter_macuahuitl: { melee: true, critOn: 5 }, starter_aztec_spear: { kind: 'spear', range: 7, shots: 1, hitDie: 8, free: 'fight', note: 'Any model Wounded is -1 Defense until the end of the turn.' },
   // The Norse Lands and The Library
+  // Artifacts #2 supplements
+  nor_hellborn_axe: { melee: true }, nor_thunderforged_hammer: { melee: true }, nor_feljeagor_battle_axe: { melee: true, hitDie: 8 }, spa_sword_of_castigor: { melee: true },
   nor_fenris_axe: { melee: true }, nor_sword_of_asgard: { melee: true, note: 'Combat Hits on Myth and Thunderforged Enemies count as 2 Hits each.' },
   nor_blade_of_beowulf: { melee: true, note: '1 more Damage for each of these Keywords the target has: Beast, Myth, Magik, Demon.' },
   nor_axe_of_beomar: { melee: true, hitDie: 8 }, nor_runic_blade: { melee: true, note: 'Once per Combat Hit, use 1 Dark Stone for 2 more Damage.' },

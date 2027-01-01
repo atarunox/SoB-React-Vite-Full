@@ -37,6 +37,10 @@ const notAdjacent = { on: 'melee', ask: 'Target is not adjacent to you', damage:
 const forKills = (max, on = 'melee') => ({ on, ask: 'Enemies killed with this Attack: +1 each', dice: 1, max });
 export const ITEM_EFFECTS = {
   strike_t_80_ds_carbine: [{ self: true, ask: 'Use 1 Strike: +1 Shot each', dice: 1, max: 3, cost: { strike: 1 }, limit: 'turn' }],
+  // Norse Lands and Spanish Fort Artifacts #2
+  nor_hellborn_axe: [{ on: 'melee', ask: 'Each Enemy adjacent to you: +1 Damage', damage: 1, max: 8 }], nor_feljeagor_battle_axe: [{ on: 'melee', ask: 'Killed an Enemy with a Combat Hit: +2 Combat', dice: 2, max: 6 }],
+  nor_thunderforged_hammer: [{ on: 'melee', ask: 'Use 1 Grit: +D6 Damage to one Hit', damageDice: 'D6', perHit: true, cost: { grit: 1 }, limit: 'turn', note: 'This Hit also ignores Endurance.' }, { on: 'melee', note: 'Critical Hits ignore Armor.' }],
+  spa_sword_of_castigor: [{ on: 'melee', ask: 'Target has Armor: +2 Damage', damage: 2 }],
   // 2025 Mission Packs
   vsk_headhunters_sword: [{ on: 'melee', critOn: 5, note: 'Critical Hits ignore Armor.' }], vsk_cobarri_shield: [{ on: 'melee', critDamage: 1 }], vsk_cobarri_fangs: [{ self: true, ask: 'First Critical Hit this Turn: +3 Damage', damage: 3, perHit: true, limit: 'turn' }],
   lib_powered_gauntlet: [{ on: 'melee', damage: 1 }], trederra_ironmark_sword: [{ on: 'melee', critDamage: 1, note: 'Critical Hits ignore Armor.' }],
