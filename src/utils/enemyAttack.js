@@ -61,6 +61,7 @@ export async function enemyHits({ ui, landed, type, mechanics, doubleOn }) {
     }
     for (const e of onHit) {
       if (e.marker) hit.markers.push({ ...e.marker, needsWound: e.needsWound, test: e.test, once: e.oncePerTurn && e.text });
+      if (e.corruptionHits) hit.corruptionOnWound = e.corruptionHits;
       if (e.horrorHits && e.needsWound) hit.horrorOnWound = e.horrorHits;
       else if (e.horrorHits) horror.push({ hits: (await rollSpec(ui, e.horrorHits, 'Horror Hits')).total });
       if (e.alsoRead) reminders.add(e.text);
@@ -106,6 +107,21 @@ export function specialDamage(abilities=[]) {
   if (has(/Vicious Weapons.*Damage value equal to the To Hit roll/i)) return 'To Hit roll';
   if (has(/Tentacle Mouths.*Kraken Attack marker/i)) return 'Kraken marker';
   return '';
+}
+
+/** "The base Damage of each Shadow Lurker Combat Hit is multiplied by the target's Hero Level." */
+export function feastDamage(damage,abilities=[],level=1) {
+  const has = pattern => abilities.some(a=>pattern.test(a?.text ?? a));
+  if (isDice(damage) || !Number.isFinite(Number(damage)) || !has(/^Feast of Shadows\b/i)) return damage;
+  return Math.max(Number(damage),has(/now have a base Damage of 3/i)?3:0)*Math.max(1,Number(level)||1);
+}
+
+/** "To Hit rolls of 6+ do +X Damage, where X is ... Corruption and Mutations the target currently has." */
+export function darkDamage(hits,abilities=[],hero={}) {
+  if (!abilities.some(a=>/^Feeds on Darkness\b/i.test(a?.text ?? a))) return 0;
+  const more=(Number(hero.currentCorruption)||0)+(hero.mutations?.length||0);
+  for (const h of hits) if (h.roll>=6) h.bonus=(h.bonus||0)+more;
+  return more;
 }
 
 export async function applyHitDamage(hits, rule, ui, log) {

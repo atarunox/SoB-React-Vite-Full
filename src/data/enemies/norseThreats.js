@@ -1,6 +1,6 @@
 // The Norse Threat decks and the Troll Trait cards, read off Bryan's scans of 30 December 2026 (Gates of Valhalla and its Enemy Packs).
 // `copies` is how many were on the pages. The Deathbringers and Fire Giants came with their own cards, for Cynder as well.
-// A card is drawn only when its Enemies have a sheet in the app. The Draugar have none yet.
+// A card is drawn only when its Enemies have a sheet in the app.
 import { NORSE } from '../../utils/settingNames.js';
 
 const SHEET = { 'Centurion Hunters': 'Centurions', 'Lesser Frost Giant': 'Frost Giant', 'Hungry Troll': 'Trolls', 'Lesser Fire Giant': 'Fire Giant' };

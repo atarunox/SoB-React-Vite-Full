@@ -20,7 +20,7 @@ test('The Library no longer draws only Prometheon Defenders, and every card with
   for (const heroes of [1, 2, 3, 4, 5, 6]) {
     const seen = new Set();
     for (let i = 0; i < 1500; i++) { const c = drawThreat(LIBRARY, 'medium', sheets, heroes, false); if (c) seen.add(c.name); }
-    for (const c of threatPool(LIBRARY, 'medium').cards) assert.equal([...seen].some((n) => n === c.name), c.name !== 'Shadow Lurkers', `${heroes}: ${c.name}`);
+    for (const c of threatPool(LIBRARY, 'medium').cards) assert.ok(seen.has(c.name), `${heroes}: ${c.name}`);
   }
 });
 test('changes printed on the cards', () => {

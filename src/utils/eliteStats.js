@@ -106,6 +106,11 @@ export function eliteStats(group) {
   if (!list.length) return { stats: printed, done: [], check: [] };
   if (cache.has(group)) return cache.get(group);
   let stats = { ...printed };
+  // "*While they have any Elite ability, Drowned Dead also gain Melee To Hit 4+."
+  for (const a of printed.abilities || []) {
+    const any = /^\*?While they have any Elite ability, (.*?) also (gains? .*)$/i.exec(String(a?.text ?? a).trim());
+    if (any) stats = traitChange(stats, { name: '', text: '', stats: eliteBoost(`Elite – ${any[1]} ${any[2]}`, any[1]).stats }).stats;
+  }
   const done = [], check = [], each = perElite(printed, `${group.name || ''} ${printed.name || ''}`);
   for (const a of list) {
     const { stats: add, left } = eliteBoost(a, `${group.name || ''} ${printed.name || ''}`);
@@ -113,7 +118,16 @@ export function eliteStats(group) {
     // Every Elite ability is worth 5 XP more for the kill.
     const next = traitChange(stats, { name: '', text: '', stats: { ...rest, xp: 5 } });
     stats = Object.keys(each).length ? traitChange(next.stats, { name: '', text: '', stats: each }).stats : next.stats;
-    if (rangedDamage) {
+    // The Wardens' Stun Blaster is their one Ranged Attack.
+    const blaster = /Stun Blasters are now (?:\+(\d) Shot|(\S+) Damage)/i.exec(String(a?.text ?? a));
+    if (blaster && stats.ranged) {
+      stats.ranged = { ...stats.ranged, ...(blaster[1] ? { shots: Number(stats.ranged.shots) + Number(blaster[1]) } : { damage: blaster[2] }) };
+      next.done.push(blaster[1] ? `+${blaster[1]} Shot` : `Ranged Damage ${blaster[2]}`);
+    }
+    if (rangedDamage && /^(?:Peril|\d*D\d+)$/i.test(stats.ranged?.damage)) {
+      stats.ranged = { ...stats.ranged, damage: `${stats.ranged.damage}+${rangedDamage}` };
+      next.done.push(`+${rangedDamage} Ranged Damage`);
+    } else if (rangedDamage) {
       if (Number.isFinite(Number(stats.ranged?.damage)) && stats.ranged?.damage !== '') { stats.ranged = { ...stats.ranged, damage: Number(stats.ranged.damage) + rangedDamage }; next.done.push(`+${rangedDamage} Ranged Damage`); }
       else next.todo.push(`+${rangedDamage} Ranged Damage`);
     }
@@ -121,7 +135,7 @@ export function eliteStats(group) {
     const added = next.done.filter((d) => !/ XP$/.test(d));
     if (added.length) done.push({ title, text: added.join(', ') });
     const missing = next.todo.filter((d) => !/ XP$/.test(d));
-    if (left || missing.length) check.push({ title, text: missing.join(', ') });
+    if ((left && !blaster) || missing.length) check.push({ title, text: missing.join(', ') });
   }
   if (Object.keys(each).length) { const d = traitChange(printed, { name: '', text: '', stats: each }).done; if (d.length) done.push({ title: 'for each Elite ability', text: d.join(', ') }); }
   const out = { stats, done, check };

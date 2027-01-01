@@ -40,7 +40,8 @@ test('fixed Initiative is unchanged, and an unplayable Epic deck falls back', ()
   const g = group('Tentacles', false);
   assert.equal(rolledInitiative(g, 1), null);
   assert.equal(buildTurnOrder([], [g], {}, 1)[0].initiative, Number(g.baseStats.initiative));
-  const fight = startThreat('Derelict Ship', 'epic', { Mines: officialEnemies, 'Derelict Ship': officialEnemies }, [{ level: 1 }, { level: 1 }]);
+  const without = officialEnemies.filter((e) => e.name !== 'Gastral Tyrant');
+  const fight = startThreat('Derelict Ship', 'epic', { Mines: without, 'Derelict Ship': without }, [{ level: 1 }, { level: 1 }]);
   assert.ok(fight.groups.length);
   assert.match(fight.groups[0].threatNotes[0], /No Epic card/);
 });

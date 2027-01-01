@@ -1,5 +1,5 @@
 // The OtherWorld and Epic Threats of The Library (Norse Targa Plateau) and the Norse Epic deck, read off Bryan's scans of 30 December 2026.
-// `copies` is how many were on the pages. The Shadow Lurkers are drawn only once they have a sheet.
+// `copies` is how many were on the pages.
 import { LIBRARY, NORSE } from '../../utils/settingNames.js';
 const bands = ['1-2', '3-4', '5-6'];
 const SHEET = { 'Librarian Prime': 'Targa Librarian', 'Shadow Wolves': 'Fenris Wolves', 'Nomadic Yeti': 'Hell Bear', 'Frost Tentacles': 'Tentacles', 'Damaged Archive Guardian': 'Archive Guardian' };
