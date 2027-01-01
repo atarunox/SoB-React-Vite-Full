@@ -120,7 +120,10 @@ function campBlock(entry, camp) {
 /* ---------------- What a Hero may use ---------------- */
 const permanents = (hero) => normalizeConditionsObject(hero?.conditions).permanent;
 export const knows = (hero, id) => permanents(hero).some((c) => c?.camp === 'camp_' + id && !c.removed);
-export const alliesHired = (hero) => permanents(hero).filter((c) => c?.campAlly && !c.removed);
+export const CAMP_ALLIES = { camp_trench_soldier: 'trench_soldier', camp_raider: 'raider', camp_grenadier: 'grenadier', camp_mutant: 'trench_mutant' };
+/** Hired before the Ally cards were scanned: kept as a note on the Hero. */
+export const oldAllies = (hero) => permanents(hero).filter((c) => c?.campAlly && !c.removed);
+export const alliesHired = (hero) => [...oldAllies(hero), ...(hero?.allies || []).filter((a) => !a.dead && Object.values(CAMP_ALLIES).includes(a.card))];
 export const honorOf = (hero) => permanents(hero).find((c) => c?.campHonor && !c.removed) || null;
 const owned = (hero) => [...Object.values(hero?.gear || {}), ...(hero?.inventory || [])].filter(isRealItem);
 export function useKey(entry, heroId, camp) {
