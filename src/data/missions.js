@@ -7,10 +7,13 @@
 //   lurch: the same, but only when it fails by 2 or more.  story: lines that only count in that book's Story Campaign.
 //   holdBy: 'darkness' when the Stage is the one the Darkness is in.  pushBack: a successful roll moves the Darkness back one space.
 //   common: Enemies that replace a Threat on a D6 (from: lowest roll).  epicWith: the Epic Threat has to include this Enemy.  mode: optional mode it always uses.
+//   map: picture of a fixed map.  epicCard: the one Epic card it uses.  id: only when another book has a Mission of the same name.
 //   onFail / onDouble / onClue: reminders for the moment they matter.
 // "Space 9" and so on are the numbers printed on the Depth Track, which go down toward Darkness Starts.
 import { warlordMissions } from './warlordMissions.js';
 import { strikeMissions } from './strikeMissions.js';
+import { bookMissions } from './bookMissions.js';
+import { packMissions } from './packMissions.js';
 import { moreMissions } from './moreMissions.js';
 import { villageMissions } from './villageMissions.js';
 import { fortressMissions, FORTRESS_RULES } from './fortressMissions.js';
@@ -339,6 +342,8 @@ const list = {
   ...villageMissions,
   ...warlordMissions({ NO_GATES, DREAD, p, act }),
   ...strikeMissions({ ANY, NO_GATES, DREAD, p, act }),
+  ...packMissions({ ANY, NO_GATES, DREAD, p, act }),
+  ...bookMissions({ ANY, NO_GATES, DREAD, p, act }),
   ...moreMissions({ STD, NO_GATES, DREAD, DREAD_OBJ, HARD, FIXED, FAST, LAST, DOOR, NO_TOWN, p, act }),
 };
 
@@ -391,7 +396,7 @@ export const MISSION_RULES = [
 ];
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-export const MISSIONS = Object.entries(list).flatMap(([pack, ms]) => ms.map((m) => ({ ...m, id: slug(m.name), pack })));
+export const MISSIONS = Object.entries(list).flatMap(([pack, ms]) => ms.map((m) => ({ ...m, id: m.id || slug(m.name), pack })));
 export const missionById = (id) => MISSIONS.find((m) => m.id === id) || null;
 /** Hold Back the Darkness target for a Mission, from the normal one. */
 export const missionHold = (m, normal = 7) => (m?.hold === 'hard' ? normal + 1 : m?.hold || normal);

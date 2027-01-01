@@ -20,6 +20,13 @@ const pay = (n, to = 'any Item') => `Use ${n} Dark Stone to Attach to ${to}.`;
 const HAT = { ...free, attachTo: ['Hat'] };
 
 export const VALLEY_ARTIFACTS = [
+  // Cobarri Headhunters Mission Pack, scanned 31 December 2026.
+  jar('venmu_necklace', 'Venmu Necklace', 'Necklace', ['Charm'], 300, ['Spirit Armor 6+', 'Discard to prevent up to 5 Wounds you are about to take.'], { ...free, ...twice }),
+  jar('cobarri_fangs', 'Cobarri Fangs', 'Upgrade', ['Tribal', 'Upgrade'], 500, ['Attach to any Hand Weapon or Item with a Ranged Attack. Requires 2 Upgrade Slots.', 'The first Critical Hit you assign each Turn using this Item is +3 Damage.'], { ...free, ...twice, isAttachment: true, attachTo: ['Hand Weapon', 'Gun', 'Bow'] }),
+  jar('cobarri_shield', 'Cobarri Shield', 'Main Hand', ['Tribal', 'Shield'], 650, ['All Hits do 1 less Wound to you (minimum 1).', 'Your Melee Critical Hits are +1 Damage.', 'Limit 1 Shield.'], { darkStone: 2, upgradeSlots: 2 }),
+  jar('mox_feather', 'Mox Feather', 'Upgrade', ['Tribal', 'Upgrade'], 425, ['Attach to any Item. Requires 2 Upgrade Slots.', 'Once per Fight, Recover 1 Grit.'], { ...free, isAttachment: true, attachTo: 'Any' }),
+  jar('rattle_blade', 'Rattle Blade', 'None', ['Tribal', 'Blade'], 725, ['Free Attack (Once per Fight): Do D3 Damage to every adjacent model. This Damage cannot be prevented in any way.'], ds),
+  jar('headhunters_sword', "Headhunter's Sword", 'Hand Weapon', ['Tribal', ...blade], 700, ['+1 Combat', 'Your Melee To Hit rolls of 5+ are Critical Hits and ignore Armor.'], { ...ds, upgradeSlots: 2 }),
   jar('meekdo_root', "Meek'do Root", 'None', ['Plant'], 150, ['You may discard this when an Enemy selects you as a target. Cancel that selection, and the Enemy does not get to choose a new target. Any movement or Attack for that targeting is lost.'], free),
   jar('temple_shield', 'Temple Shield', 'Main Hand', ['Tribal', 'Shield'], 350, ['Any time you would take 1 or more Wounds from a Hit, you may place 1 of those Wounds here (max 5 here). Wounds here do not count against your Health.', 'At the start of each turn while equipped, discard 1 Wound from here.'], slots(2, { ...SHIELD, ...twice })),
   jar('bari_bari_juice', 'Bari Bari Juice', 'Consumable', ['Tonic'], 225, ['Discard to add +1 to all of your To Hit rolls until the end of your next Activation.'], { ...free, ...twice }),

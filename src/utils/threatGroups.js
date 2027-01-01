@@ -7,14 +7,15 @@ import { ENEMY_DECKS } from '../data/enemies/fortressCards.js';
 import { WARBANDS } from '../data/enemies/enemyTraits.js';
 import { addTrait, drawEnemyCards } from './enemyTraitCards.js';
 import { missionById } from '../data/missions.js';
+import { knowledgeRow } from '../data/charts/libraryKnowledge.js';
 import { challengeOf, challengeThreats, unleash } from './challenge.js';
 
-// Roll N unique abilities from an elite chart (D6 table, indices 0-5).
-// If the chart has fewer entries than needed, allow repeats.
+// An Elite ability already in play is Re-rolled, unless its own text says it may be taken again.
+// So an Enemy stops at its whole chart (six at most): any extra Elite abilities after that are lost.
+const REPEATS = /\b(?:multiple times|rolled twice)\b/i;
 export function elitePool(eliteChart,active=[]) {
-  const available=eliteChart.map((text,i)=>({roll:i+1,text})).filter(a=>a.text);
-  const remaining=available.filter(a=>!active.some(r=>(r.text ?? r)===a.text));
-  return remaining.length ? remaining : available;
+  return eliteChart.map((text,i)=>({roll:i+1,text}))
+    .filter(a=>a.text && (REPEATS.test(a.text) || !active.some(r=>(r.text ?? r)===a.text)));
 }
 
 export function rollEliteAbilities(eliteChart, count, active=[]) {
@@ -69,6 +70,8 @@ export function buildThreatGroups(card,world,ENEMY_CARDS,posse,extraElite = 0,wa
     if (!card) return [];
   }
   const names = Object.keys(WARMASTERS), chosen = warmaster || names[Math.floor(Math.random() * names.length)];
+  // "=key": a leader and his group share one Random card.
+  const shared = {}, same = (k) => { if (k[0] !== '=') return k; const key = k.slice(1), { cards } = ENEMY_DECKS[key]; return (shared[key] ??= `${key}:${cards[Math.floor(Math.random() * cards.length)].name}`); };
   const groups = card.enemies.flatMap(splitLine).map((line, i) => {
     const eg = /^(?:Wasteland|Scavenger) Warmaster$/.test(line.name) ? {...line, name:chosen} : line;
     const region = eg.world || world;
@@ -94,7 +97,7 @@ export function buildThreatGroups(card,world,ENEMY_CARDS,posse,extraElite = 0,wa
       traits: [],
       keywords: [...(enemyData.keywords || [])],
       threatCard: card
-    }, eg.cards);
+    }, eg.cards?.map(same));
   });
   return groups.every(Boolean) ? joinWarband(groups, warmaster) : [];
 }
@@ -151,5 +154,8 @@ export function startThreat(world, level, sheets, posse, mission = null, rollMod
   if (theme.notes.length) groups[0].threatNotes = [...theme.notes, ...groups[0].threatNotes];
   if (up && at !== level) groups[0].threatNotes = [`Extra Guards: drawn one level higher (${at}).`, ...groups[0].threatNotes];
   groups = unleash(themeGroups(outlawGroups(groups, mission, Math.random, rollModeDie), mission, Math.random, rollModeDie), challenge);
+  // The Library Knowledge result of this Adventure changes every Targa Enemy.
+  const known = mission?.library && knowledgeRow(mission.library);
+  if (known?.stats) groups = groups.map((g) => ((g.baseStats?.keywords || []).includes('Targa') ? addTrait(g, known, 'Library Knowledge') : g));
   return {card, groups};
 }

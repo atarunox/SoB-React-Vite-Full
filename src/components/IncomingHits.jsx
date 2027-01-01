@@ -1,3 +1,4 @@
+import { liveStats } from '../utils/eliteStats';
 import {krakenMarker,nameFace} from './krakenMarker';
 import {queueAttack,saveRoll,applyHit} from '../utils/hitQueue';
 import {enemyDefense} from '../utils/enemyDefense';
@@ -104,7 +105,7 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
   const weapon=option && applyChoices(option,picks);
   const reason=weapon && unavailable(weapon,hero,uses,picks);
   const targets = survivors(group);
-  const printed = group?.modifiedStats || group?.baseStats || {};
+  const printed = liveStats(group);
   const profile = attackProfile(printed, mode);
   const abilities = [...(printed.abilities || []), ...(group?.eliteAbilityList || []).map(a => a.text || a)];
   const enemy={...printed,abilities,name:group?.name};

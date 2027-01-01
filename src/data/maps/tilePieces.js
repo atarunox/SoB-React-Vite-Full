@@ -4,6 +4,11 @@
 // faces, and the D6 numbers printed beside it. spot: open floor for the figures.
 // interior: the card has the Interior symbol. Blasted Wastes ids start with bw_.
 export const TILE_PIECES = {
+  valley_cobarri_camp_site: { w: 4.85, h: 5.65, entry: [2.44, 5.62], spot: [2.42, 2.82], exits: [{ side: 'E', x: 4.77, y: 2.63, roll: '1-6' }] },
+  spanish_boat_landing: { w: 4.8, h: 5.7, entry: [2.2, 5.66], spot: [2.4, 2.85], exits: [{ side: 'W', x: 0.03, y: 2.58, roll: '1-6' }] },
+  library_detention_block: { w: 5.78, h: 4.35, entry: [3.02, 4.31], spot: [2.89, 2.17], exits: [{ side: 'W', x: 0.03, y: 2.16, roll: '1-3' }, { side: 'N', x: 3.14, y: 0.03, roll: '4-6' }] },
+  norse_ancient_alien_device: { w: 4.47, h: 5.78, entry: [2.19, 5.73], spot: [2.24, 2.89], exits: [{ side: 'W', x: 0.05, y: 2.66, roll: '1-3' }, { side: 'E', x: 4.43, y: 2.64, roll: '4-6' }] },
+  frozen_chamber: { w: 4.95, h: 6.08, entry: [2.89, 5.95], spot: [2.48, 3.04], exits: [{ side: 'W', x: 0.07, y: 2.92, roll: '1-3' }, { side: 'N', x: 3.21, y: 0.04, roll: '4-6' }] },
   broken_chute: { w: 4.49, h: 6.9, entry: [2.35, 6.59], spot: [2.31, 2.04], exits: [{ side: 'W', x: 0.2, y: 2.16, roll: '1-2' }, { side: 'N', x: 2.36, y: 0.19, roll: '3-4' }, { side: 'E', x: 4.31, y: 2.25, roll: '5-6' }] },
   cavern_of_bones: { w: 6.52, h: 5.75, entry: [2.68, 5.6], spot: [2.92, 2.98], exits: [{ side: 'W', x: 0.12, y: 3.78, roll: '1-2' }, { side: 'N', x: 2.05, y: 0.18, roll: '3-4' }, { side: 'E', x: 6.35, y: 1.95, roll: '5-6' }] },
   the_deep_end: { w: 6.79, h: 5.92, entry: [3.02, 5.63], spot: [3.27, 2.47], exits: [{ side: 'W', x: 0.27, y: 3.55, roll: '1-6' }] },

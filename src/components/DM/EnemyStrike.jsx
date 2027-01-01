@@ -1,3 +1,4 @@
+import { liveStats } from '../../utils/eliteStats';
 import {krakenMarker,nameFace} from '../krakenMarker';
 import {corruptionPatch} from '../../utils/heroConditions';
 import {withVitals} from '../../utils/heroVitals';
@@ -15,7 +16,7 @@ import {calculateCurrentStats} from '../../utils/calculateStats';
 import EnemyAbilities,{activationCues} from './EnemyAbilities';
 
 export default function EnemyStrike({group,posse,hero,diceMode,commit,close,state,turnKey,acted}) {
-  const stats=group.modifiedStats || group.baseStats;
+  const stats=liveStats(group);
   const [mode,setMode]=useState(stats.melee?'melee':'ranged');
   const [busy,setBusy]=useState(false);
   const [log,setLog]=useState(null);

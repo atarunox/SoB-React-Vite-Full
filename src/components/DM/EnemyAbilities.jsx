@@ -23,11 +23,14 @@ function entries(group) {
   const list=[];
   function add(raw,elite) {
     const text=(typeof raw==='string' ? raw : raw?.text)?.trim();
-    if (!text || list.some(row=>row.text===text)) return;
+    if (!text) return;
+    // The same Elite ability again: one line, marked x2.
+    const same=list.find(row=>row.text===text);
+    if (same) { if (elite && same.elite) same.times+=1; return; }
     const [title,...rest]=text.split(/\s+[–—-]\s+/);
     const tag=cue(title.replace(/^\*/,''),text.replace(/^\*/,''));
     const urgent=['On hit','To hit','On wound','Attack','Activation'].includes(tag);
-    list.push({title,description:rest.join(' – '),text,tag,urgent,elite,roll:raw.roll});
+    list.push({title,description:rest.join(' – '),text,tag,urgent,elite,roll:raw.roll,times:1});
   }
   const printed=group.modifiedStats?.abilities ?? group.baseStats?.abilities ?? [];
   for (const ability of [].concat(printed)) add(ability,false);
@@ -43,7 +46,7 @@ export function AbilitySummary({group}) {
   const cues=rows.filter(r=>r.elite || r.urgent || r.tag==='Defense' || r.tag==='Activation');
   return <details>
     <summary>Abilities{cues.length>0 && <span className="ability-cues"> · {cues.map(r=>
-      (r.elite ? 'Elite '+(r.roll ?? '')+' · ' : '') + r.title.split(':')[0] + (r.tag && r.urgent ? ' ('+r.tag.toLowerCase()+')' : '')
+      (r.elite ? 'Elite '+(r.roll ?? '')+' · ' : '') + r.title.split(':')[0] + (r.times>1 ? ' ×'+r.times : '') + (r.tag && r.urgent ? ' ('+r.tag.toLowerCase()+')' : '')
     ).join(' · ')}</span>}</summary>
     <EnemyAbilities group={group}/>
   </details>;
@@ -55,10 +58,10 @@ export default function EnemyAbilities({group,compact=false,activationShown=fals
   if (!rows.length && !refs.length) return null;
   const priority=rows.filter(row=>row.urgent || row.elite);
   const other=rows.filter(row=>!row.urgent && !row.elite);
-  const render=({title,description,text,tag,urgent,elite,roll})=>
+  const render=({title,description,text,tag,urgent,elite,roll,times})=>
     <div key={text} className={'ability-line'+(urgent?' ability-trigger':'')}>
       {tag && <span className="ability-tag">{tag}</span>}
-      {elite && <span className="ability-elite">Elite {roll}</span>}
+      {elite && <span className="ability-elite">Elite {roll}{times>1 && ' ×'+times}</span>}
       {compact && description.length>165 ? <details><summary>{title} · Read effect</summary>{description}</details>
         : <><strong>{title}</strong>{description && <> · {description}</>}</>}
     </div>;

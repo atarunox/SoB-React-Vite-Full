@@ -494,6 +494,10 @@ const cards = [
     effect: "Whenever a Darkness card would be drawn, draw 2 instead. Any time this card would be canceled, on the D6 roll of 3+, it is not.",
     remainsInPlay: true
   },
+  // Trederran Monarchy Mission Pack, scanned 31 December 2026.
+  { name: "By the Ice Queen's Will", tags: ['Darkness'], effect: 'Whenever a Hero Recovers a Grit, roll a D6. On the roll of 1 or 2, also put a Grit here. All Enemies are +1 Damage on their Attacks for each Grit here. Discard at the end of any Fight.', remainsInPlay: true },
+  { name: 'Risen from the Ashes', tags: ['Darkness'], effect: 'Shuffle the Darkness discard pile and draw D3 cards from it to play. If there are not enough cards, for each that cannot be drawn add a Growing Dread card to the stack instead.', rules: [{ plain: 'Shuffle the Darkness discard pile, roll a D3, and play that many cards from it.' }, { action: 'For each card that cannot be drawn', text: 'Draw a Growing Dread card.' }], remainsInPlay: false },
+  { name: 'Cold Warriors', tags: ['Darkness'], effect: 'Every Hero must make a Lore 6+ test. If successful, gain 20 XP. If failed, take D6 Sanity Damage, ignoring Willpower. If more than half the Heroes failed, also move the Darkness forward 1 Space on the Depth Track.', rules: ['Each Hero: Lore 6+. If passed, gain 20 XP. If failed, take D6 Sanity Damage, ignoring Willpower.', { action: 'More than half the Heroes failed', text: 'Move the Darkness 1 space forward.' }], remainsInPlay: false },
   {
     // From the Warden Mk VI Enemy Pack.
     name: "There is No Escape",

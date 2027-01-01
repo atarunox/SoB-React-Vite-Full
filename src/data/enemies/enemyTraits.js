@@ -1,5 +1,6 @@
 import { completeTraits } from './traitStats.js';
 import { FEUDAL_GANGS, FORTRESS_TRAITS } from './fortressCards.js';
+import { MISSION_PACK_TRAITS } from './packTraits.js';
 // Enemy Trait cards, read off the physical cards in May 2026.
 // When an Enemy group appears, roll a D6: on 1-3 (4+ for some) it gets one Random Trait.
 // Pack decks are drawn on 4-6 instead. Look them up with traitDeckFor().
@@ -511,7 +512,7 @@ export const WARBANDS = [
 const isWarband = (name) => /^(?:wasteland |scavenger )*(?:scavengers?|scavenger heav(?:y|ies)|warlord|heavy)$/i.test(name || '');
 
 completeTraits(ENEMY_TRAITS, PACK_TRAITS, OTHER_TRAITS);
-for (const [name, cards] of Object.entries(FORTRESS_TRAITS)) ENEMY_TRAITS[name] = { cards };
+for (const [name, cards] of Object.entries({ ...FORTRESS_TRAITS, ...MISSION_PACK_TRAITS })) ENEMY_TRAITS[name] = { cards };
 PACK_TRAITS['Feudal Bandits'] = { label: 'Infamous Gang', on: 'Infamous', cards: FEUDAL_GANGS };
 
 const key = (name) => String(name || '').toLowerCase().replace(/^the /, '').replace(/[^a-z]/g, '').replace(/s$/, '');

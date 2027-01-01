@@ -1,7 +1,7 @@
 // Keep saved scans editable in the library. Suppress matching copies only at draw time.
 const key = s => String(s || '').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
 export function worldTag(world) {
-  return ({targaplateau:'Targa',cavernsofcynder:'Cynder',swampsofjargono:'Jargono'})[key(world)] || world;
+  return ({targaplateau:'Targa',cavernsofcynder:'Cynder',swampsofjargono:'Jargono',trederraundergroundtunnels:'Trederra'})[key(world)] || world;
 }
 export function additionalCards(deck, saved) {
   const seen = new Map();

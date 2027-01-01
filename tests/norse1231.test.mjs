@@ -31,7 +31,7 @@ test('the Norse Lands play with their own decks', () => {
   assert.equal(darknessDeckFor(NORSE), NORSE_DARKNESS);
   assert.equal(dreadDeckFor(NORSE), NORSE_DREAD);
   assert.equal(fullDeck(NORSE_DREAD).length, 8);
-  assert.equal(fullDeck(NORSE_DARKNESS).length, 19); // 15 Norse and 4 Greek Champion
+  assert.equal(fullDeck(NORSE_DARKNESS).length, 23); // 15 Norse, 4 Greek Champion and 4 Prometheon
   assert.deepEqual([scavengeDeckFor(NORSE).reduce((n, c) => n + (c.copies || 1), 0), lootDeckFor(NORSE).length, lootDeckFor(LIBRARY).length], [8, 8, 8]);
   assert.deepEqual(otherWorlds(NORSE, ['Jargono'], false), [LIBRARY]);
   for (const name of ['Shadow and Myth', 'Battles of Legend', "Hero's Hubris"]) for (const deck of [DARKNESS_CARDS, NORSE_DARKNESS]) assert.ok(deck.some((c) => c.name === name), name);

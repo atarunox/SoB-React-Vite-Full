@@ -95,7 +95,10 @@ export function canAttach(upgrade, item, hero = null) {
   if (!upgrade.stacks && applied.some((u) => u.name === upgrade.name || kindTags(u).some((t) => kindTags(upgrade).includes(t)))) return false;
   const targets = [].concat(upgrade.attachTo || upgrade.requires || 'Any').map((t) => String(t).toLowerCase());
   if (targets.some((t) => t === 'any' || t === 'any item')) return true;
-  const type = String(item.slot || '').toLowerCase();
+  const type = String(item.slot || '').toLowerCase(), lines = [].concat(item.effects || []).join('\n');
+  // "Any Clothing that gives you Armor" and "any Item with a Once per... ability".
+  if (targets.includes('armor') && (item.tags || []).includes('Clothing') && /(^|\n)Armor \d\+/.test(lines)) return true;
+  if (targets.includes('once per') && /\bonce per\b/i.test(lines)) return true;
   if (targets.includes(type) || targets.includes(String(item.name || '').toLowerCase())) return true;
   // Some Artifacts are saved with the hand they go in.
   const words = [item.type, ...(item.tags || [])].join(' - ').toLowerCase().split(/\s*[-·]\s*/);

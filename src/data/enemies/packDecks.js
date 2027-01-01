@@ -1,5 +1,5 @@
 // Small Enemy decks read off Bryan's scans of 30 December 2026. Same format as spellDecks.js.
-// The Tank and the Thunderforged Titan have no Record Sheet in the app yet. Their decks open by themselves when a sheet names them.
+// The decks open by themselves when an Enemy sheet names them.
 const p = (plain) => ({ plain }), act = (action, text) => ({ action, text });
 
 export const LIBRARIAN_CODEX = [

@@ -1,3 +1,4 @@
+import { liveStats } from './eliteStats.js';
 import {isDead} from './heroConditions.js';
 import { calculateCurrentStats } from './calculateStats.js';
 import { getConditionRules } from './conditionRules.js';
@@ -30,7 +31,7 @@ const PERIL = [3, 3, 4, 4, 5, 6];
 export function rolledInitiative(group, round = 1, level = 1) {
   if (group.baseStats?.initiative != null) return null;
   const text = [...(group.baseStats?.abilities || []), ...(group.eliteAbilityList || []).map(a => a?.text ?? a)].join(' ');
-  const bonus = Number(group.modifiedStats?.initiative) || 0;
+  const bonus = Number(liveStats(group).initiative) || 0;
   const seed = group.id + ':' + round;
   if (/Initiative is equal to the Hero Party Level/.test(text)) return [{ value: level + bonus }];
   // The Dragon King: 1 to 3 Peril Dice added up. An Elite ability replaces the number.
@@ -71,7 +72,7 @@ export function buildTurnOrder(posse, combatGroups, excluded, round) {
       }));
       continue;
     }
-    const init = group.modifiedStats?.initiative ?? group.baseStats?.initiative ?? 0;
+    const init = liveStats(group).initiative ?? group.baseStats?.initiative ?? 0;
     entries.push({
       type: 'enemy',
       id: group.id,

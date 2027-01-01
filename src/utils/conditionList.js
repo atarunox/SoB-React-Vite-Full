@@ -22,6 +22,9 @@ export function chartEntry(type, name, roll, chart) {
   return byName || printed || (!name && typeName(type) && charts[0].find((e) => e.roll === Number(roll))) || null;
 }
 
+const COVER = { Hat: ['hat', 'head'], Torso: ['torso'], Shoulders: ['shoulders'], Coat: ['coat'], Face: ['face'] };
+const covered = (hero, slot) => Object.entries(hero?.gear || {}).some(([at, item]) => item?.name && item.name !== 'Empty Slot' && (item.tags || []).includes('Clothing') && [at, item.slot].some((x) => COVER[slot]?.includes(key(x))));
+
 export function activeConditions(hero = {}) {
   const out = [], seen = new Set();
   const add = (list, bucket) => {
@@ -32,6 +35,8 @@ export function activeConditions(hero = {}) {
       const id = c.id ?? null;
       if (id && seen.has(id)) continue;
       if (id) seen.add(id);
+      // A Tattoo does nothing while Clothing covers it.
+      if (c.covers && covered(hero, c.covers)) { out.push({ ...c, effects: {}, covered: true }); continue; }
       const type = typeName(bucket) ?? typeName(c.type);
       // Temporary and permanent Town effects carry their own numbers.
       const entry = type || !bucket ? chartEntry(type, c.name, c.roll, c.chart) : null;

@@ -1,4 +1,4 @@
-import { LIBRARY, NORSE, SPANISH, VALLEY } from '../utils/settingNames.js';
+import { LIBRARY, NORSE, SPANISH, TUNNELS, VALLEY } from '../utils/settingNames.js';
 import {includedWorld} from '../utils/expansions.js';
 // The World cards. `rules` is what the printed card says (Bryan's scans of 29 December 2026).
 //   as      a World that borrows another World's Map cards, Encounters and Depth Events.
@@ -15,6 +15,7 @@ export const WORLD_CARDS = [
   w('Targa Plateau', 'OtherWorld', 'Frigid Snow (Weather): Move rolls of 1 do 1 automatic Wound to a Hero with no Defense roll. Heroes recover a Grit on the Move roll of 1 or 2.', { weather: 'Frigid Snow' }),
   w('Caverns of Cynder', 'OtherWorld', "Intense Heat: at the start of a Hero's Activation, they take 1 Hit for every Clothing Item they currently have equipped. Heroes are +1 Max Grit."),
   w('Trederra', 'OtherWorld', 'Use Trederra Encounters and Threats.', { weather: 'Arcane Storms' }),
+  w(TUNNELS, 'OtherWorld', 'Trederran Tunnels: uses the Mine Map Tiles, Map cards and Depth Events, its own Trederran Tunnels Encounters, and the Trederra Artifacts and OtherWorld Threats. Irradiated Debris: Nothing Here Scavenge cards do D3 Corruption Hits and draw a Loot card.', { tiles: 'Mines' }),
   w('Derelict Ship', 'OtherWorld', 'Interstellar Horror: whenever a Hold Back the Darkness roll is failed, the Hero (or Heroes) farthest from the Lantern hears "Voices in the Dark". Whenever a Hero Explores (Looks through a Door or successfully Scavenges), they may draw a Loot card on the D6 roll of 5+.'),
   w('The Canyons', 'Western', 'Deep Gulch: all Enemies are +1 Defense during the first turn of an Ambush. At the start of any Fight, every Hero may Recover a Grit on the D6 roll of 4+ each.', { lootNote: WASTES_LOOT }),
   w('Forbidden Fortress', 'Feudal Japan', 'No special effects.'),
@@ -34,6 +35,8 @@ export const WORLD_CARDS = [
 ];
 /** The World whose Map cards, Encounters, tiles and Depth Events are used. */
 export const playsAs = (name) => WORLD_CARDS.find((c) => c.name === name)?.as || name;
+/** The World whose Depth Events and Map Tiles it has. The Trederran Tunnels borrow those of the Mines, and nothing else. */
+export const tilesOf = (name) => WORLD_CARDS.find((c) => c.name === name)?.tiles || playsAs(name);
 export const worldCard = (name) => WORLD_CARDS.find((c) => c.name === name) || null;
 
 /** The Worlds a random World card can lead to. */

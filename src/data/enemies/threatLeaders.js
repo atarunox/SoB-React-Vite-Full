@@ -33,6 +33,13 @@ export const THREAT_LEADERS = {
   'Swamp Tentacles': { sheet: 'Tentacles', initiative: 1, abilities: ['Rippling Water – Moves through other models.', 'Beast Beneath the Surface – +1 Combat for each other Swamp Tentacle targeting the same Hero.'] },
   'Lost Explorers': { sheet: 'Drowned Dead', loses: ['Endless Horde'], abilities: ['Deathly Ambition – Each Lost Explorer starts with 1 Ambition. Whenever it would be killed, remove an Ambition from it and it fully Heals instead. +1 Combat for each Ambition it has. Any time the Hold Back the Darkness roll is failed, add 1 Ambition to each Lost Explorer (Max Ambition 2 each).'] },
   'Wild Croxin Beast': { sheet: 'Croxin Beast', combat: 2, half: true, meleeHit: '5+', abilities: ['Uncontrollable Rage – +2 Combat, only Melee To Hit 5+, and half its normal Health (rounding up). Its Spiked Tail ability also has +1 Combat.'] },
+  // The 2025 Mission Packs, scanned 31 December 2026.
+  'Cobarri Huntmaster': { sheet: 'Cobarri Headhunters', health: 8, brutalHealth: 16, combat: 3, killXp: [10, 5], loses: ['Shield Block'],
+    abilities: [tough, "Shield Block – This Enemy prevents the first 3 Wounds it would take during each Hero's Activation.", 'Sweeping Strike – When making a Melee Attack, targets all adjacent Heroes with its full Combat.'] },
+  'Defender Primus': { sheet: 'Prometheon Defenders', health: 12, brutalHealth: 24, combat: 2, shots: 1,
+    abilities: [tough, 'Sweeping Strike – When making a Melee Attack, uses its full Combat on all adjacent Heroes.'] },
+  'Monarchy Guard Captain': { sheet: 'Monarchy Iron Swords', health: 10, brutalHealth: 20, combat: 3, killXp: [15, 5],
+    abilities: [tough, 'Sweeping Strike – When making a Melee Attack, uses his full Combat on all adjacent Heroes.'] },
   // Forbidden Fortress, scanned 29 December 2026.
   'Master of the Court': { sheet: 'Fallen Sorcerers', health: 8, setDefense: 4, xpUp: 5, shots: 1,
     abilities: ['Master of the Court – All of his Void Magik Spells are cast starting at Spell Level 3.'] },
@@ -81,7 +88,7 @@ export function applyLeader(stats, name, heroes = 1) {
   if (!l) return stats;
   const health = Number(stats.health), combat = Number(stats.combat);
   stats.name = name;
-  stats.health = health + (l.double ? Number(stats.baseHealth ?? health) : 0) + (l.health || 0) + (l.perHero || 0) * Math.max(1, heroes);
+  stats.health = health + (l.double ? Number(stats.baseHealth ?? health) : 0) + (stats.brutal && l.brutalHealth || l.health || 0) + (l.perHero || 0) * Math.max(1, heroes);
   if (l.setHealth) stats.health = l.setHealth + (l.perHero || 0) * Math.max(1, heroes);
   if (l.move) stats.move = Number(stats.move) + l.move;
   if (l.half) stats.health = Math.ceil(health / 2);

@@ -1,7 +1,7 @@
 // The optional pack modes during an Adventure. Their state lives on the shared
 // mission as `modes`, so every phone sees the same Roles, tokens and cards.
 import { BIG_SCORE_ROLES, COMPLICATIONS, MODES, PERSONAL_STAKES, WARRANTS, modeById } from '../data/adventureModes.js';
-import { OTHER_TRAITS } from '../data/enemies/enemyTraits.js';
+import { OTHER_TRAITS, traitDeckFor } from '../data/enemies/enemyTraits.js';
 import { missionById } from '../data/missions.js';
 import { printedThreats } from '../data/enemies/printedThreats.js';
 import { hasKeyword } from './keywords.js';
@@ -81,7 +81,7 @@ export function missionThreat(mission, level, random = Math.random, manual) {
   const m = missionById(mission?.card);
   if (m?.threatsFrom) return { notes: [`${m.name}: ${m.threatsFrom} Threats.`], world: m.threatsFrom, done: true };
   if (level === 'epic') {
-    const cards = m?.epicWith ? printedThreats.filter((c) => c.level === 'epic' && c.enemies.some((e) => e.name === m.epicWith)) : [];
+    const cards = m?.epicWith ? printedThreats.filter((c) => c.level === 'epic' && c.enemies.some((e) => e.name === m.epicWith) && (!m.epicCard || c.name === m.epicCard)) : [];
     if (cards.length) return { notes: [`This Mission's Epic Threat includes a ${m.epicWith}.`], pool: { world: cards[0].world, cards }, done: true };
     // The villain's own Epic card is not in the app: start with the villain alone.
     return m?.epicWith ? { notes: [`This Mission's Epic Threat includes ${m.epicWith}. That Epic card is not in the app yet. If yours adds other Enemies, add them too.`], done: true,
@@ -134,6 +134,8 @@ function changeFor(g, { any, not, card, big, varies, trait }) {
   return addTrait(g, big && /extra large|xx?l\b/i.test(g.baseStats?.size || g.size || '') ? big : card);
 }
 
+/** The Threat card already gave it a Trait: the limit is 1. */
+const hasOwnTrait = (g, name) => (g.traits || []).some((t) => traitDeckFor(name).trait?.cards.some((c) => c.name === t.name));
 /** Changes the modes make to every Enemy Group that enters a Fight. */
 export function themeGroups(groups, mission, random = Math.random, manual) {
   let next = groups;
@@ -144,7 +146,7 @@ export function themeGroups(groups, mission, random = Math.random, manual) {
     const name = mode.threat.enemies[0].name, mine = (g) => (g.baseStats?.name === name || g.name === name || g.name === mode.threat.leader || (name === 'The Lost Army' && /^Lost Army/.test(g.name)));
     if (!next.some(mine)) continue;
     const die = mode.traitAlways ? 1 : dieFor(random,manual,mode.name + ' · Trait'), { card } = die <= 3 ? rollTrait(name, 1, random) : {};
-    next = next.map((g) => (!mine(g) ? g : card ? addTrait(g, card, mode.traitAlways ? mode.name : `Rolled ${die}`) : { ...g, threatNotes: [...(g.threatNotes || []), `Trait roll: ${die}, no.`] }));
+    next = next.map((g) => (!mine(g) || hasOwnTrait(g, name) ? g : card ? addTrait(g, card, mode.traitAlways ? mode.name : `Rolled ${die}`) : { ...g, threatNotes: [...(g.threatNotes || []), `Trait roll: ${die}, no.`] }));
   }
   return next;
 }
