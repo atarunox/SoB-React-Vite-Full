@@ -27,7 +27,9 @@ export default function TableHits({ groupId = null, index = null, attacker = '',
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [last, setLast] = useState(null);
   const hero = heroes.find((h) => idOf(h) === who);
   const targets = attackTargets(state, hero, field.groups, null).map((t) => ({ ...t, reach: true }));
-  const target = targets.find((t) => t.groupId === aim.id && String(t.index) === aim.index && t.hp) || (targets.length === 1 ? targets[0] : null);
+  const target = targets.find((t) => t.groupId === aim.id && String(t.index) === aim.index && t.hp) || (!aim.id && targets.length === 1 ? targets[0] : null);
+  // Damage already on the pad belongs to the figure and HP the DM saw.
+  const changed = hits.length > 0 && (aim.hp !== target?.hp || aim.fight !== field.fightId);
   const level = Math.max(1, ...heroes.map((h) => Number(h.level) || 1));
   const p = target && protection(target.group, { cunning: hero && calculateCurrentStats(hero).Cunning, level, defense: own === '' ? undefined : Number(own) });
   const before = p ? toArmor(hits, p) : 0, armor = p && !skipArmor ? p.armor : null, blocked = armor && before ? Math.min(before, saved ?? 0) : 0, wounds = before - blocked;
@@ -35,10 +37,19 @@ export default function TableHits({ groupId = null, index = null, attacker = '',
   const worth = target && wounds > 0 ? dealt(target.group, target.index, wounds, hero ? who : '') : null, kills = target && wounds >= target.hp;
   const clear = () => { setHits([]); setCrit(false); setIgnores(false); setSkipArmor(false); setSaved(null); setDice([]); setOther(''); };
   const change = (list) => { setHits(list); setSaved(null); setDice([]); setError(''); };
-  const add = (damage) => { change([...hits, { damage, crit, ignores }]); setCrit(false); };
+  const select = (id, index) => {
+    const model = targets.find(t=>t.groupId===id && String(t.index)===index);
+    setAim({id,index,hp:model?.hp,fight:field.fightId});
+    setOwn(''); setSaved(null); setDice([]); setError('');
+  };
+  const add = (damage) => {
+    if (!hits.length) setAim({id:target.groupId,index:String(target.index),hp:target.hp,fight:field.fightId});
+    change([...hits, { damage, crit, ignores }]); setCrit(false);
+  };
   const rollArmor = () => { const d = rollND(before, 6); setDice(d); setSaved(d.filter((n) => n >= armor).length); };
 
   async function apply() {
+    if (changed) return;
     setBusy(true); setError('');
     const fight = field.fightId, seen = target.hp;
     let prior;
@@ -63,7 +74,7 @@ export default function TableHits({ groupId = null, index = null, attacker = '',
     if (ok) setLast(null); else setError('Too late to undo: something else changed. Use Heal on the Enemy instead.');
   }
 
-  return <HeroSheet title="Enter table hits" close={close} busy={busy} footer={<button type="button" className="btn btn-primary" disabled={busy || !target || !wounds || due || (!who && heroes.length > 0)} onClick={apply}>
+  return <HeroSheet title="Enter table hits" close={close} busy={busy} footer={<button type="button" className="btn btn-primary" disabled={busy || changed || !target || !wounds || due || (!who && heroes.length > 0)} onClick={apply}>
     {p?.unknown ? 'Defense first' : due ? 'Armor first' : wounds ? `Deal ${wounds} Wound${wounds === 1 ? '' : 's'}` : 'Deal Wounds'}</button>}>
     <div className="table-hits">
       {last && <div role="status" className="hits-done"><p><b>{last.text}</b>{last.xp > 0 && ` +${last.xp} XP after the Fight.`}</p>{last.death.map((t) => <p key={t}>When killed: {t}</p>)}
@@ -73,7 +84,8 @@ export default function TableHits({ groupId = null, index = null, attacker = '',
       <div className="hits-who">{heroes.map((h) => <button type="button" key={idOf(h)} aria-pressed={who === idOf(h)} onClick={() => { setWho(idOf(h)); setSaved(null); setDice([]); }}>{h.name}</button>)}
         <button type="button" aria-pressed={who === 'none'} onClick={() => { setWho('none'); setSaved(null); setDice([]); }}>No Hero</button></div>
       <h3>Which Enemy?</h3>
-      {targets.length ? <TargetPicker targets={targets} source={target?.groupId ?? ''} figure={target ? String(target.index) : ''} choose={(id, i) => { setOwn(''); setAim({ id, index: i }); setSaved(null); setDice([]); }} /> : <p>No Enemies are standing.</p>}
+      {changed && !busy && <p role="alert">The target changed. No hits applied. Check Health and tap a target to confirm.</p>}
+      {targets.length ? <TargetPicker targets={targets} source={target?.groupId ?? ''} figure={target ? String(target.index) : ''} choose={select} /> : <p>No Enemies are standing.</p>}
       {target && <>
         <h3>Damage on the dice</h3>
         <p>Tap the full damage of each hit.{p.defense ? ` Defense ${p.defense} is taken off for you.` : p.unknown ? ' Fill in its Defense first.' : ' This Enemy has no Defense to take off.'}</p>

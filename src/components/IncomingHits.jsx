@@ -61,6 +61,8 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
   const [table,setTable]=useState(false); // An Enemy that is only on the table.
   const manual = diceMode==='manual';
   const { combatGroups = [], battle } = useCombatState() || {};
+  const latestGroups = useRef(combatGroups);
+  React.useLayoutEffect(()=>{ latestGroups.current = combatGroups; },[combatGroups]);
   const [source, setSource] = useState('');
   const [kind, setKind] = useState('Physical');
   const outgoing = kind === 'Hero attack';
@@ -87,7 +89,8 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
     .sort((a,b)=>Number(!!a.basic)-Number(!!b.basic)) : [];
   // A second device can consume the selected hit while this sheet is open.
   const queueKey=queue && queue.hits.map(h=>h.id).join(',');
-  useEffect(()=>{
+  // Restore the target before the reopened sheet paints or accepts a tap.
+  React.useLayoutEffect(()=>{
     if (sheet==='Attack') {
       // The next hit goes to the same Enemy, while it stands.
       const at=queue && aim.current;
@@ -248,7 +251,13 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
         }
         const saved=await battle.commit(field=>staged ? saveRoll(field,actorId,rolledAttack)
           : applyHit(field,actorId,hit.id,group.id,target.index,result,result.spent || []),patches);
-        if (!saved) return setLog(['Attack not saved. Review the current battlefield.']);
+        if (!saved) {
+          const live = queue && latestGroups.current.find(g=>g.id===group.id);
+          if (queue && (!live || survivors(live).find(f=>f.index===target.index)?.hp !== target.hp)) {
+            return setLog(['The target changed. Hit not applied. Check its Health before trying again.']);
+          }
+          return setLog(['Attack not saved. Review the current battlefield.']);
+        }
         // The next target is set when the saved hits arrive.
         setHitId(null);
         if (!saved.attacks?.[actorId]) setWeapon(null);
