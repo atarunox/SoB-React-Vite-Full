@@ -21,6 +21,7 @@ import samuraiwarrior from './levelingCharts/samuraiwarriorLevelingChart';
 import sorcerer from './levelingCharts/sorcererLevelingChart';
 import strikeTeam from './levelingCharts/strikeTeamLevelingChart';
 import sumo from './levelingCharts/sumoLevelingChart';
+import jaguarwarrior from './levelingCharts/jaguarwarriorLevelingChart';
 import greekchampion from './levelingCharts/greekchampionLevelingChart';
 import questingknight from './levelingCharts/questingknightLevelingChart';
 import travelingmonk from './levelingCharts/travelingmonkLevelingChart';
@@ -46,6 +47,7 @@ const baseMap = {
   'Trederran-Legionnaire': strikeTeam,
   'Trederran-Specialist': strikeTeam,
   GreekChampion: greekchampion,
+  JaguarWarrior: jaguarwarrior,
   QuestingKnight: questingknight,
   TravelingMonk: travelingmonk,
   Lawman: lawman,

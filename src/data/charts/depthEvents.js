@@ -2,6 +2,7 @@
 // cause the event with that number instead of moving the Darkness.
 import { VILLAGE_DEPTH_EVENTS } from '../townLocations/FeudalVillage/expanded.js';
 import { VOID_STORM } from '../missions.js';
+import { LIBRARY, NORSE, SPANISH, VALLEY } from '../../utils/settingNames.js';
 import { playsAs } from '../worldCards.js';
 import { deckWorlds } from '../../utils/themes.js';
 const RECOVER = "KO'd Heroes may immediately Recover, rolling for their Injury/Madness and Healing 2D6 Wounds/Sanity (any mix) as normal for Recovering.";
@@ -65,6 +66,33 @@ export const DEPTH_EVENTS = {
       rules: ['Each Hero takes D6 Horror Hits.', { action: 'Total Sanity Damage was at least the number of Heroes', text: 'Draw a Growing Dread card.' }] },
     { name: 'Hope for the Future', flavor: "Seeing how far technology has advanced gives you hope for humanity's future.", effect: 'Each Hero may immediately Heal 2D6 Wounds/Sanity (any mix) or cancel a Darkness or Growing Dread card on the D6 roll of 4+. ' + RECOVER,
       rules: [{ action: 'Heal', text: 'Heal 2D6 Health/Sanity (any mix).' }, { plain: 'Or: a Hero rolls a D6 instead. On 4+, cancel a Darkness or Growing Dread card.' }, { plain: RECOVER }] },
+  ]),
+  [SPANISH]: number([...same,
+    { name: 'Crumbling Stonework', flavor: 'Unnaturally eroded by the Darkness, chunks of stone ceiling collapse from above.', effect: 'Each Hero in the Spanish Fort takes 3 Hits that do 2 Wounds each.', rules: ['Each Hero takes 3 Hits that do 2 Damage each.'] },
+    { name: 'Hissing Voices', flavor: 'A chilling cacophony of raspy voices echo from the shadows all around.', effect: 'Each Hero in the Spanish Fort takes 3 Horror Hits that do 2 Sanity Damage each.', rules: ['Each Hero takes 3 Horror Hits that do 2 Sanity Damage each.'] },
+    { ...RESOLVE, effect: 'Each Hero may remove D3 Corruption Points, and either Heal D6 Wounds/Sanity (any mix) or Recover 1 Grit. ' + RECOVER, rules: ['Each Hero may remove D3 Corruption Points.', ...RESOLVE.rules] },
+  ]),
+  [NORSE]: number([...same,
+    { name: 'Falling Ice', flavor: 'Jagged hunks of ice break loose from the cliffs and trees, raining down from above.', effect: 'Each Hero in the Norse Lands takes 3 Hits that do 2 Wounds each.', rules: ['Each Hero takes 3 Hits that do 2 Damage each.'] },
+    { name: 'Terrifying Roar', flavor: 'A horrible roar echoes through the dark forest, chilling you to the bone.', effect: 'Each Hero in the Norse Lands takes 3 Horror Hits that do 2 Sanity Damage each.', rules: ['Each Hero takes 3 Horror Hits that do 2 Sanity Damage each.'] },
+    { ...RESOLVE, effect: 'Each Hero may gain D3 Rage tokens, and either Heal D6 Wounds/Sanity (any mix) or Recover 1 Grit. ' + RECOVER, rules: [{ plain: 'Each Hero that uses Rage may also gain D3 Rage.' }, ...RESOLVE.rules] },
+  ]),
+  [VALLEY]: number([...same.slice(0, 2),
+    { name: 'Greed Taking Hold', flavor: 'You are so close now to riches beyond your wildest dreams.', effect: 'Every Hero takes 1 Corruption Hit (or 2 if the Hero Party marker is in the Center Stage, or 3 if in the bottom Stage).',
+      rules: [{ action: 'Hero Party in the top Stage', text: 'Each Hero takes 1 Corruption Hit.' }, { action: 'Center Stage', text: 'Each Hero takes 2 Corruption Hits.' }, { action: 'Bottom Stage', text: 'Each Hero takes 3 Corruption Hits.' }] },
+    { name: 'Stinging Gorch Flies', flavor: 'Buzzing through the Valley in swarms, the tiny Gorch Flies sting with a deadly venom.', effect: 'All Heroes in the Valley must make 1 Defense roll. If failed, gain D3+1 Poison markers.',
+      rules: [{ plain: 'Each Hero in the Valley makes 1 Defense roll.' }, { action: 'Failed the Defense roll', text: 'Gain D3+1 Poison markers.' }] },
+    { name: 'Sacrifice to the Serpent Gods', flavor: 'Human screams echo through the Valley from atop a stepped pyramid in the distance.', effect: 'All Heroes in the Valley take D6 Horror Hits, and until the next Depth Event is triggered, all Serpentmen Enemies are +1 Combat/+1 Shot.',
+      rules: ['Each Hero takes D6 Horror Hits.', { plain: 'Until the next Depth Event, all Serpentmen Enemies are +1 Combat and +1 Shot.' }] },
+    { name: 'Fighting for All Mankind', flavor: 'The war with the Serpentmen could be catastrophic if allowed to spill out into the world.', effect: 'Move the Darkness marker 1 space back on the Depth Track, ignoring any special space moved onto. Each Hero may Heal D6 Wounds/Sanity (any mix) and Recover 1 Grit. ' + RECOVER,
+      rules: [{ plain: 'Move the Darkness back 1 space, ignoring any special space.' }, 'Each Hero may heal D6 Health/Sanity (any mix).', 'Each Hero recovers 1 Grit.', { plain: RECOVER }] },
+  ]),
+  [LIBRARY]: number([...same.slice(0, 2),
+    { name: 'Spectrum Scan', flavor: 'A wave of brilliant light washes over you.', effect: 'Add an extra D3 Archive markers to the Depth Track (in addition to the 1 added by the World card for rolling a Depth Event).', rules: ['Add D3 Archive markers.'] },
+    { name: 'Defensive Systems', flavor: 'Electric arcs flash in the dark as the systems come to life.', effect: 'All Heroes in the Library take 2 Hits that do Damage equal to the number of Archive markers on the Depth Track.', rules: [{ plain: 'Each Hero in the Library takes 2 Hits that do Damage equal to the number of Archive markers on the Depth Track.' }] },
+    { name: 'Dark Presence', flavor: 'Your mind burns as you feel the dark dread of an ancient and evil presence.', effect: 'All Heroes in the Library take 2 Horror Hits that do Sanity Damage equal to the number of Archive markers on the Depth Track.', rules: [{ plain: 'Each Hero in the Library takes 2 Horror Hits that do Sanity Damage equal to the number of Archive markers on the Depth Track.' }] },
+    { name: 'Confusing the Algorithms', flavor: 'The scans and drone observers are confused by the unpredictable behavior of humanity.', effect: 'Remove D3+1 Archive markers from the Depth Track. Each Hero may Heal D6 Wounds/Sanity (any mix) or Recover 1 Grit. ' + RECOVER,
+      rules: ['Remove D3 Archive markers.', 'Remove 1 Archive marker.', ...RESOLVE.rules] },
   ]),
   Jargono: number([...same,
     { name: 'Volley of Arrows', flavor: 'A volley of serpentman arrows rains down from the treetops above!', effect: 'Each Hero in Jargono takes 3 Hits. Any Hero that takes 1 or more Wounds also gains a Poison marker.',

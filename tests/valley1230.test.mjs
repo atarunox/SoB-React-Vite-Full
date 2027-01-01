@@ -85,7 +85,8 @@ test('Jargono and the Valley stay apart until the DM joins them', () => {
     assert.ok(!names(encounterDeckOf(VALLEY)).has('Tribal Border') && !names(encounterDeckOf('Jargono')).has('Bog Gas'));
     assert.ok(threatPool('Jargono', 'low').cards.every((c) => c.world === 'Swamps of Jargono'));
     assert.ok(threatPool(VALLEY, 'low').cards.every((c) => c.world === VALLEY));
-    assert.equal(depthChart(VALLEY), null);
+    assert.equal(depthChart(VALLEY)[3].name, 'Stinging Gorch Flies');
+    assert.equal(depthChart('Jargono')[3].name, 'Volley of Arrows');
     setCombined({ combineJargono: true });
     for (const w of ['Jargono', VALLEY]) {
       assert.ok(names(encounterDeckOf(w)).has('Tribal Border') && names(encounterDeckOf(w)).has('Bog Gas'), w);

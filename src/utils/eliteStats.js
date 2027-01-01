@@ -89,6 +89,16 @@ export function eliteBoost(ability, name = '') {
   return { stats, left };
 }
 
+/** "*The Croxin Beast gains +10 Health and +1 Initiative, for each Elite ability it has." */
+function perElite(stats, name) {
+  const out = {};
+  for (const a of stats.abilities || []) {
+    const m = /^\*?(.*?\bgains? .*?),? for each Elite ability (?:it|they|he) ha(?:s|ve)\.?$/i.exec(String(a?.text ?? a).trim());
+    if (m) merge(out, sentence(m[1], name).stats);
+  }
+  return out;
+}
+
 const cache = new WeakMap();
 /** { stats, done, check }: the group's stats with its Elite abilities, what was added, and what the DM still has to. */
 export function eliteStats(group) {
@@ -96,13 +106,13 @@ export function eliteStats(group) {
   if (!list.length) return { stats: printed, done: [], check: [] };
   if (cache.has(group)) return cache.get(group);
   let stats = { ...printed };
-  const done = [], check = [];
+  const done = [], check = [], each = perElite(printed, `${group.name || ''} ${printed.name || ''}`);
   for (const a of list) {
     const { stats: add, left } = eliteBoost(a, `${group.name || ''} ${printed.name || ''}`);
     const { rangedDamage, ...rest } = add;
     // Every Elite ability is worth 5 XP more for the kill.
     const next = traitChange(stats, { name: '', text: '', stats: { ...rest, xp: 5 } });
-    stats = next.stats;
+    stats = Object.keys(each).length ? traitChange(next.stats, { name: '', text: '', stats: each }).stats : next.stats;
     if (rangedDamage) {
       if (Number.isFinite(Number(stats.ranged?.damage)) && stats.ranged?.damage !== '') { stats.ranged = { ...stats.ranged, damage: Number(stats.ranged.damage) + rangedDamage }; next.done.push(`+${rangedDamage} Ranged Damage`); }
       else next.todo.push(`+${rangedDamage} Ranged Damage`);
@@ -113,6 +123,7 @@ export function eliteStats(group) {
     const missing = next.todo.filter((d) => !/ XP$/.test(d));
     if (left || missing.length) check.push({ title, text: missing.join(', ') });
   }
+  if (Object.keys(each).length) { const d = traitChange(printed, { name: '', text: '', stats: each }).done; if (d.length) done.push({ title: 'for each Elite ability', text: d.join(', ') }); }
   const out = { stats, done, check };
   cache.set(group, out);
   return out;

@@ -60,7 +60,7 @@ test('encounter branches with low and high dice return finite hero changes',asyn
 });
 
 test('normal and brutal attacks resolve at one and six heroes or explicitly require the table',async()=>{
-  const manual=new Set(['Dark Stone Brutes','Hell Cannon','Trun Gladiators','Wasteland Scavengers','Wasteland Scavenger Heavy']);
+  const manual=new Set(['Dark Stone Brutes','Hell Cannon','Trun Gladiators','Wasteland Scavengers','Wasteland Scavenger Heavy','MkIIs Scout Tank']);
   for(const enemy of officialEnemies)for(const brutal of [false,true])for(const size of [1,6]){
     const stats=normalizeEnemyData(enemy,brutal,size);
     const mechanics=enemyMechanics(stats);

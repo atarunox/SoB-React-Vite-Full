@@ -307,6 +307,13 @@ export const SKILL_EFFECTS = {
   'Skilled Warrior': [{ note: 'Once per turn, Re-roll one Damage roll.' }],
   'Mythic Hunt': [{ size: 'XL', damage: 1 }, { on: 'bow', dice: 1 }],
   'Avatar of War': [forKills(6), { ask: 'Ignore Endurance for one Hit', ignoreTough: true, perHit: true, limit: 'turn' }],
+  // Jaguar Warrior
+  'Jungle Hunter': [{ vs: ['Beast', 'Serpentmen'], damage: 1 }],
+  'Shield Swipe': [{ on: 'melee', when: hasShield, dice: 1 }],
+  'Tracking the Beast': [{ note: 'You may add 1 to the target\'s Endurance value.' }],
+  'Aztec Fury': [{ on: 'melee', ask: 'Use 1 Grit: +D6 Damage to one Hit, and it may ignore Endurance', damageDice: 'D6', ignoreTough: true, perHit: true, cost: { grit: 1 }, limit: 'turn' }],
+  'Big Hunt': [{ on: 'melee', ask: '+1 Combat: 1 for each adjacent Large Enemy, 2 for each XL, 3 for each XXL', dice: 1, max: 12 }],
+  'Diving Attack': [{ note: 'Once per Fight, +1 on To Hit rolls against one Enemy you ended your Move next to.' }],
   // Questing Knight
   'Clash of Swords': [{ on: 'melee', ask: 'Missed Combat dice: +2 Damage to one Hit for each', damage: 2, perHit: true, max: 9 }],
   Avenger: [{ on: 'melee', dice: (c) => Math.min(3, Math.floor(Math.max(0, (c.hero.maxHealth ?? 10) - (c.hero.currentHealth ?? 10)) / 6)) }],
