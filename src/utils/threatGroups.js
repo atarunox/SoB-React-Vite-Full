@@ -7,6 +7,7 @@ import { ENEMY_DECKS } from '../data/enemies/fortressCards.js';
 import { WARBANDS } from '../data/enemies/enemyTraits.js';
 import { addTrait, drawEnemyCards } from './enemyTraitCards.js';
 import { missionById } from '../data/missions.js';
+import { knowledgeRow } from '../data/charts/libraryKnowledge.js';
 import { challengeOf, challengeThreats, unleash } from './challenge.js';
 
 // An Elite ability already in play is Re-rolled, unless its own text says it may be taken again.
@@ -153,5 +154,8 @@ export function startThreat(world, level, sheets, posse, mission = null, rollMod
   if (theme.notes.length) groups[0].threatNotes = [...theme.notes, ...groups[0].threatNotes];
   if (up && at !== level) groups[0].threatNotes = [`Extra Guards: drawn one level higher (${at}).`, ...groups[0].threatNotes];
   groups = unleash(themeGroups(outlawGroups(groups, mission, Math.random, rollModeDie), mission, Math.random, rollModeDie), challenge);
+  // The Library Knowledge result of this Adventure changes every Targa Enemy.
+  const known = mission?.library && knowledgeRow(mission.library);
+  if (known?.stats) groups = groups.map((g) => ((g.baseStats?.keywords || []).includes('Targa') ? addTrait(g, known, 'Library Knowledge') : g));
   return {card, groups};
 }

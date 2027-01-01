@@ -81,7 +81,7 @@ export function missionThreat(mission, level, random = Math.random, manual) {
   const m = missionById(mission?.card);
   if (m?.threatsFrom) return { notes: [`${m.name}: ${m.threatsFrom} Threats.`], world: m.threatsFrom, done: true };
   if (level === 'epic') {
-    const cards = m?.epicWith ? printedThreats.filter((c) => c.level === 'epic' && c.enemies.some((e) => e.name === m.epicWith)) : [];
+    const cards = m?.epicWith ? printedThreats.filter((c) => c.level === 'epic' && c.enemies.some((e) => e.name === m.epicWith) && (!m.epicCard || c.name === m.epicCard)) : [];
     if (cards.length) return { notes: [`This Mission's Epic Threat includes a ${m.epicWith}.`], pool: { world: cards[0].world, cards }, done: true };
     // The villain's own Epic card is not in the app: start with the villain alone.
     return m?.epicWith ? { notes: [`This Mission's Epic Threat includes ${m.epicWith}. That Epic card is not in the app yet. If yours adds other Enemies, add them too.`], done: true,

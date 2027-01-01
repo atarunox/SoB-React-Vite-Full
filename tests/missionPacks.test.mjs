@@ -76,3 +76,26 @@ test('the three Theme Adventures and their Missions', () => {
     assert.ok(startModes([], posse(2), Math.random, own[0].id)[id]);
   }
 });
+
+test('Library Knowledge changes Targa Enemies for the rest of the Adventure', async () => {
+  const { startThreat } = await import('../src/utils/threatGroups.js');
+  const { LIBRARY_KNOWLEDGE, knowledgeRow } = await import('../src/data/charts/libraryKnowledge.js');
+  assert.equal(LIBRARY_KNOWLEDGE.length, 12);
+  assert.equal(knowledgeRow(15).name, 'The Omega Protocol');
+  const plain = Number(officialEnemies.find((e) => e.name === 'Prometheon Defenders').stats.normal.defense);
+  for (let i = 0; i < 200; i++) {
+    const { groups } = startThreat(LIBRARY, 'medium', sheets, posse(4), { library: 10 });
+    for (const g of groups) assert.equal(g.traits.some((t) => t.name === 'Counter Offense Pattern Epsilon'), (g.baseStats.keywords || []).includes('Targa'), g.name);
+    const p = groups.find((g) => g.name === 'Prometheon Defenders');
+    if (p) { assert.equal(Number(p.baseStats.defense), plain + 2); break; }
+  }
+});
+
+test('the Adventure Book Missions have their maps, and Lair of the Croxin its own Epic card', async () => {
+  const { existsSync } = await import('node:fs');
+  for (const m of MISSIONS.filter((x) => x.map)) assert.ok(existsSync(`public/assets/images/maps/mission/${m.map}.webp`), m.name);
+  for (const pack of ['Gates of Valhalla (Story Campaign)', 'Valley of the Serpent Kings (Story Campaign)']) assert.equal(MISSIONS.filter((m) => m.pack === pack).length, 8);
+  const { startThreat } = await import('../src/utils/threatGroups.js');
+  for (const [card, boss] of [['lair_of_the_croxin', 'Croxin Beast'], ['a_call_to_war', 'Temple Master'], ['the_serpent_s_lair', 'Cobarri Huntmaster'], ['into_the_underground', 'Monarchy Guard Captain'], ['twilight_of_the_gods', 'Thunderforged Titan'], ['reliquary', 'High Priest']])
+    assert.ok(startThreat('Mines', 'epic', sheets, posse(4), { card }).groups.some((g) => g.name === boss), card);
+});

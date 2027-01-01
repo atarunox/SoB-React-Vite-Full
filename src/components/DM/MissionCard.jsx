@@ -17,6 +17,7 @@ export function MissionText({ mission: m }) {
   return <div className="space-y-3 text-sm">
     <p><b>Goal.</b> {m.goal}</p>
     <p><b>Set up.</b> {m.setup}</p>
+    {m.map && <MissionMap mission={m} />}
     <Rows title="Special Rules" rows={m.rules} />
     <Rows title="Objectives" rows={m.steps} />
     <div><h4 className="font-bold">Reward</h4>{lines(m.win).map((t) => <p key={t}>{t}</p>)}</div>
@@ -55,6 +56,11 @@ export function MissionPicker({ draft, setDraft, normalHold = 7 }) {
   </div>;
 }
 
+/** The book's own picture of a fixed map. */
+function MissionMap({ mission }) {
+  return <img src={`/assets/images/maps/mission/${mission.map}.webp`} alt={`Fixed map for ${mission.name}`} loading="lazy" className="w-full rounded border border-stone-500" />;
+}
+
 /** The Mission during the Adventure: what matters now, the rules, and paying the Reward or Failure. */
 export default function MissionCard({ state, world, manual, outcome = {}, saveOutcome, saveManualOutcome }) {
   const m = missionById(state.mission?.card);
@@ -71,6 +77,7 @@ export default function MissionCard({ state, world, manual, outcome = {}, saveOu
     } : {})} />;
   return <section className="space-y-2" aria-label="Mission">
     <p className="text-sm"><b>Goal.</b> {m.goal}</p>
+    {m.map && <Fold title="The fixed map"><MissionMap mission={m} /></Fold>}
     {m.epicWith === 'Wasteland Warmaster' && <p className="text-sm"><b>Warmaster.</b> {boss}, who leads {WARMASTERS[boss].leads}. The app uses them in every Fight.</p>}
     {(now || card) && <div role="note" className="rounded border-2 border-amber-700 bg-amber-50 p-3 space-y-2 text-sm text-stone-900">
       <p><b>After this Hold Back the Darkness roll.</b> {now || lines(card).join(' ')}</p>{card && act(card, 'roll' + roll.timestamp)}</div>}
