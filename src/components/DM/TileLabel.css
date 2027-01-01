@@ -1,0 +1,37 @@
+.tile-labels {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  margin: 3px;
+  color: #402819;
+  font: 600 .85rem/1.3 system-ui, sans-serif;
+}
+.tile-label-line { display: inline-flex; align-items: center; gap: .45rem; }
+.tile-labels .tile-sticker {
+  flex: none;
+  padding: .1em .36em;
+  border: 1px solid var(--tile-edge, #805b2d);
+  border-radius: 3px;
+  background: var(--tile-paper, #fff2c8) var(--tile-art, none) center / 100% 100% no-repeat;
+  color: #1d1916;
+  font: bold .95rem/1.25 Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+}
+.tile-labels-detail { display: flex; flex-direction: column; align-items: flex-start; gap: .4rem; }
+.tile-labels-detail .tile-sticker { font-size: 1.15rem; }
+
+/* Match the printed stickers on both faces, even in a combined deck. */
+.tile-sticker[data-set="TA"] { --tile-art: url("../../assets/tile-labels/TA.svg"); --tile-paper: #C3D9F5; --tile-edge: #3E6089; }
+.tile-sticker[data-set="DS"] { --tile-art: url("../../assets/tile-labels/DS.svg"); --tile-paper: #D4DADF; --tile-edge: #50616C; }
+.tile-sticker[data-set="BW"] { --tile-art: url("../../assets/tile-labels/BW.svg"); --tile-paper: #E9C894; --tile-edge: #885A25; }
+.tile-sticker[data-set="JA"] { --tile-art: url("../../assets/tile-labels/JA.svg"); --tile-paper: #BED58D; --tile-edge: #486122; }
+.tile-sticker[data-set="CY"] { --tile-art: url("../../assets/tile-labels/CY.svg"); --tile-paper: #FFB36D; --tile-edge: #9C400B; }
+.tile-sticker[data-set="FD"] { --tile-art: url("../../assets/tile-labels/FD.svg"); --tile-paper: #D2BDED; --tile-edge: #61427F; }
+.tile-sticker[data-set="BB"] { --tile-art: url("../../assets/tile-labels/BB.svg"); --tile-paper: #F19DA4; --tile-edge: #8B293D; }
+.tile-sticker[data-set="GV"] { --tile-art: url("../../assets/tile-labels/GV.svg"); --tile-paper: #A8DFFC; --tile-edge: #27618A; }
+.tile-sticker[data-set="VS"] { --tile-art: url("../../assets/tile-labels/VS.svg"); --tile-paper: #80D7BB; --tile-edge: #13614D; }
+.tile-sticker[data-set="M"] { --tile-art: url("../../assets/tile-labels/M.svg"); }
+.tile-sticker[data-set="P"] { --tile-art: url("../../assets/tile-labels/P.svg"); }

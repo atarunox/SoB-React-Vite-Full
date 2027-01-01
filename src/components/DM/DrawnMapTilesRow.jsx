@@ -1,3 +1,4 @@
+import TileLabel from './TileLabel';
 // src/components/DM/DrawnMapTilesRow.jsx
 
 import React, { useState, useCallback } from "react";
@@ -69,6 +70,7 @@ export default function DrawnMapTilesRow({ tiles, encounters, compact = false })
             <span style={{width:compact ? 76 : 110, height:compact ? 82 : 110}} className="rounded-lg shadow border bg-white overflow-hidden flex items-center justify-center">
               <img src={t.image} alt={t.name} className="object-contain w-full h-full" />
             </span>
+            <TileLabel image={t.image} />
             <span className="mt-1 text-sm text-center font-semibold whitespace-normal" style={{width:compact ? '7rem' : 110, overflowWrap:'anywhere'}}>
               {t.name}
             </span>
@@ -130,6 +132,7 @@ export default function DrawnMapTilesRow({ tiles, encounters, compact = false })
             />
 
             <div className="font-bold text-lg mb-2">{tile.name}</div>
+            <TileLabel image={tile.image} detail />
 
             {/* Advanced encounter details */}
             {advanced && <details key={tile.id} className="w-full max-w-[480px] text-stone-900 bg-amber-50 p-2">

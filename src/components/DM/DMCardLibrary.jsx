@@ -1,3 +1,5 @@
+import { labelsFor } from '../../data/maps/tileLabels';
+import TileLabel from './TileLabel';
 // src/components/DM/DMCardLibrary.jsx
 // One place to browse every card documented in the app: the built-in decks
 // (enemies incl. Scafford Lieutenants, gear, loot, artifacts, darkness, growing
@@ -127,6 +129,7 @@ function CardDetailModal({ card, catId, onClose }) {
           </h3>
           <button className="btn btn-xs shrink-0" onClick={onClose}>Close</button>
         </div>
+        {tile && <TileLabel image={card.image} detail />}
         {tile && <img src={card.image} alt={nameOf(card)+' map tile'} className="library-tile"/>}
         <div className="space-y-2">
           {entries.map(([k, v]) => (
@@ -200,7 +203,7 @@ export default function DMCardLibrary() {
         detail: (c) => [c.__world, textOf(c)].filter(Boolean).join(' · ') },
       { id: 'map', label: 'Maps',
         cards: [...Object.entries(MAP_DECKS).flatMap(([w, a]) => flatten(a, w)), ...sMap],
-        detail: (c) => c.__world || '' },
+        detail: (c) => [c.__world, ...labelsFor(c.image).map(x=>x.code)].filter(Boolean).join(' · ') },
       { id: 'depthEvent', label: 'Depth Events', cards: [...sDepth], detail: (c) => [String(c.depth ?? 'any'), textOf(c)].filter(Boolean).join(' · ') },
       { id: 'mission', label: 'Missions', cards: missionCards, detail: textOf },
       { id: 'missionRule', label: 'Mission rules', cards: MISSION_RULES, detail: textOf },
@@ -217,6 +220,10 @@ export default function DMCardLibrary() {
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
+    if (cat.id === 'map' && !scansOnly && /^[a-z]+[0-9]+$/.test(needle)) {
+      const matches = cat.cards.filter(c=>labelsFor(c.image).some(x=>x.code.toLowerCase()===needle));
+      if (matches.length) return matches;
+    }
     return cat.cards.filter(c => (!scansOnly || c._docId) &&
       [nameOf(c), textOf(c), cat.detail(c), c.world, c._world, c.townOnly, c.note, c.effects]
         .join(' ').toLowerCase().includes(needle));

@@ -1,3 +1,4 @@
+import TileLabel from './TileLabel';
 import {useDrawer} from '../../hooks/useCombatState';
 import {campaignStorage} from '../../utils/campaignStorage.js';
 import { withScans } from '../../utils/printedDecks.js';
@@ -165,6 +166,7 @@ export default function DMMapDrawer({ world = 'Mines', posse = [], diceMode }) {
               className="w-full max-w-lg rounded shadow"
               style={{ maxHeight: '60vh', objectFit: 'contain' }}
             />
+            <TileLabel image={enlarged.tile.image} detail />
             {enlarged.encounter && (
               <div
                 className="w-full max-w-[480px] border-2 border-yellow-300 bg-yellow-100/90 shadow-lg rounded-xl p-4 mb-4"

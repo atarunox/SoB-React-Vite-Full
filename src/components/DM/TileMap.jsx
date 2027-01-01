@@ -1,3 +1,4 @@
+import TileLabel from './TileLabel';
 import './TileMap.css';
 import {buildTurnOrder} from '../../utils/turnOrder';
 import React, { useState } from 'react';
@@ -209,7 +210,7 @@ export default function TileMap({ combat=false, initialPick=null, posse, only = 
       const edge = active && !here && active.on.some((m) => joined(state, m, n));
       const next = neighbours(state, n);
       return <li key={n} className={here ? 'here' : ''} aria-label={`Tile ${n}, ${tile.name}`}>
-        <div className="tile-head"><b>{n}</b><span>{tile.name}{next.length > 0 && <small>Next to {next.join(', ')}</small>}</span></div>
+        <div className="tile-head"><b>{n}</b><span>{tile.name} <TileLabel image={tileImage(tile)} />{next.length > 0 && <small>Next to {next.join(', ')}</small>}</span></div>
         <div className="tile-row">{pieces.filter((p) => p.on.includes(n)).map((p) => <button key={p.key} type="button" className={'tile-piece ' + p.kind}
           aria-current={actingId===p.id?'step':undefined} aria-pressed={picked === p.key} disabled={locked || (!!only && p.key !== only)} onClick={() => pick(picked === p.key && !only ? null : p.key)}>
           {p.name}{p.light && ' · Lantern'}{p.horror && ` · ${p.horror.name}`}{p.on.length > 1 && ` · edge of ${p.on.join('/')}`}</button>)}</div>

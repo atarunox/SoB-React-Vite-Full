@@ -52,9 +52,11 @@ export async function drawWithLoot(player,dm,click) {
     for(const [i,name] of names.entries()){
       const card=cards.getByRole('button',{name:'View card '+(i+1)+' · '+name,exact:true});
       await card.locator('img').evaluate(img=>img.decode());
+      assert.equal(await card.locator('.tile-sticker').innerText(),name==='Long Passage'?'P3':'JA3');
     }
     await cards.getByRole('button').first().click();
     await cards.locator('img.rounded-lg').evaluate(img=>img.decode());
+    if(names.length===2) assert.match(await cards.locator('.tile-labels-detail').innerText(),/Boneyard Lake/);
     await cards.getByRole('button',{name:'Close',exact:true}).click();
   };
   async function drawMine(id) {
