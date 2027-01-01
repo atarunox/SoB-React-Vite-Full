@@ -1,3 +1,4 @@
+import { liveStats } from './eliteStats.js';
 import { resolveActivationMarkers } from './statusMarkers.js';
 import { groupMechanics } from './enemyMechanics.js';
 
@@ -28,7 +29,7 @@ export function attackProfile(stats, mode) {
 }
 
 export function enemyMax(group) {
-  const value = Number(group?.healthOverride ?? group?.modifiedStats?.health ?? group?.baseStats?.health);
+  const value = Number(group?.healthOverride ?? liveStats(group).health ?? group?.baseStats?.health);
   return Number.isFinite(value) && value > 0 ? value : null;
 }
 
@@ -68,7 +69,7 @@ export function scoreBattle(groups) {
     return awards[id] ??= { killXP:0, woundXP:0, bonusLoot:0 };
   }
   for (const group of groups) {
-    const stats = {...group.baseStats, ...group.modifiedStats};
+    const stats = {...group.baseStats, ...liveStats(group)};
     const match = String(stats.xp ?? '').trim().match(/^(\d+)(?:\s*\+\s*(\d+))?$/);
     const base = Number(match?.[1] || 0);
     const each = Number(stats.xpEach ?? match?.[2]) || 0;

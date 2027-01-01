@@ -30,12 +30,26 @@ const halfHealth = (c) => (c.hero.currentHealth ?? 10) * 2 <= (c.hero.maxHealth 
 const spendGrit = (damage, extra) => ({ ask: `Use 1 Grit: +${damage} Damage to one Hit`, damage, perHit: true, cost: { grit: 1 }, limit: 'turn', ...extra });
 
 const stoneHit = (self) => ({ ...(self ? { self: true } : { on: 'melee' }), ask: 'Use 1 Dark Stone: +2 Damage to one Hit', damage: 2, perHit: true, cost: { darkStone: 1 }, limit: 'turn' });
+const halfRange = { self: true, ask: 'Target is at half Range or less', damage: 1 };
 const notAdjacent = { on: 'melee', ask: 'Target is not adjacent to you', damage: 2 };
 
 // Upgrades that give +1 Combat for every kill.
 const forKills = (max, on = 'melee') => ({ on, ask: 'Enemies killed with this Attack: +1 each', dice: 1, max });
 export const ITEM_EFFECTS = {
   strike_t_80_ds_carbine: [{ self: true, ask: 'Use 1 Strike: +1 Shot each', dice: 1, max: 3, cost: { strike: 1 }, limit: 'turn' }],
+  // 2025 Mission Packs
+  vsk_headhunters_sword: [{ on: 'melee', critOn: 5, note: 'Critical Hits ignore Armor.' }], vsk_cobarri_shield: [{ on: 'melee', critDamage: 1 }], vsk_cobarri_fangs: [{ self: true, ask: 'First Critical Hit this Turn: +3 Damage', damage: 3, perHit: true, limit: 'turn' }],
+  lib_powered_gauntlet: [{ on: 'melee', damage: 1 }], trederra_ironmark_sword: [{ on: 'melee', critDamage: 1, note: 'Critical Hits ignore Armor.' }],
+  // Viking Camp and Conquistador Camp
+  vike_grip: [{ self: true, on: 'ranged', dice: 1 }], conq_grip: [{ self: true, on: 'ranged', dice: 1 }],
+  vike_axe_norse: [{ on: 'melee', vs: ['Beast'], damage: 1 }, { on: 'melee', note: 'The first Rage you spend on each Combat Hit adds +2 Damage instead of +1.' }],
+  vike_battle_hammer: [{ on: 'melee', when: (c) => c.meleeItems.filter((i) => i.name === 'Battle Hammer').length > 1, self: true, critDamage: 1, note: '2 Battle Hammers: Critical Hits ignore Armor.' }],
+  vike_hide_gloves: [{ ask: 'First Critical Hit this turn: +1 Damage', damage: 1, perHit: true, limit: 'turn' }], vike_stone_arrows: [{ on: 'bow', damage: 1 }], vike_troll_arrows: [{ on: 'bow', damageDie: 8 }],
+  vike_runic_arrows: [{ on: 'bow', ask: 'Use Rage: +1 Damage each', damage: 1, perHit: true, max: 6, cost: { rage: 1 } }],
+  conq_sword: [{ on: 'melee', critDamage: 1 }], conq_toledo: [{ on: 'melee', ask: 'Toledo Steel in both hands: D8 for Damage', damageDie: 8 }],
+  conq_crossbow: [halfRange], conq_war_crossbow: [halfRange], conq_rep_crossbow: [halfRange],
+  conq_harquebus: [{ self: true, ask: 'Shots D3: rolled 2 or 3, +1 Shot each', dice: 1, max: 2 }],
+  conq_armored_gloves: [{ on: 'melee', ask: 'Armored Gloves: +1 Damage to one Hit', damage: 1, perHit: true, limit: 'turn' }], conq_plume_red: [{ ask: 'First Hit this turn: +1 Damage', damage: 1, perHit: true, limit: 'turn' }],
   camp_sidearm: [{ self: true, critDamage: 1 }], camp_dark_bullets: [{ on: 'gun', damage: 1 }],
   camp_terror_gun: [{ self: true, ask: 'Use 1 Strike: +1 Damage to one Hit', damage: 1, perHit: true, max: 3, cost: { strike: 1 } }],
   camp_field_knife: [{ on: 'melee', ask: 'Field Knife, 2 Strike: +D3 Damage to one Hit', damageDice: 'D3', perHit: true, cost: { strike: 2 }, limit: 'turn' }],
@@ -307,6 +321,24 @@ export const SKILL_EFFECTS = {
   'Skilled Warrior': [{ note: 'Once per turn, Re-roll one Damage roll.' }],
   'Mythic Hunt': [{ size: 'XL', damage: 1 }, { on: 'bow', dice: 1 }],
   'Avatar of War': [forKills(6), { ask: 'Ignore Endurance for one Hit', ignoreTough: true, perHit: true, limit: 'turn' }],
+  // Vikings
+  'Splitting Chop': [{ on: 'melee', ask: 'Use 1 Rage: +D3 Damage to one Critical Hit', damageDice: 'D3', perHit: true, cost: { rage: 1 }, limit: 'turn' }],
+  'Bash and Slash': [{ on: 'melee', when: (c) => hasShield(c) && c.meleeItems.length > 0, dice: 1 }],
+  'Trusted Guard': [{ on: 'bow', ask: 'Use 1 Grit: +2 Shots', dice: 2, cost: { grit: 1 }, limit: 'turn' }],
+  'Furious Hack': [{ on: 'melee', note: 'Once per turn, use 3 Rage to double the Damage just rolled for one Combat Hit, or 6 Rage to triple it.' }],
+  'Legendary Shot': [{ on: 'ranged', note: 'Once per Hit, use 2 Rage to make it count as 2 Hits on that target.' }],
+  // Conquistadors
+  'Deadly Accuracy': [{ ask: 'Use 1 Ambition: +1 Combat or +1 Shot', dice: 1, cost: { ambition: 1 }, limit: 'turn' }],
+  'Lunging Thrust': [{ on: 'melee', note: 'Once per Attack, roll a D8 for one To Hit roll.' }],
+  'Incredible Journey': [{ on: 'melee', ask: 'In a World you have not visited before', dice: 2 }],
+  'Through the Heart': [{ note: 'With a Blade, when you assign a Critical Hit to a Large or smaller Enemy, roll a D6. Higher than its Defense kills it.' }],
+  // Jaguar Warrior
+  'Jungle Hunter': [{ vs: ['Beast', 'Serpentmen'], damage: 1 }],
+  'Shield Swipe': [{ on: 'melee', when: hasShield, dice: 1 }],
+  'Tracking the Beast': [{ note: 'You may add 1 to the target\'s Endurance value.' }],
+  'Aztec Fury': [{ on: 'melee', ask: 'Use 1 Grit: +D6 Damage to one Hit, and it may ignore Endurance', damageDice: 'D6', ignoreTough: true, perHit: true, cost: { grit: 1 }, limit: 'turn' }],
+  'Big Hunt': [{ on: 'melee', ask: '+1 Combat: 1 for each adjacent Large Enemy, 2 for each XL, 3 for each XXL', dice: 1, max: 12 }],
+  'Diving Attack': [{ note: 'Once per Fight, +1 on To Hit rolls against one Enemy you ended your Move next to.' }],
   // Questing Knight
   'Clash of Swords': [{ on: 'melee', ask: 'Missed Combat dice: +2 Damage to one Hit for each', damage: 2, perHit: true, max: 9 }],
   Avenger: [{ on: 'melee', dice: (c) => Math.min(3, Math.floor(Math.max(0, (c.hero.maxHealth ?? 10) - (c.hero.currentHealth ?? 10)) / 6)) }],

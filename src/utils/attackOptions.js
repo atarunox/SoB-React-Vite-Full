@@ -20,6 +20,7 @@
 //   warnings: bonuses that may be missing from the Hero's stats
 // applyChoices adds oneHit (bonuses the player assigns to a single Hit), adds up cost
 // ({ grit, darkStone, corruptionHits, fury, ki, mana, wounds }), and lists rollShots.
+import { liveStats } from './eliteStats.js';
 import { calculateCurrentStats } from './calculateStats.js';
 import { mutationsOf } from './conditionList.js';
 import { getConditionRules } from './conditionRules.js';
@@ -79,6 +80,8 @@ function collectEffects(hero, gear) {
   for (const { item } of gear) {
     add(ITEM_EFFECTS[cardIdOf(item)], item.name, item, `item ${item.id}`);
     for (const up of item.upgrades || []) add(UPGRADE_EFFECTS[up?.name], `${up?.name} (${item.name})`, item, `upgrade ${up?.id || up?.name}@${item.id}`);
+    // A Camp with its forge at Level IV.
+    if (item.upgrades?.length && [].concat(hero.conditions?.permanent || []).some((c) => c?.forged && !c.removed)) add([{ self: true, damage: 1 }], 'Camp forge', item, `forge ${item.id}`);
     // A Mark works the same on another Item.
     for (const up of item.upgrades || []) add(ITEM_EFFECTS[cardIdOf(up?.card || up)], `${up?.name} (${item.name})`, item, `mark ${up?.id || up?.name}@${item.id}`);
   }
@@ -122,7 +125,7 @@ function statWarnings(hero, stats) {
 export function getAttackOptions(hero, target = null, help = []) {
   if (!hero) return [];
   const { stats } = calculateCurrentStats(hero);
-  const enemy = { ...(target?.baseStats || target || {}), ...(target?.modifiedStats || {}) };
+  const enemy = { ...(target?.baseStats || target || {}), ...(target?.eliteAbilityList?.length ? liveStats(target) : target?.modifiedStats || {}) };
   const targetWords = words([...(enemy.keywords || []), ...(target?.keywords || [])]);
   const size = SIZES.indexOf(String(enemy.Size || enemy.size || '').toLowerCase());
 

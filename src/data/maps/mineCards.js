@@ -1,4 +1,5 @@
 export const mineCards = [
+  { id: "frozen_chamber", name: "Frozen Chamber", image: "/assets/images/maps/mine/Frozen_Chamber.jpg", advancedEncounter: { name: "Frost Point" } },
   { id: "spiders_lair", name: "Spider's Lair", image: "/assets/images/maps/mine/Spider's_Lair.jpg", advancedEncounter: { name: "Void Lair" } },
   { id: "werewolf_den", name: "Werewolf Den", image: "/assets/images/maps/mine/Werewolf_Den.jpg", advancedEncounter: { name: "Tattered Rags" } },
   { id: "waterfall_room", name: "Waterfall Room", image: "/assets/images/maps/mine/Waterfall_Room.jpg", advancedEncounter: { name: "Underground Waterfall" } },

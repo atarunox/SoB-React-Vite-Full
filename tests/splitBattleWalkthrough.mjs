@@ -48,7 +48,7 @@ export async function splitBattle(a,b,click) {
   await move(map(b),2);
   await hero(row(map(a),2),'Test Ranger').waitFor();
 
-  await fixed(0.45,()=>pane.getByRole('button',{name:/^Spawn enemies/}).click());
+  await fixed(0.53,()=>pane.getByRole('button',{name:/^Spawn enemies/}).click());
   await click(b,'Combat');
   const board=b.locator('.battle-board:visible');
   await press(board,'Tiles');

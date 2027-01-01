@@ -151,7 +151,7 @@ export function AdventureProvider({ children }) {
     if (!validSave(TRACK, saved)) return false;
     if (isLocal) {
       if (current.current !== view) return false;
-      updateAdventure({...saved,minesThreats:view.minesThreats ?? null,overland:view.overland || null,expeditionCamps:view.expeditionCamps || null,camp:view.camp || null}, true);
+      updateAdventure({...saved,minesThreats:view.minesThreats ?? null,overland:view.overland || null,camp:view.camp || null}, true);
       return true;
     }
     if (!hasRemote.current) return false;
@@ -161,7 +161,7 @@ export function AdventureProvider({ children }) {
         const now = {...DEFAULT_STATE, ...(await tx.get(ref)).data()};
         if (!sameSavedValue(now,view)) return false;
         // A backup of the track must not undo what happened on the Overland Map.
-        tx.set(ref, {...saved,minesThreats:now.minesThreats ?? null,overland:now.overland || null,townShared:now.townShared || null,expeditionCamps:now.expeditionCamps || null,camp:now.camp || null});
+        tx.set(ref, {...saved,minesThreats:now.minesThreats ?? null,overland:now.overland || null,townShared:now.townShared || null,camp:now.camp || null});
         return true;
       });
     } catch { return false; }
@@ -327,7 +327,6 @@ export function AdventureProvider({ children }) {
       combineJargono: current.current.combineJargono === true,
       combineTarga: current.current.combineTarga === true,
       townShared: current.current.townShared || null,
-      expeditionCamps: current.current.expeditionCamps || null,
       camp: leaveCamp(current.current.camp),
       libraryKnowledge: knowledgeOf(current.current),
     };
@@ -363,7 +362,7 @@ export function AdventureProvider({ children }) {
         const prepared = changes(heroes);
         prepared.forEach(({patch},i) => tx.update(refs[i], JSON.parse(JSON.stringify({...patch,updatedAt:Date.now()}))));
         tx.set(ref, {...next,playerCharts:previous.playerCharts === true,recordOnly:previous.recordOnly === true,conditionCharts:previous.conditionCharts || null,
-          crossWorldHeroes:previous.crossWorldHeroes !== false,expeditionCamps:previous.expeditionCamps || null,camp:leaveCamp(previous.camp),libraryKnowledge:knowledgeOf(previous),heroWorld:previous.heroWorld || 'Western',minesThreats:previous.minesThreats ?? null,crossThemes:previous.crossThemes === true,combineJargono:previous.combineJargono === true,combineTarga:previous.combineTarga === true,townShared:previous.townShared || null,overland:map});
+          crossWorldHeroes:previous.crossWorldHeroes !== false,camp:leaveCamp(previous.camp),libraryKnowledge:knowledgeOf(previous),heroWorld:previous.heroWorld || 'Western',minesThreats:previous.minesThreats ?? null,crossThemes:previous.crossThemes === true,combineJargono:previous.combineJargono === true,combineTarga:previous.combineTarga === true,townShared:previous.townShared || null,overland:map});
         return prepared;
       });
       setSyncError('');

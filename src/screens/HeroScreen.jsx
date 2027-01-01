@@ -11,6 +11,7 @@ const HeroDeck=React.lazy(()=>import('../components/HeroDeck'));
 import {packName,campClass,setupFor} from '../data/packPages';
 import PackPages from '../components/PackPages';
 const HeroFaction=React.lazy(()=>import('../components/HeroFaction'));
+const HeroCampTokens=React.lazy(()=>import('../components/HeroCampTokens'));
 const HeroAllies=React.lazy(()=>import('../components/HeroAllies'));
 import { exploreStep } from '../utils/tableGuidance';
 import { shortSpace } from '../utils/depthTrack';
@@ -290,6 +291,7 @@ export default function HeroScreen({startDM=false}) {
         {selectedTab === 'Stats' && activeHero && <HeroFaction key={'faction-'+resolvedHeroId} hero={activeHero} />}
         {selectedTab === 'Stats' && <HeroDeck key={'deck-'+resolvedHeroId} hero={activeHero} diceMode={diceMode} />}
         {selectedTab === 'Stats' && <HeroAllies key={'allies-'+resolvedHeroId} hero={activeHero} diceMode={diceMode} />}
+        {selectedTab === 'Stats' && activeHero && <HeroCampTokens key={'tokens-'+resolvedHeroId} hero={activeHero} />}
         {selectedTab === 'Stats' && <OnceTracker hero={activeHero} />}
 
         {selectedTab === 'Gear' && (

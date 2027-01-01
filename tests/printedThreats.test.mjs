@@ -150,7 +150,7 @@ test('Threat leaders use their base sheet with the changes on their card', () =>
       assert.ok(g, name + ' ' + brutal);
       const base = sheetStats(sheets, 'Mines', leader.sheet, brutal, 5);
       assert.equal(g.count, 1);
-      assert.equal(g.baseStats.health, Number(base.health) + (leader.double ? Number(base.baseHealth ?? base.health) : 0) + (brutal && leader.brutalHealth || leader.health || 0));
+      assert.equal(g.baseStats.health, Number(base.health) + (leader.double ? Number(base.baseHealth ?? base.health) : 0) + (leader.health || 0));
       assert.ok(Number.isFinite(g.baseStats.defense) && Number.isFinite(g.baseStats.initiative), name);
       assert.ok(g.baseStats.abilities.length > base.abilities.length);
     }

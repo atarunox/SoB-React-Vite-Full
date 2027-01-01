@@ -4,18 +4,22 @@ import { useAdventure } from '../../context/AdventureContext';
 import { usePosse } from '../../context/PosseContext';
 import { useDeckRegistry } from '../../context/DeckRegistryContext';
 import { campOf } from '../../utils/camp';
+import { setForTown } from '../../data/campSets';
+import { townKind } from '../../utils/townTypes';
+import { useWorld } from '../../context/WorldContext';
 import { offerGritReroll } from '../../utils/diceHelpers';
 import { useTownPrompt } from './TownPrompt';
 
 const idOf = (h) => h.id || h.localId;
 
-/** The Trederran Camp for one screen: the saved Camp, its prompts, and what campServices.js needs. */
+/** The Camp for one screen: the saved Camp, its prompts, and what campServices.js needs. */
 export function useCamp(mode, me = null) {
   const town = useAdventure(), { posse, updateHero, getLatestHero, commitInventory } = usePosse(), registry = useDeckRegistry();
   const [ask, sheet] = useTownPrompt('camp' + (me || ''));
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
-  const camp = campOf(town.state), live = useRef(camp), running = useRef(false);
-  useEffect(() => { live.current = campOf(town.state); }, [town.state.camp, town.state.overland?.camp]);
+  const { world } = useWorld() || {}, kind = setForTown(townKind(town.state, world))?.id || null;
+  const camp = campOf(town.state, kind), live = useRef(camp), running = useRef(false);
+  useEffect(() => { live.current = campOf(town.state, kind); }, [town.state.camp, town.state.overland?.camp, kind]);
   const heroes = () => posse.filter((h) => (h.rosterStatus ?? 'active') === 'active').map((h) => getLatestHero(idOf(h)) || h);
   const set = (id, change) => { const h = getLatestHero(id) || {}, patch = typeof change === 'function' ? change(h) : change; if (patch && Object.keys(patch).length) updateHero({ id, ...patch }); };
 
@@ -24,7 +28,11 @@ export function useCamp(mode, me = null) {
     let next = null;
     const participants = [...new Set([...ids, ...heroes().map(idOf)])];
     const ok = await commitInventory(participants, (list, latest) => {
-      const out = recipe(campOf(latest), ...list.slice(0, ids.length));
+      // A prompt can outlive its screen when another phone changes Town or ends the Day.
+      if (setForTown(townKind(latest, world))?.id !== kind) return null;
+      const saved = campOf(latest, kind);
+      if (saved.stay.n !== camp.stay.n || saved.stay.day !== camp.stay.day) return null;
+      const out = recipe(saved, ...list.slice(0, ids.length));
       if (!out?.camp || (out.heroes || []).length !== ids.length) return null;
       next = out.camp;
       return { heroes: list.map((h,i) => withCampBonus(h, out.heroes?.[i] ?? null, next)), town: { camp: next } };
@@ -41,6 +49,7 @@ export function useCamp(mode, me = null) {
     number: (label, opts) => ask({ kind: 'number', title: label, ...opts }),
     async grit(id, rolls, source = ctx) { return (await offerGritReroll(rolls, source.get(id), { promptChoice: choose, updateHero: source.set, heroId: id })).rolls; },
     async drawArtifact(world) { const found = await registry.drawOtherWorldArtifact(world), artifact = found?.artifact || found; return artifact?.name ? { artifact } : null; },
+    async drawGear() { const g = await registry.drawGear(); return g?.name ? g : null; },
   };
   /** One thing at a time: a second tap waits for the first to finish. */
   const act = async (fn) => { if (running.current) return undefined; running.current = true; setBusy(true); try { return await fn(ctx); } catch (e) { console.error(e); setError('That did not finish. Check your Hero and the Camp.'); return undefined; } finally { running.current = false; setBusy(false); } };

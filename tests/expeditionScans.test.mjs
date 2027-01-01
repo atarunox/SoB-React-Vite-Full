@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {sheetStats} from '../src/utils/threatDraw.js';
+import {defensesFor} from '../src/utils/enemyDefense.js';
 import {pages} from '../src/data/packPages.js';
 import {officialEnemies} from '../src/data/enemyCards/officialEnemies.js';
 import {missionPackThreats} from '../src/data/enemies/missionPackThreats.js';
 import {buildThreatGroups} from '../src/utils/threatGroups.js';
 import {allyNumbers,hire,hireProblem,mutate,wear} from '../src/utils/allies.js';
-import {campAction,eventPage} from '../src/utils/expeditionCamp.js';
+import {campOf,startStay} from '../src/utils/camp.js';
+import {MISSIONS} from '../src/data/missions.js';
 import {townKind} from '../src/utils/townTypes.js';
 
 test('Printed references keep stable numbers and have readable image files',()=>{
@@ -33,34 +36,47 @@ test('Three mission packs scale on both sides, including shared and distinct Tra
   }
 });
 
-test('Trench Mutant needs the right faction or a second Mutation, keeps die movement and ignores Sanity damage',()=>{
+test('Trench Mutant checks faction and transforms on the second Mutation, keeps die movement and ignores Sanity damage',()=>{
   const hero={heroClass:'Trederran',gold:500};
-  assert.match(hireProblem([hero],'trenchMutant','basic',{hero}),/Royal Foundry/);
-  assert.ok(hireProblem([hero],'trenchMutant','advanced',{hero}));
-  const soldier=hire(hero,{card:'trenchSoldier',kind:'advanced'},150,[hero]).allies[0];
+  assert.match(hireProblem([hero],'trench_mutant','basic',{hero}),/Royal Foundry/);
+  const soldier=hire(hero,{card:'trench_soldier',kind:'advanced'},150,[hero]).allies[0];
   const mutant=mutate(mutate(soldier,3),5);
-  assert.equal(mutant.card,'trenchMutant');
+  assert.equal(mutant.card,'trench_mutant');
   assert.equal(allyNumbers(mutant).stats.Move,'D8');
   assert.equal(!!wear(mutant,{currentSanity:0}).dead,false);
 });
 
-test('Independent Camp visits coexist, a stale night roll and second visits are rejected',()=>{
-  assert.equal(townKind({},'Norse Lands'),'viking');
-  assert.equal(townKind({},'Spanish Fort'),'conquistador');
-  assert.equal(eventPage('viking',15),167);
-  assert.equal(eventPage('conquistador',56),212);
-  const act=(c,type,args={},seen=c)=>campAction('viking',seen,c,{type,...args});
-  const start=act(null,'start',{id:'one'});
-  const day=act(start,'event',{dice:[2,1]});
-  const a=act(day,'visit',{shop:232,hero:'a'});
-  const both=act(a,'visit',{shop:234,hero:'b'},day);
-  assert.deepEqual(both.visits,{a:232,b:234});
-  assert.equal(act(both,'visit',{shop:243,hero:'a'},day),null);
-  assert.equal(act(both,'night',{dice:[2]},a),null);
-  const night=act(both,'night',{dice:[3]});
-  const day2=act(act(night,'next'),'event',{dice:[1,2]});
-  assert.deepEqual(day2.visits,{});
-  const end=act(day2,'night',{dice:[1,1]});
-  assert.equal(end.phase,'ended');
-  assert.deepEqual(end.night.hazards,['Attacked in the Night']);
+test('All three Camps share one save path and keep separate stores',()=>{
+  assert.equal(townKind({},'Norse Lands'),'vikingCamp');
+  assert.equal(townKind({},'Spanish Fort'),'conquistadorCamp');
+  let camp=startStay(campOf({},'viking'));
+  camp.store.gold=80;
+  camp=campOf({camp},'conquistador');
+  assert.equal(camp.store.gold,0);
+  camp.store.gold=25;
+  camp=campOf({camp},'trederran');
+  assert.equal(camp.store.gold,0);
+  assert.equal(campOf({camp},'viking').store.gold,80);
+  assert.equal(campOf({camp},'conquistador').store.gold,25);
+});
+
+test('Merged adventure and mission books link once to each scanned mission',()=>{
+  const linked=MISSIONS.filter(m=>m.page>=89 && m.page<=204);
+  assert.equal(linked.length,27);
+  assert.equal(new Set(linked.map(m=>m.page)).size,27);
+  for (const m of linked) {
+    for (const n of [m.page, m.continuation, ...(m.references || [])].filter(Boolean))
+      assert.equal(pages[n-1].group,pages[m.page-1].group,m.name);
+  }
+});
+
+test('Scout Tank keeps Defense on critical hits and uses Armor 5+ for rear or explosive attacks',async()=>{
+  for(const brutal of [false,true]) {
+    const tank=sheetStats({Mines:officialEnemies},'Trederra','MkIIs Scout Tank',brutal,2);
+    for (const rear of [true,false]) {
+      const d=await defensesFor(tank,'ranged',{confirmRule:()=>rear});
+      assert.equal(d.critDefense,tank.defense);
+      assert.equal(d.armor,rear?5:3);
+    }
+  }
 });

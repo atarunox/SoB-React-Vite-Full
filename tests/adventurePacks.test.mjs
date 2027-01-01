@@ -76,10 +76,13 @@ test('a shared Camp supersedes preview visits and the old event',()=>{
   assert.deepEqual([c.stay.phase,c.stay.track,c.stay.event,c.stay.visits.A],['visit',2,36,'fieldHospital']);
   assert.equal(campOf({...old,camp:{stay:{phase:'over'}}}).stay.phase,'over');
 });
-test('Every reference and the linked missions have a bundled page',()=>{
+test('Each printed mission links to its matching bundled page',()=>{
   assert.equal(pages.length,260);
   for(const p of pages) assert.ok(existsSync('public/assets/images/adventure-packs/'+p.number+'.jpg'));
-  assert.equal(MISSIONS.filter(m=>m.page && pages[m.page-1].title.includes(m.name)).length,16);
+  const printed = MISSIONS.filter(m => m.page);
+  assert.equal(printed.length,32);
+  const normalize = s => s.replaceAll('’',"'");
+  for (const m of printed) assert.ok(normalize(pages[m.page-1].title).includes(normalize(m.name)),m.name);
 });
 
 test('preview Strike factions convert once and leave Veterans unchanged',()=>{

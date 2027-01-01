@@ -135,7 +135,7 @@ export const adventurePages = [
   {"group":"Valley of the Serpent Kings","title":"Into the Valley of the Kings · scan 6","number":196},
   {"group":"Valley of the Serpent Kings","title":"Temple Raid · scan 7","number":197},
   {"group":"Valley of the Serpent Kings","title":"Temple Raid · scan 8","number":198},
-  {"group":"Valley of the Serpent Kings","title":"Story mission · scan 9","number":199},
+  {"group":"Valley of the Serpent Kings","title":"Temple Raid · continued · p. 18","number":199},
   {"group":"Valley of the Serpent Kings","title":"Run Through the Jungle · scan 10","number":200},
   {"group":"Valley of the Serpent Kings","title":"Under Siege · scan 11","number":201},
   {"group":"Valley of the Serpent Kings","title":"Under Siege · scan 12","number":202},

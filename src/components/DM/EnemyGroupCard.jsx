@@ -1,3 +1,4 @@
+import { liveStats } from '../../utils/eliteStats';
 import { useAdventure } from '../../context/AdventureContext';
 import EliteRolls from './EliteRolls';
 import EnemyAbilities from './EnemyAbilities';
@@ -71,7 +72,7 @@ export default function EnemyGroupCard({
     setCombatGroups(allGroups.filter((_, i) => i !== groupIdx));
   };
 
-  const bs = group.baseStats || {};
+  const bs = liveStats(group);
   const keywords = statBundle.keywords || bs.keywords || [];
   const hasStatSystem = typeof bs.brutal === 'boolean';
 

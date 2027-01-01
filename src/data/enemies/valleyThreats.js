@@ -1,6 +1,6 @@
 // The Spanish Fort Threat decks, and the scaled Threats of the Valley of the Serpent Kings, read off Bryan's scans of 30 December 2026.
 // `copies` is how many were on the pages. A card is drawn only when its Enemies have a sheet in the app. Still without one:
-// Venom Strike Ballista, Shadow Lurkers, Drowned Dead (and Lost Explorers) and the Warden Mk VI.
+// Venom Strike Ballista, Shadow Lurkers, Drowned Dead (and Lost Explorers) the MkIIs Scout Tank, the Thunderforged Titan and the Warden Mk VI.
 import { SPANISH, VALLEY } from '../../utils/settingNames.js';
 
 const bands = ['1-2', '3-4', '5-6'];
@@ -117,7 +117,7 @@ export const spanishThreats = [
   ve('1 Croxin Beast', [['Croxin Beast', 1]]),
   ve('1 Croxin Beast and Peril Die Serpentmen Archers', [['Croxin Beast', 1], ['Serpentmen Archers', 'Peril']]),
   ve('3 Temple Guard and 2 Low Threat Cards', [['Temple Guard', 3]], ['Low 2']),
-  // These belong to Trederra's and Cynder's own decks.
+  // These belong to Trederra's and Cynder's own decks. The Thunderforged Titan and the tank have no sheet yet.
   make('epic', 'Trederra')('MkIIs Scout Tank and Peril Die Trederran Raiders', [['MkIIs Scout Tank', 1], ['Trederran Raiders', 'Peril']]),
   make('epic', 'Trederra')('MkIIs Scout Tank and Peril Die Legionnaires', [['MkIIs Scout Tank', 1], ['Trederran Legionnaires', 'Peril']]),
   make('epic', 'Caverns of Cynder')('Thunderforged Titan', [['Thunderforged Titan', 1]]),

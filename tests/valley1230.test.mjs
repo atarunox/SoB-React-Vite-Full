@@ -38,14 +38,14 @@ const understood = (card, choice = null) => {
 test('the decks hold as many cards as Bryan scanned', () => {
   assert.equal(fullDeck(valleyEncounters).length, 27); // 6 of them City of Gold
   assert.equal(fullDeck(spanishFortEncounters).length, 38);
-  assert.equal(fullDeck(SPANISH_DARKNESS).length, 16);
+  assert.equal(fullDeck(SPANISH_DARKNESS).length, 20);
   assert.equal(fullDeck(SPANISH_DREAD).length, 8);
   assert.equal(SPANISH_SCAVENGE.length, 8);
   assert.equal(lootDeckFor(SPANISH).length, 8);
-  assert.equal(fullDeck(VALLEY_ARTIFACTS).length, 34);
+  assert.equal(fullDeck(VALLEY_ARTIFACTS).length, 42);
   assert.equal(fullDeck(SPANISH_ARTIFACTS).length, 32);
   assert.equal(fullDeck(SPANISH_GEAR).length, 43);
-  assert.deepEqual([VALLEY, SPANISH].map((w) => fullDeck(MAP_DECKS[w]).length), [10, 11]);
+  assert.deepEqual([VALLEY, SPANISH].map((w) => fullDeck(MAP_DECKS[w]).length), [11, 12]);
 });
 
 test('every card can be carried out', () => {
@@ -85,7 +85,8 @@ test('Jargono and the Valley stay apart until the DM joins them', () => {
     assert.ok(!names(encounterDeckOf(VALLEY)).has('Tribal Border') && !names(encounterDeckOf('Jargono')).has('Bog Gas'));
     assert.ok(threatPool('Jargono', 'low').cards.every((c) => c.world === 'Swamps of Jargono'));
     assert.ok(threatPool(VALLEY, 'low').cards.every((c) => c.world === VALLEY));
-    assert.equal(depthChart(VALLEY), null);
+    assert.equal(depthChart(VALLEY)[3].name, 'Stinging Gorch Flies');
+    assert.equal(depthChart('Jargono')[3].name, 'Volley of Arrows');
     setCombined({ combineJargono: true });
     for (const w of ['Jargono', VALLEY]) {
       assert.ok(names(encounterDeckOf(w)).has('Tribal Border') && names(encounterDeckOf(w)).has('Bog Gas'), w);

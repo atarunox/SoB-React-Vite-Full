@@ -8,7 +8,7 @@ export function enemyDefense(enemy={}) {
     if (!enemy.brutal && /\(Brutal: immune to critical/i.test(line)) continue;
     const armor=line.match(/\bArmor\s*\(?([2-6])\+/i);
     if (armor && !/give that model|while in formation|spirit armor|hero.*gains armor/i.test(line)) rules.armor=Number(armor[1]);
-    if (/^Weak Points.*Critical Hits do not ignore Defense/i.test(line)) rules.critDefense = Number(enemy.defense);
+    if (/^Weak Points.*Critical Hits do not ignore (?:this Enemy.s )?Defense/i.test(line)) rules.critDefense = Number(enemy.defense);
     const critical=line.match(/critical hits.*?reduce.*?(?:defense to|to defense)\s*(\d)(?:\s*\(brutal:\s*(\d))?/i);
     if (critical) rules.critDefense=Number(enemy.brutal && critical[2] || critical[1]);
     if (/critical hits.*reduce.*defense by half/i.test(line)) rules.critDefense='half';

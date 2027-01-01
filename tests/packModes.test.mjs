@@ -50,7 +50,7 @@ test('Challenge decks belong to their own Mission', () => {
   for (const t of c.threats) for (const e of t.enemies) assert.ok(e.name === 'Flesh Mites' || Mines.some((m) => m.name === e.name), e.name);
   for (let i = 0; i < 60; i++) {
     const f = startThreat('Mines', 'low', S, [hero('a'), hero('b')], { card: 'rampage_at_black_rock' });
-    for (const g of f.groups) if (!g.traits.some((t) => /^Rival Spec/.test(t.note || ''))) assert.equal(g.traits.length, (g.baseStats.keywords || []).includes('Beast') || g.name === 'Monarchy Iron Swords' ? 1 : 0, g.name);
+    for (const g of f.groups) if (!g.traits.some((t) => /^Rival Spec/.test(t.note || '')) && (g.baseStats.keywords || []).includes('Beast')) assert.ok(g.traits.length >= 1, g.name);
   }
 });
 

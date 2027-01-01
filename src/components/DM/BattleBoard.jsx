@@ -1,3 +1,4 @@
+import { liveStats } from '../../utils/eliteStats';
 import {sameSavedValue} from '../../utils/sameSavedValue';
 import React,{useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
@@ -19,7 +20,7 @@ import {lanternHolder,placeOf,figurePlace} from '../../utils/positions';
 import {horrorSign,enemyStacks} from '../../utils/boardPieces';
 
 const idOf=h=>h?.id || h?.localId;
-const statsFor=g=>g.modifiedStats || g.baseStats;
+const statsFor=liveStats;
 const resources=['Health','Sanity','Grit','Corruption'];
 export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevTurn,finish,busy,alreadyResolved,
   effectPanel,hasEffects,startCue,needsCheck,tiles,posse,diceMode,changeDice,openDrawer,nextRound}) {

@@ -70,7 +70,12 @@ export function startAdventure(hero, { gritToMax = false } = {}, id = String(Dat
   // The Trederran Camp and what was done there: extra Grit, Strike or Poison markers.
   const gifts = [...conditions.permanent, ...conditions.temporary].filter((c) => c?.start && !c.removed);
   for (const { name, start } of gifts) {
-    if (start.grit) { grit += start.grit; log.push(`${name}: +${start.grit} Grit`); }
+    if (start.grit) { grit += start.grit; log.push(`${name}: ${signed(start.grit)} Grit`); }
+    if (start.revive) { patch.fortuneReviveToken = true; log.push(`${name}: a Revive token only you can use`); }
+    for (const [key, token] of [['rage', 'Rage'], ['ambition', 'Ambition']]) {
+      const p = start[key] && heroPool(next), field = 'current' + token;
+      if (p?.name === token) { patch[field] = Math.max(0, Math.min(p.max, (Number(patch[field]) || 0) + start[key])); log.push(`${name}: ${signed(start[key])} ${token}`); }
+    }
     if (start.gritOn5) { const n = 1 + Math.floor(Math.random() * 6); if (n >= 5) grit++; log.push(`${name} rolled ${n}: ${n >= 5 ? '+1 Grit' : 'no Grit'}`); }
     if (start.poison) { patch.markers = { ...hero.markers, ...patch.markers, poison: (Number((patch.markers || hero.markers)?.poison) || 0) + start.poison }; log.push(`${name}: ${start.poison} Poison markers`); }
     const pool = start.strike && heroPool(next);

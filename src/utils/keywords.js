@@ -28,7 +28,7 @@ const skillKeywords = (hero) => (Array.isArray(hero?.upgradeTree) ? hero.upgrade
 
 /** From a Trederran Faction card, or from being a Vampire, Zombie or Werewolf Hero. */
 const cardKeywords = (hero) => [...(factionOf(hero)?.keywords || []), ...deckKeywords(hero), ...skillKeywords(hero), ...((hero?.selectedClassCard || hero?.classCard)?.keywords || []), ...(Array.isArray(hero?.conditions?.curse) ? hero.conditions.curse : []).flatMap((c) => (c && !c.removed && c.keywords) || []),
-  ...(Array.isArray(hero?.conditions?.permanent) ? hero.conditions.permanent : []).flatMap((c) => (c?.honor && !c.removed && c.keywords) || [])];
+  ...(Array.isArray(hero?.conditions?.permanent) ? hero.conditions.permanent : []).flatMap((c) => ((c?.honor || c?.camp) && !c.removed && c.keywords) || [])];
 
 /** The Hero's own keywords plus those from worn items. Save only getKeywords(). */
 export const activeKeywords = (hero) => [...new Set([...getKeywords(hero), ...wornKeywords(hero), ...cardKeywords(hero)])];

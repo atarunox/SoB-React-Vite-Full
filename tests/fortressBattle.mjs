@@ -85,7 +85,12 @@ export async function fortressBattle(player,dm,click){
   await player.waitForFunction(hp=>game.active.hero.currentHealth===hp,hp);
   await press('Loot Pool');
   await press('Draw Loot for Each Hero');
-  await press('Claim as Co-op hero');
+  // One Shot Loot may require selecting a Side Bag Token instead of a direct claim.
+  const token = dm.getByLabel('Token for Co-op hero',{exact:true});
+  const direct = button(dm,'Claim as Co-op hero');
+  await direct.or(token).first().waitFor();
+  if (await token.isVisible()) await token.selectOption({index:1});
+  else await direct.click();
   await dm.getByText(/0 unclaimed · 1 distributed/).waitFor();
   await press('Finish distribution');
   await press('Fight results');

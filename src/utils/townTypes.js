@@ -9,21 +9,20 @@ import { FEUDAL_VILLAGE_IDS } from '../data/townLocations/FeudalVillage/index.js
 import { VILLAGE_SIZES, VILLAGE_TYPE_ROLL } from '../data/townLocations/FeudalVillage/expanded.js';
 import { MISSIONS } from '../data/missions.js';
 import { FORTRESS, NORSE, SPANISH, homeDeck } from './homeDecks.js';
+import { CAMPS } from '../data/campSets.js';
 
 /** The Trederran Strike Team goes back to its Camp. */
 const STRIKE_MISSIONS = new Set(MISSIONS.filter((m) => m.pack === 'Trederran Strike Team').map((m) => m.id));
-/** Which Town the Heroes are in: 'frontier', 'wastes', 'feudal' or 'camp'. The DM can pick one, or it follows the World and the Mission. */
+/** Which Town the Heroes are in: 'frontier', 'wastes', 'feudal', or a Camp: 'camp' (Trederran), 'vikingCamp' or 'conquistadorCamp'. The DM can pick one, or it follows the World and the Mission. */
 export function townKind(adventure, world) {
-  if (Object.hasOwn(TOWN_KINDS, adventure?.townKind)) return adventure.townKind;
+  if (Object.hasOwn(TOWN_KINDS, adventure?.townKind ?? '')) return adventure.townKind;
   if (!adventure?.camp && adventure?.overland?.camp && !adventure.overland.camp.ended && !adventure.active) return 'camp';
   if (STRIKE_MISSIONS.has(adventure?.mission?.card)) return 'camp';
   if (['Blasted Wastes', 'Canyons', 'The Canyons'].includes(world)) return 'wastes';
   const home = homeDeck(world, adventure);
-  if (home === NORSE) return 'viking';
-  if (home === SPANISH) return 'conquistador';
-  return home === FORTRESS ? 'feudal' : 'frontier';
+  return { [FORTRESS]: 'feudal', [NORSE]: 'vikingCamp', [SPANISH]: 'conquistadorCamp' }[home] || 'frontier';
 }
-export const TOWN_KINDS = { frontier: 'Frontier Town', wastes: 'Blasted Wastes Town', feudal: 'Feudal Village', camp: 'Trederran Camp', viking: 'Viking Camp', conquistador: 'Conquistador Camp' };
+export const TOWN_KINDS = { frontier: 'Frontier Town', wastes: 'Blasted Wastes Town', feudal: 'Feudal Village', ...Object.fromEntries(Object.values(CAMPS).map((c) => [c.town, c.name])) };
 
 /** Puts a Village together: Random Locations for its size, with what its type always or never has. */
 export function buildVillage(size, typeId, random = Math.random) {

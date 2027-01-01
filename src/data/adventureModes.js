@@ -1,3 +1,4 @@
+import { MISSION_PACK_MODES } from './missionPackModes.js';
 import { mineEncounters } from './encounters/mineEncounters.js';
 import { fortressEncounters } from './encounters/fortressEncounters.js';
 import { norseEncounters } from './encounters/norseEncounters.js';
@@ -169,7 +170,7 @@ export const MODES = [
     rules: [['One-off games only', 'This is not intended for campaign play. Heroes will likely become very overpowered. It can also help new or struggling Heroes for one Adventure.'],
       ['Loot and Scavenge', 'All Loot and Scavenge cards come from the One Shot decks. Your normal decks are not used or changed.'],
       ['Bonus Upgrades', 'At the start of any Turn, Heroes may spend Gold and Dark Stone on Bonus Upgrades. They are discarded at the end of the Adventure.']] },
-  ...FORTRESS_MODES, ...PLEDGE_MODES,
+  ...FORTRESS_MODES, ...PLEDGE_MODES, ...MISSION_PACK_MODES,
 ];
 export const modeById = (id) => MODES.find((m) => m.id === id) || null;
 export const PERSONAL_STAKES = 'Personal Stakes – To Hit rolls of 6+ are -1 Defense for the Hero. Against a Law Hero they are also +2 Damage.';
