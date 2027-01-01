@@ -263,6 +263,7 @@ try {
   await panel.getByRole('button',{name:/Barrage/}).click();
   await panel.getByRole('button',{name:/Why\?/}).click();
   await panel.getByText('Barrage · +1 shot').waitFor();
+  await click(a,'Attack an Enemy that is only on the table');
   await panel.locator('[name=defense]').fill('3');
   await click(a, 'Roll hero attack');
   await panel.getByText(/Total wounds dealt/).waitFor();

@@ -78,3 +78,8 @@
 .heal-amounts {display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .heal-amounts input {display:block;width:100%;min-width:0;min-height:44px;padding:6px 8px;border:1px solid var(--rule);border-radius:7px;background:white}
 .heal-source .btn {min-height:44px}
+
+.target-group {display:grid;gap:6px;margin-bottom:12px}
+.target-group small {font-size:.88rem;color:#56412c}
+.target-far {margin-bottom:12px}
+.target-far summary {min-height:44px;padding:10px 0;cursor:pointer;font-weight:600}

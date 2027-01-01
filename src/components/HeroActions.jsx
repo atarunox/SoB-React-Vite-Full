@@ -1,6 +1,5 @@
-import { liveStats } from '../utils/eliteStats';
 import React, {useEffect,useState} from 'react';
-import {survivors} from '../utils/battle.mjs';
+import TargetPicker from './TargetPicker';
 
 import {limited,usedLimit} from '../utils/equippedAttack';
 
@@ -25,7 +24,7 @@ function Part({part:p}) {
   </div>;
 }
 
-export function AttackFields({options,weapon,choose,groups,source,setSource,figure,setFigure,stats,
+export function AttackFields({targets,chooseTarget,table,setTable,options,weapon,choose,groups,source,setSource,figure,setFigure,stats,
   picks,pick,uses,reason,resetScopes,reset,bonusGroups,staged,queue,hit,selectHit,discard}) {
   const pending=!!queue;
   // "No adjacent enemies" stays true for the rest of this attack. "Adjacent" is about one target.
@@ -41,17 +40,10 @@ export function AttackFields({options,weapon,choose,groups,source,setSource,figu
         Hit {h.id+1} · {h.r}{h.critical?' ★':''}<br/>{queue.profiles[0]?.option.parts[h.index].name}
       </button>)}</div>
       <p>{queue.type==='melee'?'Choose an adjacent enemy.':'Resolve adjacent enemies first. Check range and line of sight on the board.'}</p>
-      {groups.map((g,i)=>{
+      <TargetPicker targets={targets} source={source} figure={figure} choose={chooseTarget} detail={g=>{
         const part=queue.profiles.find(p=>p.groupId===g.id)?.option.parts[hit.index];
-        if (!part || !survivors(g).length) return null;
-        const data=liveStats(g);
-        return <div key={g.id}>
-          <strong>{i+1}. {g.name} · Defense {data.defense ?? '?'}{part.range?' · Range '+part.range:''}</strong>
-          <div className="target-list">{survivors(g).map(f=><button type="button" key={f.index}
-            disabled={!f.hp} aria-pressed={source===String(g.id) && figure===String(f.index)}
-            onClick={()=>{setSource(String(g.id));setFigure(String(f.index));}}>#{f.index+1} · {f.hp ?? '?'} HP</button>)}</div>
-        </div>;
-      })}
+        return part ? (part.range?' · Range '+part.range:'') : null;
+      }}/>
       <button type="button" onClick={discard}>Discard remaining hits</button>
     </> : <>
     <h3>1. {options.some(o=>!o.basic)?'Equipped weapons':'Basic attack'}</h3>
@@ -76,16 +68,13 @@ export function AttackFields({options,weapon,choose,groups,source,setSource,figu
     </>}
     {weapon && <>
       {!pending && <>
-      <h3>2. Roll to hit</h3>
-      {staged ? <p>Roll once, then assign each hit to a figure.</p> : <p>Tabletop attack · Record wounds on the enemy card.</p>}
-      {!!bonusGroups.length && <label>Conditional attack dice
-        <select value={source} onChange={e=>setSource(e.target.value)}>
-          <option value="">Standard roll</option>
-          {bonusGroups.map(g=><option value={g.id} key={g.id} disabled={!survivors(g).length}>
-            Against {g.name}
-          </option>)}
-        </select>
-      </label>}
+      <h3>2. Choose a target</h3>
+      {staged ? <TargetPicker targets={targets} source={source} figure={figure} choose={chooseTarget}/> : <>
+        <p>There are no Enemies in the app right now. When the DM draws a Threat card, they are listed here.</p>
+        <button type="button" aria-expanded={table} onClick={()=>setTable(!table)}>{table?'Hide the table attack':'Attack an Enemy that is only on the table'}</button>
+      </>}
+      {(!staged || figure) && <h3>3. Roll to hit</h3>}
+      {staged && figure && <p>{bonusGroups.some(g=>String(g.id)===source)?'Your bonuses against this Enemy are in the dice. ':''}Each hit goes to this Enemy. You can send a hit to another one after the roll.</p>}
       </>}
       {pending && <input type="hidden" name="figure" value={figure}/>}
       {pending && queue.type==='ranged' && <label>Position
@@ -111,7 +100,7 @@ export function AttackFields({options,weapon,choose,groups,source,setSource,figu
       {weapon.notes.map((note,i)=><p key={i}>{note}</p>)}
       {weapon.warnings.map((warning,i)=><p className="attack-warning" key={i}>{warning}</p>)}
       {!!weapon.targetDefense && <p>Defense modifier {weapon.targetDefense} applied on roll.</p>}
-      {!staged && <div className="roll-values">
+      {!staged && (pending || table) && <div className="roll-values">
         <label>Defense<input key={'def'+source} name="defense" type="number" min="0" max="20" required defaultValue={stats.defense ?? ''}/></label>
         <label>Armor (optional)<input key={'armor'+source} name="armor" type="number" min="1" max="6" defaultValue={parseInt(stats.armor,10)||''}/></label>
       </div>}

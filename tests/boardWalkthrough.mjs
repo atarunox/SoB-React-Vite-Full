@@ -80,8 +80,10 @@ export async function boardRound(page,click) {
     window.answers=['6 6','3','1'];
     window.prompt=()=>window.answers.shift() ?? null;
   });
-  await press('Attack');await press('Enter To Hit');
+  await press('Attack');
   const dialog=page.getByRole('dialog');
+  await dialog.getByRole('button',{name:/^#1 ·/}).first().click();
+  await press('Enter To Hit');
   await dialog.getByText(/2 unassigned/).waitFor();
   await dialog.getByRole('button',{name:/^#1 ·/}).first().click();
   await press('Apply hit');

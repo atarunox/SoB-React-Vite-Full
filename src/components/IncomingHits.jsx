@@ -1,3 +1,4 @@
+import {attackTargets} from '../utils/attackTargets';
 import { liveStats } from '../utils/eliteStats';
 import {krakenMarker,nameFace} from './krakenMarker';
 import {queueAttack,saveRoll,applyHit} from '../utils/hitQueue';
@@ -56,6 +57,8 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
   const [values,setValues] = useState({hits:1,damage:1,source:''});
   const [selected,setSelected] = useState(null);
   const resultRef=useRef(null);
+  const aim=useRef(null);
+  const [table,setTable]=useState(false); // An Enemy that is only on the table.
   const manual = diceMode==='manual';
   const { combatGroups = [], battle } = useCombatState() || {};
   const [source, setSource] = useState('');
@@ -86,7 +89,10 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
   const queueKey=queue && queue.hits.map(h=>h.id).join(',');
   useEffect(()=>{
     if (sheet==='Attack') {
-      setSource('');setFigure('');setPicks({});setHitId(null);
+      // The next hit goes to the same Enemy, while it stands.
+      const at=queue && aim.current;
+      const still=at && survivors(combatGroups.find(g=>String(g.id)===at.source)).some(f=>f.hp && String(f.index)===at.figure);
+      setSource(still ? at.source : '');setFigure(still ? at.figure : '');setPicks({});setHitId(null);
     }
   },[queueKey,sheet]);
   const rolled=queue && queue.profiles.find(p=>p.groupId===group?.id)?.option;
@@ -99,6 +105,8 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
     return targeted?.parts.some((p,i)=>p.dice!==standard?.parts[i]?.dice ||
       p.toHit!==standard?.parts[i]?.toHit);
   }) : [];
+  const enemyTargets=sheet==='Attack' ? attackTargets(adventure,hero,combatGroups,queue ? {type:queue.type,parts:[queue.profiles[0]?.option.parts[hit.index]].filter(Boolean)} : option) : [];
+  const noTarget=sheet==='Attack' && !queue && (staged ? !enemyTargets.some(t=>t.groupId===source && String(t.index)===figure) : !table);
   const mode=outgoing ? option?.type : enemyMode;
   const scopes=scopesFor(battle?.field,adventure);
   const uses=currentUses(hero,scopes);
@@ -150,6 +158,8 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
     setSource('');
     setEnemyMode('melee');
     setFigure('');
+    setTable(false);
+    if (!pending) aim.current=null;
     const held=action==='Attack' ? getAttackOptions(hero,null,help).filter(o=>o.parts.some(p=>p.weaponId)) : [];
     setWeapon(action==='Attack' && held.length<=1 ? held[0]?.id ?? 'melee' : null);
     setPicks({});
@@ -238,7 +248,8 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
         const saved=await battle.commit(field=>staged ? saveRoll(field,actorId,rolledAttack)
           : applyHit(field,actorId,hit.id,group.id,target.index,result,result.spent || []),patches);
         if (!saved) return setLog(['Attack not saved. Review the current battlefield.']);
-        setSource('');setFigure('');setHitId(null);
+        // The next target is set when the saved hits arrive.
+        setHitId(null);
         if (!saved.attacks?.[actorId]) setWeapon(null);
       } else if (outgoing && (group || (hasCost && battle?.mode!=='local'))) {
         const id=hero.id || hero.localId;
@@ -270,7 +281,7 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
   const submit = queue ? 'Apply hit' : staged ? (manual?'Enter To Hit':'Roll to hit') : manual ? 'Enter dice & apply' : healing ? 'Roll D3 & heal' : outgoing ?
     'Roll hero attack' : attack ? 'Roll attack & apply' : 'Roll saves & apply';
   const blocked = busy || (healing && !!combatGroups.length) ||
-    (outgoing && (reason || !weapon || (manualAttack && pending) ||
+    (outgoing && (reason || noTarget || !weapon || (manualAttack && pending) ||
       (queue && !targets.some(f=>String(f.index)===figure && f.hp))));
   return <>
     {attackOnly ? <button className="btn btn-primary" disabled={disabled} onClick={()=>openAction('Attack')}>{pending?'Assign hits':'Attack'}</button> : <>
@@ -293,8 +304,8 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
       <form id="hero-action" onSubmit={resolve} inert={busy ? "" : undefined}>
         {manualAttack && pending && <p>Finish assigning hits in Attack first.</p>}
         {queue && <div role="status" className="save-preview">{(log.length?log:queue.log).map((line,i)=><p key={i}>{line}</p>)}</div>}
-        {sheet==='Attack' && <AttackFields bonusGroups={bonusGroups} staged={staged} queue={queue} hit={hit}
-          selectHit={id=>{setHitId(id);setPicks({});setSource('');setFigure('');}}
+        {sheet==='Attack' && <AttackFields targets={enemyTargets} bonusGroups={bonusGroups} table={table} setTable={setTable} staged={staged} queue={queue} hit={hit}
+          selectHit={id=>{setHitId(id);setPicks({});}}
           discard={async()=>{
             if (!window.confirm('Discard all remaining hits? Spent resources stay spent.')) return;
             const saved=await battle.commit(f=>({...f,attacks:{...f.attacks,[actorId]:null}}));
@@ -311,6 +322,10 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
           pick={(id,n)=>{setPicks({...picks,[id]:n});setLog([]);}}
           choose={option=>{
             setWeapon(option.id);setPicks({});setLog([]);
+          }} chooseTarget={(id,index)=>{
+            // Bonus dice against the old group do not carry over.
+            if (id!==source) setPicks({});
+            aim.current={source:id,figure:index};setSource(id);setFigure(index);setLog([]);
           }} groups={combatGroups} source={source} setSource={id=>{setSource(id);setPicks({});setLog([]);}}
           figure={figure} setFigure={index=>{setFigure(index);setLog([]);}} stats={stats}/>}
         {sheet==='Defend' && <DefenseFields kind={kind} setKind={type=>{setKind(type);setLog([]);}}
