@@ -76,8 +76,10 @@ export function applyThreatEffects(stats, line, heroes) {
   }
   // Changes printed for one line of the card: "The Onmorake is -12 Health", "with +2 Health each".
   if (line.mod) {
-    const { baseHealth, doubleHealth, ...by } = line.mod;
+    const { baseHealth, doubleHealth, halfHealth, shots: moreShots, ...by } = line.mod;
     if (doubleHealth) stats.health = Number(stats.health) + Number(stats.baseHealth ?? stats.health);
+    if (halfHealth) stats.health = Math.ceil(Number(stats.health) / 2);
+    if (moreShots && stats.ranged) stats.ranged = { ...stats.ranged, shots: Number(stats.ranged.shots) + moreShots };
     if (baseHealth) stats.health = stats.baseHealth ?? stats.health;
     for (const [key, n] of Object.entries(by)) if (Number.isFinite(Number(stats[key]))) stats[key] = Math.max(key === 'health' ? 1 : 0, Number(stats[key]) + n);
     if (by.combat && stats.melee?.combat != null) stats.melee = {...stats.melee, combat:stats.combat};

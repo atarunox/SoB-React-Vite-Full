@@ -40,6 +40,9 @@ export const THREAT_LEADERS = {
     abilities: [tough, 'Sweeping Strike – When making a Melee Attack, uses its full Combat on all adjacent Heroes.'] },
   'Monarchy Guard Captain': { sheet: 'Monarchy Iron Swords', health: 10, brutalHealth: 20, combat: 3, killXp: [15, 5],
     abilities: [tough, 'Sweeping Strike – When making a Melee Attack, uses his full Combat on all adjacent Heroes.'] },
+  // The Library, scanned 30 December 2026.
+  'Nomadic Yeti': { sheet: 'Hell Bear', initiative: 1, combat: 2, meleeHit: '4+', abilities: [] },
+  'Frost Tentacles': { sheet: 'Tentacles', initiative: 1, combat: 1, health: -1, keywords: ['Frozen'], abilities: ['Death Spasm – When killed, a Frost Tentacle immediately makes a free Combat Attack against every adjacent Hero, outside of the normal turn sequence.'] },
   // Forbidden Fortress, scanned 29 December 2026.
   'Master of the Court': { sheet: 'Fallen Sorcerers', health: 8, setDefense: 4, xpUp: 5, shots: 1,
     abilities: ['Master of the Court – All of his Void Magik Spells are cast starting at Spell Level 3.'] },
