@@ -17,7 +17,7 @@ export const villageMarket = {
     ev(12, 'Rare Deal', 'Something on a high shelf at the back of a market stall catches your eye.', 'Draw a World card and then an Artifact from that World. You may purchase it for half its listed price.'),
   ],
   tabs: [
-    tab('tokens', 'Side Bag Tokens', [token('vm_sake', 'Sake', 50), token('vm_tonic', 'Tonic', 150), token('vm_bandages', 'Bandages', 50), token('vm_bomb', 'Bomb', 200), token('vm_potion', 'Potion', 50, 'Mystic Potion')]),
+    tab('tokens', 'Side Bag Tokens', [token('vm_sake', 'Sake', 50), token('vm_tonic', 'Tonic', 150), token('vm_bandages', 'Bandages', 50), token('vm_bomb', 'Bomb', 200), token('vm_potion', 'Potion', 50, 'Mystic Potion'), token('vm_salt', 'Salt', 25)]),
     tab('vendors', 'Street Vendors', [
       svc('bath_house', 'Bath House', 50, 'Limit Once per Visit', ['Heal Peril Die Wounds/Sanity (any mix) and gain 10 XP.', 'You may also spend 1 Grit to roll 2D6 for each Parasite you have: on 10+ it is removed.']),
       svc('vm_sell_stone', 'Sell Dark Stone', 'Free', '', 'Sell Dark Stone shards for Peril Die x $20 each. Rolled for each shard.', { sells: { die: 'P', each: 20 } }),
@@ -149,7 +149,7 @@ export const tavern = {
       svc('cho_han', 'Dragon Chō-Han Dice', '$25 - $250', 'Limit Three per Visit', ['Gambling. Choose a Bet and call Chō (Even), Han (Odd), or Ryū (Dragon). Roll 2 white dice and 1 red die.', 'If the red die is higher than both white dice, Ryū wins. Otherwise an Even total of the white dice is Chō, an Odd total is Han.', 'Double your Bet if you chose correctly, or triple it on Ryū.'], { gambling: true }),
       svc('drink_stupor', 'Drink Yourself into a Stupor', 'D6 x $10', 'Limit Once per Town Stay', ['Roll 2D6 (no Grit). Heal Sanity Damage equal to the roll.', 'Doubles: you may also Heal one Madness. Double 6s: or remove a Parasite instead. Double 1s: also lose D3 Sanity permanently.']),
     ]),
-    tab('tokens', 'Purchase Items', [token('tv_sake', 'Sake', 50), token('tv_fire_sake', 'Fire Sake', 100), token('tv_strong_sake', 'Strong Sake', 125),
+    tab('tokens', 'Purchase Items', [token('tv_sake', 'Sake', 50), token('tv_fire_sake', 'Fire Sake', 100), token('tv_strong_sake', 'Strong Sake', 125), token('tv_salt', 'Salt', 25),
       good('sake_cask', 'Sake Cask', 'Container', ['Container'], 300, 'Holds up to 3 Sake Tokens (any Token with ‘Sake’ in its name).', W1)]),
     tab('back', 'The Back Room (Outlaw Only)', [
       svc('tattoo', 'Tattoos', 300, 'Limit One per Town Stay', ['Choose a Tattoo Slot (limit 1 Tattoo in each). While no Equipped Clothing covers it, you gain +2 Health.'], { only: ['Outlaw'] }),

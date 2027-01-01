@@ -6,6 +6,7 @@ import { LIBRARY, NORSE, SPANISH, VALLEY } from '../../utils/settingNames.js';
 import { tilesOf as playsAs } from '../worldCards.js';
 import { deckWorlds } from '../../utils/themes.js';
 const RECOVER = "KO'd Heroes may immediately Recover, rolling for their Injury/Madness and Healing 2D6 Wounds/Sanity (any mix) as normal for Recovering.";
+const SPARED = "KO'd Heroes may immediately Recover without rolling for Injury/Madness, Healing 2D6 Wounds/Sanity (any mix) as normal.";
 const same = [
   { name: 'Ambush Attack!', flavor: 'There are fiendish creatures and demons in the dark places of the world!', effect: 'Ambush Attack! Draw a Threat card.' },
   { name: 'Dark Dread', flavor: 'Things are looking more and more bleak by the moment!', effect: 'Draw a Growing Dread card.' },
@@ -18,6 +19,13 @@ export const DEPTH_EVENTS = {
     { name: 'Splintered Collapse', flavor: 'The broken ceiling of the fortress gives way above you.', effect: 'Each Hero in the Fortress immediately takes 3 Hits that do 2 Damage each.', rules: ['Each Hero takes 3 Hits that do 2 Damage each.'] },
     { name: 'Echoing Laughter', flavor: 'Booming laughter echoes through the fortress and chills you to the bone.', effect: 'Each Hero in the Fortress immediately takes 3 Horror Hits that do 2 Sanity Damage each.', rules: ['Each Hero takes 3 Horror Hits that do 2 Sanity Damage each.'] },
     RESOLVE,
+  ]),
+  // From the book, scanned 1 January 2027.
+  'Forest of the Dead': number([{ ...same[0], flavor: 'Terrible things lurk among the twisted trees, waiting to pounce.' }, ...same.slice(1),
+    { name: 'Dark Influence', flavor: 'The evil of the forest is in every step and every breath.', effect: 'Each Hero in the Forest of the Dead takes 1 Corruption Hit.', rules: ['Each Hero takes 1 Corruption Hit.'] },
+    { name: 'Malign Spirits', flavor: 'The dark spirits of the wood claw at you with icy fingers.', effect: 'Each Hero in the Forest of the Dead immediately takes 2 Hits and 2 Horror Hits. These Hits each do Damage/Sanity Damage equal to your Hero Level.', rules: ['Each Hero takes 2 Hits that do Damage equal to their Hero Level.', 'Each Hero takes 2 Horror Hits that do Sanity Damage equal to their Hero Level.'] },
+    { name: 'Not All Has Fallen to Shadow', flavor: 'A bright spirit steps out of the fog to help you on your way.', effect: 'Each Hero may immediately remove any Status Effect markers, and either Heal 2D6 Wounds/Sanity (any mix) or Recover a Grit. ' + SPARED,
+      rules: ['Each Hero may heal 2D6 Health/Sanity (any mix) or recover 1 Grit.', { plain: 'Each Hero may also remove any Status Effect markers.' }, { plain: SPARED }] },
   ]),
   'Belly of the Beast': number([...same,
     { name: 'Bursting Pustules', flavor: 'Pustules on the walls swell up and burst, showering you in burning fluids.', effect: 'Every Hero must roll a D6. On the roll of 1, 2, or 3, gain a Bleeding marker.', rules: [{ plain: 'Every Hero rolls a D6.' }, { action: 'Rolled 1, 2, or 3', text: 'Gain 1 Bleeding marker.' }] },
@@ -102,6 +110,14 @@ export const DEPTH_EVENTS = {
     { name: 'Fountain of Life', flavor: 'A wellspring bubbles up here, rejuvenating all that touches its waters!', effect: 'Each Hero may immediately Heal 2D6 Wounds/Sanity (any mix) and remove any Poison markers on them. ' + RECOVER,
       rules: ['Each Hero may heal 2D6 Health/Sanity (any mix).', { plain: 'Each Hero may also remove any Poison markers.' }, { plain: RECOVER }] },
   ]),
+  // These two Missions change the Fortress chart.
+  Overgrown: number([...same,
+    { name: 'Twisting Vines', flavor: 'The brambles spread with alarming speed.', effect: 'Add D6 Living Bramble spaces to the Map Tile of the Hero holding the Lantern.' },
+    { name: 'Dark Magik', flavor: 'Black magik seethes from the Dark Heart of the fortress.', effect: 'Roll a number of dice equal to the current position of the Darkness marker. For every 1 or 2, each Hero takes 1 Wound or Sanity Damage (any mix), ignoring Defense/Willpower and Armor/Spirit Armor.' },
+    { name: 'Recoiling From the Light', flavor: 'Burned by the light, the vines shrivel and draw back.', effect: 'Remove a Peril Die of Living Bramble spaces. Each Hero may Recover a Grit and Heal D6 Wounds/Sanity (any mix). ' + SPARED,
+      rules: [{ plain: 'Remove a Peril Die of Living Bramble spaces.' }, 'Each Hero may recover 1 Grit.', 'Each Hero may heal D6 Health/Sanity (any mix).', { plain: SPARED }] },
+  ]),
+  'Siege Ladders': number([...[1, 2, 3, 4, 5].map((n) => ({ name: 'Siege Ladders', flavor: 'The Takobake are climbing the castle walls!', effect: `Add ${n} Takobake Spearm${n === 1 ? 'an' : 'en'} in the Enemy Entry spaces of the starting Castle Wall. They give no Loot. For each one that cannot be placed, add 1 Wound to the Front Gate instead.` })), RESOLVE]),
   // The Ancient Gate Mission uses this one in every World.
   'Void Storm': VOID_STORM,
   'Feudal Village': VILLAGE_DEPTH_EVENTS.map(({ text, ...e }) => ({ ...e, effect: text, ...(e.roll === 6 && { rules: ['Each Hero may heal D6 Health/Sanity (any mix) or recover 1 Grit.', { plain: RECOVER }] }) })),

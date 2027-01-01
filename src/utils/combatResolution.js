@@ -55,11 +55,18 @@ function getEndurance(abilities) {
   return null;
 }
 
+/** An Enforcer's High Pain Threshold: Endurance (4), or 3 or 2 with an Upgrade. */
+function highPain(hero) {
+  if (!/^enforcer$/i.test(String(hero?.heroClass || '').trim())) return Infinity;
+  const has = (name) => (hero.upgradeTree || []).some((s) => s?.name === name);
+  return has('Feels No Pain') ? 2 : has('Iron Nerves') ? 3 : 4;
+}
+
 /** The most Wounds a Hero can take from one Hit: a Zombie Hero, or a worn Item such as the Vac-Suit. */
 export function heroEndurance(hero) {
   const rules = getConditionRules(hero || {});
   const worn = rules.noItems ? null : getEndurance(equippedItems(hero?.gear).flatMap(({ item }) => item.effects || []).filter((e) => /^endurance/i.test(e)));
-  return Math.min(rules.endurance ?? Infinity, worn ?? Infinity);
+  return Math.min(rules.endurance ?? Infinity, worn ?? Infinity, highPain(hero));
 }
 
 /** Extract "Reduce all damage by X" from abilities. Returns 0 if not present. */

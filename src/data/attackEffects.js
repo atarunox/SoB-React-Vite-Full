@@ -26,6 +26,10 @@ const hasBlade = (c) => c.meleeItems.some((i) => (i.tags || []).includes('Blade'
 const hasShield = (c) => c.gear.some((i) => /shield/i.test(i.name || ''));
 const twoHandedGun = (c) => !!c.weapon?.twoHanded;
 const openHands = (c) => ['Main Hand', 'Off Hand'].filter((slot) => { const it = c.hero.gear?.[slot]; return !it?.name || it.name === 'Empty Slot'; }).length;
+const isClass = (c, name) => name.test(String(c.hero.heroClass || ''));
+/** +1 for every one-handed Item in a hand, or +2 for a Parasol. */
+const oneHandedCombat = (c) => ['Main Hand', 'Off Hand'].map((slot) => c.hero.gear?.[slot]).filter((i) => i?.name && i.name !== 'Empty Slot' && !i.twoHanded)
+  .reduce((n, i) => n + (/parasol/i.test(i.name) ? 2 : 1), 0);
 const halfHealth = (c) => (c.hero.currentHealth ?? 10) * 2 <= (c.hero.maxHealth ?? 10);
 const spendGrit = (damage, extra) => ({ ask: `Use 1 Grit: +${damage} Damage to one Hit`, damage, perHit: true, cost: { grit: 1 }, limit: 'turn', ...extra });
 
@@ -325,6 +329,21 @@ export const SKILL_EFFECTS = {
   'Skilled Warrior': [{ note: 'Once per turn, Re-roll one Damage roll.' }],
   'Mythic Hunt': [{ size: 'XL', damage: 1 }, { on: 'bow', dice: 1 }],
   'Avatar of War': [forKills(6), { ask: 'Ignore Endurance for one Hit', ignoreTough: true, perHit: true, limit: 'turn' }],
+  // Soldier, Geisha, Kitsune and Enforcer
+  'Rifle Butt': [{ on: 'melee', when: (c) => c.gear.some((i) => i.twoHanded && [i.slot, ...(i.tags || [])].includes('Gun')), dice: 2 }],
+  'Double Shot (Rifle)': [{ on: 'rifle', ask: 'Killed an Enemy with this Rifle', dice: 1, limit: 'turn' }],
+  'Banzai!': [{ on: 'melee', ask: 'Banzai! was used this turn', damage: 2, limit: 'fight', note: 'Banzai! costs 1 Grit, paid when you use it.' }],
+  Revenge: [{ ask: 'A Hero or Ally was KO\'d since your last Activation (Combat or Shots, not both)', dice: 1 }],
+  'Expert Gunner': [{ on: 'ranged', ask: 'Use the D8 To Hit', hitDie: 8 }],
+  Twirl: [{ on: 'melee', when: (c) => c.gear.some((i) => /parasol/i.test(i.name || '')), note: 'Once per turn, Re-roll one Melee To Hit roll.' }],
+  'Stunning Beauty': [{ on: 'melee', targetDefense: -1 }, { on: 'ranged', note: 'Enemies adjacent to you are -1 Defense.' }],
+  'Flurry of Blows': [{ note: 'When you use Grit to Re-roll To Hit rolls, add +1 to them.' }],
+  'Make an Example': [{ ask: 'This is the Enemy you chose this turn', critOn: 5 }],
+  'For the Challenge': [{ when: (c) => c.scary, damage: 1 }],
+  Cripple: [{ note: 'Use 1 Grit when you do 2 or more Wounds to an Enemy that is not immune to Critical Hits: it is -1 Defense and -1 Move (once for each model).' }],
+  Merciless: [{ on: 'melee', when: (c) => c.meleeItems.filter((i) => !i.twoHanded).length >= 2, dice: 1 }],
+  'Fools Rush In': [{ on: 'melee', ask: 'First turn of the Fight: +1 Combat for every 2 spaces from the entrance', dice: 1, max: 4 }],
+  'Gruesome Punishment': [{ on: 'melee', note: 'Roll a D6 for each To Hit roll of 6+. On 4+ the target gains a Bleeding marker.' }],
   // Vikings
   'Splitting Chop': [{ on: 'melee', ask: 'Use 1 Rage: +D3 Damage to one Critical Hit', damageDice: 'D3', perHit: true, cost: { rage: 1 }, limit: 'turn' }],
   'Bash and Slash': [{ on: 'melee', when: (c) => hasShield(c) && c.meleeItems.length > 0, dice: 1 }],
@@ -332,7 +351,6 @@ export const SKILL_EFFECTS = {
   'Furious Hack': [{ on: 'melee', note: 'Once per turn, use 3 Rage to double the Damage just rolled for one Combat Hit, or 6 Rage to triple it.' }],
   'Legendary Shot': [{ on: 'ranged', note: 'Once per Hit, use 2 Rage to make it count as 2 Hits on that target.' }],
   // Conquistadors
-  'Deadly Accuracy': [{ ask: 'Use 1 Ambition: +1 Combat or +1 Shot', dice: 1, cost: { ambition: 1 }, limit: 'turn' }],
   'Lunging Thrust': [{ on: 'melee', note: 'Once per Attack, roll a D8 for one To Hit roll.' }],
   'Incredible Journey': [{ on: 'melee', ask: 'In a World you have not visited before', dice: 2 }],
   'Through the Heart': [{ note: 'With a Blade, when you assign a Critical Hit to a Large or smaller Enemy, roll a D6. Higher than its Defense kills it.' }],
@@ -352,7 +370,7 @@ export const SKILL_EFFECTS = {
   'Dark Stone Templar': ['melee', 'ranged'].map((on) => ({ on, dice: (c) => Number(c.weapon?.darkStone) || 0 })),
   // Assassin
   'From the Shadows': [{ ask: 'Target is on the other side of a Barrier', damage: 1 }],
-  'Deadly Accuracy': [{ note: 'Once per Fight, when you roll a Critical Hit, you may turn one other normal Hit from that Attack into a Critical Hit.' }],
+  'Deadly Accuracy': [{ when: (c) => isClass(c, /^conquistador/i), ask: 'Use 1 Ambition: +1 Combat or +1 Shot', dice: 1, cost: { ambition: 1 }, limit: 'turn' }, { when: (c) => !isClass(c, /^conquistador/i), note: 'Once per Fight, when you roll a Critical Hit, you may turn one other normal Hit from that Attack into a Critical Hit.' }],
   'Find the Weak Spot': [{ ask: 'Ignore Tough or Endurance for one Hit', ignoreTough: true, perHit: true, limit: 'turn' }],
   'Dance of Death': [{ on: 'melee', ask: 'Moved 4 spaces this turn: +1 Combat each', dice: 1, max: 4, note: 'These Hits must go to targets that were not adjacent when you Activated.' }],
   'Chop Chop': [{ on: 'melee', when: (c) => c.meleeItems.some((i) => i.twoHanded) || c.meleeItems.filter((i) => i.slot === 'Hand Weapon').length > 1, dice: 1 }],
@@ -476,7 +494,8 @@ export const SKILL_EFFECTS = {
   // Wandering Samurai
   'Control Discipline': [{ on: 'melee', when: hasBlade, ask: 'Use the D8 for Combat Damage', damageDie: 8 }],
   'Power Discipline': [{ on: 'melee', when: hasBlade, ask: 'Spend 5 Fury: +D6 Damage to one Hit', damageDice: 'D6', perHit: true, cost: { fury: 5 }, limit: 'turn' }],
-  'Flashing Steel': [{ on: 'melee', when: hasBlade, damage: 1 }],
+  // Two classes have an Upgrade of this name, and two have Deadly Accuracy.
+  'Flashing Steel': [{ on: 'melee', when: (c) => !isClass(c, /^geisha/i) && hasBlade(c), damage: 1 }, { on: 'melee', when: (c) => isClass(c, /^geisha/i), dice: oneHandedCombat }],
 };
 
 // Named results on the 2D6 level chart, by class and result.

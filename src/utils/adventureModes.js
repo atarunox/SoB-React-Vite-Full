@@ -1,5 +1,6 @@
 // The optional pack modes during an Adventure. Their state lives on the shared
 // mission as `modes`, so every phone sees the same Roles, tokens and cards.
+import { officialEnemies } from '../data/enemyCards/officialEnemies.js';
 import { BIG_SCORE_ROLES, COMPLICATIONS, MODES, PERSONAL_STAKES, WARRANTS, modeById } from '../data/adventureModes.js';
 import { OTHER_TRAITS, traitDeckFor } from '../data/enemies/enemyTraits.js';
 import { missionById } from '../data/missions.js';
@@ -76,6 +77,7 @@ export function outlawGroups(groups, mission, random = Math.random, manual) {
 
 const TAKOBAKE = /^Takobake|^Fallen Sorcerer|^The Fallen Shogun|^Komuso/;
 /** Common Enemies: the themed Threat that replaces this draw, or null. One roll for each theme that is on. */
+const sheetHas = (name, word) => !!officialEnemies.find((e) => e.name === name)?.keywords?.includes(word);
 /** A Mission's own Threat roll, before the optional modes. */
 export function missionThreat(mission, level, random = Math.random, manual) {
   const m = missionById(mission?.card);
@@ -86,6 +88,10 @@ export function missionThreat(mission, level, random = Math.random, manual) {
     // The villain's own Epic card is not in the app: start with the villain alone.
     return m?.epicWith ? { notes: [`This Mission's Epic Threat includes ${m.epicWith}. That Epic card is not in the app yet. If yours adds other Enemies, add them too.`], done: true,
       pool: { world: 'Forbidden Fortress', cards: [{ name: m.epicWith, world: 'Forbidden Fortress', level, enemies: [{ heroes: 'all', name: m.epicWith, quantity: '1' }] }] } } : null;
+  }
+  if (m?.onlyKeyword) {
+    const cards = printedThreats.filter((c) => c.world === 'Forbidden Fortress' && c.level === level && c.enemies.some((e) => sheetHas(e.sheet || e.name, m.onlyKeyword)));
+    if (cards.length) return { notes: [`${m.name}: only Threats with ${m.onlyKeyword} Enemies.`], pool: { world: 'Forbidden Fortress', cards }, done: true };
   }
   if (m?.common) {
     const die = dieFor(random, manual, `Common Enemies: ${m.common.name}`), notes = [`Common Enemies roll: ${die}.`];

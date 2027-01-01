@@ -276,9 +276,16 @@ const forgedHealth = (hero) => ([].concat(hero?.conditions?.permanent || []).som
   ? new Set(Object.values(hero.gear || {}).filter((i) => i?.upgrades?.length && ![i.slot, ...(i.tags || [])].some((t) => ARMS.includes(t))).map((i) => i.id)).size : 0);
 
 /** Max Health and Sanity from worn gear. applyConditionMax saves it into the hero and notes it in `gearPools`. */
+const hasUpgrade = (hero, name) => (Array.isArray(hero?.upgradeTree) ? hero.upgradeTree : []).some((s) => s?.applied === true && s.name === name);
+/** Everything the Hero carries, each Item once. A two-handed Item fills both hands. */
+const carried = (hero) => [...new Map([...Object.values(hero?.gear || {}), ...(Array.isArray(hero?.inventory) ? hero.inventory : [])].filter((i) => i?.name && !isPlaceholder(i)).map((i, n) => [i.id ?? n, i])).values()];
+const isA = (item, tag) => [item.slot, ...(item.tags || [])].includes(tag);
+/** Soldier, Armed to the Teeth: +2 Health for each Gun and Hand Weapon carried (max 10). Enforcer, Confidence: +1 Sanity for each Tattoo. */
+const armedHealth = (hero) => (hasUpgrade(hero, 'Armed to the Teeth') ? Math.min(10, 2 * carried(hero).filter((i) => isA(i, 'Gun') || isA(i, 'Hand Weapon')).length) : 0);
+const tattooSanity = (hero) => (hasUpgrade(hero, 'Confidence') ? carried(hero).filter((i) => isA(i, 'Tattoo') || /\btattoo/i.test(i.name)).length : 0);
 export function gearPools(hero) {
   const mods = collectGearMods(hero?.gear || {}, hero);
-  return { Health: toNumber(mods.Health) + forgedHealth(hero), Sanity: toNumber(mods.Sanity) };
+  return { Health: toNumber(mods.Health) + forgedHealth(hero) + armedHealth(hero), Sanity: toNumber(mods.Sanity) + tattooSanity(hero) };
 }
 
 function collectSkillMods(hero = {}) {
@@ -471,6 +478,9 @@ export function calculateCurrentStats(hero = {}) {
     const had = Number(String(stats.Armor ?? '').match(/\d/)?.[0]) || null;
     stats.Armor = `${had == null ? 6 : Math.max(2, had - 1)}+`;
   }
+  // Soldier, Tough as Nails: worn Armor is 1 better, to 3+ at best.
+  const worn = Number(String(stats.Armor ?? '').match(/\d/)?.[0]) || null;
+  if (worn > 3 && gear.Armor && hasUpgrade(hero, 'Tough as Nails')) stats.Armor = `${worn - 1}+`;
   if (gritCap != null) stats.Grit = Math.min(Number(stats.Grit) || 0, gritCap);
   // Basic Skills stop at 6, whatever is worn.
   for (const s of ['Agility', 'Cunning', 'Spirit', 'Strength', 'Lore', 'Luck']) if (Number(stats[s]) > 6) stats[s] = 6;

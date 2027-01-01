@@ -14,6 +14,15 @@ export default [
     effects: ['Gain 1 Whiskey Token.'],
   },
   {
+    // From the Forest of the Dead book.
+    id: 'saloon_salt',
+    name: 'Salt',
+    type: 'item',
+    cost: { gold: 25 },
+    tags: ['Everyone', 'Salt', 'Token'],
+    effects: ['Gain 1 Salt Token.'],
+  },
+  {
     id: 'saloon_cask',
     name: 'Cask',
     type: 'Gear',

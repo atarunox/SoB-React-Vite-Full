@@ -5,10 +5,11 @@ import { rollPeril } from '../utils/diceHelpers';
 import { LEVEL_RESULTS, levelParts, nextLevelXp, parseReward, rewardText, rollLevelResult, takenResults } from '../utils/progression';
 
 // The Peril Die has no 1 or 2.
-const lowest = (die) => die==='Peril' ? 3 : 1;
-const sides = (die) => die==='Peril' ? 6 : Number(String(die).slice(1));
-const isDie = (amount) => /^(D\d+|Peril)$/.test(amount);
-const rollOf = (die) => die==='Peril' ? rollPeril() : 1 + Math.floor(Math.random() * sides(die));
+const plus = (die) => Number(/\+(\d+)$/.exec(die)?.[1]) || 0; // 'D3+1'
+const lowest = (die) => die==='Peril' ? 3 : 1 + plus(die);
+const sides = (die) => die==='Peril' ? 6 : Number(/^D(\d+)/.exec(die)[1]) + plus(die);
+const isDie = (amount) => /^(D\d+(\+\d+)?|Peril)$/.test(amount);
+const rollOf = (die) => die==='Peril' ? rollPeril() : lowest(die) + Math.floor(Math.random() * (sides(die) - lowest(die) + 1));
 const validDie = (n,die) => Number.isInteger(n) && n>=lowest(die) && n<=sides(die);
 const validShare = (n,total) => n!=='' && Number.isInteger(Number(n)) && Number(n)>=0 && Number(n)<=total;
 

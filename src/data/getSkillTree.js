@@ -27,6 +27,10 @@ import skillTree_JaguarWarrior from './skillTrees/skillTree_JaguarWarrior.js';
 import skillTree_GreekChampion from './skillTrees/skillTree_GreekChampion.js';
 import skillTree_QuestingKnight from './skillTrees/skillTree_QuestingKnight.js';
 import skillTree_TravelingMonk from './skillTrees/skillTree_TravelingMonk.js';
+import skillTree_Soldier from './skillTrees/skillTree_Soldier.js';
+import skillTree_Geisha from './skillTrees/skillTree_Geisha.js';
+import skillTree_Kitsune from './skillTrees/skillTree_Kitsune.js';
+import skillTree_Enforcer from './skillTrees/skillTree_Enforcer.js';
 import skillTree_Lawman from './skillTrees/skillTree_Lawman.js';
 import skillTree_Preacher from './skillTrees/skillTree_Preacher.js';
 import skillTree_Rancher from './skillTrees/skillTree_Rancher.js';
@@ -55,6 +59,10 @@ const baseMap = {
   SamuraiWarrior: skillTree_SamuraiWarrior,
   Sorcerer: skillTree_Sorcerer,
   Sumo: skillTree_Sumo,
+  Soldier: skillTree_Soldier,
+  Geisha: skillTree_Geisha,
+  Kitsune: skillTree_Kitsune,
+  Enforcer: skillTree_Enforcer,
   'Trederran-Sergeant': skillTree_StrikeTeam,
   'Trederran-Engineer': skillTree_StrikeTeam,
   'Trederran-Legionnaire': skillTree_StrikeTeam,
