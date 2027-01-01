@@ -1,5 +1,6 @@
 import { knowledgeOf } from '../utils/archive';
 import { crossThemesOn, setCombined, setCrossing } from '../utils/themes';
+import { setRivalLevel } from '../utils/rivals';
 import {campaignStorage} from '../utils/campaignStorage.js';
 import {trackTransaction,snapshotStatus} from '../utils/saveStatus';
 import { moveDarkness } from '../utils/depthTrack';
@@ -52,7 +53,7 @@ function loadLocal() {
 export function AdventureProvider({ children }) {
   const [state, setState] = useState(loadLocal);
   // Decks read these outside React. Set before any child renders.
-  setCrossing(crossThemesOn(state)); setCombined(state);
+  setCrossing(crossThemesOn(state)); setCombined(state); setRivalLevel(state);
   const [syncError, setSyncError] = useState('');
   const [storageError, setStorageError] = useState('');
   const [connection, setConnection] = useState('Connecting');
@@ -326,6 +327,7 @@ export function AdventureProvider({ children }) {
       crossThemes: current.current.crossThemes === true,
       combineJargono: current.current.combineJargono === true,
       combineTarga: current.current.combineTarga === true,
+      rivalCards: current.current.rivalCards || null,
       townShared: current.current.townShared || null,
       camp: leaveCamp(current.current.camp),
       libraryKnowledge: knowledgeOf(current.current),

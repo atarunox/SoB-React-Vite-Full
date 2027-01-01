@@ -168,7 +168,7 @@ export const WEAPONS = {
   ally_silent_shuriken: { kind: 'shuriken', range: 4, shots: 2, free: 'turn', note: 'Not while adjacent to an Enemy.' },
   ally_geisha_fan: { melee: true },
   ally_savage_sword: { melee: true },
-  ally_pick_axe: { melee: true, damage: 1 },
+  mine_curlys_pick_axe: { melee: true }, ally_pick_axe: { melee: true, damage: 1 },
   ally_pistol: { kind: 'pistol', range: 6, shots: 2 },
   ally_ranch_rifle: { kind: 'rifle', range: 10, shots: 1, damage: 2 },
   ally_tiny_pistol: { kind: 'pistol', range: 3, shots: 1, free: 'fight' },

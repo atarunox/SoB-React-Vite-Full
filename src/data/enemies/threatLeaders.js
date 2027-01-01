@@ -22,6 +22,11 @@ export const THREAT_LEADERS = {
     abilities: [tough, 'Hellfire Witch – Male Heroes on the same Map Tile may not use Grit.', 'Shadow Magik – At the start of her Activation each turn, casts a Random Spell from the Shadow Magik deck.'] },
   'Grand Shaman': { sheet: 'Serpentmen Shaman', health: 12,
     abilities: ['Grand Shaman – All of its Serpent Magik Spells are cast with Mastery.'] },
+  // The Cynder Threats scanned 1 January 2027.
+  'Souls of the Damned': { sheet: 'Hungry Dead', setHealth: 2, setDamage: 'D6', killXp: [25],
+    abilities: ['Endurance (1) – Ethereal. Cannot take more than 1 Wound from any single Hit, and moves through other models.'] },
+  LavaBats: { sheet: 'HellBats', setHealth: 3, killXp: [20],
+    abilities: ['Sideswipe – Any Hero that takes 1 or more Wounds from a LavaBat Attack is moved to an adjacent Lava Space (Hero\'s choice).'] },
   // Valley of the Serpent Kings, scanned 30 December 2026.
   'Temple Master': { sheet: 'Temple Guard', combat: 2, perHero: 5, initiative: 1, abilities: [tough, 'Sweeping Strike – Rolls his full Combat against every adjacent Hero.'] },
   'High Priest': { sheet: 'Dark Acolytes', combat: 2, perHero: 3, abilities: ["Amulet of Ton'rell – Always casts an Arcane Magik Spell each turn, without needing to roll. All of its Arcane Magik Spells are cast twice when drawn.", "Endurance (3) – Can't take more than 3 Wounds per Hit."] },
@@ -94,6 +99,7 @@ export function applyLeader(stats, name, heroes = 1) {
   stats.name = name;
   stats.health = health + (l.double ? Number(stats.baseHealth ?? health) : 0) + (stats.brutal && l.brutalHealth || l.health || 0) + (l.perHero || 0) * Math.max(1, heroes);
   if (l.setHealth) stats.health = l.setHealth + (l.perHero || 0) * Math.max(1, heroes);
+  if (l.setDamage) { stats.damage = l.setDamage; if (stats.melee) stats.melee = { ...stats.melee, damage: l.setDamage }; }
   if (l.move) stats.move = Number(stats.move) + l.move;
   if (l.half) stats.health = Math.ceil(health / 2);
   if (l.meleeHit && stats.melee) stats.melee = { ...stats.melee, toHit: l.meleeHit };

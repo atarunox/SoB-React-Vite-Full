@@ -66,7 +66,7 @@ const S = { Mines: officialEnemies }, posse = [{ id: 'a', level: 1 }, { id: 'b',
 test('Hell Bound: its own decks, and every Enemy but the Heretic Preacher is Bound by Darkness', () => {
   const c = challengeOf(HELL);
   for (const level of ['low', 'medium', 'high']) assert.equal(total(challengeThreats(c, level, () => 0).cards), 5);
-  assert.equal(total(c.darkness), 4);
+  assert.equal(total(c.darkness), 5);
   const sheet = (n) => officialEnemies.find((e) => e.name === n);
   for (const t of c.threats) for (const e of t.enemies) assert.ok(e.name === 'Spectral Horde' || sheet(e.name), e.name);
   for (let i = 0; i < 40; i++) for (const g of startThreat('Mines', 'medium', S, posse, HELL).groups) {
@@ -93,7 +93,7 @@ test('Spider pack: Webbed Egg Sacks and Worlds without a Threat deck', async () 
   }
   assert.deepEqual([(await rollSpec({ roll: () => [1] }, 'D3-1')).total, (await rollSpec({ roll: () => [3] }, 'D3-1')).total, (await rollSpec({ roll: () => [3] }, 'D3+1')).total], [0, 2, 4]);
   const pool = threatPool('Trederra', 'low');
-  assert.equal(pool.cards.length, deck('low').length + 1 + 4 + 1); // plus the Rival Enemies and the Iron Swords
+  assert.equal(pool.cards.length, deck('low').length + 1 + 4 + 1 + 4); // plus the Rival Enemies, the Iron Swords and four Enemy Pack cards
   const spiders = pool.cards.find((c) => c.name === 'Trench Spiders and Egg Sacks');
   assert.deepEqual(buildThreatGroups(spiders, 'Trederra', S, posse).map((g) => g.name), ['Trench Spiders', 'Egg Sacks']);
 });

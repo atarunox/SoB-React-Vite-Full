@@ -7,6 +7,9 @@ const mine = (id, name, slot, tags, value, effects, rest = {}) => ({ id: 'mine_'
 const LIGHT = 'Limit one Light Source in the Hero Posse';
 
 export const DEC28_GEAR = [
+  // Promo Gear, scanned 1 January 2027.
+  gear('prospectors_hat', "Prospector's Hat", 'Hat', ['Charm', 'Clothing', 'Hat'], 225, ['Roll 1 extra die when Scavenging.', 'Whenever you draw a Nothing Here Scavenge card, Recover a Grit on the D6 roll of 5+.'], { upgradeSlots: 4 }),
+  gear('dead_mans_cards', "Dead Man's Cards", 'Charm', ['Charm', 'Cursed'], 600, ['+1 Luck', 'Once per Adventure, discard any card just drawn and draw a new card to replace it.']),
   gear('mutants_satchel', "Mutant's Satchel", 'Container', ['Container'], 625, ['+1 Corruption Resistance for every 3 Dark Stone here.', 'Holds up to 9 Dark Stone. Any Dark Stone inside is Hidden and does not cause Corruption Hits.']),
   gear('scafford_pistol', 'Scafford Pistol', 'Gun', ['Gun', 'Pistol'], 425, ['Range 8', 'Shots 1', '+1 Shot for each Mutation you have (Limit +3).'], { upgradeSlots: 2 }),
   gear('scafford_hat', 'Scafford Hat', 'Hat', ['Clothing', 'Hat'], 850, ['Gain +1 Initiative for each Mutation you have (Limit +3).'], { upgradeSlots: 1, scale: [{ stat: 'Initiative', per: 'mutation', max: 3 }] }),
@@ -40,6 +43,8 @@ export const DEC28_GEAR = [
 ];
 
 export const DEC28_MINE = [
+  // Promo Artifact, scanned 1 January 2027. It names no World.
+  mine('curlys_pick_axe', "Curly's Pick Axe", 'Hand Weapon', ['Hand Weapon', 'Legendary'], 500, ['+1 Combat', 'Once per Turn, when drawing Loot cards, you may draw 1 extra, then choose 1 to discard.', 'Limit 1 Pick Axe.'], { darkStone: 1, twoHanded: false, restrictions: ['Limit 1 Pick Axe'] }),
   mine('skull_of_artesh', 'Skull of Artesh', 'None', ['Aztec', 'Skull', 'Magik'], 725, ['Once per Turn, use 1 Grit to make all Enemies -1 Defense until the end of the Turn.'], { weight: 0, restrictions: ['Requires Spirit 3 or higher to use'] }),
   mine('san_pedros_lantern', "San Pedro's Lantern", 'Light Source', ['Light Source', 'Holy'], 450, ['Whenever a Darkness card is drawn, the Hero with this Lantern may use 1 Grit to cancel that card on the D6 roll of 5+.'], { weight: 0, restrictions: [LIGHT] }),
   mine('trophy_necklace', 'Trophy Necklace', 'Charm', ['Charm', 'Void'], 450, ['You take 1 less Damage from any Hit done to you by a Void Enemy (minimum 1).', 'If you are Keyword Tribal, your Attacks are also +1 Damage against Void Enemies.']),
@@ -72,6 +77,7 @@ export const DEC28_FOREST = [
 /** Void Secrets are learned, not carried. */
 const secret = (id, name, effects) => ({ id: 'void_secret_' + id, name, slot: 'None', type: 'Void Secret', tags: ['Void Secret'], value: 0, weight: 0, upgradeSlots: 0, darkStone: false, effects });
 export const VOID_SECRETS = [
+  secret('tendrils_of_time', 'Tendrils of Time', ['When you gain this: roll once on the Madness Chart using D6+3. That Madness may not be removed until the next time you level up, when it is removed automatically.', 'While you have that Madness, you are immune to all other Madness, and Once per Adventure, you may cancel a Growing Dread card.']),
   secret('vaults_of_valitore', 'Vaults of Valitore', ['When you gain this: Take D6 Corruption Points, ignoring Willpower.', 'Once per Adventure, when you roll a 4 on any die, treat the roll instead as a 3, but the next die you roll adds +3 to the roll. Both must be rolls that Grit could be used on.']),
   secret('the_lost_city_of_choom', 'The Lost City of Choom', ['Once per Turn, when you draw a Loot card, you may take 1 Corruption Point, ignoring Willpower, to discard it and Re-draw.']),
 ];

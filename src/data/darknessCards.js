@@ -442,6 +442,14 @@ const cards = [
     effect: "This card attaches to a Random Hero until the end of the Adventure (or if KO’d). While adjacent to another Hero, you are -1 Defense and -1 Willpower.",
     remainsInPlay: true
   },
+  // Promo card, scanned 1 January 2027.
+  {
+    name: "Gunfight",
+    tags: ["Darkness", "Boost", "Ranged"],
+    effect: "All Enemies with a Ranged Attack gain +1 Shot with that Attack and are +1 Defense against Hero Ranged Attacks.",
+    remainsInPlay: true,
+    statModifiers: null
+  },
   // Scanned 28 December 2026.
   {
     name: "Whispering Voices",

@@ -12,6 +12,8 @@ const card = (name, amounts, rules = '', sheet = name, extras = []) =>
   ({name, rules, enemies:lines(name,amounts,sheet), extras});
 const extra = (heroes,name,quantity='1') => ({heroes,name,quantity});
 const wandering = () => card('Wandering Enemy', [], 'Draw a standard Threat card.');
+const lavaBats = card('LavaBats',['Peril','6','6'],'HellBats with Charred (Health 3) and Sideswipe (a Hero who takes Wounds from their attacks is moved to an adjacent Lava Space, Hero’s choice). 20 XP each. Elite at 5–6 Heroes.','HellBats');
+lavaBats.enemies[2].elite = 1;
 const cynder = [
   card('Dark Lava Men',small,'Dark Stone Radiation (1) — a Hero ending movement adjacent takes 1 Corruption Hit. Dark Stone Hunger — +1 Damage per Dark Stone or Dark Stone icon carried by the target. XP: +5','Lava Men'),
   card('Harvester Drill Team',patrol),
@@ -27,6 +29,8 @@ const cynder = [
   card('Shikarri Nomad Crusaders',swarm),
   card('Harvesters',patrol),
   wandering(),
+  card('Souls of the Damned',['Peril','2 Peril','Peril+6'],'Hungry Dead with Ethereal (no more than 1 Wound from each Hit, and they move through other models) and Vengeful (Health 2, Damage D6). 25 XP each.','Hungry Dead'),
+  lavaBats,
   card('Charred Onmorake',['1','1','1'],'Onmorake with -12 Health.','Onmorake',[extra('3-4','Corpse Tokens','D3'),extra('5-6','Corpse Tokens','Peril')]),
 ];
 const shaman = card('Serpentmen Shaman',['1','1','1']);
@@ -67,7 +71,9 @@ const nest = (name, spiders, sacks) => { const c = card(name + ' and Egg Sacks',
 const big = ['Peril+3','Peril+6','Peril+9'], sacks = ['2','D3+1','D3+3'];
 targa.push(nest('Ancient Spiders',['2 Peril','3 Peril','4 Peril'],['1','D3','D3+2']));
 const partial = {
-  Trederra: [nest('Trench Spiders',big,sacks)],
+  // The last four were scanned 1 January 2027. They come from Enemy Packs, so Trederra's own deck is still not here.
+  Trederra: [nest('Trench Spiders',big,sacks), card('Shikarri Nomad Crusaders',swarm), card('Harvester Drill Team',patrol), card('Shadow Lurkers',small),
+    card('Trederran Strike Team',['D3','D3+2','5'])],
   Pharrox: [nest('Crab Spiders',['2 Peril','3 Peril','4 Peril'],sacks), card('Crab Spiders',['Peril','6','2 Peril'])],
 };
 export const otherWorldThreats = [

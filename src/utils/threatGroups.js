@@ -6,6 +6,7 @@ import { WARMASTERS, missionWarmaster } from '../data/enemies/threatLeaders.js';
 import { ENEMY_DECKS } from '../data/enemies/fortressCards.js';
 import { WARBANDS } from '../data/enemies/enemyTraits.js';
 import { addTrait, drawEnemyCards } from './enemyTraitCards.js';
+import { specialties } from './rivals.js';
 import { missionById } from '../data/missions.js';
 import { knowledgeRow } from '../data/charts/libraryKnowledge.js';
 import { challengeOf, challengeThreats, unleash } from './challenge.js';
@@ -104,16 +105,21 @@ export function buildThreatGroups(card,world,ENEMY_CARDS,posse,extraElite = 0,wa
   return groups.every(Boolean) ? joinWarband(groups, warmaster) : [];
 }
 
+const someOf = (key, n) => ENEMY_DECKS[key].cards.map((c) => [Math.random(), `${key}:${c.name}`]).sort((a, b) => a[0] - b[0]).slice(0, n).map(([, card]) => card);
+
 /** One model, or each of them, gets a card of its own: it is tracked as its own group. */
 function splitLine(line) {
-  const { split, ...rest } = line;
+  const { split, mutants, ...rest } = line;
+  if (mutants && line.count > 0) {
+    const drawn = someOf('hideous', Math.min(mutants, line.count));
+    return [...drawn.map((card) => ({ ...rest, count: 1, cards: [card] })), ...(line.count > drawn.length ? [{ ...rest, count: line.count - drawn.length }] : [])];
+  }
   if (!split || !(line.count > 0)) return [rest];
   const plain = { ...rest, cards: undefined };
-  // Rival Specialties: a different card for each of the first half (rounding up).
+  // Rival Specialties: a different card each, for none, half (rounding up) or all of them.
   if (split === 'half') {
-    const n = Math.ceil(line.count / 2), [key] = line.cards;
-    const names = ENEMY_DECKS[key].cards.map((c) => [Math.random(), c.name]).sort((a, b) => a[0] - b[0]).slice(0, n).map(([, name]) => name);
-    return [...names.map((name) => ({ ...rest, count: 1, cards: [`${key}:${name}`] })), ...(line.count > names.length ? [{ ...plain, count: line.count - names.length }] : [])];
+    const names = someOf(line.cards[0], specialties(line.count));
+    return [...names.map((card) => ({ ...rest, count: 1, cards: [card] })), ...(line.count > names.length ? [{ ...plain, count: line.count - names.length }] : [])];
   }
   if (split === 'ifOne') return [line.count === 1 ? rest : plain];
   if (split === 'one') return [{ ...rest, count: 1 }, ...(line.count > 1 ? [{ ...plain, count: line.count - 1 }] : [])];

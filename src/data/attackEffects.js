@@ -50,6 +50,8 @@ export const ITEM_EFFECTS = {
   lib_powered_gauntlet: [{ on: 'melee', damage: 1 }], trederra_ironmark_sword: [{ on: 'melee', critDamage: 1, note: 'Critical Hits ignore Armor.' }],
   // Viking Camp and Conquistador Camp
   vike_grip: [{ self: true, on: 'ranged', dice: 1 }], conq_grip: [{ self: true, on: 'ranged', dice: 1 }],
+  vsk_croxin_claw_necklace: [{ vs: ['Beast', 'Serpentmen'], damage: 1 }],
+  vsk_juan_delgados_journal: [{ vs: ['Serpentmen'], damage: 1 }],
   vike_axe_norse: [{ on: 'melee', vs: ['Beast'], damage: 1 }, { on: 'melee', note: 'The first Rage you spend on each Combat Hit adds +2 Damage instead of +1.' }],
   vike_battle_hammer: [{ on: 'melee', when: (c) => c.meleeItems.filter((i) => i.name === 'Battle Hammer').length > 1, self: true, critDamage: 1, note: '2 Battle Hammers: Critical Hits ignore Armor.' }],
   vike_hide_gloves: [{ ask: 'First Critical Hit this turn: +1 Damage', damage: 1, perHit: true, limit: 'turn' }], vike_stone_arrows: [{ on: 'bow', damage: 1 }], vike_troll_arrows: [{ on: 'bow', damageDie: 8 }],

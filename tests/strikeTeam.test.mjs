@@ -99,5 +99,5 @@ test('the Adventure Book: 8 story Missions and 2 Tank Missions', () => {
 });
 test('Rival Enemies are in the Western, Fortress and Spanish Fort decks', async () => {
   const { isRival, threatPool } = await import('../src/utils/threatDraw.js');
-  for (const world of ['Mines', 'Forbidden Fortress', 'Spanish Fort']) assert.deepEqual(['low', 'medium', 'high', 'epic'].map((l) => threatPool(world, l).cards.filter(isRival).length), [4, 4, 4, 3], world);
+  for (const world of ['Mines', 'Forbidden Fortress', 'Spanish Fort']) assert.deepEqual(['low', 'medium', 'high', 'epic'].map((l) => threatPool(world, l).cards.filter(isRival).length), [4, 4, 4, 4], world);
 });

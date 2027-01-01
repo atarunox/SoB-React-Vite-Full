@@ -92,7 +92,7 @@ export const spanishThreats = [
   epic('Serpent King and 1 Threat', [['Serpent King', 1]], ['Threat 1']),
   epic('MkIIs Scout Tank', [['MkIIs Scout Tank', 1]]),
   epic('MkIIs Scout Tank and Peril Die Trederran Raiders', [['MkIIs Scout Tank', 1], ['Trederran Raiders', 'Peril']], [], '1 Threat Card instead if you do not have Trederran Raiders.'),
-  ...TRIBES.slice(0, 3).map(([who, from]) => epic(`6 ${who} Rival Enemies`, [[who, 6, special(who)]], [], VETERANS(from))),
+  ...TRIBES.map(([who, from]) => epic(`6 ${who} Rival Enemies`, [[who, 6, special(who)]], [], VETERANS(from))),
 
   // The Valley. These replace the standard Threats there.
   v('Swamp Stingers', [['Swamp Stingers', [1, 'D3', null]], ['Swamp Stingers', [null, null, 3], one]], [], '', 3),
@@ -115,6 +115,8 @@ export const spanishThreats = [
   ve('1 Venom Strike Ballista and 2 Threats', [['Venom Strike Ballista', 1]], ['Threat 2']),
   ve('1 Temple Master and Honor Guard', [['Temple Master', 1]], ['Elite 1'], 'Honor Guard - 1 Threat card (re-draw any that do not include Serpentmen). These Honor Guard gain a free Elite ability.'),
   ve('1 Croxin Beast', [['Croxin Beast', 1]]),
+  ve('2 Croxin Beasts', [['Croxin Beast', 2]]),
+  ve('D3 Croxin Beasts', [['Croxin Beast', 'D3']], [], 'Croxin Pit Thrashers - Every Croxin Beast makes a second Spiked Tail Attack each turn.'),
   ve('1 Croxin Beast and Peril Die Serpentmen Archers', [['Croxin Beast', 1], ['Serpentmen Archers', 'Peril']]),
   ve('3 Temple Guard and 2 Low Threat Cards', [['Temple Guard', 3]], ['Low 2']),
   // These belong to Trederra's and Cynder's own decks. The Thunderforged Titan and the tank have no sheet yet.

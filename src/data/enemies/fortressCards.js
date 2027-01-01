@@ -2,6 +2,7 @@
 // Cards that stay on an Enemy are kept like Trait cards (see utils/enemyTraitCards.js).
 // Cards drawn during a Fight use the spell deck format (see spellDecks.js).
 import { VALLEY_ENEMY_DECKS } from './valleyCards.js';
+import { HIDEOUS_MUTATIONS } from './scaffordCards.js';
 import { RIVAL_DECKS } from './rivalCards.js';
 import { TROLL_TRAITS } from './norseThreats.js';
 import { MISSION_PACK_TRAITS } from './packTraits.js';
@@ -97,7 +98,7 @@ export const TAKOBAKE_TRAITS = [
 
 /** The decks a Threat card or an Enemy sheet tells you to draw from. `auto` finds them by the sheet's own ability. */
 export const ENEMY_DECKS = {
-  ...VALLEY_ENEMY_DECKS, ...RIVAL_DECKS, troll: { name: 'Troll Trait', cards: TROLL_TRAITS },
+  ...VALLEY_ENEMY_DECKS, ...RIVAL_DECKS, troll: { name: 'Troll Trait', cards: TROLL_TRAITS }, hideous: { name: 'Hideous Mutation', cards: HIDEOUS_MUTATIONS },
   cobarri: { name: 'Cobarri Trait', cards: MISSION_PACK_TRAITS['Cobarri Headhunters'] }, prometheon: { name: 'Prometheon Trait', cards: MISSION_PACK_TRAITS['Prometheon Defenders'] }, monarchy: { name: 'Iron Swords Trait', cards: MISSION_PACK_TRAITS['Monarchy Iron Swords'] },
   gang: { name: 'Infamous Feudal Bandit Gangs', cards: FEUDAL_GANGS }, storm: { name: 'Raijin Storm Lord', cards: STORM_LORDS },
   memory: { name: 'Haunted Memory', cards: MEMORIES }, relic: { name: 'Wraith Relic', cards: RELICS, auto: /^Relics of Death/ }, spectre: { name: 'Legendary Spectre', cards: SPECTRES },

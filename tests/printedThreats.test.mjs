@@ -74,7 +74,7 @@ test('targeted health and attacks use the correct sheet side without mutating th
 });
 
 test('all printed cards resolve atomically or skip, for each band and side', () => {
-  assert.equal(printedThreats.length,697);
+  assert.equal(printedThreats.length,706);
   const before = JSON.stringify(officialEnemies);
   for (const card of printedThreats) for (const size of [1,3,5]) for (const brutal of [true,false]) {
     for (const group of spawn(card,size,brutal)) {
@@ -147,6 +147,7 @@ test('Threat draws follow the printed notes and deck counts', async () => {
 
 test('Threat leaders use their base sheet with the changes on their card', () => {
   for (const [name, leader] of Object.entries(THREAT_LEADERS)) {
+    if (leader.setHealth) continue; // LavaBats and Souls of the Damned: see scans0101.test.mjs.
     if (leader.leads) continue; // Warmasters are drawn from their own deck: see moreMissions.test.mjs.
     const card = printedThreats.find(c => c.enemies.some(e => e.name === name || (/Banner/.test(name) && /Banner/.test(e.name))));
     assert.ok(card, name);

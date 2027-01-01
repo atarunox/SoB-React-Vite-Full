@@ -1,6 +1,7 @@
 import React from 'react';
 import { useAdventure } from '../../context/AdventureContext';
 import { PAIRS, crossThemesOn } from '../../utils/themes';
+import { RIVAL_LEVELS, rivalLevel } from '../../utils/rivals';
 
 /** Keep the four settings apart, or let World cards cross over. And join the two printings of Jargono and Targa. */
 export default function ThemeSetting() {
@@ -20,5 +21,11 @@ export default function ThemeSetting() {
       </label>
       <p className="text-sm">{state[key] ? 'On: one shuffled deck from ' : 'Off: separate decks for '}{text}.</p>
     </div>)}
+    <label className="flex flex-wrap items-center gap-2">
+      <span className="font-semibold">Rival Specialty cards</span>
+      <select className="select select-bordered min-h-[44px]" value={rivalLevel(state)} onChange={(e) => updateAdventure({ rivalCards: e.target.value })}>
+        {RIVAL_LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}: {l.text}</option>)}
+      </select>
+    </label>
   </div>;
 }

@@ -151,6 +151,9 @@ export function drawThreat(world, level, sheets, heroes, brutal, random = Math.r
         if (!n) { valid = false; break; }
         if (!/Threat Cards?$/.test(extra.name)) {
           notes.push(n + ' ' + extra.name);
+          // Each Hideous Mutation goes on a model of its own, in the Scafford Gang before their Colonel.
+          const gang = /^Hideous Mutation/.test(extra.name) && (ownEnemies.find(e => e.name === 'Scafford Gang') || ownEnemies[0]);
+          if (gang) gang.mutants = n;
           continue;
         }
         const tier = /^Low/.test(extra.name) ? 'low' : /^Med/.test(extra.name) ? 'medium' : standard;

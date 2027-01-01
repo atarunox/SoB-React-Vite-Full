@@ -20,6 +20,10 @@ const pay = (n, to = 'any Item') => `Use ${n} Dark Stone to Attach to ${to}.`;
 const HAT = { ...free, attachTo: ['Hat'] };
 
 export const VALLEY_ARTIFACTS = [
+  // Juan Delgado promo cards, scanned 1 January 2027.
+  jar('juan_delgados_map', "Juan Delgado's Map", 'None', ['Spanish', 'Map', 'Legendary'], 750, ['Once per Adventure, while in the Swamps of Jargono, you may discard and Re-draw an Exploration Token or Map card just revealed.'], free),
+  jar('juan_delgados_telescope', "Juan Delgado's Telescope", 'None', ['Spanish', 'Glass', 'Legendary'], 925, ['Once per Adventure, instead of Exploring (Looking through a Door or Scavenging), choose an open Doorway on your Map Tile and draw a Map card for it. Place the Map Tile, and any Exploration Token, as normal.', 'Then either do this once more from the new Map Tile, or peek at the Exploration Token on it without revealing it.']),
+  jar('juan_delgados_journal', "Juan Delgado's Journal", 'None', ['Spanish', 'Journal', 'Legendary'], 800, ['Your Attacks are +1 Damage against Serpentmen Enemies.', 'Once per Adventure, while in the Swamps of Jargono, roll 2 extra dice on a Skill test.'], { ...free, darkStone: 2 }),
   // Cobarri Headhunters Mission Pack, scanned 31 December 2026.
   jar('venmu_necklace', 'Venmu Necklace', 'Necklace', ['Charm'], 300, ['Spirit Armor 6+', 'Discard to prevent up to 5 Wounds you are about to take.'], { ...free, ...twice }),
   jar('cobarri_fangs', 'Cobarri Fangs', 'Upgrade', ['Tribal', 'Upgrade'], 500, ['Attach to any Hand Weapon or Item with a Ranged Attack. Requires 2 Upgrade Slots.', 'The first Critical Hit you assign each Turn using this Item is +3 Damage.'], { ...free, ...twice, isAttachment: true, attachTo: ['Hand Weapon', 'Gun', 'Bow'] }),

@@ -4,6 +4,7 @@
 //   text     cards that are only read out
 import { BLADE_MASTER_TACTICS, CONJURED_SPIRITS, COURT_VOID_MAGIK, DRAGON_MAGIK, ONI_SHADOW_MAGIK, RED_RONIN_TACTICS, SPIDER_MAGIK, TAKOBAKE_TACTICS, TASKMASTER_COMMANDS, VILE_PLAGUES } from './fortressCards.js';
 import { ARCANE_MAGIK, BATTLE_FORMATIONS, DREAD_PLAGUES } from './valleyCards.js';
+import { DARK_SERMONS, MUTATION_DRAWS, unholyFaith } from './scaffordCards.js';
 import { PACK_DECKS } from './packDecks.js';
 const p = (plain) => ({ plain });
 const act = (action, text) => ({ action, text });
@@ -80,6 +81,9 @@ export const SPELL_DECKS = [
   { id: 'arcane', name: 'Arcane Magik', draw: 'Cast an Arcane Magik Spell', cards: ARCANE_MAGIK, uses: /arcane magik spell/i },
   { id: 'formation', name: 'Battle Formations', draw: 'Draw a Battle Formation', cards: BATTLE_FORMATIONS, uses: /battle formation card/i },
   { id: 'blade', name: 'Blade Master Tactics', draw: 'Draw a Blade Master Tactic', cards: BLADE_MASTER_TACTICS, uses: /blade master tactics cards?/i },
+  // `pool`: cast one after another until the next one costs more than what is left.
+  { id: 'sermon', name: 'Dark Sermons', draw: 'Cast Dark Sermons', cards: DARK_SERMONS, uses: /dark sermons/i, pool: unholyFaith, poolName: 'Unholy Faith' },
+  { id: 'mutation', name: 'Hideous Mutations', draw: 'Draw a Hideous Mutation', cards: MUTATION_DRAWS, uses: /draw a hideous mutation card/i },
   ...PACK_DECKS,
 ];
 
@@ -87,8 +91,16 @@ export const SPELL_DECKS = [
 export function spellDecksFor(group) {
   const stats = group?.modifiedStats || group?.baseStats || {};
   const text = [...[].concat(stats.abilities || []), ...(group?.eliteAbilityList || [])].map((a) => a?.text ?? a).join('\n');
-  return SPELL_DECKS.filter((d) => d.uses.test(text)).map((d) => ({ ...d, mastery: d.brutal ? !!stats.brutal : !!d.masters?.test(text) }));
+  return SPELL_DECKS.filter((d) => d.uses.test(text)).map((d) => ({ ...d, mastery: d.brutal ? !!stats.brutal : !!d.masters?.test(text), ...(d.pool && { points: d.pool(text) }) }));
 }
+/** The next card of a turn's casting. `left` is what remains after paying for it, or `tooMuch` when it is canceled and the casting is over. */
+export function castNext(deck, before = null, random = Math.random) {
+  const used = before?.used || [], have = before ? before.left : deck.points;
+  const cards = deck.cards.filter((c) => !used.includes(c.id));
+  const card = cards[Math.floor(random() * cards.length)];
+  return card ? spend(card, have, used) : null;
+}
+export const spend = (card, have, used = []) => ({ card: card.id, used: [...used, card.id], left: card.cost > have ? 0 : have - card.cost, ...(card.cost > have && { tooMuch: have }) });
 export function drawSpell(deck, random = Math.random) {
   const cards = deck.cards.flatMap((c) => Array(c.copies || 1).fill(c));
   return cards[Math.floor(random() * cards.length)];

@@ -89,7 +89,7 @@ test('half of the Rival Enemies get a Specialty card each, all different', () =>
     assert.deepEqual([groups.reduce((n, g) => n + g.count, 0), drawn.length, new Set(drawn).size], [6, 3, 3], who);
   }
   const doc = Object.values(RIVAL_DECKS).flatMap((d) => d.cards);
-  assert.equal(doc.length, 33);
+  assert.equal(doc.length, 38);
 });
 
 test('Norse items have a picture each, and Gear knows its home', () => {

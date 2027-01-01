@@ -6,7 +6,7 @@ import {tileImage} from '../src/utils/tileCards.js';
 
 test('Every built-in map image has a sticker and paired faces point back to each other',()=>{
   const all=Object.values(MAP_DECKS).flat();
-  assert.equal(all.length,259);
+  assert.equal(all.length,261);
   assert.equal(new Set(tileLabels.map(l=>l.code)).size,tileLabels.length);
   for(const c of all) assert.ok(labelsFor(c.image).length,c.id);
   for(const {code,faces,passage} of tileLabels) {

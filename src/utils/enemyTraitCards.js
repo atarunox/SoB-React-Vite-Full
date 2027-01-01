@@ -51,6 +51,8 @@ export function traitChange(stats, card) {
   };
   swap('melee', 'toHit', to.meleeToHit, 'Melee To Hit'); swap('ranged', 'toHit', to.rangedToHit, 'Ranged To Hit');
   swap('melee', 'damage', to.meleeDamage, 'Melee Damage'); if (to.meleeDamage !== undefined) next.damage = to.meleeDamage;
+  if (to.size) { next.size = next.Size = to.size; done.push(`${to.size} Size`); }
+  if (to.xp) { [next.xp, next.xpEach] = to.xp; done.push(`${to.xp[0]} XP, +${to.xp[1]} each`); }
   swap('ranged', 'range', to.range, 'Range'); swap('ranged', 'shots', to.shots, 'Shots'); swap('ranged', 'damage', to.rangedDamage, 'Ranged Damage');
   if (s.rangedAim && next.ranged) { const to4 = String(next.ranged.toHit).startsWith('4') ? '3+' : '4+'; next.ranged = { ...next.ranged, toHit: to4 }; done.push(`Ranged To Hit ${to4}`); }
   if (s.perHero) { const n = s.perHero * Math.max(1, Number(stats.heroes) || 1); add('health', n, 'Health'); }
@@ -63,6 +65,8 @@ export function traitChange(stats, card) {
   }
   // `loses`: abilities on the sheet that this card takes away.
   const gone = (a) => (card.loses || []).some((n) => String(a?.text ?? a).startsWith(n));
+  // Losing the ability that is its gun loses the Ranged Attack too.
+  if (!card.ranged && [].concat(stats.abilities || []).some((a) => gone(a) && /Ranged Attack/.test(a?.text ?? a))) next.ranged = null;
   next.abilities = [...[].concat(stats.abilities || []).filter((a) => !gone(a)), ...traitLines(card)];
   if (card.loses) done.push('Loses ' + card.loses.join(' and '));
   return { stats: next, done, todo };
@@ -98,7 +102,7 @@ export function removeTrait(group, name) {
 export function traitChoices(name, extra = []) {
   const { trait, pack } = traitDeckFor(name);
   return [...(trait?.cards || []).map((card) => ({ card, deck: 'Trait' })), ...(pack?.cards || []).map((card) => ({ card, deck: pack.label })),
-    ...extra.map((card) => ({ card, deck: 'This Mission' })), ...OTHER_TRAITS.map((card) => ({ card, deck: 'Any Enemy' }))];
+    ...extra.map((card) => ({ card, deck: 'This Mission' })), ...OTHER_TRAITS.map((card) => ({ card, deck: 'Any Enemy' })), ...ENEMY_DECKS.hideous.cards.map((card) => ({ card, deck: ENEMY_DECKS.hideous.name }))];
 }
 
 /**

@@ -113,6 +113,7 @@ const pairs = {
     ['spanish_fortress_tower','valley_stone_tower'],
     ['spanish_fort_vault','valley_treasure_chamber'],
     ['spanish_the_armory','valley_tribal_settlement'],
+    ['spanish_hole_in_the_wall','valley_blue_spark_nest'],
   ],
   // Only one face identified. Never infer a reverse from a similar outline alone.
   M: [['the_ritual_chamber'],['frozen_chamber'],['vampire_nest'],['werewolf_den']],

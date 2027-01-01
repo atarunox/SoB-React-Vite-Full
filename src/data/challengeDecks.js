@@ -21,7 +21,7 @@ export const SHARED_CHALLENGE_DARKNESS = [
 ];
 export const CHALLENGES = {
   hell_bound: {
-    // Scanned 29 December 2026: 5 Threats for each level and 4 Darkness cards.
+    // Scanned 29 December 2026: 5 Threats for each level and 5 Darkness cards.
     pack: 'Challenge Pack 1', name: 'Challenge', ownThreats: 3, ownDarkness: 5,
     boss: 'Heretic Preacher', traitForAll: true,
     threats: [
@@ -42,6 +42,9 @@ export const CHALLENGES = {
     epic: [{ ...cp1('Heretic Preacher and 1 Threat Card', 'epic', [['1', 'Heretic Preacher']], ''), extras: [{ heroes: 'all', name: 'Threat Card', quantity: '1' }] }],
     darkness: [
       { id: 'cp1_soul_crush', name: 'Soul Crush', copies: 2, tags: ['Darkness', 'Challenge'], effect: 'Each Hero takes a number of Hits equal to the current position of the Darkness marker on the Depth Track, that do Damage equal to your Hero Level.' },
+      // Scanned 1 January 2027. The fifth card of this pack.
+      { id: 'cp1_unholy_malediction', name: 'Unholy Malediction', tags: ['Darkness', 'Insanity', 'Challenge'], effect: 'Every Hero must immediately roll once on the Madness table. At the end of the Adventure, each Hero may use 1 Grit to remove this Madness.',
+        rules: ['Each Hero must roll once on the Madness Chart.', p('At the end of the Adventure, each Hero may use 1 Grit to remove this Madness.')] },
       { id: 'cp1_in_the_grip_of_darkness', name: 'In the Grip of Darkness', tags: ['Darkness', 'Challenge'], remainsInPlay: true, effect: "When drawn, each Hero must Exhaust D3 Items they have with a 'Once per...' ability. While in play, Exhausted Items may not be Readied." },
       { id: 'cp1_piercing_the_veil', name: 'Piercing the Veil', tags: ['Darkness', 'Challenge'], remainsInPlay: true, effect: "Heroes may not make Armor rolls. Each time a Hero is KO'd, all Heroes are -2 Sanity until the end of the Adventure (to a minimum of 1)." },
     ],

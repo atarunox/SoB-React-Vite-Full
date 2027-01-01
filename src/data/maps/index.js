@@ -151,7 +151,7 @@ export const MAP_DECKS = {
   ],
   'Valley of the Serpent Kings': [
     ...[['cobarri_camp_site', 'Cobarri Camp Site', 'Headhunter Trophies'], ['corner_passage', 'Corner Passage'], ['burial_crypt', 'Burial Crypt', 'Sunken Tomb'], ['stone_tower', 'Stone Tower', 'Ancient Watchtower'], ['overgrown_ruins', 'Overgrown Ruins', 'Reclaimed by the Swamp'],
-      ['tribal_settlement', 'Tribal Settlement', 'Abandoned Huts'], ['treasure_chamber', 'Treasure Chamber', 'Golden Riches'], ['t_junction_passage', 'T-Junction Passage'], ['a_temple_courtyard', 'A Temple Courtyard'], ['mid_passage', 'Mid Passage']].map(printed('valley'))],
+      ['tribal_settlement', 'Tribal Settlement', 'Abandoned Huts'], ['treasure_chamber', 'Treasure Chamber', 'Golden Riches'], ['t_junction_passage', 'T-Junction Passage'], ['a_temple_courtyard', 'A Temple Courtyard'], ['mid_passage', 'Mid Passage'], ['blue_spark_nest', 'Blue Spark Nest', 'A Spark of Danger']].map(printed('valley'))],
   'Norse Lands': [
     ...[['ancient_alien_device', 'Ancient Alien Device', 'Otherworldly Machine'], ['river_crossing', 'River Crossing', 'Frigid Waters'], ['hell_gate', 'Hell Gate', 'Underworld Spirits'], ['icy_crags', 'Icy Crags', 'Frost Covered Bones'], ['a_dark_forest', 'A Dark Forest'],
       ['rune_stone_monolith', 'Rune Stone Monolith', 'Glowing Runes'], ['troll_cave', 'Troll Cave', 'Blood and Bones'], ['mid_passage', 'Mid Passage'], ['t_junction_passage', 'T-Junction Passage'], ['corner_passage', 'Corner Passage']].map(printed('norse'))],
@@ -160,7 +160,7 @@ export const MAP_DECKS = {
       ['legion_chamber', 'Legion Chamber', 'Untold Legions'], ['frozen_bridge', 'Frozen Bridge', 'Sheer Ice'], ['mid_passage', 'Mid Passage'], ['corner_passage', 'Corner Passage'], ['t_junction_passage', 'T-Junction Passage']].map(printed('library'))],
   'Spanish Fort': [
     ...[['boat_landing', 'Boat Landing', 'Makeshift Dock'], ['the_armory', 'The Armory', 'Cursed Steel'], ['fortress_tower', 'Fortress Tower', 'The Iron Mask'], ['mid_passage', 'Mid Passage'], ['dining_hall', 'Dining Hall', 'Last Meal'], ['a_rampart', 'A Rampart'],
-      ['t_junction_passage', 'T-Junction Passage'], ['fort_vault', 'Fort Vault', 'Gold Fever'], ['corner_passage', 'Corner Passage'], ['smashed_wall', 'Smashed Wall', 'Invasive Jungle']].map(printed('spanish')),
+      ['t_junction_passage', 'T-Junction Passage'], ['fort_vault', 'Fort Vault', 'Gold Fever'], ['corner_passage', 'Corner Passage'], ['smashed_wall', 'Smashed Wall', 'Invasive Jungle'], ['hole_in_the_wall', 'Hole in the Wall', 'Something Found a Way In']].map(printed('spanish')),
     { id: 'spanish_broken_t_junction_passage', name: 'Broken T-Junction Passage', image: '/assets/images/maps/other/spanish_broken_t_junction_passage.jpg', note: 'Roll a D6 for which way it turns. At the end of this turn, draw 2 Encounters.' }],
   'Belly of the Beast': [
     {"id": "belly_a_moist_airway", "name": "A Moist Airway", "image": "/assets/images/maps/other/belly_a_moist_airway.jpg"},

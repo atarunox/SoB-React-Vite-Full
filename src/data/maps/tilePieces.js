@@ -4,6 +4,8 @@
 // faces, and the D6 numbers printed beside it. spot: open floor for the figures.
 // interior: the card has the Interior symbol. Blasted Wastes ids start with bw_.
 export const TILE_PIECES = {
+  spanish_hole_in_the_wall: { w: 3.83, h: 4.33, entry: [1.16, 4.12], spot: [1.91, 2.16], exits: [{ side: 'N', x: 2.11, y: 0.13, roll: '1-6' }] },
+  valley_blue_spark_nest: { w: 3.80, h: 4.30, entry: [2.11, 4.08], spot: [1.90, 2.15], exits: [{ side: 'N', x: 1.22, y: 0.17, roll: '1-6' }] },
   valley_cobarri_camp_site: { w: 4.85, h: 5.65, entry: [2.44, 5.62], spot: [2.42, 2.82], exits: [{ side: 'E', x: 4.77, y: 2.63, roll: '1-6' }] },
   spanish_boat_landing: { w: 4.8, h: 5.7, entry: [2.2, 5.66], spot: [2.4, 2.85], exits: [{ side: 'W', x: 0.03, y: 2.58, roll: '1-6' }] },
   library_detention_block: { w: 5.78, h: 4.35, entry: [3.02, 4.31], spot: [2.89, 2.17], exits: [{ side: 'W', x: 0.03, y: 2.16, roll: '1-3' }, { side: 'N', x: 3.14, y: 0.03, roll: '4-6' }] },

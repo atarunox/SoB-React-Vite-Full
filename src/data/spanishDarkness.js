@@ -18,6 +18,9 @@ export const SPANISH_DARKNESS = [
   card('Fallen Empire', [], 'Roll a D6 for each Team Ability card. Discard it on the D6 roll of 1 or 2. Every Hero that is Keyword Soldier, Tribal, or Otherworld must also discard all Grit and Ability Tokens they have.',
     { rules: [plain('Roll a D6 for each Team Ability card. Discard it on a 1 or 2.'), act('Each Hero with Keyword Soldier, Tribal or Otherworld', 'Lose all Grit.'), plain('They also discard all their Ability Tokens.')] }),
   card('Cursed by the Gods', ['Myth', 'Curse'], 'Attach this card to a Random Hero. While attached, you are -1 Defense. Whenever the Hold Back the Darkness roll is failed, move this card to a different Random Hero.', { remainsInPlay: true }),
+  // Juan Delgado promo cards, scanned 1 January 2027.
+  card('Uncertain Fate', ['Dread'], 'For every Growing Dread card currently in the stack, each Hero takes 1 Corruption Hit. If there are no Growing Dread cards in the stack, add 3 Growing Dread cards to the stack instead.',
+    { rules: ['Each Hero takes 1 Corruption Hit for each Growing Dread card in the stack.', act('There were none in the stack', 'Draw 3 Growing Dread cards.')] }),
   // Cobarri Headhunters Mission Pack, scanned 31 December 2026.
   card('Hidden Cobarri Trap', ['Trap', 'Serpentmen'], 'Every Hero must make a Cunning 6+ test. If failed, take D8 Wounds, ignoring Defense.', { copies: 2, rules: ['Each Hero: Cunning 6+. If failed, take D8 Wounds, ignoring Defense.'] }),
   card('Hissing Hate', ['Boost', 'Serpentmen'], 'All Serpentmen and Beast Enemies are +2 Health and gain Fear (1). A Hero starting their Activation adjacent takes 1 Horror Hit.', boost(['Serpentmen', 'Beast'], { health: 2 })),

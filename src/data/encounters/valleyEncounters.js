@@ -9,6 +9,9 @@ const v = make('valley_', 'Jargono'), f = make('fort_spanish_', 'Spanish');
 const two = { copies: 2 }, stay = { remainsInPlay: true }, city = { stamp: 'City of Gold' };
 
 export const valleyEncounters = [
+  // Juan Delgado promo cards, scanned 1 January 2027.
+  v('a_spark_of_danger', 'A Spark of Danger', ['Environment', 'Animal'], 'Blue Spark reptavions circle under the canopy, and the further you walk the angrier they get. Where they touch you, acid eats into your clothes.',
+    ['Each Hero: Agility 6+. If passed, gain 40 XP. If failed, take D6 Wounds, ignoring Defense and Armor.', p('If a 5 or 6 was rolled for Wounds, also discard 1 Clothing or Armor Item you have Equipped.', FAIL)]),
   v('the_arc_of_time', 'The Arc of Time', ['Active', 'Time'], 'The sun and stars race across the sky, and days go by in minutes. How long have you been here?',
     ['Each Hero: Lore 5+. If passed, gain 20 XP. If failed, move the Darkness 1 space forward.', p('Then any Hero that "Has a stolen Chalice" may cancel a Darkness or Growing Dread card, or use the button below.'), act('Has a stolen Chalice: or', 'Recover 1 Grit.')], city),
   v('bones_upon_bones', 'Bones Upon Bones', ['Environment', 'Death'], 'Bones line the path in careful patterns, stacked for some angry god. There are too many skulls to count.',
@@ -65,6 +68,10 @@ export const valleyEncounters = [
 ];
 
 export const spanishFortEncounters = [
+  // Juan Delgado promo card, scanned 1 January 2027.
+  f('something_found_a_way_in', 'Something Found a Way In', ['Environment', 'Collapse'], 'This wall has been smashed in from outside. Whatever came through was very big.',
+    ['One Hero: Cunning 6+. If passed, gain 25 XP.', p('Look at the top 2 cards of the Epic Threat deck (High for 1 or 2 Heroes). Discard one and put the other back on top.', PASS),
+      p('Put an Epic Threat card (High for 1 or 2 Heroes) in the Growing Dread stack without looking at it. It counts as a Growing Dread card, and Attacks when revealed. To cancel it, the Heroes must use 2 extra Grit between them.', FAIL)]),
   // Primal Terrors card supplement (15 cards), scanned 31 December 2026.
   f('ritual_sacrifice', 'Ritual Sacrifice', ['Environment', 'Occult'], 'A heavy table with ropes stands in the middle of the room. There is a lot of blood, and no body.',
     ['Random Hero: Cunning 5+. If passed, gain 40 XP and draw a Loot card. If failed, draw a Growing Dread card.'], two),
