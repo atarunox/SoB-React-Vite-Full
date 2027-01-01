@@ -46,7 +46,7 @@ const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !=
 function rollEffect(full, label) {
   const text = full.replace(/^\*?[^.–:]{0,60}?(?: – |: )/, '');
   const at = text.search(/to[- ]hit rolls? of/i);
-  if (at < 0) return null;
+  if (at < 0 || /^Feeds on Darkness\b/i.test(full)) return null; // enemyAttack.js darkDamage works that one out
   // Rolls a Hero makes and results on a chart are not this.
   if (/hero (?:ranged )?attacks|only be hit by|a hero rolls|that attacks this enemy|1\) /i.test(text)) return null;
   const on = Number(text.slice(at).match(/of (\d)/i)?.[1]);
@@ -95,13 +95,15 @@ function hitEffect(text, label) {
   if (/to[- ]hit rolls? of/i.test(text)) return null;
   if (/3 or more hits/i.test(text)) return null;
   const attack = /ranged attack:|ranged hit/i.test(text) ? 'ranged' : /combat hits?|melee attacks?/i.test(text) ? 'melee' : 'any';
-  const needsWound = /(?:1|one) or more wounds from|hit that (?:causes a wound|does 1 or more wounds)|wounded by an? |takes damage from/i.test(text);
+  const needsWound = /(?:1|one) or more wounds from|hit that (?:causes a wound|does 1 or more wounds)|wounded by (?:an?|this) |takes damage from/i.test(text);
   // "...during the turn also gains": one marker however many Hits did it.
   const oncePerTurn = /during the turn/i.test(text);
   const horror = text.match(/for (?:every|each) hit done by .*?takes? (\d|D\d+|Peril Die) horror hits?/i)
-    ?? text.match(/every combat hit also causes (\d|D\d+|Peril Die) horror hits?/i)
+    ?? text.match(/(?:every|each) combat hit(?: caused by [\w' ]+?)? also causes (\d|D\d+|Peril Die) horror hits?/i)
     ?? (needsWound ? text.match(/takes? (\d|D\d+|Peril Die) horror hits?/i) : null);
   if (horror) return clean({ attack, needsWound, horrorHits: value(horror[1]), alsoRead: /ignore/i.test(text), text: label });
+  const corruption = needsWound && text.match(/during (?:the|a) turn also takes? (\d|D\d+|Peril Die) corruption hits?/i);
+  if (corruption) return clean({ attack, needsWound, corruptionHits: value(corruption[1]), text: label });
   const hits = /(?:each|every) hit causes|(?:^|[.–:] ?)hits cause|heroes hit by/i.test(text);
   if (!marker(text) || !(needsWound || hits)) return null;
   const test = text.match(/must pass an? (\w+) (\d)\+ test or/i);

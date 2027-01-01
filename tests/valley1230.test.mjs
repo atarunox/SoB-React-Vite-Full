@@ -37,13 +37,13 @@ const understood = (card, choice = null) => {
 
 test('the decks hold as many cards as Bryan scanned', () => {
   assert.equal(fullDeck(valleyEncounters).length, 27); // 6 of them City of Gold
-  assert.equal(fullDeck(spanishFortEncounters).length, 38);
-  assert.equal(fullDeck(SPANISH_DARKNESS).length, 20);
+  assert.equal(fullDeck(spanishFortEncounters).length, 53);
+  assert.equal(fullDeck(SPANISH_DARKNESS).length, 27);
   assert.equal(fullDeck(SPANISH_DREAD).length, 8);
   assert.equal(SPANISH_SCAVENGE.length, 8);
   assert.equal(lootDeckFor(SPANISH).length, 8);
   assert.equal(fullDeck(VALLEY_ARTIFACTS).length, 42);
-  assert.equal(fullDeck(SPANISH_ARTIFACTS).length, 32);
+  assert.equal(fullDeck(SPANISH_ARTIFACTS).length, 47);
   assert.equal(fullDeck(SPANISH_GEAR).length, 43);
   assert.deepEqual([VALLEY, SPANISH].map((w) => fullDeck(MAP_DECKS[w]).length), [11, 12]);
 });

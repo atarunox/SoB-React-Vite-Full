@@ -157,6 +157,7 @@ export function getAttackOptions(hero, target = null, help = []) {
     keywords: words(activeKeywords(hero)), target: targetWords,
     targetDefense: Number(enemy.defense) || 0,
     mutations: mutationsOf(hero).length,
+    scary: [...[].concat(enemy.abilities || []), ...(target?.eliteAbilityList || [])].some((a) => /\b(?:fear|terror)\s*\(/i.test(a?.text ?? a)),
   };
   const effects = [...collectEffects(hero, gear), ...help];
   const warnings = statWarnings(hero, stats);

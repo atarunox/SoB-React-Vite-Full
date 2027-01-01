@@ -8,6 +8,16 @@ const card = (name, tags, effect, more = {}) => ({ id: 'spa_' + idOf(name), name
 const boost = (keywordFilter, effects) => ({ remainsInPlay: true, statModifiers: { keywordFilter, effects } });
 
 export const SPANISH_DARKNESS = [
+  // Depths of Darkness card supplement (its Spanish half), scanned 31 December 2026.
+  card("Shadow's Grip", [], 'Attach this card to a Random Hero. While attached, you may not Recover or gain Grit or Ability Tokens. Discard when the Darkness crosses into a new Stage of the Depth Track.', { copies: 2, remainsInPlay: true }),
+  card('Under Siege', [], 'Whenever the Hold Back the Darkness roll is failed, every Hero takes 3 Hits that do 2 Damage each. Discard when the Hero Party marker crosses into a new Stage of the Depth Track.', { remainsInPlay: true }),
+  card('Losing Yourself to Madness', ['Insanity'], 'Every Hero takes Horror Hits equal to the current position of the Darkness on the Depth Track. For every Blood Spatter and Growing Dread space below the Darkness on the Track, also take 1 Corruption Hit.',
+    { rules: ['Each Hero takes Horror Hits equal to the current position of the Darkness on the Depth Track.', act('For each Blood Spatter and Growing Dread space below the Darkness', 'Take 1 Corruption Hit.')] }),
+  card('Shadows Within', ['Corruption'], 'Every Hero must roll a D6 for each Corruption and Mutation they have. For each roll of 1 or 2, move the Darkness marker forward a space on the Depth Track.',
+    { rules: [plain('Every Hero rolls a D6 for each Corruption Point and Mutation they have.'), act('For each 1 or 2 rolled', 'Move the Darkness 1 space forward.')] }),
+  card('Fallen Empire', [], 'Roll a D6 for each Team Ability card. Discard it on the D6 roll of 1 or 2. Every Hero that is Keyword Soldier, Tribal, or Otherworld must also discard all Grit and Ability Tokens they have.',
+    { rules: [plain('Roll a D6 for each Team Ability card. Discard it on a 1 or 2.'), act('Each Hero with Keyword Soldier, Tribal or Otherworld', 'Lose all Grit.'), plain('They also discard all their Ability Tokens.')] }),
+  card('Cursed by the Gods', ['Myth', 'Curse'], 'Attach this card to a Random Hero. While attached, you are -1 Defense. Whenever the Hold Back the Darkness roll is failed, move this card to a different Random Hero.', { remainsInPlay: true }),
   // Cobarri Headhunters Mission Pack, scanned 31 December 2026.
   card('Hidden Cobarri Trap', ['Trap', 'Serpentmen'], 'Every Hero must make a Cunning 6+ test. If failed, take D8 Wounds, ignoring Defense.', { copies: 2, rules: ['Each Hero: Cunning 6+. If failed, take D8 Wounds, ignoring Defense.'] }),
   card('Hissing Hate', ['Boost', 'Serpentmen'], 'All Serpentmen and Beast Enemies are +2 Health and gain Fear (1). A Hero starting their Activation adjacent takes 1 Horror Hit.', boost(['Serpentmen', 'Beast'], { health: 2 })),

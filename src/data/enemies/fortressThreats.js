@@ -4,7 +4,7 @@
 //   extras: 'Low 2' = two Low Threat cards, 'Threat 1' = one of the Posse's own level
 const W = 'Forbidden Fortress', FD = 'Forest of the Dead', BB = 'Belly of the Beast', bands = ['1-2', '3-4', '5-6'];
 const SHEET = { 'Harionago Apparition': 'Harionago', 'Blood Mistress': 'Nure-Onna Vampires', 'Minor Wraith': 'Shadow Wraith', 'Stone Lions': 'Temple Dogs', 'Shadow Wolves': 'Fenris Wolves',
-  'Parasitic Tentacles': 'Acidic Tentacles', 'Devoured Dead': 'Dishonored Dead', LungBats: 'HellBats', 'Bile Spiders': 'Void Spiders', 'Burst Blobs': 'Acid Blobs', 'Mucus Gliders': 'Swamp Stingers', "Shogun's Enforcers": 'Feudal Bandits', 'Infamous Feudal Bandits': 'Feudal Bandits', 'Charred Onmorake': 'Onmorake', 'Elemental Dragon': 'Sho-Riu, the Dragon King',
+  'Parasitic Tentacles': 'Acidic Tentacles', 'Devoured Dead': 'Dishonored Dead', LungBats: 'HellBats', 'Burst Blobs': 'Acid Blobs', 'Mucus Gliders': 'Swamp Stingers', "Shogun's Enforcers": 'Feudal Bandits', 'Infamous Feudal Bandits': 'Feudal Bandits', 'Charred Onmorake': 'Onmorake', 'Elemental Dragon': 'Sho-Riu, the Dragon King',
   'Master of the Court': 'Fallen Sorcerers', 'Spirit Warden': 'Komuso Summoners', 'Legendary Oni Warlord': 'Oni Warlord', 'Legendary Spectre': 'Shadow Wraith' };
 const TIRED = { mod: { health: -6 } };
 const line = ([name, quantity, more = {}]) => (Array.isArray(quantity) ? quantity : ['all']).flatMap((q, i) => {

@@ -7,6 +7,7 @@
 //   lurch: the same, but only when it fails by 2 or more.  story: lines that only count in that book's Story Campaign.
 //   holdBy: 'darkness' when the Stage is the one the Darkness is in.  pushBack: a successful roll moves the Darkness back one space.
 //   common: Enemies that replace a Threat on a D6 (from: lowest roll).  epicWith: the Epic Threat has to include this Enemy.  mode: optional mode it always uses.
+//   onlyKeyword: normal Threats are only Fortress cards with an Enemy of this Keyword.
 //   map: picture of a fixed map.  epicCard: the one Epic card it uses.  id: only when another book has a Mission of the same name.
 //   onFail / onDouble / onClue: reminders for the moment they matter.
 // "Space 9" and so on are the numbers printed on the Depth Track, which go down toward Darkness Starts.
@@ -15,6 +16,7 @@ import { strikeMissions } from './strikeMissions.js';
 import { bookMissions } from './bookMissions.js';
 import { packMissions } from './packMissions.js';
 import { moreMissions } from './moreMissions.js';
+import { shadowMissions, SHADOW_RULES } from './shadowMissions.js';
 import { villageMissions } from './villageMissions.js';
 import { fortressMissions, FORTRESS_RULES } from './fortressMissions.js';
 
@@ -339,6 +341,7 @@ const list = {
       steps: [['Hunting the Hunted', 'On every Clue Icon remove a Story Character Token and move the Darkness forward 2 spaces. If none are left, one Random Hero rolls once on the Injury chart instead.'], ['Finding the Werewolf Den', DOOR(9, 'the Werewolf Den (its OtherWorld side in an OtherWorld)')], ['The Den', 'No Exploration Token. At the end of the first turn with a Hero inside, resolve all Growing Dread cards, then fight an Epic Threat with a Pack Master. All Feral Kin have a Trait card and a free Elite ability. Roll a D6: equal to or less than the Heroes plus Story Characters left, it is an Ambush.']],
       clueCard: [act('A Story Character was still there', 'Move the Darkness 2 spaces forward.'), act('None were left: one Random Hero', 'Roll once on the Injury chart.')], win: ['Each Hero draws 2 Loot cards.'], lose: ['Each Hero loses 1 Health permanently.'] }],
   ...fortressMissions,
+  ...shadowMissions({ NO_GATES, DREAD, HARD, LAST, DOOR, p, act }),
   ...villageMissions,
   ...warlordMissions({ NO_GATES, DREAD, p, act }),
   ...strikeMissions({ ANY, NO_GATES, DREAD, p, act }),
@@ -392,7 +395,7 @@ export const MISSION_RULES = [
   { name: 'Bitten', effect: 'The next time you would roll on the Mutation Chart, remove Corruption as normal but become a Vampire Hero instead. Until then it may be removed as an Injury or Madness. A second Transformation Curse is 3 Corruption Hits instead. A Vampire Hero has half base Sanity (rounding up), double base Health, +1 Combat, +1 Agility, +1 Strength and Keyword Undead. Melee kills Heal D3 Wounds. When Hold Back the Darkness fails, other non-Vampire Heroes on the Map Tile take 1 Sanity Damage, ignoring Willpower, and the Vampire Heals that much. No Holy Items and no Church.' },
   { name: 'Curse of the Werewolf', effect: 'On doubles to Hold Back the Darkness, the Hero rolls 2D6. Less than the current target: they Transform. In a Fight they may do it for 2 Grit at the start of a turn. A Mutation roll costs D3 Sanity for good instead. A second Transformation Curse is 3 Corruption Hits instead. Transformed: Animal and Beast, Defense 5+, no Items or Side Bag Tokens, double base Health, +3 Initiative, +2 Combat, +2 Damage with Combat Hits. At the end of each turn every adjacent Hero takes 1 Hit for D6+2 Damage. It may end when you Catch Your Breath, and always ends with the Adventure.' },
   { name: 'Silver Bullet Shots (Gunslinger)', effect: 'Any Way of the Gun Upgrade unlocks these. Start each Adventure with up to 2 in the Six-Shooter. Discard one so a Ranged Hit ignores Endurance and does double Damage to a Beast, or triple to a Werewolf. Reload can refill them.' },
-  ...FORTRESS_RULES,
+  ...FORTRESS_RULES, ...SHADOW_RULES,
 ];
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');

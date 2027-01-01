@@ -157,8 +157,8 @@ export function readEffects(clause) {
   const eachAt = (re) => { const e = rest.match(re); if (e) rest = rest.replace(e[0], ' '); return e; };
   if ((m = eachAt(new RegExp(`(?:that do|for|, doing|doing) ${D} Wounds and ${D} Sanity Damage each,? ?(?:respectively)?`, 'i')))) { each = m[1]; eachSanity = m[2]; }
   else if ((m = eachAt(new RegExp(`,? ?(?:that (?:do|does)|with each doing|each doing|doing|for|\\() ?${D} (Sanity )?(?:Damage|Wounds)(?: each)?\\)?`, 'i')))) each = eachSanity = m[1];
-  const level = /Hits? that do(?:es)? Damage equal to (?:their|your) Hero Level/i.test(rest);
-  if (level) rest = rest.replace(/ that do(?:es)? Damage equal to (?:their|your) Hero Level/i, '');
+  const level = /Hits? that do(?:es)? (?:Sanity )?Damage equal to (?:their|your) Hero Level/i.test(rest);
+  if (level) rest = rest.replace(/ that do(?:es)? (?:Sanity )?Damage equal to (?:their|your) Hero Level/i, '');
 
   // Everything else: a verb, then "N things".
   for (const [noun, pattern] of NOUNS) {
@@ -171,7 +171,7 @@ export function readEffects(clause) {
       const own = { ...what, amount: amountOf(hit[1]), at: hit.index };
       if (own.kind === 'hits' && each) own.each = each;
       if (own.kind === 'horror' && eachSanity) own.each = eachSanity;
-      if (own.kind === 'hits' && level) own.eachOf = 'level';
+      if (['hits', 'horror'].includes(own.kind) && level) own.eachOf = 'level';
       if (own.kind === 'hits' && /, ignoring Armor/i.test(rest)) own.noArmor = true;
       if (minus && ['wounds', 'marker'].includes(own.kind)) own.minus = minus;
       if (own.kind === 'wounds' && /ignoring Defense(?:\/\w+)? (?:and|or) Armor|no Defense or Armor/i.test(rest)) own.noArmor = true;

@@ -13,6 +13,9 @@ export function applyThreatEffects(stats, line, heroes) {
   const isLeader = leader && name.includes(leader);
   if (isLeader || (/Very Ancient/.test(rules) && name === 'Ancient Horror') ||
       (/Heavy Brute/.test(rules) && name === 'Dark Stone Brutes')) stats.health *= 2;
+  if (/^Onmorake with -12 Health/.test(rules)) stats.health = Math.max(1, Number(stats.health) - 12);
+  if (name === 'Soul Hunters' && heroes >= 5) stats.health = Number(stats.health) + 2;
+  if (/lose the Endless Horde ability/.test(rules)) stats.abilities = (stats.abilities || []).filter((a) => !/^Endless Horde/.test(a?.text ?? a));
   if (/Depleted Cores/.test(rules) && !(/With 1-2 Heroes/.test(rules) && heroes > 2)) stats.health = Math.max(1, Number(stats.health) - 4);
   if (/These Enemies have double their base Health/.test(rules)) stats.health = Number(stats.health) + Number(stats.baseHealth ?? stats.health);
   if (/Super Brute/.test(rules) && name === 'Dark Stone Brutes') stats.health *= 3;
@@ -76,8 +79,10 @@ export function applyThreatEffects(stats, line, heroes) {
   }
   // Changes printed for one line of the card: "The Onmorake is -12 Health", "with +2 Health each".
   if (line.mod) {
-    const { baseHealth, doubleHealth, ...by } = line.mod;
+    const { baseHealth, doubleHealth, halfHealth, shots: moreShots, ...by } = line.mod;
     if (doubleHealth) stats.health = Number(stats.health) + Number(stats.baseHealth ?? stats.health);
+    if (halfHealth) stats.health = Math.ceil(Number(stats.health) / 2);
+    if (moreShots && stats.ranged) stats.ranged = { ...stats.ranged, shots: Number(stats.ranged.shots) + moreShots };
     if (baseHealth) stats.health = stats.baseHealth ?? stats.health;
     for (const [key, n] of Object.entries(by)) if (Number.isFinite(Number(stats[key]))) stats[key] = Math.max(key === 'health' ? 1 : 0, Number(stats[key]) + n);
     if (by.combat && stats.melee?.combat != null) stats.melee = {...stats.melee, combat:stats.combat};

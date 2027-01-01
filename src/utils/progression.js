@@ -18,7 +18,7 @@ const statOf = (s) => STATS[String(s).trim().toLowerCase()];
 // "+1 Strength", "+D6 Health", "Melee To Hit 3+"
 function parseOne(text) {
   const t = text.trim();
-  const gain = t.match(/^\+(\d+|D\d+|Peril(?= Die ))(?: Die)?\s+(.+)$/i);
+  const gain = t.match(/^\+(D\d+\+\d+|\d+|D\d+|Peril(?= Die ))(?: Die)?\s+(.+)$/i);
   if (gain) {
     const stat = statOf(gain[2]);
     return stat && { stat, amount: /^Peril/i.test(gain[1]) ? 'Peril' : /^D/i.test(gain[1]) ? gain[1].toUpperCase() : Number(gain[1]) };

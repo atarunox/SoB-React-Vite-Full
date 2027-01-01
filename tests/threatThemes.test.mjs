@@ -18,7 +18,7 @@ test('Mines presets split physical copies by printing, leaving old saves mixed',
     assert.ok(pool(fort).every(isFortCard));
     assert.ok(!pool(west).some(isFortCard));
     const fight=startThreat('Mines',tier,sheets,[{level:1}],null,undefined,fort);
-    assert.equal(fight.groups[0].name,'Creeping Shadows');
+    assert.ok(['Creeping Shadows','Shadow Lurkers'].includes(fight.groups[0].name));
   }
 });
 test('extra Enemies enable only matching cards, not unrelated lines',()=>{

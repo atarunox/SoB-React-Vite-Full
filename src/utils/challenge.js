@@ -1,5 +1,5 @@
 // Challenge Pack decks, used only while their own Mission is being played.
-import { CHALLENGES } from '../data/challengeDecks.js';
+import { CHALLENGES, SHARED_CHALLENGE_DARKNESS } from '../data/challengeDecks.js';
 import { addTrait } from './enemyTraitCards.js';
 
 export const challengeOf = (mission) => CHALLENGES[mission?.card] || null;
@@ -16,8 +16,9 @@ export function challengeThreats(challenge, level, random = Math.random) {
 }
 /** A Challenge Darkness card, or null when this draw is one of the players' own. */
 export function challengeDarkness(challenge, random = Math.random) {
-  if (!challenge || !fromPack(size(challenge.darkness), challenge.ownDarkness, random)) return null;
-  const cards = challenge.darkness.flatMap((c) => Array(c.copies || 1).fill(c));
+  const pack = [...(challenge?.darkness || []), ...SHARED_CHALLENGE_DARKNESS];
+  if (!challenge || !fromPack(size(pack), challenge.ownDarkness, random)) return null;
+  const cards = pack.flatMap((c) => Array(c.copies || 1).fill(c));
   return cards[Math.floor(random() * cards.length)];
 }
 /** Beast Unleashed: one Trait for every Beast in this Fight, except the boss. Bound by Darkness: every Enemy but the boss. */

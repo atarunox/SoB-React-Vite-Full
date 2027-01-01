@@ -9,7 +9,7 @@ import {enemyDefense} from './enemyDefense.js';
 import {enemyMechanics} from './enemyMechanics.js';
 import {equippedItems} from './items.js';
 import {getConditionRules} from './conditionRules.js';
-import {enemyHits, hitMarkers, isDice, rollSpec, specialDamage, applyHitDamage, blindMaster, removeNamedDice} from './enemyAttack.js';
+import {enemyHits, hitMarkers, isDice, rollSpec, specialDamage, feastDamage, darkDamage, applyHitDamage, blindMaster, removeNamedDice} from './enemyAttack.js';
 import { markedDamage } from './statusMarkers.js';
 import { d6, d3, rollND } from './diceHelpers.js';
 
@@ -55,11 +55,18 @@ function getEndurance(abilities) {
   return null;
 }
 
+/** An Enforcer's High Pain Threshold: Endurance (4), or 3 or 2 with an Upgrade. */
+function highPain(hero) {
+  if (!/^enforcer$/i.test(String(hero?.heroClass || '').trim())) return Infinity;
+  const has = (name) => (hero.upgradeTree || []).some((s) => s?.name === name);
+  return has('Feels No Pain') ? 2 : has('Iron Nerves') ? 3 : 4;
+}
+
 /** The most Wounds a Hero can take from one Hit: a Zombie Hero, or a worn Item such as the Vac-Suit. */
 export function heroEndurance(hero) {
   const rules = getConditionRules(hero || {});
   const worn = rules.noItems ? null : getEndurance(equippedItems(hero?.gear).flatMap(({ item }) => item.effects || []).filter((e) => /^endurance/i.test(e)));
-  return Math.min(rules.endurance ?? Infinity, worn ?? Infinity);
+  return Math.min(rules.endurance ?? Infinity, worn ?? Infinity, highPain(hero));
 }
 
 /** Extract "Reduce all damage by X" from abilities. Returns 0 if not present. */
@@ -386,6 +393,7 @@ export async function resolveFullEnemyAttack({
   const log = [];
 
   hero = withVitals(hero);
+  attack = { ...attack, damage: feastDamage(attack.damage, attack.abilities, hero.level) };
   // Physical attack
   const hitResult = await resolveEnemyHitGeneration({ ui, attack, count });
   log.push(...hitResult.log);
@@ -405,6 +413,8 @@ export async function resolveFullEnemyAttack({
   if (effects.hits.length > 0) {
     const marked = markedDamage(hero);
     if (marked) { for (const h of effects.hits) h.bonus = (h.bonus || 0) + marked; log.push(`Webbed or Death Mark: +${marked} Damage from each Hit.`); }
+    const dark = attack.type !== 'ranged' && darkDamage(effects.hits, attack.abilities, hero);
+    if (dark) log.push(`Feeds on Darkness: To Hit rolls of 6+ do +${dark} Damage.`);
     const graveShovels = attack.type !== 'ranged' &&
       attack.abilities?.some(a => /^Grave Shovels\b/i.test(a?.text ?? a));
     if (graveShovels) log.push('Grave Shovels ignores Armor and prevents Defense rerolls.');
@@ -419,6 +429,9 @@ export async function resolveFullEnemyAttack({
       log.push(...gained.log);
       updateHero?.(heroId, { markers: gained.markers });
     }
+    // Once per turn, however many Hits wounded.
+    const cursed = effects.hits.find((h) => h.wounds && h.corruptionOnWound);
+    if (cursed) effects.corruption.push((await rollSpec(ui, cursed.corruptionOnWound, 'Corruption Hits')).total);
     for (const h of effects.hits) if (h.wounds && h.horrorOnWound)
       horrorHits.push({ hits: (await rollSpec(ui, h.horrorOnWound, 'Horror Hits')).total });
   }

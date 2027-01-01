@@ -27,7 +27,7 @@ const cynder = [
   card('Shikarri Nomad Crusaders',swarm),
   card('Harvesters',patrol),
   wandering(),
-  card('Charred Onmorake',['1','1','1'],'Onmorake with -12 Health.',null,[extra('3-4','Corpse Tokens','D3'),extra('5-6','Corpse Tokens','Peril')]),
+  card('Charred Onmorake',['1','1','1'],'Onmorake with -12 Health.','Onmorake',[extra('3-4','Corpse Tokens','D3'),extra('5-6','Corpse Tokens','Peril')]),
 ];
 const shaman = card('Serpentmen Shaman',['1','1','1']);
 shaman.enemies.push(...lines('Serpentmen Warriors',[null,'D3+1','Peril']));

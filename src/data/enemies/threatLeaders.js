@@ -40,6 +40,11 @@ export const THREAT_LEADERS = {
     abilities: [tough, 'Sweeping Strike – When making a Melee Attack, uses its full Combat on all adjacent Heroes.'] },
   'Monarchy Guard Captain': { sheet: 'Monarchy Iron Swords', health: 10, brutalHealth: 20, combat: 3, killXp: [15, 5],
     abilities: [tough, 'Sweeping Strike – When making a Melee Attack, uses his full Combat on all adjacent Heroes.'] },
+  // A Cynder Threat card: Temple Dogs with the changes printed on it.
+  'Soul Hunters': { sheet: 'Temple Dogs', xpUp: 5, loses: ['Fear'], abilities: ['Terror (2) – A Hero starting their Activation on the same Map Tile takes 2 Horror Hits.', 'Hunger for Souls – Targets the Hero with the lowest current Sanity first.'] },
+  // The Library, scanned 30 December 2026.
+  'Nomadic Yeti': { sheet: 'Hell Bear', initiative: 1, combat: 2, meleeHit: '4+', abilities: [] },
+  'Frost Tentacles': { sheet: 'Tentacles', initiative: 1, combat: 1, health: -1, keywords: ['Frozen'], abilities: ['Death Spasm – When killed, a Frost Tentacle immediately makes a free Combat Attack against every adjacent Hero, outside of the normal turn sequence.'] },
   // Forbidden Fortress, scanned 29 December 2026.
   'Master of the Court': { sheet: 'Fallen Sorcerers', health: 8, setDefense: 4, xpUp: 5, shots: 1,
     abilities: ['Master of the Court – All of his Void Magik Spells are cast starting at Spell Level 3.'] },
@@ -55,7 +60,6 @@ export const THREAT_LEADERS = {
   'Parasitic Tentacles': { sheet: 'Acidic Tentacles', xpUp: 5, abilities: ['Infection – For each Smash Hit done to a Hero (Melee To Hit roll of 6+), that Hero also takes 1 Corruption Hit.'] },
   'Devoured Dead': { sheet: 'Dishonored Dead', abilities: ['Black Hunger – Gains +1 Combat for every 2 Dark Stone (including Icons on Items) that their target currently has.', 'Corroded Armor – Reduced to only Armor 6+.'] },
   LungBats: { sheet: 'HellBats', xpUp: 5, abilities: ['Hell Swarm – LungBats gain +1 Combat for each other Enemy model adjacent to their target.'] },
-  'Bile Spiders': { sheet: 'Void Spiders', xpUp: 5, abilities: ['Spits Void Venom – At the start of their Activation, each Bile Spider spits venom at a Random Hero within Range 4 using To Hit 4+. If not defended, this Hit does no Damage, but gives the Hero a Void Venom marker (-1 To Hit during their next Activation. Limit 1 per Hero).'] },
   'Burst Blobs': { sheet: 'Acid Blobs', loses: ['Endurance'], abilities: ['Death Burst – When killed, explodes in a burst of acid! Every Hero within 2 spaces must pass an Agility 6+ test or gain a Bleeding marker.'] },
   'Mucus Gliders': { sheet: 'Swamp Stingers', xpUp: 5, abilities: ['Acid Stingers – The Poison Stinger ability now causes Bleeding markers instead of Potent Poison.', 'Alien Virus – While adjacent to a Mucus Glider, a Hero may not remove Status Effect markers in any way.'] },
   'Void Magus': { sheet: 'Void Sorcerers', initiative: 2, combat: 1, health: 10,

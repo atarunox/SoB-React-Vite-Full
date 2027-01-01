@@ -68,7 +68,7 @@ test('targeted health and attacks use the correct sheet side without mutating th
 });
 
 test('all printed cards resolve atomically or skip, for each band and side', () => {
-  assert.equal(printedThreats.length,674);
+  assert.equal(printedThreats.length,697);
   const before = JSON.stringify(officialEnemies);
   for (const card of printedThreats) for (const size of [1,3,5]) for (const brutal of [true,false]) {
     for (const group of spawn(card,size,brutal)) {
@@ -93,7 +93,7 @@ test('direct printed spawns keep variant abilities and band-specific activations
 });
 
 test('an incomplete draw rerolls the whole card and unavailable extras never leave a partial fight', () => {
-  const missing = printedThreats.find(c=>c.enemies[0]?.name === 'Gastral Tyrant');
+  const missing = printedThreats.find(c=>c.enemies[0]?.name === 'Trederran Raiders');
   const good = printedThreats.find(c=>c.name === '2 Ancient Horrors');
   const pool = {world:'Mines',cards:[missing,good]};
   assert.equal(drawThreat('Mines','high',sheets,1,false,first,pool).name,good.name);
@@ -104,8 +104,8 @@ test('an incomplete draw rerolls the whole card and unavailable extras never lea
 });
 
 test('every Low and Medium Mine card can be drawn', () => {
-  for (const [level,total] of [["low",49],["medium",68]]) {
-    const cards = threatPool('Mines',level).cards.filter(c=>!isRival(c) && !/Warden Mk VI/.test(c.name)); // the Wardens wait for their sheet
+  for (const [level,total] of [["low",50],["medium",69]]) {
+    const cards = threatPool('Mines',level).cards.filter(c=>!isRival(c));
     assert.equal(cards.length,total);
     assert.deepEqual(cards.filter(c => c.enemies.length && !spawn(c).length).map(c=>c.name),[]);
   }
@@ -149,9 +149,9 @@ test('Threat leaders use their base sheet with the changes on their card', () =>
       const g = spawn(card, 5, brutal).find(x => x.name === name);
       assert.ok(g, name + ' ' + brutal);
       const base = sheetStats(sheets, 'Mines', leader.sheet, brutal, 5);
-      assert.equal(g.count, 1);
-      assert.equal(g.baseStats.health, Number(base.health) + (leader.double ? Number(base.baseHealth ?? base.health) : 0) + (leader.health || 0));
-      assert.ok(Number.isFinite(g.baseStats.defense) && Number.isFinite(g.baseStats.initiative), name);
+      if (name !== 'Soul Hunters') assert.equal(g.count, 1);
+      assert.equal(g.baseStats.health, Number(base.health) + (leader.double ? Number(base.baseHealth ?? base.health) : 0) + (leader.health || 0) + (name === 'Soul Hunters' ? 2 : 0)); // 5-6 Heroes add 2 Health each
+      assert.ok(Number.isFinite(g.baseStats.defense) && (Number.isFinite(g.baseStats.initiative) || name === 'Soul Hunters'), name); // theirs is the Hero Party Level
       assert.ok(g.baseStats.abilities.length > base.abilities.length);
     }
   }

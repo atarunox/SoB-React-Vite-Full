@@ -1,11 +1,11 @@
 // The Spanish Fort Threat decks, and the scaled Threats of the Valley of the Serpent Kings, read off Bryan's scans of 30 December 2026.
 // `copies` is how many were on the pages. A card is drawn only when its Enemies have a sheet in the app. Still without one:
-// Venom Strike Ballista, Shadow Lurkers, Drowned Dead (and Lost Explorers) the MkIIs Scout Tank, the Thunderforged Titan and the Warden Mk VI.
+// Drowned Dead (and Lost Explorers) and the Warden Mk VI.
 import { SPANISH, VALLEY } from '../../utils/settingNames.js';
 
 const bands = ['1-2', '3-4', '5-6'];
 const SHEET = { 'Serpent King': "Serpent King on Ki'tarri Beast", 'Legendary Serpent King': "Serpent King on Ki'tarri Beast", 'Wild Croxin Beast': 'Croxin Beast', 'Temple Master': 'Temple Guard',
-  'High Priest': 'Dark Acolytes', 'Children of the Swamp': 'Children of the Mountain', 'Swamp Tentacles': 'Tentacles', 'Lost Explorers': 'Drowned Dead' };
+  'High Priest': 'Dark Acolytes', 'Children of the Swamp': 'Children of the Mountain', 'Swamp Tentacles': 'Tentacles', 'Lost Explorers': 'Drowned Dead', 'Venom Strike Ballista': 'VenomStrike Ballista' };
 // [name, quantity] or [name, [1-2 Heroes, 3-4, 5-6]]
 const line = ([name, quantity, more = {}]) => (Array.isArray(quantity) ? quantity : ['all']).flatMap((q, i) => {
   if (q == null) return [];
@@ -28,7 +28,7 @@ const TRIBES = [['Conquistadors', 'Spanish Fort'], ['Viking Raiding Party', 'Nor
 // Half of the models (rounding up) get a Rival Specialty card each.
 const SPECIAL = { Conquistadors: 'rivalSpanish', 'Viking Raiding Party': 'rivalNorse', 'Samurai War Party': 'rivalFeudal', 'Frontier Posse': 'rivalWest' };
 const special = (who) => ({ split: 'half', cards: [SPECIAL[who]] });
-const MK6 = 'Warden Mk VI';
+const MK6 = 'Warden Mk VI Sentries';
 const WAVES = 'Attack Waves - At the end of each turn, if there are any Enemies still on the board, add D6 Setaris Ravagers to the Fight if able.';
 
 export const spanishThreats = [
@@ -121,7 +121,7 @@ export const spanishThreats = [
   make('epic', 'Trederra')('MkIIs Scout Tank and Peril Die Trederran Raiders', [['MkIIs Scout Tank', 1], ['Trederran Raiders', 'Peril']]),
   make('epic', 'Trederra')('MkIIs Scout Tank and Peril Die Legionnaires', [['MkIIs Scout Tank', 1], ['Trederran Legionnaires', 'Peril']]),
   make('epic', 'Caverns of Cynder')('Thunderforged Titan', [['Thunderforged Titan', 1]]),
-  // The Warden Mk VI Enemy Pack. No Record Sheet yet either.
+  // The Warden Mk VI Enemy Pack.
   make('low', 'Mines')('1 Warden Mk VI Sentry', [[MK6, 1]]), make('medium', 'Mines')('D3 Warden Mk VI Sentries', [[MK6, 'D3']]), make('high', 'Mines')('3 Warden Mk VI Sentries', [[MK6, 3]]),
   make(null, 'Blasted Wastes')('Warden Mk VI Sentries', [[MK6, [1, 'D3', 3]]], [], '', 3), make(null, 'Derelict Ship')('Warden Mk VI Sentries', [[MK6, [1, 'D3', 3]]]),
   make('epic', 'Blasted Wastes')('3 Warden Mk VI Sentries', [[MK6, 3]], [], 'Extermination Factor - These Wardens are +1 Combat, as well as +1 Health per Hero.'),

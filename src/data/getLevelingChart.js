@@ -1,35 +1,39 @@
 // src/data/getLevelingChart.js
-import bandido from './levelingCharts/bandidoLevelingChart';
-import darkstoneshaman from './levelingCharts/darkstoneshamanLevelingChart';
-import gunslinger from './levelingCharts/gunslingerLevelingChart';
-import outlaw from './levelingCharts/outlawLevelingChart';
-import saloongirl from './levelingCharts/saloongirlLevelingChart';
-import trederranveteran from './levelingCharts/trederranveteranLevelingChart';
-import wanderingsamurai from './levelingCharts/wanderingsamuraiLevelingChart';
-import orphan from './levelingCharts/orphanLevelingChart';
-import usmarshall from './levelingCharts/usmarshallLevelingChart';
-import jargononative from './levelingCharts/jargononativeLevelingChart';
-import cowboy from './levelingCharts/cowboyLevelingChart';
-import drifter from './levelingCharts/drifterLevelingChart';
-import frontierdoc from './levelingCharts/frontierdocLevelingChart';
-import gambler from './levelingCharts/gamblerLevelingChart';
-import indianscout from './levelingCharts/indianscoutLevelingChart';
-import prospector from './levelingCharts/prospectorLevelingChart';
-import assassin from './levelingCharts/assassinLevelingChart';
-import daimyo from './levelingCharts/daimyoLevelingChart';
-import samuraiwarrior from './levelingCharts/samuraiwarriorLevelingChart';
-import sorcerer from './levelingCharts/sorcererLevelingChart';
-import strikeTeam from './levelingCharts/strikeTeamLevelingChart';
-import sumo from './levelingCharts/sumoLevelingChart';
-import viking from './levelingCharts/vikingLevelingChart';
-import conquistador from './levelingCharts/conquistadorLevelingChart';
-import jaguarwarrior from './levelingCharts/jaguarwarriorLevelingChart';
-import greekchampion from './levelingCharts/greekchampionLevelingChart';
-import questingknight from './levelingCharts/questingknightLevelingChart';
-import travelingmonk from './levelingCharts/travelingmonkLevelingChart';
-import lawman from './levelingCharts/lawmanLevelingChart';
-import preacher from './levelingCharts/preacherLevelingChart';
-import rancher from './levelingCharts/rancherLevelingChart';
+import bandido from './levelingCharts/bandidoLevelingChart.js';
+import darkstoneshaman from './levelingCharts/darkstoneshamanLevelingChart.js';
+import gunslinger from './levelingCharts/gunslingerLevelingChart.js';
+import outlaw from './levelingCharts/outlawLevelingChart.js';
+import saloongirl from './levelingCharts/saloongirlLevelingChart.js';
+import trederranveteran from './levelingCharts/trederranveteranLevelingChart.js';
+import wanderingsamurai from './levelingCharts/wanderingsamuraiLevelingChart.js';
+import orphan from './levelingCharts/orphanLevelingChart.js';
+import usmarshall from './levelingCharts/usmarshallLevelingChart.js';
+import jargononative from './levelingCharts/jargononativeLevelingChart.js';
+import cowboy from './levelingCharts/cowboyLevelingChart.js';
+import drifter from './levelingCharts/drifterLevelingChart.js';
+import frontierdoc from './levelingCharts/frontierdocLevelingChart.js';
+import gambler from './levelingCharts/gamblerLevelingChart.js';
+import indianscout from './levelingCharts/indianscoutLevelingChart.js';
+import prospector from './levelingCharts/prospectorLevelingChart.js';
+import assassin from './levelingCharts/assassinLevelingChart.js';
+import daimyo from './levelingCharts/daimyoLevelingChart.js';
+import samuraiwarrior from './levelingCharts/samuraiwarriorLevelingChart.js';
+import sorcerer from './levelingCharts/sorcererLevelingChart.js';
+import strikeTeam from './levelingCharts/strikeTeamLevelingChart.js';
+import sumo from './levelingCharts/sumoLevelingChart.js';
+import viking from './levelingCharts/vikingLevelingChart.js';
+import conquistador from './levelingCharts/conquistadorLevelingChart.js';
+import jaguarwarrior from './levelingCharts/jaguarwarriorLevelingChart.js';
+import greekchampion from './levelingCharts/greekchampionLevelingChart.js';
+import questingknight from './levelingCharts/questingknightLevelingChart.js';
+import travelingmonk from './levelingCharts/travelingmonkLevelingChart.js';
+import soldier from './levelingCharts/soldierLevelingChart.js';
+import geisha from './levelingCharts/geishaLevelingChart.js';
+import kitsune from './levelingCharts/kitsuneLevelingChart.js';
+import enforcer from './levelingCharts/enforcerLevelingChart.js';
+import lawman from './levelingCharts/lawmanLevelingChart.js';
+import preacher from './levelingCharts/preacherLevelingChart.js';
+import rancher from './levelingCharts/rancherLevelingChart.js';
 
 const baseMap = {
   Bandido: bandido,
@@ -44,6 +48,10 @@ const baseMap = {
   SamuraiWarrior: samuraiwarrior,
   Sorcerer: sorcerer,
   Sumo: sumo,
+  Soldier: soldier,
+  Geisha: geisha,
+  Kitsune: kitsune,
+  Enforcer: enforcer,
   'Trederran-Sergeant': strikeTeam,
   'Trederran-Engineer': strikeTeam,
   'Trederran-Legionnaire': strikeTeam,

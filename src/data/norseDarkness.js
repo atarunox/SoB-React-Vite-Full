@@ -25,6 +25,14 @@ const greek = (home) => {
 export const GREEK_DARKNESS = greek();
 
 export const NORSE_DARKNESS = [
+  // Depths of Darkness card supplement (its Norse half), scanned 31 December 2026.
+  card('Cold Fury', ['Boost', 'Combat'], 'Whenever the Hold Back the Darkness roll is failed, put a Sanity marker here. All Enemies are +1 Damage on their Attacks for each Sanity marker here. Discard at the end of a Fight.', { copies: 2, ...stay }),
+  card('Crack of Thunder', ['Thunderforged'], 'All Heroes must make a Strength 5+ test. If successful, gain 15 XP. If failed, take a number of Hits equal to your Hero Level that do D8 Damage each. These Hits ignore Armor.',
+    { rules: ['Each Hero: Strength 5+. If passed, gain 15 XP.', { plain: 'If failed, take a number of Hits equal to your Hero Level that do D8 Damage each. These Hits ignore Armor.', when: { hero: 'fail' } }] }),
+  card('Uncontrolled Rage', ['Insanity'], 'Attach this card to a Random Hero. While attached, at the start of your Activation each Turn, take 1 Horror Hit for each Grit and Ability Token you have. Discard when the Darkness crosses into a new Stage of the Depth Track.', stay),
+  card('Icy Vengeance', ['Boost', 'Undead'], 'All Undead Enemies gain +1 Health and Retribution (1): whenever an adjacent Hero assigns a Hit to this Enemy, it deals 1 basic Hit back to that Hero (1 Damage each).', boost('Undead', { health: 1 })),
+  card('A Bitter Cold', ['Weather', 'Ice'], 'Any time a Hero would Recover a Grit, place it here instead. Discard when there are more Grit here than there are Heroes in the Hero Party.', stay),
+  card('Sinister Illusions', ['Insanity', 'Magik'], 'Every Hero takes a number of Hits equal to their own Spirit. These Hits do D6 Damage each.', { flavor: 'Your friends turn to you with dead faces, and you lash out.', rules: [plain('Every Hero takes a number of Hits equal to their own Spirit. These Hits do D6 Damage each.')] }),
   // Prometheon Defenders Mission Pack, scanned 31 December 2026.
   card('Ancient Secrets', ['Targa', 'Ancient'], 'Remove D6 Archive markers from the Depth Track. For each marker removed in this way, every Hero takes 2 Wounds and 2 Sanity Damage, ignoring Defense/Willpower. If no markers were removed, instead add D3 Growing Dread cards to the stack.',
     { copies: 2, rules: [plain('Remove D6 Archive markers from the Depth Track.'), act('For each marker removed: every Hero', 'Take 2 Wounds, ignoring Defense. Take 2 Sanity Damage, ignoring Willpower.'), act('No markers were removed', 'Draw D3 Growing Dread cards.')] }),

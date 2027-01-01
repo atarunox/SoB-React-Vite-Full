@@ -59,6 +59,20 @@ export const VALLEY_ARTIFACTS = [
 ];
 
 export const SPANISH_ARTIFACTS = [
+  // Spanish Fort Artifacts #2 card supplement (15 cards), scanned 31 December 2026.
+  spa('navigation_charts', 'Navigation Charts', 'None', ['Map'], 400, ['You may start each Adventure with 1 extra Grit.', 'Once per Campaign Round of a Perilous Expedition, you may Re-roll 1 Expedition Move dice.'], twice),
+  spa('guards_plate', "Guard's Plate", 'Torso', ['Clothing', 'Torso'], 625, ['Armor 5+', '+3 Health', '-1 Sanity'], slots(2, twice)),
+  spa('tower_key', 'Tower Key', 'None', ['Key'], 250, ['Discard while standing on a non-Gate End Cap space in the Spanish Fort. Gain D6 x 20 XP and remove that End Cap. It is now an open Door. The next Exploration Token revealed down this new path has a Clue on the D6 roll of 4+ (unless it already has a Clue).'], free),
+  spa('ring_of_renada', 'Ring of Renada', 'None', ['Ring'], 550, ['+1 Health', '+1 Sanity', '+2 Corruption Resistance']),
+  spa('dungeon_map', 'Dungeon Map', 'None', ['Map'], 200, ['Discard at any time to look at the top 3 cards of the Map Deck and put them back in any order. Then look at the top 2 Exploration Tokens and put 1 back on top and the other on the bottom of the stack.'], free),
+  spa('sword_of_castigor', 'Sword of Castigor', 'Hand Weapon', blade, 625, ['+1 Initiative', '+1 Combat', 'Your Combat Hits are +2 Damage against Enemies with Armor.'], slots(2)),
+  spa('sailors_holy_book', "Sailor's Holy Book", 'None', ['Holy', 'Book'], 700, ['Draw 2 Sermon cards and choose 1 to attach to this Book (if you do not have the Preacher Hero Class, re-draw).', 'Once per Turn, you may use 1 Ambition or 1 Grit to cast this Sermon using 2D6+2 for the Casting roll.'], needs('Spirit 3')),
+  spa('captains_pipe', "Captain's Pipe", 'None', [], 350, ['Once per Adventure, use 1 Dark Stone to roll a D6 and Recover that many Grit, divided between the Heroes as you see fit.'], ds),
+  spa('interrogators_gloves', "Interrogator's Gloves", 'Gloves', ['Clothing', 'Gloves'], 375, ['+1 Max Ambition', 'Whenever you kill an Enemy, Heal 1 Sanity.']),
+  spa('spanish_dog_armor', 'Spanish Dog Armor', 'None', ['Ally Upgrade'], 300, ['Use $100 to attach to any Animal Ally. That Ally then has 3 more Health and Armor 5+.'], free),
+  spa('mask_of_quatelal', "Mask of Qua'telal", 'Face', ['Aztec', 'Clothing', 'Face'], 1100, ['+1 Combat', '+1 Spirit', 'You are immune to the Fear ability.'], ds),
+  spa('blood_chalice', 'Blood Chalice', 'None', ['Darkness', 'Relic'], 650, ['Whenever any Shadow or Shade Enemy would be placed on the board (such as Creeping Shadows or Hell Shades), you may take any number of Wounds, that cannot be prevented in any way. For every 3 Wounds taken in this way, prevent 1 of those Enemies from being placed on the board.'], { ...free, darkStone: 2 }),
+  spa('seahold_lantern', 'Seahold Lantern', 'Light Source', ['Light Source', 'Fire'], 400, ['All Heroes are +1 Sanity.'], LIGHT),
   spa('governors_stamp', "Governor's Stamp", 'None', ['Stamp'], 650, ['Once per Camp Stay, you may Re-roll any single D6 (even if already Re-rolled).'], free),
   spa('the_light_of_faith', 'The Light of Faith', 'None', ['Holy', 'Charm'], 625, ['+2 Sanity', 'If you are Holy, it is 5 instead of 2.', 'At the end of each Adventure, you may remove 1 Corruption Point.']),
   spa('spanish_riding_boots', 'Spanish Riding Boots', 'Feet', ['Clothing', 'Boots'], 350, ['You may start each Adventure/Camp Stay with 1 extra Grit.']),

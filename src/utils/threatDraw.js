@@ -46,7 +46,8 @@ function sheetName(line, rules = '') {
   if (rules.includes('A ' + variant + ' is a ') ||
       (variant === 'Elder Wasteland Terralisk' && rules.includes('Ancient Menace')))
     return variants[variant];
-  return null;
+  // Typed before its sheet was scanned. It is found by name as soon as the sheet is in, and skipped until then.
+  return { 'Shadow Lurker': 'Shadow Lurkers', 'Feral Vampire Lord': 'Vampire Lord' }[line.name] || line.name;
 }
 
 export function sheetStats(cards, world, sheet, brutal, heroes) {
