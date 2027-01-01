@@ -13,6 +13,9 @@ export async function splitBattle(a,b,click) {
   await b.getByLabel('Mission objective').selectOption('fights');
   await click(b,'Start Adventure');
   await a.waitForFunction(()=>game.adventure.state.active);
+  // The tile numbers below are for a map without the Entrance, as in older saves.
+  await b.evaluate(()=>game.adventure.updateAdventure({mission:{...game.adventure.state.mission,tiles:[]}}));
+  await a.waitForFunction(()=>!game.adventure.state.mission.tiles.length);
   await click(b,'Explore');
   const press=(el,name)=>el.getByRole('button',{name,exact:true}).click();
   await press(a.getByRole('navigation',{name:'Player navigation'}),'Map');

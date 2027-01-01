@@ -19,8 +19,11 @@ export const tileImage = (row) => row?.image || tileCard(row)?.image || '';
 
 // A tile without a picture is a plain square.
 const PLAIN = { w: 4, h: 4, entry: [2, 4], spot: [2, 2], exits: [{ side: 'W', x: 0, y: 2, roll: '' }, { side: 'N', x: 2, y: 0, roll: '' }, { side: 'E', x: 4, y: 2, roll: '' }] };
+// The Entrance has no Map card. One Door leads on.
+const ENTRANCE = { w: 4, h: 4, entry: [2, 4], spot: [2, 2], exits: [{ side: 'N', x: 2, y: 0, roll: '' }] };
 /** { id, piece, turns } for an explored tile. `id` is null without a picture. */
 export function pieceOf(row, turn = 0) {
+  if (row?.key === 'start') return { id: null, piece: ENTRANCE, turns: 0 };
   const card = tileCard(row);
   // Mines and Blasted Wastes both have a "cross_passage".
   const key = card && (MAP_DECKS['Blasted Wastes'].includes(card) ? 'bw_' : '') + card.id;

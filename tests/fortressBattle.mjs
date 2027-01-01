@@ -12,12 +12,12 @@ export async function fortressBattle(player,dm,click){
   await player.waitForFunction(()=>game.adventure.state.active);
   await press('Map');
   await press('Draw Map Tile');
-  for(const p of [dm,player]) await p.waitForFunction(()=>game.adventure.state.mission.tiles.length===1);
+  for(const p of [dm,player]) await p.waitForFunction(()=>game.adventure.state.mission.tiles.length===2);
   // Force the repeat card on a real tile without depending on shuffle order.
   await dm.evaluate(async c=>{
     const m=game.adventure.state.mission;
     await game.adventure.updateAdventure({mission:{...m,pending:{
-      world:'Forbidden Fortress',tile:1,entry:{name:c.name,key:c.id},card:JSON.stringify(c),drawId:'retry',rolls:[]
+      world:'Forbidden Fortress',tile:2,entry:{name:c.name,key:c.id},card:JSON.stringify(c),drawId:'retry',rolls:[]
     }}});
   },fortressEncounters.find(c=>c.id==='fortress_ittan_momen_attack'));
   await press('Encounters');

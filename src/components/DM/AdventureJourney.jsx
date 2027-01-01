@@ -24,7 +24,9 @@ import { threatPool } from '../../utils/threatDraw';
 import { startThreat } from '../../utils/threatGroups';
 import { calculateCurrentStats } from '../../utils/calculateStats';
 import { victory } from '../../utils/battle.mjs';
-import { drawCard, journeyChange, objectives, progress, rollCheck, skillTest, tableResult } from '../../utils/mission.mjs';
+import { drawCard, explored, journeyChange, objectives, progress, rollCheck, skillTest, tableResult } from '../../utils/mission.mjs';
+import { startOf } from '../../utils/startMap';
+import { missionById } from '../../data/missions';
 import { endAdventure } from '../../utils/adventureEffects';
 import { explorePatch, lanternHolder, placeKey } from '../../utils/positions';
 import { darknessWon, moveDarkness, nextDepth } from '../../utils/depthTrack';
@@ -287,7 +289,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
   }
 
   const mapLink = <button className="btn route-link" onClick={()=>openDrawer('map')}>
-    View Map · {m.tiles.length} {m.tiles.length===1?'tile':'tiles'} →
+    View Map · {explored(m).length} {explored(m).length===1?'tile':'tiles'} explored →
   </button>;
   return <fieldset disabled={busy} className="explore-journey">
     {error && <p role="alert">{error}</p>}
@@ -328,6 +330,8 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
       </button>}
       {!fighting && !p && !last && !failed && hasNewWay(state) &&
         <p>Choose <b>Draw Map Tile</b> to start the map. Everyone will see the first tile.</p>}
+      {last?.start && !p && !fighting && !failed && <p>The Heroes start on {m.tiles.length > 1 ? `${m.tiles[0].name}, which leads straight to ${m.tiles.slice(1).map(t=>t.name).join(' and ')}` : m.tiles[0].name}. Choose <b>Draw Map Tile</b> to explore.</p>}
+      {!last && startOf(missionById(m.card)).on === false && <p>This Mission prints its own starting map. Build it on the table, and draw the tiles you want to track here.</p>}
       {last?.note && <p>{last.passage ? 'No other Door was open, so a Cross Passage goes down first, then this tile.' : last.note}</p>}
       {failed && <button className={button} onClick={()=>openDrawer('adventure')}>Darkness won · View Adventure →</button>}
     </>}

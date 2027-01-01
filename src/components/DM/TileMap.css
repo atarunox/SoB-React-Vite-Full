@@ -79,3 +79,5 @@
 .tile-occupancy .tile-piece {padding:4px 7px;font-size:.9rem}
 .tile-map .board-figure circle.acting-ring {stroke:#087544;fill:none}
 .tile-map .tile-piece[aria-current=step] {box-shadow:inset 0 0 0 3px #087544}
+
+.tile-board .entrance {text-anchor:middle;fill:#fff3d4;font-weight:bold;pointer-events:none}

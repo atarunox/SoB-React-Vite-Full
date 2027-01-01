@@ -1,5 +1,7 @@
 import HeroBattleReport from '../components/HeroBattleReport';
 import Campaigns from '../components/Campaigns';
+import {choosingHero} from '../utils/joinLink';
+import LanternDuty from '../components/LanternDuty';
 import {campaignStorage,named,campaign} from '../utils/campaignStorage.js';
 // src/screens/HeroScreen.jsx
 const OnceTracker=React.lazy(()=>import('../components/OnceTracker'));
@@ -212,7 +214,7 @@ export default function HeroScreen({startDM=false}) {
   if ((!activeHero || creating) && !dm) return <div className="max-w-lg mx-auto bg-amber-50 p-6 text-center">
     {!creating && named && <div className="campaign-landscape">{campaign.name}</div>}
     <p className="font-bold mb-4">{posse.length ? 'Choose a hero' : 'Start your posse'}</p>
-    <HeroSelector onCreated={created} placeholder="Choose a hero…" creating={creating} onCreatingChange={setCreating} />
+    <HeroSelector autoSelectFirst={!choosingHero()} onCreated={created} placeholder="Choose a hero…" creating={creating} onCreatingChange={setCreating} />
     {!creating && <Campaigns held={!!heldHits.length}/>}
     <RecoveryPanel />
     <button className="btn mt-4" onClick={()=>setMode('DM')}>Open DM mode</button>
@@ -235,6 +237,7 @@ export default function HeroScreen({startDM=false}) {
     </div>
     <EncounterPrompt buttonRef={voteButton} posse={active} mine={resolvedHeroId} hidden={dm} />
     <KnockedOut posse={active} mine={resolvedHeroId} dm={dm || mode==='Both'} manual={diceMode==='manual'} />
+    {state.active && holdsLantern && !dm && <LanternDuty posse={active} manual={diceMode==='manual'} />}
     <div className="tracker-body">
       <main className="tracker-pane" ref={playerPane} aria-hidden={dm} inert={dm?'':undefined}>
         {activeHero && playerVisited && <div style={paneStyle} className={scale<1?'scaled-down':undefined}>

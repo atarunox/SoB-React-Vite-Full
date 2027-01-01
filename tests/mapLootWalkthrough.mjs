@@ -26,13 +26,16 @@ export async function drawWithLoot(player,dm,click) {
   await dm.getByLabel('Printed Mission (optional)').selectOption({label:'Missing Patrol'});
   await click(dm,'Start Adventure');
   await player.waitForFunction(()=>game.adventure.state.active);
+  // Missing Patrol starts in the Canyons. This test draws from the Mines.
+  await dm.waitForFunction(()=>game.world.world==='The Canyons');
+  await dm.evaluate(()=>game.world.setWorld('Mines'));
+  await player.waitForFunction(()=>game.world.world==='Mines' && game.adventure.state.mission.tiles.map(t=>t.name).join()==='The Canyons Entrance');
   await click(player,'Map');
-  await player.getByText(/No tiles yet/).waitFor();
   const draw=p=>p.getByRole('button',{name:'Draw Map Tile',exact:true});
   assert.equal(await draw(player).count(),0);
   assert.equal(await draw(dm).count(),0);
   await dm.locator('.next-step').filter({hasText:'First tile'}).waitFor();
-  await dm.getByRole('button',{name:/View Map · 0 tiles/}).click();
+  await dm.getByRole('button',{name:/View Map · 0 tiles explored/}).click();
   await draw(dm).waitFor();
   const expectLoot=async()=>{
     for(const p of [dm,player]) assert.deepEqual(await loot(p),original);
@@ -50,7 +53,7 @@ export async function drawWithLoot(player,dm,click) {
       return img.decode();
     })));
     for(const [i,name] of names.entries()){
-      const card=cards.getByRole('button',{name:'View card '+(i+1)+' · '+name,exact:true});
+      const card=cards.getByRole('button',{name:'View card '+(i+2)+' · '+name,exact:true});
       await card.locator('img').evaluate(img=>img.decode());
       assert.equal(await card.locator('.tile-sticker').innerText(),name==='Long Passage'?'P3':'JA3');
     }
@@ -78,7 +81,7 @@ export async function drawWithLoot(player,dm,click) {
   await expectLoot();
   await click(dm,'Encounters');
   assert.equal(await draw(dm).count(),0);
-  await dm.getByRole('button',{name:/View Map · 0 tiles/}).click();
+  await dm.getByRole('button',{name:/View Map · 0 tiles explored/}).click();
   await drawMine('long_passage');
   for(const p of [dm,player]) await seeMap(p,['Long Passage']);
   await click(dm,'Clear passage');

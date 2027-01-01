@@ -17,9 +17,13 @@ export const isKO = (hero) => koCharts(hero).length > 0;
 export const startingRevives = (heroes) => ({ 1: 2, 2: 1, 3: 1, 5: 1 })[heroes] ?? 0;
 export function revivesLeft(state, heroes) {
   if (!state?.active || !state.mission) return 0;
-  return Math.max(0, Number(state.mission.revives ?? startingRevives(heroes)) || 0);
+  const { revives, revivesFor } = state.mission;
+  // `revivesFor` is the number of Heroes the count was last written for. When one joins or leaves, the table for the
+  // new number applies, less what was already used. Nothing is saved, so going back and forth cannot win a token.
+  const moved = revivesFor == null ? 0 : startingRevives(heroes) - startingRevives(revivesFor);
+  return Math.max(0, (Number(revives ?? startingRevives(heroes)) || 0) + moved);
 }
-export const setRevives = (state, n) => ({ mission: { ...state.mission, revives: Math.max(0, Math.min(9, n)) } });
+export const setRevives = (state, n, heroes) => ({ mission: { ...state.mission, revives: Math.max(0, Math.min(9, n)), ...(heroes ? { revivesFor: heroes } : {}) } });
 
 /** Full Health and Sanity, 1 Grit, and no Injury or Madness roll. */
 export function tokenPatch(hero) {
@@ -32,7 +36,7 @@ export function tokenPatch(hero) {
 /** Spend a Posse token, for commitInventory: the Hero and the Adventure change together or not at all. */
 export function useToken(hero, state, heroes) {
   const left = revivesLeft(state, heroes), patch = tokenPatch(hero);
-  return patch && left ? { heroes: [patch], town: setRevives(state, left - 1) } : null;
+  return patch && left ? { heroes: [patch], town: setRevives(state, left - 1, heroes) } : null;
 }
 /** The Fortune Teller's token. Only its owner can use it. */
 export function ownToken(hero) {

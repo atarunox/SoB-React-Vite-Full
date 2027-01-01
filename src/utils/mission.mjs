@@ -3,13 +3,14 @@ export const objectives = {
   fights: 'Win fights', clues: 'Collect clues',
 };
 
-export function newMission({goal, target, title, card, modes, mine, saved, revives, home}) {
+export function newMission({goal, target, title, card, modes, mine, saved, revives, revivesFor, home, tiles}) {
   return {
     id: globalThis.crypto?.randomUUID?.() || String(Date.now()), rev: 0,
     goal: Object.hasOwn(objectives, goal) ? goal : 'free',
     target: Math.max(1, Math.min(99, Math.floor(Number(target)) || 1)),
-    title: title?.trim() || '', card: card || null, modes: modes || null, tiles: [], encounters: [], clues: 0, fights: 0, pending: null,
+    title: title?.trim() || '', card: card || null, modes: modes || null, tiles: Array.isArray(tiles) ? tiles : [], encounters: [], clues: 0, fights: 0, pending: null,
     ...(Number.isInteger(revives) ? {revives} : {}),
+    ...(revivesFor > 0 ? {revivesFor} : {}),
     // The Threat, Darkness and Growing Dread decks on the table, kept through every Gate.
     ...(home ? {home} : {}),
     // Hexcrawl: the Mine on the Overland Map, and whether its saved map is used.
@@ -17,8 +18,10 @@ export function newMission({goal, target, title, card, modes, mine, saved, reviv
   };
 }
 
+/** Map Tiles the Heroes found. The ones they started on do not count. */
+export const explored = (m) => m.tiles.filter(t => !t.start);
 export function progress(m) {
-  return { tiles:m.tiles.length, encounters:m.encounters.filter(e => e.world !== 'Complication').length, fights:m.fights, clues:m.clues }[m.goal] ?? 0;
+  return { tiles:explored(m).length, encounters:m.encounters.filter(e => e.world !== 'Complication').length, fights:m.fights, clues:m.clues }[m.goal] ?? 0;
 }
 
 export function journeyChange({state, updateAdventure}, changes, track = {}) {

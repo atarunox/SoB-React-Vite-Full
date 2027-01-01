@@ -73,8 +73,8 @@ function Sheet({ hero, posse, dm, manual, close }) {
     </>}
     {stage === 'heal' && <Heal {...{ hero, manual, busy, act }} />}
     {stage !== 'choose' && hero.ko?.how !== 'amulet' && <button type="button" className="ko-back" disabled={busy} onClick={() => act(cancelRecovery)}>Go back to the choices</button>}
-    {dm && state.active && state.mission && <div className="ko-split ko-count"><button type="button" aria-label="One less Revive Token" disabled={busy || !tokens} onClick={() => mission((_, s) => ({ heroes: [], town: setRevives(s, revivesLeft(s, posse.length) - 1) }), [])}>−</button>
-      <b>Posse Revive Tokens: {tokens}</b><button type="button" aria-label="One more Revive Token" disabled={busy} onClick={() => mission((_, s) => ({ heroes: [], town: setRevives(s, revivesLeft(s, posse.length) + 1) }), [])}>+</button></div>}
+    {dm && state.active && state.mission && <div className="ko-split ko-count"><button type="button" aria-label="One less Revive Token" disabled={busy || !tokens} onClick={() => mission((_, s) => ({ heroes: [], town: setRevives(s, revivesLeft(s, posse.length) - 1, posse.length) }), [])}>−</button>
+      <b>Posse Revive Tokens: {tokens}</b><button type="button" aria-label="One more Revive Token" disabled={busy} onClick={() => mission((_, s) => ({ heroes: [], town: setRevives(s, revivesLeft(s, posse.length) + 1, posse.length) }), [])}>+</button></div>}
   </HeroSheet>;
 }
 

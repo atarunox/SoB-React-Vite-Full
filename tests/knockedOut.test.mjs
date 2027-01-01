@@ -46,3 +46,17 @@ test('a standing Hero can help, and earns the optional 25 XP once an Adventure',
   assert.equal(canEarnHelp(r.town && { ...state, ...r.town }, bob), false);
   assert.deepEqual([helpUp(hero(), bob, state, false).heroes[1], helpUp(hero(), { ...bob, currentSanity: 0 }, state, true)], [null, null]);
 });
+test('Revive Tokens follow Heroes who join or leave during the Adventure, less the ones used', () => {
+  const at = (revives, revivesFor) => ({ active: true, mission: newMission({ goal: 'free', revives, revivesFor }) });
+  // Started alone with 2. A second Hero joins: 1. A fourth: none. Back to one: 2 again.
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map((n) => revivesLeft(at(2, 1), n)), [2, 1, 1, 0, 1, 0]);
+  assert.deepEqual([revivesLeft(at(0, 4), 5), revivesLeft(at(0, 4), 3)], [1, 1]);
+  // One of the two used while alone, then a friend joins: none left. They leave: 1, not 2.
+  const used = { ...at(2, 1), ...useToken(hero(), at(2, 1), 1).town };
+  assert.deepEqual([revivesLeft(used, 1), revivesLeft(used, 2), revivesLeft(used, 1)], [1, 0, 1]);
+  // Used after they joined. Someone leaving gives back the difference only.
+  const later = { ...at(2, 1), ...useToken(hero(), at(2, 1), 2).town };
+  assert.deepEqual([revivesLeft(later, 2), revivesLeft(later, 1), revivesLeft(later, 4)], [0, 1, 0]);
+  // An Adventure saved before this keeps its number.
+  assert.equal(revivesLeft(at(1), 4), 1);
+});

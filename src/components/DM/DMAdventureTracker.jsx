@@ -5,6 +5,8 @@ import { useHouseRules } from '../../utils/houseRules';
 import { journeyChange } from '../../utils/mission.mjs';
 import { missionById, missionWorld } from '../../data/missions';
 import { startingRevives } from '../../utils/knockedOut';
+import HeroCount from './HeroCount';
+import { startMap, startOf } from '../../utils/startMap';
 import { homeOf } from '../../utils/threatDraw';
 import { startModes } from '../../utils/adventureModes';
 import { resizeTrack, trackForLength, spaceName, darknessWon, missionStart, shortSpace } from '../../utils/depthTrack';
@@ -103,13 +105,14 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
     setStarting(true);
     // The last Adventure may have ended past a Gate. A Mine starts in the Mines.
     const printed = missionById(configDraft.card);
-    const begins = missionWorld(printed) || (world === 'Forbidden Fortress' && /Mine Entrance/.test(printed?.setup) ? 'Mines'
+    const begins = startOf(printed).world || missionWorld(printed) || (world === 'Forbidden Fortress' && /Mine Entrance/.test(printed?.setup) ? 'Mines'
       : mine && (!printed || /Mine Entrance/.test(printed.setup)) ? 'Mines' : world);
     const config = {
       start,
       home: homeOf(begins),
       ...configDraft,
-      revives: startingRevives(posse.length),
+      ...startMap(printed, begins, posse, mine),
+      revives: startingRevives(posse.length), revivesFor: posse.length,
       mine: mine || null, saved: !!mine && configDraft.saved !== false,
       modes: startModes(configDraft.modes, posse, Math.random, configDraft.card),
       lanternBearerId: state.lanternBearerId,
@@ -137,7 +140,8 @@ export default function DMAdventureTracker({ posse: posseProp = [], world, openD
   if (!state.active) {
     return (
       <div className="dm-explore explore-setup">
-        <header><h2>New adventure</h2><p>{world} · {posse.length} {posse.length===1?'hero':'heroes'}</p></header>
+        <header><h2>New adventure</h2><p>{world}</p></header>
+        <HeroCount />
         <MissionSetup draft={configDraft} setDraft={setConfigDraft} previous={state.mission} normalHold={normalHold} heroes={posse} />
         <details className="explore-box">
           <summary>Adventure settings · {(configDraft.trackLength ?? 16) - 1} numbered spaces</summary>

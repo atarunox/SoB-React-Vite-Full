@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
 import { localMode } from './firebase/firebaseConfig';
 import './index.css';
+import JoinGate from './components/JoinGate';
 
 const Gate = !localMode && import.meta.env.VITE_REQUIRE_MEMBERSHIP === '1'
   ? React.lazy(() => import('./firebase/MemberGate'))
@@ -11,7 +12,7 @@ const Gate = !localMode && import.meta.env.VITE_REQUIRE_MEMBERSHIP === '1'
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <React.Suspense fallback={<p role="status">Loading…</p>}>
-      <Gate><App /></Gate>
+      <Gate><JoinGate><App /></JoinGate></Gate>
     </React.Suspense>
   </React.StrictMode>
 );

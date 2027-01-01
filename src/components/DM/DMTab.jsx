@@ -431,7 +431,7 @@ export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot
   const extra = sections.slice(shortcuts.length);
   const exploring = currentDrawer==='adventure' && adventureState.active && adventureState.mission;
   const tools = <details className="dm-tools">
-    <summary>{posseCount} {posseCount===1?'hero':'heroes'} · Lvl {highestHeroLevel}</summary>
+    <summary>{posseCount} of 6 heroes · Lvl {highestHeroLevel}</summary>
     {drifterInPosse && <p>Drifter present</p>}
     <WorldDrawer value={world} onChange={setWorld} compact />
 

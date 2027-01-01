@@ -1,4 +1,6 @@
 import {AutoCheckpoint} from './components/Campaigns';
+import InviteOnce from './components/InvitePlayers';
+import {choosingHero,choseHero} from './utils/joinLink';
 // src/App.jsx
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
@@ -25,13 +27,14 @@ function Home({startDM}) {
   const hero = posse.find(h => (h.id || h.localId) === activeHeroId) || null;
 
   React.useEffect(() => {
-    if (!hero && posse.length) {
+    if (hero) choseHero();
+    else if (posse.length && !choosingHero()) {
       const first = posse[0];
       setActiveHeroId(first.id || first.localId);
     }
   }, [hero, posse, setActiveHeroId]);
 
-  return <HeroScreen startDM={startDM} />;
+  return <><HeroScreen startDM={startDM} /><InviteOnce /></>;
 }
 
 function AppShell() {

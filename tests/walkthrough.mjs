@@ -220,7 +220,7 @@ try {
   try { await click(b, 'Draw Map Tile'); }
   finally { await b.evaluate(()=>{Math.random=window.originalRandom;}); }
   await a.waitForFunction(() => game.adventure.state.depth === 1);
-  assert.equal(await a.evaluate(() => game.adventure.state.mission.tiles[0].world), 'Mines');
+  assert.equal(await a.evaluate(() => game.adventure.state.mission.tiles.at(-1).world), 'Mines');
   await Promise.all([
     a.evaluate(() => game.adventure.advanceDepth()),
     b.evaluate(() => game.adventure.advanceDarkness()),

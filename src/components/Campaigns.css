@@ -27,3 +27,17 @@
 .campaign-menu summary {cursor:pointer;min-height:44px;padding:10px 0;font-weight:bold}
 .campaign-menu details .btn {width:100%;margin:6px 0}
 .campaign-menu input {min-width:0;max-width:100%}
+
+.invite,.join-page {display:grid;gap:12px;justify-items:stretch}
+.invite svg {width:min(100%,290px);justify-self:center;border:1px solid var(--rule);border-radius:8px}
+.invite a {overflow-wrap:anywhere;font-size:.9rem}
+.join-page {max-width:480px;margin:auto;color:var(--ink)}
+.join-page h1 {font:700 1.5rem var(--display)}
+.hero-count {border:1px solid var(--rule);border-radius:8px;padding:0 10px;margin-bottom:10px;color:var(--ink)}
+.hero-count summary {min-height:44px;padding:10px 0;cursor:pointer}
+.hero-count ul {list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.hero-count li {display:flex;justify-content:space-between;align-items:center;gap:10px;overflow-wrap:anywhere}
+.hero-count li .btn {min-height:44px}
+.hero-count details > .btn {width:100%;margin-bottom:10px}
+.hero-count p {font-size:.94rem;margin-bottom:8px}
+.hero-count [role=alert] {color:#871e19;font-weight:bold;padding-top:10px}

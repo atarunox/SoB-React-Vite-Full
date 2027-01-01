@@ -10,3 +10,5 @@
 .action-sheet .ko-split button { flex: none; width: 48px; font-size: 1.3rem; }
 .ko-count { padding-top: 10px; border-top: 1px solid var(--rule); }
 .action-sheet .ko-back { width: 100%; margin-top: 12px; }
+.lantern-duty { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px; margin: 0; padding: 8px 14px; border: 0; background: #3b2a17; color: #ffe9bd; font: 1rem/1.2 system-ui, sans-serif; text-align: left; }
+.lantern-duty.due { background: #f6c344; color: #2b1a05; }

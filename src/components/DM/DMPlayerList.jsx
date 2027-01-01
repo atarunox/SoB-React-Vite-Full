@@ -5,6 +5,7 @@ import { usePosse } from "../../context/PosseContext";
 import { calculateCurrentStats } from '../../utils/calculateStats';
 import { activeConditions, isDead, owedRolls } from '../../utils/heroConditions';
 import DMChartPanel from './DMChartPanel';
+import HeroCount from './HeroCount';
 import './Players.css';
 
 const getId = h => h.id ?? h.localId;
@@ -111,6 +112,7 @@ export default function DMPlayerList({ posse = [] }) {
   return (
     <div className="dm-players">
       <h2>Active heroes · {posseDedupe.length}</h2>
+      <HeroCount />
       {!posseDedupe.length && <p>No active heroes. Add or activate a hero in Posse.</p>}
       <ul>
         {posseDedupe.map(hero=><PlayerCard key={getId(hero) ?? hero.name} hero={hero}

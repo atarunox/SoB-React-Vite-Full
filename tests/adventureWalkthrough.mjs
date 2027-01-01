@@ -27,7 +27,7 @@ export async function journey(a,b,click,raceCommits) {
   await b.getByRole('heading',{name:'Mission route'}).waitFor();
   const route = b.locator('.dm-explore:visible .tile-map');
   // A dead-end draw also places a Cross Passage. Check every face and board piece.
-  const tiles = await b.evaluate(() => game.adventure.state.mission.tiles.map(t => t.name));
+  const tiles = await b.evaluate(() => game.adventure.state.mission.tiles.filter(t => !t.start).map(t => t.name));
   assert.deepEqual(tiles, ['Cross Passage', 'Vampire Nest']);
   for (const selector of ['button[aria-label^="View card"] img', 'svg image']) {
     const images = route.locator(selector);

@@ -108,7 +108,7 @@ function MineSheet({ ov, n, edit, readOnly }) {
     {!readOnly && mine.gates.length > 0 && <button type="button" className="btn" onClick={() => set(() => ({ gates: [] }))}>Clear Gates added by hand</button>}
     <h4>Map of {m.name}</h4>
     {tiles ? <><TileBoard tiles={tiles} pieces={[]} canPick={() => false} focus={1} />
-      <p>{plural(tiles.length, 'tile')} saved. They come back in the same places on the next visit.</p>
+      <p>{plural(tiles.filter((t) => !t.start).length, 'tile')} saved. They come back in the same places on the next visit.</p>
       {!readOnly && <button type="button" className="btn" onClick={() => window.confirm(`Forget the saved map of ${m.name}? The next visit starts a new one.`) && set(() => ({ layout: [] }))}>Forget this map</button>}
     </> : <p>Nothing explored yet. Tiles are saved when an Adventure here ends.</p>}
   </>;

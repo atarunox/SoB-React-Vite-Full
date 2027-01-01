@@ -1,4 +1,4 @@
-import { progress } from './mission.mjs';
+import { explored, progress } from './mission.mjs';
 import { darknessWon } from './depthTrack.js';
 
 // Destinations are suggestions only. Never draw, roll or advance on navigation.
@@ -12,5 +12,5 @@ export function exploreStep(state, drawer) {
   if (darknessWon(state)) return offer('Darkness won · Review mission','adventure');
   if (m.goal && m.goal !== 'free' && progress(m) >= m.target)
     return offer('Objective met · Review mission','adventure');
-  return offer(m.tiles.length ? 'Continue on map' : 'First tile · Open map','map');
+  return offer(explored(m).length ? 'Continue on map' : 'First tile · Open map','map');
 }

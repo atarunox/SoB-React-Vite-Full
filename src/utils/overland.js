@@ -58,7 +58,7 @@ export const closed = (ov, n) => Number(n) !== 20 && ['destroyed', 'overrun'].in
 export const homeWorld = (w) => (!w || w === 'City of the Ancients' || w === 'Mines' ? 'Mines' : w);
 /** Every Gate known in a Mine: { world, tiles } with how many tiles in it is, or null when it was noted by hand. */
 export function gatesOf(mine) {
-  const by = Object.fromEntries(mine.layout.map((t) => [t.u, t])), deep = (t) => (t ? 1 + deep(by[t.from]) : 0);
+  const by = Object.fromEntries(mine.layout.map((t) => [t.u, t])), deep = (t) => (t ? (t.start ? 0 : 1) + deep(by[t.from]) : 0);
   const found = [];
   for (const t of mine.layout) {
     if (t.from && by[t.from] && homeWorld(by[t.from].world) !== homeWorld(t.world)) found.push({ world: homeWorld(t.world), tiles: deep(by[t.from]) });
@@ -69,7 +69,7 @@ export function gatesOf(mine) {
 }
 
 /* ---------------- A Mine's saved map ---------------- */
-const ROW = ['key', 'name', 'world', 'advanced', 'note', 'passage', 'image'];
+const ROW = ['key', 'name', 'world', 'advanced', 'note', 'passage', 'image', 'start'];
 /** The saved tiles as an Adventure, so the same code draws them. */
 export function asAdventure(layout) {
   const at = Object.fromEntries(layout.map((t, i) => [t.u, i + 1])), out = { mission: { tiles: layout } };
@@ -96,11 +96,19 @@ export function layoutFrom(state, old = []) {
   return out;
 }
 
+// Maps saved before the Entrance was a Map Tile of its own: their first tile hangs on its Door.
+const ENTRY = { u: 'start', from: null, exit: null, door: null, turn: 0, spin: 0, dx: 0, dy: 0, shut: [], key: 'start', name: 'Mine Entrance', world: 'Mines', start: true };
+const withStart = (layout) => (!layout.length || layout.some((t) => t.u === 'start') ? layout : [ENTRY, ...layout.map((t) => (t.from ? t : { ...t, from: 'start', exit: 0 }))]);
+function savedLayout(state) {
+  const { layout } = mineState(overlandOf(state), state.mission.mine);
+  return state.mission.tiles[0]?.u === 'start' ? withStart(layout) : layout;
+}
+
 /** Saved tiles that can be explored next: { tile, on } where `on` is the tile number they hang on. */
 export function knownWays(state) {
   const m = state.mission;
   if (!m?.mine || !m.saved) return [];
-  const { layout } = mineState(overlandOf(state), m.mine), rows = m.tiles, have = rows.map((r) => r.u);
+  const layout = savedLayout(state), rows = m.tiles, have = rows.map((r) => r.u);
   if (!rows.length) return layout.filter((t) => !t.from).map((tile) => ({ tile, on: 0 }));
   return layout.filter((t) => t.from && !have.includes(t.u) && have.includes(t.from)).map((tile) => {
     const on = have.indexOf(tile.from) + 1;
@@ -145,10 +153,11 @@ export function hasNewWay(state) {
 /** Cards of the saved map are still on the table's list, so they are not drawn a second time. */
 export function drawnTiles(state) {
   const m = state.mission;
-  if (!m?.mine || !m.saved) return m.tiles;
+  const rows = m.tiles.filter((t) => t.key !== 'start');
+  if (!m?.mine || !m.saved) return rows;
   const have = new Set(m.tiles.map((t) => t.u)), cycle = {};
   for (const t of m.tiles) cycle[t.world] = t.cycle ?? 0;
-  return [...mineState(overlandOf(state), m.mine).layout.filter((t) => !have.has(t.u)).map((t) => ({ key: t.key, name: t.name, world: t.world, cycle: cycle[t.world] ?? 0 })), ...m.tiles];
+  return [...savedLayout(state).filter((t) => t.key !== 'start' && !have.has(t.u)).map((t) => ({ key: t.key, name: t.name, world: t.world, cycle: cycle[t.world] ?? 0 })), ...rows];
 }
 
 /* ---------------- Coming and going ---------------- */
@@ -165,8 +174,8 @@ export function leaveMine(state, result) {
   const ov = overlandOf(state), m = state.mission;
   if (!m?.mine) return state.overland || null;
   const mine = mineState(ov, m.mine);
-  const visit = { id: m.id, day: ov.day, title: m.title || 'Exploration', result, tiles: m.tiles.length };
-  return changeMine(ov, m.mine, { visits: [...mine.visits.filter((v) => v.id !== m.id), visit].slice(-20), layout: m.saved || !mine.layout.length ? layoutFrom(state, mine.layout) : mine.layout });
+  const visit = { id: m.id, day: ov.day, title: m.title || 'Exploration', result, tiles: m.tiles.filter((t) => !t.start).length };
+  return changeMine(ov, m.mine, { visits: [...mine.visits.filter((v) => v.id !== m.id), visit].slice(-20), layout: m.saved || !mine.layout.length ? layoutFrom(state, savedLayout(state)) : mine.layout });
 }
 
 /* ---------------- Notes the Posse shares ---------------- */

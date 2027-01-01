@@ -65,6 +65,7 @@ export default function TileBoard({ actingId, tiles, pieces, active, picked, can
           <g transform={`translate(${t.origin[0]} ${t.origin[1]}) rotate(${t.quarter * 90}) translate(${-t.pivot[0]} ${-t.pivot[1]})`}>
             {t.id ? <image href={pieceImage(t.id)} width={piece.w} height={piece.h} />
               : <rect className="plain" x=".1" y=".1" width={piece.w - 0.2} height={piece.h - 0.2} rx=".3" />}
+            {!t.id && /Entrance$/.test(t.name) && <text className="entrance" x={piece.w / 2} y={piece.h - 0.5} fontSize=".62">Entrance</text>}
             {(on || fitting === t.n) && <rect className="mark" x="0" y="0" width={piece.w} height={piece.h} rx=".4" strokeWidth={px(3)} />}
           </g>
         </g>;

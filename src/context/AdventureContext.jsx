@@ -263,7 +263,7 @@ export function AdventureProvider({ children }) {
   const rollHBtD = useCallback(async (dice, options, payment, saveLocal) => {
     const view = state;
     const {turn,darkness,lastRoll} = holdBack(view,dice,options);
-    const patch = {turn,darkness,lastRoll:payment ? {...lastRoll,rerolled:true} : lastRoll};
+    const patch = {turn,darkness,lastRoll:{...lastRoll,...(payment && {rerolled:true}),...(options.seen && {seen:options.seen})}};
     const unchanged = now => now.active && now.mission?.id === view.mission?.id &&
       now.mission?.card === view.mission?.card &&
       ['turn','lastRoll','depth','darkness','trackLength','lanternBearerId','hbtdThreshold',
@@ -317,6 +317,8 @@ export function AdventureProvider({ children }) {
       active: true,
       lanternBearerId: config.lanternBearerId ?? null,
       mission: newMission(config),
+      // How the starting Map Tiles join, and the Heroes on the first one.
+      ...(config.places || {}),
       // Persist the shared chart policy in the same write as the new track.
       playerCharts: current.current.playerCharts === true,
       recordOnly: current.current.recordOnly === true,

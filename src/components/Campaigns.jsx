@@ -10,6 +10,8 @@ import {useWorld} from '../context/WorldContext';
 import {campaignStorage,campaign,named} from '../utils/campaignStorage';
 import {manageSlot,snapshot,autoKey,storageBytes,checkedBackup,importCopy,cores,originalSlot,localSlots,watchSharedSlots,saveCopy,startCampaign,switchCampaign} from '../utils/campaigns';
 import {pendingCount,subscribe} from '../utils/saveStatus';
+import {Invite} from './InvitePlayers';
+import {inviteLater} from '../utils/joinLink';
 import './Campaigns.css';
 
 // One previous turn per campaign per browser.
@@ -82,6 +84,9 @@ function CampaignMenu({close,held}){
     if(originalSlot.local)return;
     return watchSharedSlots(rows=>{setShared(rows);setCloud('ready');},()=>setCloud('blocked'));
   },[]);
+  // Shared is the usual choice. Keep what the DM picked if the list arrives later.
+  const picked=useRef(false);
+  useEffect(()=>{if(cloud==='ready'&&!picked.current)setForm(old=>({...old,local:false}));},[cloud]);
   function show(view){setError('');setNotice('');setPage(view);}
   async function run(fn){
     if(busy || blocked)return;
@@ -126,7 +131,11 @@ function CampaignMenu({close,held}){
       if(page==='copy'||page==='restore'){
         const slot=page==='restore'?importCopy(name,incoming):saveCopy(name,{posse,state,field,world});
         setLocal(localSlots());show('list');setNotice('Saved '+slot.name+' on this device. Your current game is still open.');
-      }else if(canLeave())switchCampaign(await startCampaign(form));
+      }else if(canLeave()){
+        const slot=await startCampaign(form);
+        if(!slot.local)inviteLater(slot.id);
+        switchCampaign(slot);
+      }
     });
   }
   function source(key,label){
@@ -135,7 +144,7 @@ function CampaignMenu({close,held}){
   }
   const option=(key,label)=><label className="slot-toggle"><input type="checkbox" checked={form[key]}
     onChange={e=>change({[key]:e.target.checked})}/>{label}</label>;
-  const title={manage:'Manage campaign',list:'Campaigns',new:'Start new campaign',copy:'Save a copy',restore:'Recover campaign'}[page];
+  const title={invite:'Invite players',manage:'Manage campaign',list:'Campaigns',new:'Start new campaign',copy:'Save a copy',restore:'Recover campaign'}[page];
   return <HeroSheet {...{title,close,busy}}>
     <div className="campaign-menu">
       {page==='list'?<>
@@ -145,7 +154,8 @@ function CampaignMenu({close,held}){
           {current.archived && <p role="alert">This campaign is {current.deleted?'in Trash':'archived'}. Switch to another campaign to restore it.</p>}
           <p>{world} · {posse.length} {posse.length===1?'hero':'heroes'}{state.active?' · Turn '+state.turn:''}</p>
         </section>
-        <button className="btn btn-primary" onClick={()=>{change({name:''});show('new');}}>Start new campaign</button>
+        {!(named?campaign:originalSlot).local && !current.archived && <button className="btn" onClick={()=>show('invite')}>Invite players · QR code</button>}
+        <button className="btn btn-primary" onClick={()=>{change({name:'',local:cloud!=='ready'});picked.current=false;show('new');}}>Start new campaign</button>
         <button className="btn" disabled={busy||!canCopy || blocked} onClick={()=>{change({name:current.name.slice(0,43)+' copy'});show('copy');}}>Save a copy</button>
         {!canCopy && <p>{saveFailed?'Check the save warning before making a copy.':'Wait for all game data to sync before making a copy.'}</p>}
         <p>Games autosave separately. Switching reopens the app on this phone only. Finish any unsaved forms first.</p>
@@ -177,7 +187,7 @@ function CampaignMenu({close,held}){
         </details>}
         {cloud==='loading' && <p>Checking shared campaigns…</p>}
         {cloud==='blocked' && <p>Additional shared slots are unavailable. Check access and campaign rules. The original game still uses its existing paths.</p>}
-      </>:page==='manage'?<>
+      </>:page==='invite'?<><Invite/><button className="btn" onClick={()=>show('list')}>Back</button></>:page==='manage'?<>
         <h3>{selected.name}</h3>
         {!selected.local && <p>Changes apply to all enrolled phones. Shared games moved to Trash can be restored here.</p>}
         {selected.archived?<><button className="btn" onClick={()=>manage('restore')}>Restore campaign</button>
@@ -218,11 +228,11 @@ function CampaignMenu({close,held}){
               {[...new Set(MISSIONS.map(m=>m.pack))].sort().filter(p=>!WORLD_CARDS.some(c=>c.name===p)&&!p.startsWith('Forbidden Fortress')).map(p=>source('pack:'+p,p))}
             </details>
           </details>
-          <label>Save location<select value={form.local?'device':'cloud'} onChange={e=>change({local:e.target.value==='device'})}>
+          <label>Save location<select value={form.local?'device':'cloud'} onChange={e=>{picked.current=true;change({local:e.target.value==='device'});}}>
             <option value="device">This device only</option>
             {cloud==='ready' && <option value="cloud">Shared with all enrolled phones</option>}
           </select></label>
-          <p>{form.local?'A separate game in this browser. Clearing its storage removes local games.':'Other phones can open this game from Campaigns.'}</p>
+          <p>{form.local?'A separate game in this browser. Clearing its storage removes local games.':'You get a QR code for the players when it opens.'}</p>
           <label>Starting dice mode<select value={form.dice} onChange={e=>change({dice:e.target.value})}>
             <option value="auto">Automatic</option><option value="manual">Manual</option>
           </select></label>

@@ -51,6 +51,7 @@ export async function checkCampaigns(a,b,click){
   await a.getByLabel('Game type').selectOption({label:'One Shot'});
   await a.getByText(/^Expansions ·/).click();
   await a.getByLabel('Trederra',{exact:true}).uncheck();
+  await a.getByLabel('Save location').selectOption('device');
   await a.getByLabel('Starting dice mode').selectOption('manual');
   await a.getByLabel('Player phones only keep records').check();
   await go(a,'Create campaign');
@@ -90,9 +91,15 @@ export async function checkCampaigns(a,b,click){
   await menu(a);await button(a,'Start new campaign').click();
   await a.getByLabel('Campaign name').fill('Co-op');
   await a.getByLabel('Game type').selectOption({label:'One Shot'});
-  await a.getByLabel('Save location').selectOption('cloud');
+  assert.equal(await a.getByLabel('Save location').inputValue(),'cloud','shared is the usual choice');
   await go(a,'Create campaign');
-  await go(b,/^Co-op/);
+  const invite=a.getByRole('dialog',{name:'Invite players to Co-op'});
+  await invite.getByRole('img',{name:'QR code to join Co-op'}).waitFor();
+  const link=await invite.getByRole('link').getAttribute('href');
+  await invite.getByRole('button',{name:'Close'}).click();
+  await b.goto(link);
+  await go(b,'Join Co-op');
+  assert.equal(new URL(b.url()).search,'');
   await b.waitForFunction(()=>game.world.world==='Forbidden Fortress' && game.adventure.state.startOneShot);
   assert.equal(await b.evaluate(()=>game.posse.posse.length),0);
   await click(b,'Create your first hero');

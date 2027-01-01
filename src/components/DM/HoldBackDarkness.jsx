@@ -13,6 +13,8 @@ import { holdBackDice } from '../../utils/holdBack';
 import { usePosse } from '../../context/PosseContext';
 import { useAdventure } from '../../context/AdventureContext';
 import DepthEventCard from './DepthEventCard';
+import { useCombatState } from '../../hooks/useCombatState';
+import { holdDue, turnSeen } from '../../utils/holdDue';
 
 const LANTERN_ABILITIES = {
   mining_lantern: { label: 'Mining Lantern', desc: 'Once/turn: spend 2 Grit to reroll HBtD', reroll: true, gritCost: 2 },
@@ -21,10 +23,11 @@ const LANTERN_ABILITIES = {
   mine_void_lantern: { label: 'Void Lantern', desc: 'Use Peril Die for HBtD; doubles = D6 Horror Hits to bearer + 1 to others', perilDie: true },
 };
 
-function RollResult({ lastRoll, openDrawer }) {
+export function RollResult({ lastRoll, openDrawer, keep = false }) {
   if (!lastRoll) return null;
   const age = Date.now() - (lastRoll.timestamp || 0);
-  if (age > 60000) return null;
+  // A card still to draw stays on screen: a player may have rolled while the DM looked away.
+  if (!keep && age > 60000 && !lastRoll.landedOnGD && !lastRoll.landedOnBS) return null;
 
   return (
     <div className={`rounded-lg p-3 text-sm font-medium ${lastRoll.success ? 'bg-green-100 border border-green-300 text-green-800' : 'bg-red-100 border border-red-300 text-red-800'}`}>
@@ -64,25 +67,25 @@ export function useLanternBearers(posse, state) {
   return { lanternBearers, currentBearer };
 }
 
-/** The roll at the start of each turn, with everything it can set off. Shown on the Adventure and the Map page. */
-export default function HoldBackDarkness({ posse, world, manual, openDrawer }) {
+/** The roll itself, for the DM and for the phone of the Hero with the Lantern. */
+export function useHoldBack(posse, manual) {
   const adventure = useAdventure();
   const { state } = adventure;
+  const { battle: { field } } = useCombatState();
   const { saveAwards } = usePosse();
   const { currentBearer } = useLanternBearers(posse, state);
-  const lastMission = missionById(state.mission?.card);
   const lanternUsedThisTurn = !!state.lastRoll?.rerolled;
   const missionFailed = darknessWon(state) && state.active;
   const lanternAbility = LANTERN_ABILITIES[cardIdOf(currentBearer?.lantern)];
   const usesPerilDie = lanternAbility?.perilDie || false;
   const rollDarkness = useCallback(async (dice, payment = null) => {
     const rolled = dice || await holdBackDice(usesPerilDie);
-    return adventure.rollHBtD(rolled, {rolledBy:currentBearer?.heroName || 'DM',peril:usesPerilDie,reroll:!!payment},payment,saveAwards);
-  }, [adventure, currentBearer, usesPerilDie, saveAwards]);
+    return adventure.rollHBtD(rolled, {rolledBy:currentBearer?.heroName || 'DM',peril:usesPerilDie,reroll:!!payment,seen:turnSeen(state,field)},payment,saveAwards);
+  }, [adventure, state, field, currentBearer, usesPerilDie, saveAwards]);
   const handleRoll = useCallback(() => {
     const dice = manual && exploreDice(2,'Hold Back the Darkness',usesPerilDie);
-    if (manual && !dice) return;
-    rollDarkness(dice);
+    if (manual && !dice) return undefined;
+    return rollDarkness(dice);
   }, [rollDarkness, usesPerilDie, manual]);
   const handleRerollHBtD = useCallback(() => {
     if (!currentBearer || !lanternAbility?.reroll) return;
@@ -100,11 +103,21 @@ export default function HoldBackDarkness({ posse, world, manual, openDrawer }) {
 
     const dice = manual && exploreDice(2,'Reroll darkness',usesPerilDie);
     if (manual && !dice) return;
-    rollDarkness(dice, {id:heroId, hero, cost:gritCost});
+    return rollDarkness(dice, {id:heroId, hero, cost:gritCost});
   }, [currentBearer, lanternAbility, posse, rollDarkness, usesPerilDie, manual]);
+  return { roll: handleRoll, reroll: handleRerollHBtD, currentBearer, lanternAbility, usesPerilDie, missionFailed, due: holdDue(state, field),
+    canReroll: !!lanternAbility?.reroll && !!state.lastRoll && !lanternUsedThisTurn };
+}
+
+/** The roll at the start of each turn, with everything it can set off. Shown on the Adventure and the Map page. */
+export default function HoldBackDarkness({ posse, world, manual, openDrawer }) {
+  const { state } = useAdventure();
+  const lastMission = missionById(state.mission?.card);
+  const { roll, reroll, currentBearer, lanternAbility, usesPerilDie, missionFailed, due, canReroll } = useHoldBack(posse, manual);
   return (
       <section className="explore-box">
-        <button className="btn w-full" onClick={handleRoll} disabled={missionFailed}>
+        {due && <p role="status"><strong>New turn.</strong> {currentBearer ? `${currentBearer.heroName} can also roll this on their own phone.` : 'Nobody carries a Lantern, so the DM rolls.'}</p>}
+        <button className={due ? 'btn btn-primary w-full' : 'btn w-full'} onClick={roll} disabled={missionFailed}>
           {manual ? 'Enter' : 'Roll'} Hold Back the Darkness
         </button>
         <p>{currentBearer?.heroName || 'DM'} · {usesPerilDie ? '2 Peril dice' : '2D6'} · Target {holdTarget(state)}+</p>
@@ -116,8 +129,8 @@ export default function HoldBackDarkness({ posse, world, manual, openDrawer }) {
           <strong>{h.name} · Life Drain.</strong> Other non-Vampire Heroes on the same Map Tile take 1 Sanity Damage, ignoring Willpower. {h.name} Heals that much Sanity.</p>)}
         {state.lastRoll?.success && <TrustyLantern key={state.lastRoll.timestamp} posse={posse} maxGritOf={maxGritOf} />}
         {lanternAbility && <p>{lanternAbility.desc}</p>}
-        {lanternAbility?.reroll && state.lastRoll && !lanternUsedThisTurn &&
-          <button className="btn w-full" onClick={handleRerollHBtD} disabled={missionFailed}>
+        {canReroll &&
+          <button className="btn w-full" onClick={reroll} disabled={missionFailed}>
             {lanternAbility.label} · Reroll for {lanternAbility.gritCost || 1} Grit
           </button>}
       </section>
