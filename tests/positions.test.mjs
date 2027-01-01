@@ -34,12 +34,12 @@ test('a model on the edge is on both tiles', () => {
   for (const n of [1, 2]) assert.equal(horrorReach({ ...board(4), 'at:ann': [n], 'at:g': [1, 2] }, ann, pack(), 'tile'), 'yes');
 });
 
-test('exploring takes the Posse along and leaves the others behind', () => {
+test('exploring moves nobody: the new tile joins the one most Heroes are on', () => {
   const s = board(4, { 'at:ann': [2], 'at:bob': [2] });
   const patch = explorePatch(s, posse);
-  assert.deepEqual(patch, { 'link:5': [2], 'at:ann': null, 'at:bob': null, 'at:cy': [4] });
+  assert.deepEqual(patch, { 'link:5': [2], 'at:ann': [2], 'at:bob': [2], 'at:cy': [4] });
   const next = { ...board(5), ...patch };
-  assert.deepEqual([placeOf(next, 'ann'), placeOf(next, 'cy'), linksOf(next, 5)], [[5], [4], [2]]);
+  assert.deepEqual([placeOf(next, 'ann'), placeOf(next, 'cy'), linksOf(next, 5)], [[2], [4], [2]]);
   assert.equal(tilesApart(next, [5], [4]), 2);
   assert.deepEqual(explorePatch(board(0), posse), {});
 });

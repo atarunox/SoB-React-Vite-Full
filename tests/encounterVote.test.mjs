@@ -12,7 +12,7 @@ test('no encounter card gives its results away on the phones', () => {
     const p = promptOf(at(card, { choice })), said = JSON.stringify(p);
     assert.equal(p.name, card.name);
     if ('retry' in p) assert.equal(p.retry,true);
-    assert.deepEqual(Object.keys(p).filter((k) => !['key', 'name', 'flavor', 'tile', 'choice', 'choices', 'picked', 'test', 'stats', 'who', 'ask', 'retry'].includes(k)), []);
+    assert.deepEqual(Object.keys(p).filter((k) => !['key', 'name', 'flavor', 'tile', 'choice', 'choices', 'picked', 'test', 'stats', 'who', 'ask', 'retry', 'spec', 'weigh'].includes(k)), []);
     for (const t of [p.test, ...p.choices.map((c) => c.test)]) if (t) assert.match(t, /^[A-Z][a-z]+( or [A-Z][a-z]+)* [2-6]\+$|^Willpower$/);
     const secret = [card.test?.success, card.test?.fail, card.effects, card.effect, card.rollTable, card.followUp, ...(card.choices || []).map((c) => ({ ...c, label: null, test: [c.test?.success, c.test?.fail] }))].flatMap(strings).filter((s) => s.length > 12);
     for (const s of secret) assert.ok(!said.includes(JSON.stringify(s).slice(1, -1)), card.name + ': ' + s);

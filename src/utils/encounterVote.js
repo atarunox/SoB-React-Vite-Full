@@ -23,13 +23,14 @@ export function promptOf(state) {
   try { card = JSON.parse(p.card); } catch { return null; }
   const labels = cardChoices(card), choice = p.choice ?? null;
   const base = { key: keyOf(p), name: card.name, flavor: card.flavor || card.flavorText || '', tile: p.tile || state.mission.tiles.length, choice };
-  if (labels.length && choice == null) return { ...base, who: null, test: null, stats: [], ask: null,
+  if (labels.length && choice == null) return { ...base, who: null, test: null, stats: [], ask: null, spec: null,
     choices: labels.map((label, i) => ({ label, test: openTests(planCard(card, { choice: i })).map((s) => testName(s.test))[0] || null })) };
   const plan = planCard(card, { choice, die: p.die ?? null }), step = openTests(plan)[0];
   const ask = step ? plan.asks.find((a) => a.id === step.id) : plan.asks.find((a) => a.id === 'hero' && !a.random);
   const who = !ask ? (step ? (step.who === 'random' ? 'random' : 'each') : null)
     : ask.type === 'target' ? 'dm' : ask.random ? 'random' : ask.type === 'heroes' ? 'some' : 'one';
-  return { ...base, ...(step?.retry && {retry:true}), picked: choice == null ? null : labels[choice], choices: [], test: step ? testName(step.test) : null, stats: step?.test.stats || [], who, ask: who === 'one' ? ask.id : null };
+  return { ...base, ...(step?.retry && {retry:true}), picked: choice == null ? null : labels[choice], choices: [], test: step ? testName(step.test) : null, stats: step?.test.stats || [], spec: step && !step.retry ? step.test : null,
+    weigh: !step && /\broll(?:s)? a D6 for each[^.]*\bweight icon/i.test(JSON.stringify(card)), who, ask: who === 'one' ? ask.id : null };
 }
 
 const votesOf = (state, prompt) => (prompt && state?.encounterVotes?.key === prompt.key ? state.encounterVotes : {});

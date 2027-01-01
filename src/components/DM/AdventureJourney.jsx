@@ -26,9 +26,11 @@ import { calculateCurrentStats } from '../../utils/calculateStats';
 import { victory } from '../../utils/battle.mjs';
 import { drawCard, explored, journeyChange, objectives, progress, rollCheck, skillTest, tableResult } from '../../utils/mission.mjs';
 import { startOf } from '../../utils/startMap';
+import PhoneRolls from './PhoneRolls';
+import { givenDice } from '../../utils/encounterRolls';
 import { missionById } from '../../data/missions';
 import { endAdventure } from '../../utils/adventureEffects';
-import { explorePatch, lanternHolder, placeKey } from '../../utils/positions';
+import { explorePatch, gatherPatch, lanternHolder, placeKey, placeOf } from '../../utils/positions';
 import { darknessWon, moveDarkness, nextDepth } from '../../utils/depthTrack';
 import { needsPassage, newTileFit, passageBefore } from '../../utils/tileLayout';
 import { drawnTiles, hasNewWay, homeWorld, knownFit, knownRow, knownWays, leaveMine, newWay, openGates, visitResult } from '../../utils/overland';
@@ -252,7 +254,7 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     if (!applied && asked?.retry
         && !window.confirm('This repeat test has not been applied. Did you already resolve all attempts and XP by hand?')) return;
     // Cards drawn together are played one after the other, on the same tile.
-    const [following,...also] = p.also || [];
+    const [following,...also] = p?.also || [];
     const changes = {pending:following ? {world:region,tile:at,...following,also,drawId:newId(),rolls:[]} : null};
     const patches = [];
     if (card) {
@@ -345,6 +347,10 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
     </button> : mapView && card ?
       <button ref={cardRef} className={primary} onClick={()=>openDrawer('encounters')}>Resume encounter</button> :
       p && (card ? encounterView : mapView) ? <>
+        {last && !last.start && !posse.some(h => !isDead(h) && placeOf(state,idOf(h)).includes(at)) && <div className="explore-box">
+          <p>Nobody is on tile {at} yet. Each player can move their own Hero on the Map.</p>
+          <button className={button} onClick={() => adventure.editMap(state, latest => gatherPatch(latest, alive, at))}>Move everyone to tile {at}</button>
+        </div>}
         {!card && <div>
 
           {last?.advanced && <details key={last.key + m.tiles.length}><summary>Reveal advanced encounter</summary>
@@ -379,7 +385,8 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
             {receipt.effects.map((r,i)=><p key={i}>{r.name && r.name+' · '}{r.label} × {r.count}</p>)}
           </section>}
           {!applied && !rolls.length && <VotePanel key={'votes-'+p.drawId} posse={posse} />}
-          <CardActions voted={voted} world={region} key={(card.id || card.name)+'-'+(p.drawId || m.tiles.length)+'-'+(p.choice ?? '')} card={card} choice={p.choice ?? null} onChoose={rolls.length ? undefined : (i) => save({pending:{...p,choice:i}})} die={p.die ?? null}
+          {!applied && <PhoneRolls posse={posse} />}
+          <CardActions voted={voted} phoneDice={(id)=>givenDice(state,asked,id)} world={region} key={(card.id || card.name)+'-'+(p.drawId || m.tiles.length)+'-'+(p.choice ?? '')} card={card} choice={p.choice ?? null} onChoose={rolls.length ? undefined : (i) => save({pending:{...p,choice:i}})} die={p.die ?? null}
             given={Object.fromEntries(rolls.map(r => [r.id,r.dice]))} applied={applied} saveCard={saveCard}
             manual={manual} journeyTest={check} journeyRolls={rolls} receipts={receipt.effects || []} saveEffects={saveEffects}>
             {(card.rollTable?.dice === 'D6' || (card.followUp?.roll === 'D6' && card.followUp.table)) &&
@@ -416,6 +423,14 @@ export default function AdventureJourney({ adventure, posse, world, openDrawer, 
           {gates.map(g => <button key={g.on} className={button+' w-full'} disabled={failed} onClick={() => throughGate(g)}>Go through the Gate to {g.world} · tile {g.on} →</button>)}
           {hasNewWay(state) && <button className={(ways.length ? button : primary)+' w-full'} disabled={failed} onClick={() => explore()}>Draw Map Tile</button>}
         </div>
+        {last && !failed && <section className="explore-box" aria-label="More on this tile">
+          <p><b>More on tile {m.tiles.length} · {last.name}</b></p>
+          <p>For a Token with an Encounter and an Attack, or when a card says so.</p>
+          <div className="flex flex-wrap gap-2">
+            <button className={button} disabled={!threat?.length} onClick={() => resolve(true)}>Draw a Threat card · {source}</button>
+            <button className={button} onClick={() => drawEncounters()}>Draw another encounter</button>
+          </div>
+        </section>}
         {m.mine && last && <label className="flex flex-wrap items-center gap-2">Gate on tile {m.tiles.length}
           <select className="select select-bordered min-h-[44px] flex-1" value={m.tiles.at(-1).gate || ''} onChange={e=>noteGate(e.target.value)}>
             <option value="">None</option>{themeWorlds(WORLD_CARDS, m.home || 'Mines', crossThemesOn(state)).map(w=><option key={w.name}>{w.name}</option>)}

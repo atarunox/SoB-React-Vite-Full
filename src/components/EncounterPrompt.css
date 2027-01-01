@@ -6,3 +6,10 @@
 .encounter-option small { display: block; font-size: .9rem; font-weight: 400; }
 .encounter-option em { flex: none; font-style: normal; }
 .action-sheet .encounter-option[aria-pressed=true] { background: #7d1219; color: #fff; }
+
+.hero-roll { display: grid; gap: 10px; margin: 12px 0; padding: 12px; border: 2px solid #ad823d; border-radius: 8px; }
+.hero-roll-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.hero-roll .btn { min-height: 48px; }
+.hero-roll-dice { display: flex; gap: 10px; }
+.hero-roll-dice label { display: grid; gap: 4px; flex: 1; }
+.hero-roll-dice :is(input, select) { width: 100%; min-height: 44px; font-size: 1rem; }

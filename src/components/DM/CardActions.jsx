@@ -204,7 +204,7 @@ function ChoicePad({ entry, onPick, onCancel }) {
 }
 
 /** Tap in dice thrown at the table, one at a time. */
-function DicePad({ entry, onDone, onCancel }) {
+export function DicePad({ entry, onDone, onCancel }) {
   const { count, sides, label, min } = entry;
   const [dice, setDice] = useState([]);
   const box = useRef(null);
@@ -232,7 +232,7 @@ function DicePad({ entry, onDone, onCancel }) {
  * `voted` ({ ask, count, leader }) is the Heroes' vote for who takes the test. The DM's own tap wins.
  * Explore passes `applied` and `saveCard` so the result is stored with the encounter.
  */
-export default function CardActions({ card, choice: chosen = null, die = null, given = {}, applied = null, saveCard, missionResults, onChoose, voted = null, inPlay = false, world: region, tile = null, children, ...hand }) {
+export default function CardActions({ card, choice: chosen = null, die = null, given = {}, applied = null, saveCard, missionResults, onChoose, voted = null, phoneDice = null, inPlay = false, world: region, tile = null, children, ...hand }) {
   const { manual = false } = hand;
   const [entry, setEntry] = useState(null);
   const { world: here } = useWorld() || {};
@@ -272,6 +272,12 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
 
   function pickIcon(id, who) { saveIcon(id, who); setIcons((prev) => ({ ...prev, [id]: who })); }
 
+  /** Dice from the Heroes' own phones. When the card names one Hero, only that Hero's. */
+  function rolledOn(what, from, about) {
+    const one = what.asks.find((a) => a.type === 'hero' && !a.random);
+    const who = one && answer(one, from, about);
+    return phoneDice ? phoneDice(typeof who === 'string' && who !== 'random' ? who : null) : {};
+  }
   /** Roll and work everything out first, then save it in one go. */
   async function carryOut(what, from, trigger, about = heroes) {
     if (busy) return;
@@ -284,7 +290,7 @@ export default function CardActions({ card, choice: chosen = null, die = null, g
       const result = await runPlan({
         plan: what, ui, heroes: about.map((h) => getLatestHero(idOf(h)) || h),
         picks: Object.fromEntries(what.asks.map((a) => [a.id, answer(a, from, about)])),
-        ...(trigger ? {} : { given, givenDie: die }),
+        ...(trigger ? {} : { given: { ...rolledOn(what, from, about), ...given }, givenDie: die }),
         board: { lessDice: fewerDice(state.active && state.mission), darkness: state.trackLength - state.darkness, dread: growingDreadHand.length, passed: spaces.filter((n) => n > state.darkness).length, archive: state.archive || 0 },
       });
       const track = {};

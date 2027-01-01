@@ -23,7 +23,7 @@ test('without a Mission, or with a standard one, the Heroes start on the Entranc
   assert.equal(startMap(null, 'Forbidden Fortress').tiles[0].name, 'Fortress Entrance');
   assert.equal(startMap(null, 'Caverns of Cynder').tiles[0].name, 'Caverns of Cynder Entrance');
   const two = explore(s, card('Mines', 'A Mining Room')), map = layoutTiles(two);
-  assert.deepEqual([map[1].from, map[1].loose, placeOf(two, 'a'), progress(two.mission)], [1, false, [2], 1]);
+  assert.deepEqual([map[1].from, map[1].loose, placeOf(two, 'a'), progress(two.mission)], [1, false, [1], 1]);
   assert.ok(map[0].exits.every((e) => e.used), 'the Entrance has one Door');
 });
 test('each exception is a real Mission, and its printed tiles are in that World', () => {
@@ -44,7 +44,7 @@ test('a tile the Entrance leads to is joined, out of the deck, and the Heroes wa
   const deck = MAP_DECKS.Mines.filter((c) => c.name === 'Cross Passage'), one = [{ ...deck[0], copies: 1 }, { id: 'x', name: 'X' }];
   for (let i = 0; i < 20; i++) assert.equal(drawCard(one, drawnTiles(s), 'Mines').card.id, 'x');
   const next = explore(s, card('Mines', 'A Mining Room'));
-  assert.deepEqual([layoutTiles(next)[2].loose, layoutTiles(next)[2].from, placeOf(next, 'a')], [false, 2, [3]]);
+  assert.deepEqual([layoutTiles(next)[2].loose, layoutTiles(next)[2].from, placeOf(next, 'a')], [false, 2, [1]]);
   assert.equal(startOf(missionById('reactor_breach')).world, 'Derelict Ship');
 });
 test("a Mine's map saved before the Entrance had a tile of its own still opens", () => {

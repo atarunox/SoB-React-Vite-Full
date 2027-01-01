@@ -41,7 +41,9 @@ export async function splitBattle(a,b,click) {
   const row=(el,n)=>el.locator('li[aria-label^="Tile '+n+',"]');
   const move=async(el,n)=>{
     if(!await row(el,n).isVisible()) await press(el,'Show all '+tiles.length+' tiles');
-    await press(row(el,n),'Move to '+n);
+    // A Hero may already be there: exploring no longer moves anyone.
+    const go=row(el,n).getByRole('button',{name:'Move to '+n,exact:true});
+    if(await go.count()) await go.click();
   };
   const hero=(el,name)=>el.locator('.tile-piece.hero').filter({hasText:name});
   await hero(map(b),'Rose').click();

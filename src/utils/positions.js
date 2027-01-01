@@ -84,8 +84,8 @@ export function checkedMove(view, latest, makePatch, groupId) {
 export const gatherPatch = (state, ids, tile) => Object.assign({}, ...ids.map((id) => movePatch(state, id, tile)));
 
 /**
- * A new tile is placed. It joins the tile most Heroes are on, and they go to it.
- * Anyone on another tile stays there.
+ * A new tile is placed. It joins the tile most Heroes are on.
+ * Nobody moves: looking through a Door is not walking through it. Each Hero moves on their own.
  */
 export function explorePatch(state, posse) {
   const newest = tileCount(state);
@@ -95,10 +95,7 @@ export function explorePatch(state, posse) {
   for (const h of heroes) for (const n of placeOf(state, idOf(h))) at.set(n, (at.get(n) || 0) + 1);
   const from = [...at].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0] ?? newest;
   const patch = { [linkKey(newest + 1)]: [from] };
-  for (const h of heroes) {
-    const here = placeOf(state, idOf(h));
-    patch[placeKey(idOf(h))] = here.includes(from) ? null : here;
-  }
+  for (const h of heroes) patch[placeKey(idOf(h))] = placeOf(state, idOf(h));
   return patch;
 }
 

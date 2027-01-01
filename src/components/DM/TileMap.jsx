@@ -157,7 +157,7 @@ export default function TileMap({ combat=false, initialPick=null, posse, only = 
     {(pieces.some((p) => p.horror) || Object.keys(marks).length > 0 || holder || anyScav) && <p className="board-key">{[holder && 'Gold ring: Lantern', pieces.some((p) => p.horror) && 'F Fear · T Terror · U Unspeakable Terror', Object.keys(marks).length > 0 && '★ encounter, tap to read', anyScav && 'Green: Scavenged'].filter(Boolean).join(' · ')}</p>}
     {reading && marks[reading] && <React.Suspense fallback={<p role="status">Loading…</p>}>{marksOf(reading).map((m) => <TileReminder key={m.name} mark={m} tile={reading} world={state.mission.tiles[reading - 1].world}
       onStatus={only ? null : (adv) => edit(latest => markPatch(latest, reading, adv))} manual={manual} apply={!!track && !only}
-      wait={wait(reading)} onPlay={only || track ? null : (card) => play(reading, card)} onEnd={only || track ? null : () => endEffect(reading, m)} close={() => read(null)} />)}</React.Suspense>}
+      wait={wait(reading)} onPlay={only || track ? null : (card) => play(reading, card)} onEnd={only || track ? null : () => endEffect(reading, m)} secret={!!only && m.status === 'ready'} close={() => read(null)} />)}</React.Suspense>}
     {short && !list && !moving && !active && <div className="tile-occupancy">
       {shown.map(n=><div key={n}><b>{n} · {tiles[n-1].name}</b>
         {pieces.filter(p=>p.on.includes(n)).map(p=><button key={p.key} className={'tile-piece '+p.kind}

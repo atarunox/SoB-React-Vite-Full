@@ -22,6 +22,22 @@ const SAID = {
 };
 const SHOWN = [['currentHealth', 'Health', 'maxHealth'], ['currentSanity', 'Sanity', 'maxSanity'], ['maxHealth', 'Max Health'], ['maxSanity', 'Max Sanity'], ['currentCorruption', 'Corruption'], ['currentGrit', 'Grit'], ['xp', 'XP'], ['gold', 'Gold'], ['darkStone', 'Dark Stone'], ['unwantedAttention', 'Unwanted Attention']];
 
+const skillOf = (hero, stat) => Math.max(0, num(calculateCurrentStats(hero).stats[stat]));
+const mutationsOf = (hero) => activeConditions(hero).filter((c) => c.type === 'Mutation' && !/Roll Needed/.test(c.name)).length;
+/** What one Hero rolls for a test: { count, need, label, wins(dice) }. `less` is the "1 less die" of an optional mode. */
+export function testPool(hero, test, less = 0) {
+  if (test.save) {
+    const need = num(String(willpowerOf(hero)).match(/\d+/)?.[0]) || 5;
+    return { need, label: `Willpower ${need}+`, count: test.per ? Math.ceil(num(hero.gold) / test.per) : 1, wins: (dice) => dice.filter((x) => x >= need).length, result: (x) => x };
+  }
+  const mod = skillTest(hero), skill = (s) => skillOf(hero, s);
+  const pool = (t) => { const n = mod.dice(t.best ? Math.max(...t.stats.map(skill)) : t.stats.reduce((a, s) => a + skill(s), 0)) + (t.plus === 'mutations' ? mutationsOf(hero) : num(t.plus)); return less ? Math.max(1, n - less) : n; };
+  const chance = (t) => 1 - ((t.target - 1) / 6) ** pool(t);
+  const use = test.or && chance(test.or) > chance(test) ? test.or : test;
+  return { need: use.target, count: pool(use), result: (x) => mod.result(x), wins: (dice) => dice.filter((x) => mod.result(x) >= use.target).length,
+    label: `${use.best ? use.stats.reduce((a, b) => (skill(b) > skill(a) ? b : a)) : use.stats.join(' & ')} ${use.target}+` };
+}
+
 /** Picks the Hero for "Random Hero". */
 export const pickRandom = (list, random = Math.random) => list[Math.floor(random() * list.length)];
 
@@ -45,10 +61,9 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
   const rollTest = ui.rollTest || ui.roll;
   let current = null; // The Hero making a choice, or repeating a test.
   let firstTest = null, sharedDie = givenDie;
-  const less = (n) => (board.lessDice ? Math.max(1, n - board.lessDice) : n); // "1 less die on Skill tests"
 
   const change = (id, patch) => live.set(id, { ...live.get(id), ...patch });
-  const skill = (id, stat) => Math.max(0, num(calculateCurrentStats(live.get(id)).stats[stat]));
+  const skill = (id, stat) => skillOf(live.get(id), stat);
   const result = (step, id) => tests[step.from]?.rolls[id];
   const testers = (step) => (tests[step.from] ? Object.keys(tests[step.from].rolls) : []);
   const dieOf = (step, id) => dice[step.from]?.[id] ?? sharedDie;
@@ -124,24 +139,19 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
     if (early && target !== 'each') group = Object.keys(given).filter((id) => live.has(id));
     const rolls = {};
     for (const id of group) {
-      const hero = live.get(id), { test } = step;
-      const mod = skillTest(hero);
+      const hero = live.get(id), { test } = step, ask = testPool(hero, test, board.lessDice);
       if (test.save) {
-        const need = num(String(willpowerOf(hero)).match(/\d+/)?.[0]) || 5;
-        const count = test.per ? Math.ceil(num(hero.gold) / test.per) : 1;
+        const { need, count } = ask;
         if (!count) { rolls[id] = { dice: [], successes: 0 }; lines.push(`${name(id)}: carries no Gold, so no saves.`); continue; }
-        const d = [await rollTest(count, 6, `${name(id)}: Willpower ${need}+`)].flat();
+        const d = early && given[id] ? given[id] : [await rollTest(count, 6, `${name(id)}: Willpower ${need}+`)].flat();
         rolls[id] = { dice: d, successes: d.filter((x) => x >= need).length };
         lines.push(`${name(id)}: Willpower ${need}+ [${d.join(', ')}] · ${rolls[id].successes ? 'Passed' : 'Failed'}`);
         continue;
       }
-      const pool = (t) => less(mod.dice(t.best ? Math.max(...t.stats.map((s) => skill(id, s))) : t.stats.reduce((n, s) => n + skill(id, s), 0)) + (t.plus === 'mutations' ? times({ times: { of: 'mutations' } }, id) : num(t.plus)));
-      const chance = (t) => 1 - ((t.target - 1) / 6) ** pool(t);
-      const use = test.or && chance(test.or) > chance(test) ? test.or : test;
-      const label = `${use.best ? use.stats.reduce((a, b) => (skill(id, b) > skill(id, a) ? b : a)) : use.stats.join(' & ')} ${use.target}+`;
-      const raw = early && given[id] ? given[id] : [await rollTest(pool(use), 6, `${name(id)}: ${label}`)].flat();
-      const shown = raw.map((x) => mod.result(x));
-      rolls[id] = { raw, dice: shown, successes: shown.filter((x) => x >= use.target).length, target: use.target };
+      const { label } = ask;
+      const raw = early && given[id] ? given[id] : [await rollTest(ask.count, 6, `${name(id)}: ${label}`)].flat();
+      const shown = raw.map((x) => ask.result(x));
+      rolls[id] = { raw, dice: shown, successes: shown.filter((x) => x >= ask.need).length, target: ask.need };
       lines.push(`${name(id)}: ${label} [${raw.join(', ')}] · ${rolls[id].successes ? plural(rolls[id].successes, 'success').replace(/sss$/, 'sses') : 'Failed'}`);
     }
     if (step.test.foes) for (const id of Object.keys(rolls)) { // How many attack this Hero. Each success defeats one.
@@ -164,7 +174,7 @@ export async function runPlan({ plan, heroes, ui, picks = {}, given = {}, givenD
     if (t.fails) return Math.floor(Object.values(tests[step.from]?.rolls || {}).filter((x) => !x.successes).length / t.fails);
     switch (t.of) {
       case 'corruption': return num(hero.currentCorruption);
-      case 'mutations': return activeConditions(hero).filter((c) => c.type === 'Mutation' && !/Roll Needed/.test(c.name)).length;
+      case 'mutations': return mutationsOf(hero);
       case 'darkStone': return Math.floor(darkStoneCarried(hero) / (t.per || 1));
       case 'grit': return num(hero.currentGrit);
       case 'gold': return Math.ceil(num(hero.gold) / t.per);

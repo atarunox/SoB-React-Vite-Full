@@ -6,6 +6,8 @@ import { encounterKey } from '../utils/encounterReceipts.mjs';
 import { calculateCurrentStats } from '../utils/calculateStats';
 import { isDead } from '../utils/heroConditions';
 import { ballots, promptOf, recordOnly, tally, votePatch } from '../utils/encounterVote';
+import HeroRoll from './HeroRoll';
+import { diceFor } from '../utils/encounterRolls';
 import './EncounterPrompt.css';
 
 const idOf = (h) => h.id || h.localId;
@@ -34,7 +36,8 @@ export default function EncounterPrompt({ posse, mine, hidden, buttonRef }) {
   }, [key, hidden]);
   if (!prompt || hidden) return null;
   const heroes = posse.filter((h) => !isDead(h)), ids = heroes.map(idOf);
-  const { count, cast } = tally(state, prompt, ids), own = ballots(state, prompt)[mine];
+  const { count, cast, leader } = tally(state, prompt, ids), own = ballots(state, prompt)[mine];
+  const me = heroes.find((h) => idOf(h) === mine);
   const asks = prompt.choices.length > 0 || (prompt.who === 'one' && heroes.length > 1), can = asks && ids.includes(mine);
   const vote = async (pick) => {
     setBusy(true); setError('');
@@ -46,19 +49,20 @@ export default function EncounterPrompt({ posse, mine, hidden, buttonRef }) {
     <span><b>{own === pick && '✓ '}{label}</b>{note && <small>{note}</small>}</span>{count[pick] > 0 && <em>{votes(count[pick])}</em>}</button>;
   return <>
     <button ref={buttonRef} type="button" className="ko-banner encounter-banner" onClick={() => { asked.current = key; setOpen(key); }}>
-      <strong>Encounter: {prompt.name}</strong><span>{can ? (own == null ? 'Vote' : 'Voted') : 'Read'} →</span></button>
+      <strong>Encounter: {prompt.name}</strong><span>{can && own == null ? 'Vote' : diceFor(state, prompt)[mine] ? 'Rolled' : prompt.choices.length || prompt.retry ? (can ? 'Voted' : 'Read') : 'Read and roll'} →</span></button>
     {open === key && <HeroSheet title={prompt.name} close={() => setOpen(null)}>
       {prompt.flavor && <p className="encounter-story">{prompt.flavor}</p>}
       {prompt.picked && <p>You chose: <b>{prompt.picked}</b></p>}
       {prompt.test && <p className="encounter-test">Test: {prompt.test}</p>}
       {prompt.choices.length > 0 ? <h3>What do you do?</h3> : prompt.who === 'one' ? <h3>{heroes.length > 1 ? 'Who does it?' : `${heroes[0]?.name || 'Your Hero'} does it.`}</h3>
-        : <p>{WHO[prompt.who] || 'Wait for the DM to resolve this encounter.'}</p>}
+        : <p>{WHO[prompt.who] || (prompt.weigh ? 'Every Hero rolls for this.' : 'The DM tells you what happens.')}</p>}
       {prompt.retry && <p>Repeat until success or knockout. The DM records the result.</p>}
       {asks && <div className="encounter-options" role="group" aria-label="Vote">
         {prompt.choices.length > 0 ? prompt.choices.map((c, i) => option(i, c.label, c.test && 'Test: ' + c.test))
           : heroes.map((h) => { const s = calculateCurrentStats(h).stats; return option(idOf(h), h.name, prompt.stats.map((x) => `${x} ${s[x] ?? '?'}`).join(' · ')); })}
       </div>}
       {asks && <p role="status">{cast} of {heroes.length} voted. Tap to vote, or say it at the table and the DM can vote for you.</p>}
+      {!prompt.choices.length && me && <HeroRoll key={key} prompt={prompt} hero={me} heroes={heroes} leader={leader} />}
       {error && <p role="alert" className="ko-alert">{error}</p>}
     </HeroSheet>}
   </>;
