@@ -25,7 +25,7 @@ import {useAdventure} from '../../context/AdventureContext';
 import {horrorReach,tileCount,tileRules,spendMatches,voicesFor} from '../../utils/positions';
 import {rollVoices} from '../../utils/voices';
 
-export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [], board, diceMode, changeDice, openDrawer }) {
+export default function DMTurnTracker({ player, undoSlot, posse = [], combatGroups = [], board, diceMode, changeDice, openDrawer }) {
   const { battle: {field, commit} } = useCombatState();
   const { state } = useAdventure();
   const [showTiles, setShowTiles] = useState(false);
@@ -230,9 +230,18 @@ export default function DMTurnTracker({ undoSlot, posse = [], combatGroups = [],
           {!board && current?.type==='hero' && tileCount(state)>0 && <button type="button" className="btn min-h-[44px]" onClick={()=>setShowTiles(true)}>Tiles: move someone</button>}
           {showTiles && <HeroSheet title="Who is where" close={()=>setShowTiles(false)}><TileMap posse={posse} manual={diceMode==='manual'} /></HeroSheet>}
   </>;
+  const needsCheck = !resolved['check:'+activationKey] &&
+    effects.some(e=>e.type==='tile' || (e.type==='fear' && e.reach==='ask'));
+  if (player) {
+    if (current?.type!=='hero' || current.id!==player) return null;
+    const check = !alreadyResolved && (hasEffects || needsCheck);
+    return <button type="button" disabled={busy || !!unassigned || !!check}
+      title={unassigned?'Finish assigning hits':check?'DM must check start effects':current.name}
+      onClick={()=>finish()}>{unassigned?'Roll damage':check?'DM check':'End turn'}</button>;
+  }
   if (board) return <>{question}<BattleBoard {...{current,turnOrder,undoSlot,round,done,prevTurn,finish,busy,alreadyResolved,
     effectPanel,hasEffects,startCue,diceMode,changeDice,openDrawer}} posse={posse.filter(h=>!isDead(h))} key={field.fightId}
-    needsCheck={effects.some(e=>e.type==='tile' || (e.type==='fear' && e.reach==='ask'))} tiles={tileCount(state)>0} nextRound={()=>changeTurn({round:round+1,done:[]})}/></>;
+    needsCheck={needsCheck} confirmCheck={()=>changeTurn({resolved:{...resolved,['check:'+activationKey]:true}})} tiles={tileCount(state)>0} nextRound={()=>changeTurn({round:round+1,done:[]})}/></>;
   if (turnOrder.length === 0) {
     return (
       <div className="p-4 bg-white rounded shadow">

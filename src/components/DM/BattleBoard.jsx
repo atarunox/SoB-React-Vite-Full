@@ -25,7 +25,7 @@ const idOf=h=>h?.id || h?.localId;
 const statsFor=liveStats;
 const resources=['Health','Sanity','Grit','Corruption'];
 export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevTurn,finish,busy,alreadyResolved,
-  effectPanel,hasEffects,startCue,needsCheck,tiles,posse,diceMode,changeDice,openDrawer,nextRound}) {
+  effectPanel,hasEffects,startCue,needsCheck,confirmCheck,tiles,posse,diceMode,changeDice,openDrawer,nextRound}) {
   const {battle:{field,commit}}=useCombatState();
   const {state}=useAdventure();
   const light=lanternHolder(state,posse);
@@ -34,7 +34,6 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
   const [choice,choose]=useState({});
   const [sheet,show]=useState('');
   const [undo,setUndo]=useState(null);
-  const [checked,check]=useState('');
   const listRef=useRef(null);
   const startRef=useRef(null);
   const turnRef=useRef(null);
@@ -50,7 +49,6 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
     if (item) item.parentElement.scrollLeft=item.offsetLeft-(item.parentElement.clientWidth-item.offsetWidth)/2;
     show('');
     choose(prev=>({...prev,hero:null}));
-    check('');
   },[turnKey]);
   const isEnemy=current?.type==='enemy';
   const actor=isEnemy ? current.group : null;
@@ -65,7 +63,7 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
   const remaining=groups.reduce((n,g)=>n+survivors(g).length,0);
   const won=victory(groups);
   const pending=field.attacks?.[current?.id];
-  const start=!!current && !alreadyResolved && (hasEffects || (needsCheck && checked!==turnKey));
+  const start=!!current && !alreadyResolved && (hasEffects || needsCheck);
   const undoReady=undo && undo.rev===field.rev;
   React.useEffect(()=>setWounds(1),[selected?.id,target?.index,target?.hp,turnKey,field.fightId]);
   async function changeHP(group,index,n) {
@@ -143,7 +141,7 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
     <div className="battle-list" ref={listRef}>
       {start && !won && <aside className="battle-start" tabIndex={-1} ref={startRef}>
         <strong>{current.name} · Start of turn</strong>{effectPanel}
-        <button className="btn" disabled={busy} onClick={()=>hasEffects?finish(true):check(turnKey)}>
+        <button className="btn" disabled={busy} onClick={()=>hasEffects?finish(true):confirmCheck()}>
           {hasEffects?'Resolve start effects':tiles?'Done':'Confirm out of range'}
         </button>
       </aside>}

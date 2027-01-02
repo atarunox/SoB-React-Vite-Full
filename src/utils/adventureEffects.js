@@ -129,6 +129,11 @@ export function startAdventure(hero, { gritToMax = false } = {}, id = String(Dat
 
   // Max Health and Sanity are already in this patch, so updateHero must not add them again.
   patch.poolsDone = true;
+  if (!hero.startingBagChoice) {
+    const existing = hero.sidebags?.items?.find(t=>t.id?.startsWith?.('starting-'));
+    if (existing) patch.startingBagChoice = existing.name;
+    else patch.startingBagDue = id;
+  }
   return { patch, log, remind };
 }
 

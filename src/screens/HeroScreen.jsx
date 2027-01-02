@@ -14,6 +14,8 @@ import {packName,campClass,setupFor} from '../data/packPages';
 import PackPages from '../components/PackPages';
 const HeroFaction=React.lazy(()=>import('../components/HeroFaction'));
 const HeroCampTokens=React.lazy(()=>import('../components/HeroCampTokens'));
+const PlayerSearch=React.lazy(()=>import('../components/PlayerSearch'));
+const TurnControl=React.lazy(()=>import('../components/DM/DMTurnTracker'));
 const HeroAllies=React.lazy(()=>import('../components/HeroAllies'));
 import { exploreStep } from '../utils/tableGuidance';
 import { shortSpace } from '../utils/depthTrack';
@@ -221,7 +223,13 @@ export default function HeroScreen({startDM=false}) {
   </div>;
 
   return <div className={'tracker'+(fullWidth?' full':'')}>
-    <TopBar held={!!heldHits.length} {...{mode,setMode,dm,switchSide,setUndoSlot}} />
+    <TopBar held={!!heldHits.length} {...{mode,setMode,dm,switchSide,setUndoSlot}}>
+      {(actor || state.active) && <div className="turn-slot">
+        {!dm && actor?.type==='hero' && actor.id===resolvedHeroId
+          ? <React.Suspense fallback="Your turn"><TurnControl player={resolvedHeroId} posse={active} combatGroups={groups} diceMode={diceMode}/></React.Suspense>
+          : <span title={actor?.name}>{actor?.name || 'Turn '+state.turn}</span>}
+      </div>}
+    </TopBar>
     <div className="status-line" aria-label="Shared status">
       <SyncIndicator roster={rosterStatus} track={trackStatus} battle={battleStatus} mode={battleMode}
         saveError={saveError} battleError={battleMode==='blocked'||battleError?.startsWith('Battlefield save failed')?battleError:''}/>
@@ -279,6 +287,8 @@ export default function HeroScreen({startDM=false}) {
           <React.Suspense fallback={<p role="status">Loading…</p>}>
           {selectedTab==='Adventure' && (state.active ? <AdventureTrackView /> : <p>The Adventure is over. Tap Town below.</p>)}
           {selectedTab==='Town' && !state.active && state.overland?.party && <AdventureTrackView />}
+        {state.active && active.some(h=>(h.id || h.localId)===resolvedHeroId) && ['Stats','Adventure'].includes(selectedTab) &&
+          <PlayerSearch key={state.mission?.id+':'+resolvedHeroId} hero={activeHero} party={active} fighting={!!groups.length && !won} manual={diceMode==='manual'}/>}
         {selectedTab === 'Stats' && activeHero && <CardCheck key={'card-'+resolvedHeroId} hero={activeHero} />}
         {selectedTab === 'Stats' && (
           <StatsTab key={resolvedHeroId} diceMode={diceMode}
@@ -304,6 +314,8 @@ export default function HeroScreen({startDM=false}) {
           />
         )}
 
+        {selectedTab==='Town' && !state.active && <HeroAllies key={resolvedHeroId} hero={activeHero} source="town"/>}
+        {selectedTab==='More' && !morePage && <HeroAllies key={resolvedHeroId} hero={activeHero} source="card"/>}
         {selectedTab === 'Town' && (
           <TownTab heroId={resolvedHeroId} diceMode={diceMode}
             changeDice={v=>{setDiceMode(v);remember('sob_rollMode',v);}} />

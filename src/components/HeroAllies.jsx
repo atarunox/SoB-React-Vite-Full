@@ -22,8 +22,8 @@ function AllyPage({card,kind}) {
 }
 const FIELDS = [['health', 'Health'], ['sanity', 'Sanity'], ['resistance', 'Corruption Resistance'], ['Initiative', 'Initiative'], ['Move', 'Move'], ['Combat', 'Combat'], ['Melee To-Hit', 'Melee To Hit'], ['Ranged To-Hit', 'Range To Hit'], ['Defense', 'Defense'], ['Willpower', 'Willpower']];
 
-function Hire({ hero, posse, busy, act, close }) {
-  const [card, setCard] = useState('blacksmith'), [kind, setKind] = useState('basic'), [free, setFree] = useState(false), [veteran, setVeteran] = useState(false), [paid, setPaid] = useState(''), [special, setSpecial] = useState('');
+function Hire({ reward, hero, posse, busy, act, close }) {
+  const [card, setCard] = useState('blacksmith'), [kind, setKind] = useState('basic'), [free, setFree] = useState(reward), [veteran, setVeteran] = useState(false), [paid, setPaid] = useState(''), [special, setSpecial] = useState('');
   const [own, setOwn] = useState({ name: '' }), [text, setText] = useState('');
   const known = ALLY_CARDS[card], kinds = known ? ['basic', ADVANCED].filter((k) => known[k]) : ['basic', ADVANCED], side = kinds.includes(kind) ? kind : kinds[0];
   const number = (k) => Math.max(0, Math.floor(Number(own[k])) || 0);
@@ -33,7 +33,7 @@ function Hire({ hero, posse, busy, act, close }) {
   const price = free ? 0 : paid !== '' ? Math.max(0, Math.floor(Number(paid)) || 0) : hirePrice(spec, hero), problem = hireProblem(posse, spec.card, side, { hero, specialty: spec.specialty }), poor = (Number(hero.gold) || 0) < price;
   const ready = known || (own.name.trim() && (side !== ADVANCED || (typed.health && typed.sanity)));
   const senior = Math.min(...posse.map((h) => Number(h.level) || 1)) >= 5;
-  return <HeroSheet title="Hire an Ally" close={close} busy={busy} footer={<button className="btn btn-primary" disabled={busy || !!problem || poor || !ready}
+  return <HeroSheet title={reward?'Ally from a card':'Hire an Ally'} close={close} busy={busy} footer={<button className="btn btn-primary" disabled={busy || !!problem || poor || !ready}
     onClick={async () => { if (await act((h) => hire(h, spec, price, posse))) close(); }}>{problem ? 'Not allowed' : !ready ? 'Fill in the card first' : poor ? `Needs ${money(price)}` : price ? `Hire for ${money(price)}` : 'Add for free'}</button>}>
     <label>Ally<select value={card} onChange={(e) => { setCard(e.target.value); setPaid(''); }}>{Object.entries(ALLY_CARDS).map(([k, a]) => <option key={k} value={k}>{a.name}</option>)}<option value="">Another Ally: type in the card</option></select></label>
     {kinds.length > 1 && <div className="ally-pick">{kinds.map((k) => <button key={k} type="button" aria-pressed={side === k} onClick={() => { setKind(k); setPaid(''); }}>{k === ADVANCED ? 'Advanced' : 'Basic'}</button>)}</div>}
@@ -45,7 +45,7 @@ function Hire({ hero, posse, busy, act, close }) {
     {!known && <><label>Name<input value={own.name} maxLength={40} onChange={(e) => setOwn({ ...own, name: e.target.value })} /></label>
       <div className="ally-form">{[['cost', 'Cost ($)'], ...(side === ADVANCED ? FIELDS : [])].map(([k, label]) => <label key={k}>{label}<input type="number" inputMode="numeric" min="0" value={own[k] ?? ''} onChange={(e) => setOwn({ ...own, [k]: e.target.value })} /></label>)}</div>
       <label>Abilities<textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} /></label></>}
-    <label className="ally-check"><input type="checkbox" checked={free} onChange={(e) => setFree(e.target.checked)} /> Free, from a card or event. This Adventure only.</label>
+    {!reward && <label className="ally-check"><input type="checkbox" checked={free} onChange={(e) => setFree(e.target.checked)} /> Free, from a card or event. This Adventure only.</label>}
     {side === ADVANCED && senior && <label className="ally-check"><input type="checkbox" checked={veteran} onChange={(e) => { setVeteran(e.target.checked); setPaid(''); }} /> Veteran: double cost, double Health and Sanity</label>}
     {!free && <label>Price<input type="number" inputMode="numeric" min="0" value={paid} placeholder={String(hirePrice(spec, hero))} onChange={(e) => setPaid(e.target.value)} /></label>}
     <AllyPage card={card} kind={side} />
@@ -157,7 +157,7 @@ function Sheet({ hero, ally, posse, busy, act, manual, close, tell }) {
 }
 
 /** The Allies a Hero hired. */
-export default function HeroAllies({ hero, diceMode }) {
+export default function HeroAllies({ hero, diceMode, source }) {
   const { posse, updateHero } = usePosse(), [open, setOpen] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState(''), [told, setTold] = useState('');
   const team = active(posse), mine = alliesOf(hero), shown = mine.find((a) => a.uid === open);
   const act = async (change) => {
@@ -168,15 +168,16 @@ export default function HeroAllies({ hero, diceMode }) {
     if (!ok) setError('Not saved. Check the connection and try again.');
     return ok;
   };
+  if (!source && !mine.length) return null;
   return <section className="hero-allies" aria-label="Allies">
     {error && <p role="alert" className="ally-alert">{error}</p>}
     {told && <p role="status" className="ally-note">{told}</p>}
-    {mine.map((a) => { const n = allyNumbers(a, team), side = sideOf(a), big = a.kind === ADVANCED; return <button key={a.uid} type="button" className="ally-row" onClick={() => setOpen(a.uid)}>
+    {!source && mine.map((a) => { const n = allyNumbers(a, team), side = sideOf(a), big = a.kind === ADVANCED; return <button key={a.uid} type="button" className="ally-row" onClick={() => setOpen(a.uid)}>
       {side.image && <img src={side.image} alt="" loading="lazy" />}<span><strong>{allyNamed(a)}{specialtyOf(a) && ` · ${specialtyOf(a).name}`}</strong>
         <small>{a.dead ? 'Killed' : a.over ? 'Keep him or let him go' : big ? `Health ${a.health}/${n.health}${side.noSanity ? '' : ' · Sanity '+a.sanity+'/'+n.sanity}` : 'Basic Ally'}</small>
         {big && mutationDue(a, n) && <small className="ally-alert">Mutation roll owed</small>}{big && !a.dead && side.chart && a.xp >= side.chart.xp && <small>Ready to level up</small>}</span></button>; })}
-    <button type="button" className="btn ally-wide" onClick={() => setOpen('hire')}>Hire an Ally</button>
-    {open === 'hire' && <Hire {...{ hero, busy, act }} posse={team} close={() => setOpen(null)} />}
+    {source && <button type="button" className="btn ally-wide" onClick={() => setOpen('hire')}>{source==='town'?'Hire an Ally':'Add Ally from a card'}</button>}
+    {open === 'hire' && <Hire reward={source==='card'} {...{ hero, busy, act }} posse={team} close={() => setOpen(null)} />}
     {shown && <Sheet key={shown.uid} {...{ hero, busy, act }} ally={shown} posse={team} manual={diceMode === 'manual'} tell={setTold} close={() => setOpen(null)} />}
   </section>;
 }

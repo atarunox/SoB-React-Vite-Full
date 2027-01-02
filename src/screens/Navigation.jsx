@@ -52,7 +52,7 @@ function NavIcon({name}) {
   </svg>;
 }
 
-export function TopBar({held,mode, setMode, dm, switchSide, setUndoSlot}) {
+export function TopBar({children,held,mode, setMode, dm, switchSide, setUndoSlot}) {
   const settings = useRef(null);
   const {fontSize,setFontSize} = useUIScale();
   return <header className="topbar">
@@ -78,6 +78,7 @@ export function TopBar({held,mode, setMode, dm, switchSide, setUndoSlot}) {
     </dialog>
     <KeywordHelp />
     <div className="fortress-landscape" aria-hidden="true"/>
+    {children}
     <div className="undo-slot" ref={setUndoSlot}>
       <button className="undo-empty" title="No undo available for this screen" disabled>↶ Undo</button>
     </div>

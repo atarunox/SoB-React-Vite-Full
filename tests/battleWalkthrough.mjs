@@ -117,6 +117,10 @@ export async function battle(page, observer, click) {
       await (n===0?attack.getByRole('heading',{name:/Roll damage · 1 hit /}):attack.getByText(/Total wounds dealt/)).waitFor();
     }
     await button('Close');
+    if (id==='marshal' && figure===1) {
+      await page.locator('.turn-slot').getByRole('button',{name:'End turn'}).click();
+      await observer.waitForFunction(()=>game.combat.battle.field.turn.done.includes('marshal'));
+    }
     await button('DM');
     await button('Initiative');
   }
@@ -134,7 +138,6 @@ export async function battle(page, observer, click) {
   await fixed(0,()=>button('Resolve start effects'));
   await observer.waitForFunction(() => game.posse.posse.find(h => h.id === 'marshal')?.currentHealth === 9);
   await strike('marshal', 1);
-  await next();
   await activation(/Tentacles.*×1.*Activation/);
   const smash=page.locator('.ability-trigger:visible').filter({hasText:'Smash'});
   await smash.first().waitFor();

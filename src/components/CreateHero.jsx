@@ -114,6 +114,7 @@ export default function CreateHero({ onCreate, onCancel, onCreatedId }) {
     setSaveError('');
     try {
       Object.assign(hero, grantStartingGear(hero));
+      if (setup && token) hero.startingBagChoice=token;
       if (setup && token) hero.sidebags={capacity:6,items:[{id:'starting-'+token.toLowerCase(),name:token,qty:token==='Javelin'?2:1}]};
       Object.assign(hero, addPersonal(hero, personalCards()));
       // Starting gear such as a Worn Trench Coat raises Max Health from the start.

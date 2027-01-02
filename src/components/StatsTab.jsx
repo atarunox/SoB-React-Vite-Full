@@ -4,7 +4,7 @@ import { deckClass, owedDraws } from '../utils/heroDecks';
 // src/components/StatsTab.jsx
 import { counterStep } from '../utils/heroCounter';
 import React, { useRef, useState, useEffect } from 'react';
-import LayoutEditor from './LayoutEditor';
+
 import ChartNews from './ChartNews';
 import { canLevelUp, nextLevelXp } from '../utils/progression';
 import { isDead } from '../utils/heroConditions';
@@ -297,7 +297,7 @@ export default function StatsTab({diceMode,undoSlot, detailSlot, levelUp, heldHi
     return patched;
   }, [rawMergedStats, visitBuffs]);
 
-  const [layout,setLayout]=useState(readLayout);
+  const [layout]=useState(readLayout);
   // Per-hero persistence for "Detailed Stats"
   const detailsKey =
     activeHero?.id || activeHero?.localId
@@ -875,7 +875,7 @@ export default function StatsTab({diceMode,undoSlot, detailSlot, levelUp, heldHi
         </div>
       </div>
 
-      <div className="dashboard-tools edit-layout"><LayoutEditor onSave={setLayout} /></div>
+
 
       {activeHero.mutations?.some((m) => m.name === 'Mutation — Roll Needed') && (
         <div className="mt-6 p-4 rounded-lg bg-red-100 border border-red-500 text-red-800 text-center">

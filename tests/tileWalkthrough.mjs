@@ -41,6 +41,22 @@ export async function checkTileMoves(a,b) {
     await check(p,1,2);
     assert.deepEqual(await p.evaluate(()=>game.adventure.state['link:3']),[2]);
   }));
+  const scavenge=a.getByRole('button',{name:'Scavenge',exact:true});
+  await scavenge.click();
+  const dialog=a.getByRole('dialog',{name:/Scavenge ·/});
+  await dialog.getByRole('button',{name:'Digital'}).click();
+  await a.evaluate(()=>{window.beforeSearch=Math.random;Math.random=()=>.2;});
+  try {
+    await dialog.getByRole('button',{name:'Roll 3D6'}).click();
+    await dialog.getByText(/No sixes/).waitFor();
+  } finally {await a.evaluate(()=>{Math.random=window.beforeSearch;});}
+  await dialog.getByRole('button',{name:'Close'}).click();
+  const searchKey=await a.evaluate(()=>'search:'+(game.active.hero.id || game.active.hero.localId));
+  await b.waitForFunction(k=>game.adventure.state[k]?.dice.length===3,searchKey);
+  await scavenge.click();
+  await dialog.getByText(/No sixes/).waitFor();
+  await dialog.getByRole('button',{name:'Close'}).click();
+  console.log('Digital Scavenge synced and reopening showed the saved result');
   const tile=p=>p.locator('main[aria-hidden=false] .tile-board:visible .board-tile').nth(2).locator('image').locator('..');
   const before=await tile(a).getAttribute('transform');
   await b.getByRole('group',{name:'Switch view'}).getByRole('button',{name:'DM',exact:true}).click();
