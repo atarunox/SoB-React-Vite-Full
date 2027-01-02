@@ -225,8 +225,8 @@ export default function HeroScreen({startDM=false}) {
   return <div className={'tracker'+(fullWidth?' full':'')}>
     <TopBar held={!!heldHits.length} {...{mode,setMode,dm,switchSide,setUndoSlot}}>
       {(actor || state.active) && <div className="turn-slot">
-        {!dm && actor?.type==='hero' && actor.id===resolvedHeroId
-          ? <React.Suspense fallback="Your turn"><TurnControl player={resolvedHeroId} posse={active} combatGroups={groups} diceMode={diceMode}/></React.Suspense>
+        {(dm ? actor?.type==='enemy' : actor?.type==='hero' && actor.id===resolvedHeroId)
+          ? <React.Suspense fallback="Your turn"><TurnControl headerActor={actor} posse={active} combatGroups={groups} diceMode={diceMode}/></React.Suspense>
           : <span title={actor?.name}>{actor?.name || 'Turn '+state.turn}</span>}
       </div>}
     </TopBar>

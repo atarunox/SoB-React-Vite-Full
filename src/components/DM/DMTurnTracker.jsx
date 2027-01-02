@@ -25,7 +25,7 @@ import {useAdventure} from '../../context/AdventureContext';
 import {horrorReach,tileCount,tileRules,spendMatches,voicesFor} from '../../utils/positions';
 import {rollVoices} from '../../utils/voices';
 
-export default function DMTurnTracker({ player, undoSlot, posse = [], combatGroups = [], board, diceMode, changeDice, openDrawer }) {
+export default function DMTurnTracker({ headerActor, undoSlot, posse = [], combatGroups = [], board, diceMode, changeDice, openDrawer }) {
   const { battle: {field, commit} } = useCombatState();
   const { state } = useAdventure();
   const [showTiles, setShowTiles] = useState(false);
@@ -232,12 +232,14 @@ export default function DMTurnTracker({ player, undoSlot, posse = [], combatGrou
   </>;
   const needsCheck = !resolved['check:'+activationKey] &&
     effects.some(e=>e.type==='tile' || (e.type==='fear' && e.reach==='ask'));
-  if (player) {
-    if (current?.type!=='hero' || current.id!==player) return null;
+  if (headerActor) {
+    if (current?.type!==headerActor.type || current.id!==headerActor.id) return null;
     const check = !alreadyResolved && (hasEffects || needsCheck);
-    return <button type="button" disabled={busy || !!unassigned || !!check}
-      title={unassigned?'Finish assigning hits':check?'DM must check start effects':current.name}
-      onClick={()=>finish()}>{unassigned?'Roll damage':check?'DM check':'End turn'}</button>;
+    const enemy = current.type==='enemy';
+    const pending = field.attacks?.[current.id];
+    return <button type="button" disabled={busy || !!pending || !!check}
+      title={pending?'Finish assigning hits':check?'DM must check start effects':current.name}
+      onClick={()=>finish()}>{pending?'Roll damage':check?(enemy?'Start effects':'DM check'):'End turn'}</button>;
   }
   if (board) return <>{question}<BattleBoard {...{current,turnOrder,undoSlot,round,done,prevTurn,finish,busy,alreadyResolved,
     effectPanel,hasEffects,startCue,diceMode,changeDice,openDrawer}} posse={posse.filter(h=>!isDead(h))} key={field.fightId}

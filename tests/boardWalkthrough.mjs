@@ -24,6 +24,8 @@ export async function boardRound(page,click) {
   const press=name=>click(page,name);
   await board.getByText('18 left').waitFor();
   await board.locator('.battle-status b').getByText('Jack').waitFor();
+  const enemyEnd=page.locator('.turn-slot').getByRole('button',{name:'End turn',exact:true});
+  assert.equal(await enemyEnd.count(),0);
   assert.equal(await board.locator('.battle-figures button').count(),18);
   for (const size of ['Normal','Large']) {
     await page.getByRole('button',{name:'Device settings'}).click();
@@ -116,10 +118,16 @@ export async function boardRound(page,click) {
   await dialog.getByRole('status').waitFor();
   assert.equal(await dialog.getByText(/Enemy rolled/).count(),2);
   await press('Close');
-  await press('End turn');
+  await board.getByRole('button',{name:'End turn'}).click();
   await board.locator('.battle-status b').getByText(/Stranglers/).waitFor();
-  await press('End turn');
+  // Roll the Stranglers at the table. Ending their activation must not roll again.
+  const vitals=()=>page.evaluate(()=>game.posse.posse.map(h=>[h.currentHealth,h.currentSanity]));
+  const before=await vitals();
+  await enemyEnd.click();
   await board.getByText('R2',{exact:true}).waitFor();
   await board.locator('.battle-status b').getByText('Rose').waitFor();
+  assert.equal(await enemyEnd.count(),0);
+  assert.deepEqual(await vitals(),before);
+  assert.equal(await dialog.count(),0);
   console.log('Both mode · 18 figures · manual split hits across reload, revival, strip, separate enemy rolls and full round verified');
 }
