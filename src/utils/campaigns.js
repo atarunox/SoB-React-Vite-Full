@@ -147,7 +147,8 @@ export async function manageSlot(slot,action,name){
     if(action==='rename' && name.trim() && name.length<=48)return {name:name.trim()};
     if(action==='archive')return {archived:true};
     if(action==='restore')return {archived:false,deleted:false};
-    if(action==='delete' && current.archived && name===slot.name)return {deleted:true};
+    // Shared Trash is one transaction, including when deleting directly from the DM list.
+    if(action==='delete' && !current.deleted && name===slot.name)return {archived:true,deleted:true};
     throw Error('Check the campaign name and try again.');
   };
   if(slot.local){

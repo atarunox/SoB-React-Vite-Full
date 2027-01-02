@@ -43,18 +43,18 @@ export function AutoCheckpoint(){
   return failed?<p role="alert">Automatic checkpoint failed. Export your campaign and free browser storage.</p>:null;
 }
 
-export default function Campaigns({beforeOpen,compact=false,held=false}) {
+export default function Campaigns({beforeOpen,compact=false,held=false,dmList=false}) {
   const [open,setOpen]=useState(false);
   return <>
     <button className={compact?'campaign-chip':'btn campaign-entry'} aria-haspopup="dialog"
       onClick={()=>{beforeOpen?.();setOpen(true);}}>
-      {compact?campaign.name:<><b>Campaigns</b><small>{campaign.name} · Switch or start new</small></>}
+      {compact?campaign.name:<><b>Campaigns</b><small>{dmList?'Switch, delete or restore saves':campaign.name+' · Switch or start new'}</small></>}
     </button>
-    {open && <CampaignMenu held={held} close={()=>setOpen(false)}/>}
+    {open && <CampaignMenu dmList={dmList} held={held} close={()=>setOpen(false)}/>}
   </>;
 }
 
-function CampaignMenu({close,held}){
+function CampaignMenu({close,held,dmList}){
   const {posse,ready,connection,saveError}=usePosse();
   const {state,storageError,connection:track}=useAdventure();
   const {world}=useWorld();
@@ -105,7 +105,8 @@ function CampaignMenu({close,held}){
       if(action==='rename' && slots.some(s=>s.id!==selected.id&&s.name.toLowerCase()===edit.trim().toLowerCase()))throw Error('Choose a different name.');
       await manageSlot(selected,action,edit);
       if(selected.local)setLocal(localSlots());
-      show('list');setNotice('Campaign list updated.');
+      show('list');
+      setNotice(action==='delete' ? selected.name+(selected.local?' deleted from this device.':' moved to Trash for everyone.') : 'Campaign list updated.');
     });
   }
   function download(){
@@ -144,7 +145,21 @@ function CampaignMenu({close,held}){
   }
   const option=(key,label)=><label className="slot-toggle"><input type="checkbox" checked={form[key]}
     onChange={e=>change({[key]:e.target.checked})}/>{label}</label>;
-  const title={invite:'Invite players',manage:'Manage campaign',list:'Campaigns',new:'Start new campaign',copy:'Save a copy',restore:'Recover campaign'}[page];
+  const title={invite:'Invite players',manage:'Manage campaign',delete:'Delete campaign',list:'Campaigns',new:'Start new campaign',copy:'Save a copy',restore:'Recover campaign'}[page];
+  const otherGames=slots.filter(s=>s.id!==campaign.id&&!s.archived&&!s.deleted);
+  const archivedGames=slots.filter(s=>validTarget(s)&&(s.archived||s.deleted));
+  const manageable=slots.filter(s=>validTarget(s)&&(!dmList || (!s.archived&&!s.deleted)));
+  const choices=otherGames.map(s=><div key={s.id} className="campaign-row">
+    <button disabled={busy||blocked} className="slot-choice" onClick={()=>run(()=>canLeave() && switchCampaign(s))}>
+      <span><b>{s.name}</b><small>{s.local?'This device':'Shared'}{s.core?' · '+cores[s.core]:''}</small></span>Open ›</button>
+    {dmList && validTarget(s) && <button className="btn campaign-delete" aria-label={'Delete '+s.name}
+      disabled={busy||blocked} onClick={()=>{select(s);setEdit('');show('delete');}}>Delete</button>}
+  </div>);
+  const confirmation=selected && <>
+    <p>{selected.local?'Permanently removes this device save and its history. Close other tabs and export first.':'This moves the shared campaign to Trash for everyone. You can restore it later.'}</p>
+    <label>Type the campaign name to confirm<input autoComplete="off" value={edit} onChange={e=>setEdit(e.target.value)}/></label>
+    <button className="btn campaign-delete" disabled={busy||blocked||edit!==selected.name} onClick={()=>manage('delete')}>{selected.local?'Delete permanently':'Move to Trash'}</button>
+  </>;
   return <HeroSheet {...{title,close,busy}}>
     <div className="campaign-menu">
       {page==='list'?<>
@@ -154,12 +169,23 @@ function CampaignMenu({close,held}){
           {current.archived && <p role="alert">This campaign is {current.deleted?'in Trash':'archived'}. Switch to another campaign to restore it.</p>}
           <p>{world} · {posse.length} {posse.length===1?'hero':'heroes'}{state.active?' · Turn '+state.turn:''}</p>
         </section>
+        {dmList && <>
+          {notice && <p role="status">{notice}</p>}
+          <h3>Other campaigns</h3>
+          <p>Switch games before deleting the one open here. The original campaign is protected.</p>
+          {choices.length ? choices : cloud!=='loading' && <p>No other active campaigns.</p>}
+          {!!archivedGames.length && <details>
+            <summary>Trash &amp; archives ({archivedGames.length})</summary>
+            {archivedGames.map(s=><button key={s.id} className="btn" onClick={()=>{select(s);setEdit('');show('manage');}}>
+              {s.name} · {s.local?'This device':'Shared'} · {s.deleted?'Trash':'Archived'}</button>)}
+          </details>}
+        </>}
         {!(named?campaign:originalSlot).local && !current.archived && <button className="btn" onClick={()=>show('invite')}>Invite players · QR code</button>}
         <button className="btn btn-primary" onClick={()=>{change({name:'',local:cloud!=='ready'});picked.current=false;show('new');}}>Start new campaign</button>
         <button className="btn" disabled={busy||!canCopy || blocked} onClick={()=>{change({name:current.name.slice(0,43)+' copy'});show('copy');}}>Save a copy</button>
         {!canCopy && <p>{saveFailed?'Check the save warning before making a copy.':'Wait for all game data to sync before making a copy.'}</p>}
         <p>Games autosave separately. Switching reopens the app on this phone only. Finish any unsaved forms first.</p>
-        {notice && <p role="status">{notice}</p>}
+        {!dmList && notice && <p role="status">{notice}</p>}
         <details open={used>4000000}>
           <summary>Backups · {(used/1048576).toFixed(1)} MB in this browser</summary>
           {used>4000000 && <p role="alert">Browser storage may be running low. Download a backup before making more copies.</p>}
@@ -174,28 +200,29 @@ function CampaignMenu({close,held}){
           }}/></label>
           {automatic?<button className="btn" onClick={()=>prepare(automatic)}>Recover checkpoint · {new Date(automatic.time).toLocaleString()}</button>:<p>The previous turn is saved when the turn, combat round or adventure changes.</p>}
         </details>
-        <h3>Switch campaign</h3>
-        {slots.length===1 && !named && <p>No other saves yet.</p>}
-        {slots.filter(s=>s.id!==campaign.id&&!s.archived&&!s.deleted).map(s=><button key={s.id} disabled={busy||blocked}
-          className="slot-choice" onClick={()=>run(()=>canLeave() && switchCampaign(s))}>
-          <span><b>{s.name}</b><small>{s.local?'This device':'Shared'}{s.core?' · '+cores[s.core]:''}</small></span>Open ›</button>)}
-        {slots.some(s=>validTarget(s)) && <details>
-          <summary>Manage campaigns &amp; archives</summary>
-          <p>Switch to another game before editing the active one. Original campaign is protected.</p>
-          {slots.filter(validTarget).map(s=><button key={s.id} className="btn" onClick={()=>{select(s);setEdit(s.archived?'':s.name);show('manage');}}>
+        {!dmList && <>
+          <h3>Switch campaign</h3>
+          {slots.length===1 && !named && <p>No other saves yet.</p>}
+          {choices}
+        </>}
+        {!!manageable.length && <details>
+          <summary>{dmList?'Rename or archive':'Manage campaigns & archives'}</summary>
+          {!dmList && <p>Switch to another game before editing the active one. Original campaign is protected.</p>}
+          {manageable.map(s=><button key={s.id} className="btn" onClick={()=>{select(s);setEdit(s.archived?'':s.name);show('manage');}}>
             Manage {s.name} · {s.local?'Device':'Shared'}{s.deleted?' · Trash':s.archived?' · Archived':''}</button>)}
         </details>}
         {cloud==='loading' && <p>Checking shared campaigns…</p>}
         {cloud==='blocked' && <p>Additional shared slots are unavailable. Check access and campaign rules. The original game still uses its existing paths.</p>}
+      </>:page==='delete'?<>
+        <h3>{selected.name}</h3>
+        <p>{selected.local?'This device':'Shared'} · {cores[selected.core]}</p>
+        {confirmation}
+        <button className="btn" disabled={busy} onClick={()=>show('list')}>Cancel</button>
       </>:page==='invite'?<><Invite/><button className="btn" onClick={()=>show('list')}>Back</button></>:page==='manage'?<>
         <h3>{selected.name}</h3>
         {!selected.local && <p>Changes apply to all enrolled phones. Shared games moved to Trash can be restored here.</p>}
         {selected.archived?<><button className="btn" onClick={()=>manage('restore')}>Restore campaign</button>
-          {!selected.deleted && <>
-            <p>{selected.local?'Permanently removes this device save and its history. Close other tabs and export first.':'Move this shared game to Trash.'}</p>
-            <label>Type the campaign name to confirm<input value={edit} onChange={e=>setEdit(e.target.value)}/></label>
-            <button className="btn" disabled={edit!==selected.name} onClick={()=>manage('delete')}>{selected.local?'Delete permanently':'Move to Trash'}</button>
-          </>}
+          {!selected.deleted && confirmation}
         </>:<>
           <label>New name<input value={edit} maxLength={48} onChange={e=>setEdit(e.target.value)}/></label>
           <button className="btn" disabled={!edit.trim()||edit.trim()===selected.name} onClick={()=>manage('rename')}>Rename</button>

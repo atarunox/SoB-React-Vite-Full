@@ -1,5 +1,6 @@
 import {campaignStorage} from '../../utils/campaignStorage.js';
 import './Tools.css';
+import Campaigns from '../Campaigns';
 import { spaceName } from '../../utils/depthTrack';
 import { useAdventure } from '../../context/AdventureContext';
 import { useDeckRegistry } from '../../context/DeckRegistryContext';
@@ -322,7 +323,7 @@ function calculateEliteAbilities(posse, modifiers = {}) {
 }
 
 // ------------------------- Main Component ----------------------------------
-export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot, diceMode, changeDice }) {
+export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot, diceMode, changeDice, held }) {
   const houseRules = useHouseRules();
   // Gear from an optional pack is drawn only while its mode is on.
   const { state:adventureState } = useAdventure() || {};
@@ -452,6 +453,7 @@ export default function DMTab({ currentDrawer, setCurrentDrawer, phase, undoSlot
           {extra.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}
         </select>}
       </nav>
+      {phase==='Tools' && <Campaigns dmList held={held}/>}
       <div hidden={currentDrawer==='battle'}>{!exploring && tools}
       <DMHandPanel globalModifiers={modifierList} /></div>
 

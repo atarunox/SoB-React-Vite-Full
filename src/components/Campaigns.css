@@ -7,6 +7,9 @@
 .campaign-menu .slot-toggle,.slot-choice {display:flex;align-items:center;gap:10px;min-height:44px;text-align:left}
 .campaign-menu .slot-toggle input {min-width:22px;min-height:22px;width:22px;height:22px;accent-color:var(--wine)}
 .slot-choice {justify-content:space-between}
+.campaign-row {display:flex;gap:6px;min-width:0}
+.campaign-row .slot-choice {min-width:0;flex:1;overflow-wrap:anywhere}
+.campaign-menu .campaign-delete {color:#851d1d;background:#fff2e7;border:1px solid #a45d45;min-height:44px}
 .slot-choice span {flex:1}
 .slot-current,.slot-art {display:grid;gap:4px;background:var(--espresso);color:#fff9e9;padding:14px;border-radius:8px}
 .slot-current small,.slot-art small {color:#ffdea2}

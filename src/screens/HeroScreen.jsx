@@ -342,7 +342,7 @@ export default function HeroScreen({startDM=false}) {
       {visited && <main className={'tracker-pane'+(drawer==='battle'?' battle-pane':'')} ref={dmPane} aria-hidden={!dm} inert={!dm?'':undefined}>
         <React.Suspense fallback={<p role="status">Loading…</p>}>
           <div style={paneStyle} className={scale<1?'scaled-down':undefined}>
-            <DMTab diceMode={diceMode} changeDice={v=>{setDiceMode(v);remember('sob_rollMode',v);}} currentDrawer={drawer} setCurrentDrawer={setDrawer} phase={phase} undoSlot={dm ? undoSlot : null} />
+            <DMTab held={!!heldHits.length} diceMode={diceMode} changeDice={v=>{setDiceMode(v);remember('sob_rollMode',v);}} currentDrawer={drawer} setCurrentDrawer={setDrawer} phase={phase} undoSlot={dm ? undoSlot : null} />
           </div>
         </React.Suspense>
       </main>}
