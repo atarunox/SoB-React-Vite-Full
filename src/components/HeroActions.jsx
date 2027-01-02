@@ -25,21 +25,17 @@ function Part({part:p}) {
 }
 
 export function AttackFields({targets,chooseTarget,table,setTable,options,weapon,choose,groups,source,setSource,figure,setFigure,stats,
-  picks,pick,uses,reason,resetScopes,reset,bonusGroups,staged,queue,hit,selectHit,discard}) {
+  picks,pick,uses,reason,resetScopes,reset,bonusGroups,staged,queue,hit,batch=[],selectHit,discard}) {
   const pending=!!queue;
-  // "No adjacent enemies" stays true for the rest of this attack. "Adjacent" is about one target.
-  const [spot,setSpot]=useState({});
-  const target=source+'/'+figure;
-  const position=pending && (spot.value==='clear' || spot.target===target) ? spot.value : '';
-  useEffect(()=>{if (!pending) setSpot({});},[pending]);
   return <>
     {pending ? <>
-      <h3>{queue.label} · {queue.hits.length} unassigned</h3>
+      <h3>4. Roll damage · {queue.hits.length} {queue.hits.length===1?'hit':'hits'} with {queue.label}</h3>
+      {queue.hits.length>1 && <p>Highlighted hits are rolled together. Tap one to roll it alone.</p>}
       <div className="target-list">{queue.hits.map(h=><button key={h.id} type="button"
-        aria-pressed={hit.id===h.id} onClick={()=>selectHit(h.id)}>
+        aria-pressed={batch.some(b=>b.id===h.id)} onClick={()=>selectHit(h.id)}>
         Hit {h.id+1} · {h.r}{h.critical?' ★':''}<br/>{queue.profiles[0]?.option.parts[h.index].name}
       </button>)}</div>
-      <p>{queue.type==='melee'?'Choose an adjacent enemy.':'Resolve adjacent enemies first. Check range and line of sight on the board.'}</p>
+      <p>{queue.type==='melee'?'Choose an adjacent enemy.':'Enemies next to you come first. Check range and line of sight on the board.'}</p>
       <TargetPicker targets={targets} source={source} figure={figure} choose={chooseTarget} detail={g=>{
         const part=queue.profiles.find(p=>p.groupId===g.id)?.option.parts[hit.index];
         return part ? (part.range?' · Range '+part.range:'') : null;
@@ -73,17 +69,10 @@ export function AttackFields({targets,chooseTarget,table,setTable,options,weapon
         <p>There are no Enemies in the app right now. When the DM draws a Threat card, they are listed here.</p>
         <button type="button" aria-expanded={table} onClick={()=>setTable(!table)}>{table?'Hide the table attack':'Attack an Enemy that is only on the table'}</button>
       </>}
-      {(!staged || figure) && <h3>3. Roll to hit</h3>}
-      {staged && figure && <p>{bonusGroups.some(g=>String(g.id)===source)?'Your bonuses against this Enemy are in the dice. ':''}Each hit goes to this Enemy. You can send a hit to another one after the roll.</p>}
+      {(!staged || figure) && <h3>3. Roll to hit, then damage</h3>}
+      {staged && figure && <p>{bonusGroups.some(g=>String(g.id)===source)?'Your bonuses against this Enemy are in the dice. ':''}Each hit goes to this Enemy. Then you roll damage, and can aim a hit at another Enemy.</p>}
       </>}
       {pending && <input type="hidden" name="figure" value={figure}/>}
-      {pending && queue.type==='ranged' && <label>Position
-        <select name="position" value={position || ''} required onChange={e=>setSpot({value:e.target.value,target})}>
-          <option value="" disabled>Check the board</option>
-          <option value="near">Target is adjacent</option>
-          <option value="clear">No adjacent enemies · in range and visible</option>
-        </select>
-      </label>}
       {weapon.choices.map(c=>{
         const used=limited(c,uses);
         const label=c.source+' · '+c.label+(c.limit?' · '+(used?'Used':'Once')+' per '+c.limit:'');

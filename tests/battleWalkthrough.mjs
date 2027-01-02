@@ -80,20 +80,21 @@ export async function battle(page, observer, click) {
     assert.ok(await attack.getByRole('button',{name:'Roll to hit'}).isDisabled(),'a target comes first');
     await attack.getByRole('button',{name:new RegExp('^#'+(figure+1)+' ')}).click();
     await fixed(.99,()=>button('Roll to hit'));
-    await attack.getByText(/2 unassigned/).waitFor();
+    await attack.getByRole('heading',{name:/Roll damage · 2 hits/}).waitFor();
     await observer.waitForFunction(id=>game.combat.battle.field.attacks?.[id]?.hits.length===2,id);
     if (figure===0) {
       await button('Close');
-      await button('Assign hits (2)');
+      await button('Roll damage (2)');
     }
     for (const [n,index] of [figure,figure===0 ? 1 : figure].entries()) {
       const target=attack.getByRole('button',{name:new RegExp('^#'+(index+1)+' ')});
       if (n===0) assert.equal(await target.getAttribute('aria-pressed'),'true','the first hit goes to the target');
       await target.click();
-      await attack.getByLabel('Position').selectOption('clear');
-      await fixed((figure===0 ? n===0 : n===1) ? .99 : 0,()=>button('Apply hit'));
+      // Tapping a hit rolls it alone.
+      if (n===0) await attack.getByRole('button',{name:/^Hit 1 /}).click();
+      await fixed((figure===0 ? n===0 : n===1) ? .99 : 0,()=>attack.locator('button[type=submit]').click());
       await observer.waitForFunction(([id,n])=>(game.combat.battle.field.attacks?.[id]?.hits.length ?? 0)===1-n,[id,n]);
-      await attack.getByText(n===0?/1 unassigned/:/Total wounds dealt/).waitFor();
+      await (n===0?attack.getByRole('heading',{name:/Roll damage · 1 hit /}):attack.getByText(/Total wounds dealt/)).waitFor();
     }
     await button('Close');
     await button('DM');

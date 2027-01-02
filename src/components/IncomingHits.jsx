@@ -1,7 +1,7 @@
 import {attackTargets} from '../utils/attackTargets';
 import { liveStats } from '../utils/eliteStats';
 import {krakenMarker,nameFace} from './krakenMarker';
-import {queueAttack,saveRoll,applyHit} from '../utils/hitQueue';
+import {queueAttack,saveRoll,applyHit,usedHits} from '../utils/hitQueue';
 import {enemyDefense,starDefense} from '../utils/enemyDefense';
 import {enemyMechanics} from '../utils/enemyMechanics';
 import {isDice,specialDamage,combatPool,blindMaster} from '../utils/enemyAttack';
@@ -115,6 +115,10 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
   const targets = survivors(group);
   const printed = liveStats(group);
   const profile = attackProfile(printed, mode);
+  // Hits on the same Enemy are rolled together: never more than its Health could need.
+  const aimed=queue && targets.find(f=>String(f.index)===figure);
+  const batch=!queue ? [] : hitId!=null || Object.values(picks).some(Boolean) ? [hit]
+    : [hit,...queue.hits.filter(h=>h.id!==hit.id && h.index===hit.index)].slice(0,Math.max(1,aimed?.hp || queue.hits.length));
   const abilities = [...(printed.abilities || []), ...(group?.eliteAbilityList || []).map(a => a.text || a)];
   const enemy={...printed,abilities,name:group?.name};
   const star=outgoing ? starDefense(enemy,{cunning:stat('Cunning'),level:Math.max(1,...(posse || []).map(h=>Number(h.level) || 1))}) : null;
@@ -192,9 +196,9 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
       const resolvedOption=manualAttack ? {...option,parts:[{...option.parts[0],
         dice:Number(fields.get('dice')),toHit:Number(fields.get('target'))}]} : option;
       const result = await resolvers[kind]({
-        option:resolvedOption,picks,scopes,rollOnly:staged,assignedHit:hit || undefined,
+        option:resolvedOption,picks,scopes,rollOnly:staged,assignedHit:queue ? batch : undefined,
         count: Number(fields.get('count')),
-        enemy: { ...enemy, adjacent:queue ? fields.get('position')!=='clear' : undefined, defense: Number(fields.get('defense')), armor: fields.get('armor'), abilities },
+        enemy: { ...enemy, adjacent:queue && queue.type==='melee' ? true : undefined, defense: Number(fields.get('defense')), armor: fields.get('armor'), abilities },
         attack: { type: mode, combat: fields.get('dice') ? Number(fields.get('dice')) : pool, die: Number(fields.get('die')),
           toHit: blind?'*':fields.get('target'), damage, abilities,
           name: group?.name, brutal: stats.brutal, mechanics: stats.mechanics,
@@ -243,11 +247,13 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
         const patches=hasCost ? [savePatch(actorId,patch)] : [];
         const rolledAttack=staged && queueAttack(hero,combatGroups,option,picks,result,help);
         if (queue) {
-          result.log.push(group.name+' #'+(target.index+1)+' · Hit '+(hit.id+1));
-          if (result.totalWounds>=target.hp) for (const d of mechanics.onDeath) result.log.push('When killed: '+d.text);
+          const killed=result.totalWounds>=target.hp,left=queue.hits.length-usedHits(result.dealt,target.hp).length;
+          result.log.push(group.name+' #'+(target.index+1)+' · '+(killed?'Defeated':target.hp+' → '+(target.hp-result.totalWounds)+' HP'));
+          if (left) result.log.push(left+(left===1?' hit':' hits')+' left.'+(killed?' Choose the next Enemy.':''));
+          if (killed) for (const d of mechanics.onDeath) result.log.push('When killed: '+d.text);
         }
         const saved=await battle.commit(field=>staged ? saveRoll(field,actorId,rolledAttack)
-          : applyHit(field,actorId,hit.id,group.id,target.index,result,result.spent || []),patches);
+          : applyHit(field,actorId,usedHits(result.dealt,target.hp),group.id,target.index,result,result.spent || []),patches);
         if (!saved) return setLog(['Attack not saved. Review the current battlefield.']);
         // The next target is set when the saved hits arrive.
         setHitId(null);
@@ -279,15 +285,15 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
   }
 
 
-  const submit = queue ? 'Apply hit' : staged ? (manual?'Enter To Hit':'Roll to hit') : manual ? 'Enter dice & apply' : healing ? 'Roll D3 & heal' : outgoing ?
+  const submit = queue ? (manual?'Enter damage dice':'Roll damage')+(batch.length>1?' · '+batch.length+' hits':'') : staged ? (manual?'Enter To Hit':'Roll to hit') : manual ? 'Enter dice & apply' : healing ? 'Roll D3 & heal' : outgoing ?
     'Roll hero attack' : attack ? 'Roll attack & apply' : 'Roll saves & apply';
   const blocked = busy || (healing && !!combatGroups.length) ||
     (outgoing && (reason || noTarget || !weapon || (manualAttack && pending) ||
       (queue && !targets.some(f=>String(f.index)===figure && f.hp))));
   return <>
-    {attackOnly ? <button className="btn btn-primary" disabled={disabled} onClick={()=>openAction('Attack')}>{pending?'Assign hits':'Attack'}</button> : <>
+    {attackOnly ? <button className="btn btn-primary" disabled={disabled} onClick={()=>openAction('Attack')}>{pending?'Roll damage':'Attack'}</button> : <>
     <div className="hero-actions">
-      <button onClick={()=>openAction('Attack')}>{pending?'Assign hits ('+pending.hits.length+')':'Attack'}</button>
+      <button onClick={()=>openAction('Attack')}>{pending?'Roll damage ('+pending.hits.length+')':'Attack'}</button>
       <button onClick={()=>openAction('Defend')}>Defend{heldHits.length ? ' ('+heldHits.length+')' : ''}</button>
       {saveHealing && <button className="heal" onClick={()=>openAction('Healing')}>Healing</button>}
     </div>
@@ -303,10 +309,10 @@ export default function IncomingHits({ hero, stat, apply, saveHealing, diceMode,
         <button form="hero-action" type="submit" className="btn btn-primary" disabled={!!blocked}>{submit}</button>
       </>}>
       <form id="hero-action" onSubmit={resolve} inert={busy ? "" : undefined}>
-        {manualAttack && pending && <p>Finish assigning hits in Attack first.</p>}
+        {manualAttack && pending && <p>Roll the damage for your hits in Attack first.</p>}
         {queue && <div role="status" className="save-preview">{(log.length?log:queue.log).map((line,i)=><p key={i}>{line}</p>)}</div>}
-        {sheet==='Attack' && <AttackFields targets={enemyTargets} bonusGroups={bonusGroups} table={table} setTable={setTable} staged={staged} queue={queue} hit={hit}
-          selectHit={id=>{setHitId(id);setPicks({});}}
+        {sheet==='Attack' && <AttackFields targets={enemyTargets} bonusGroups={bonusGroups} table={table} setTable={setTable} staged={staged} queue={queue} hit={hit} batch={batch}
+          selectHit={id=>{setHitId(hitId===id?null:id);setPicks({});}}
           discard={async()=>{
             if (!window.confirm('Discard all remaining hits? Spent resources stay spent.')) return;
             const saved=await battle.commit(f=>({...f,attacks:{...f.attacks,[actorId]:null}}));

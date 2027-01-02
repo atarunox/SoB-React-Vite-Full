@@ -81,9 +81,10 @@ export async function equippedAttack({option,picks,scopes,hero,enemy,ui,getStat,
     if (spec==='Peril') return ui.peril(label);
     return (await ui.roll(1,Number(String(spec).replace(/^D/,'')),label))[0];
   }
+  // One saved hit, or several aimed at the same Enemy and rolled together.
+  const assigned=assignedHit ? [].concat(assignedHit) : [];
   if (assignedHit) {
-    const p=ready.parts[assignedHit.index];
-    hits.push({...assignedHit,p,bonuses:[]});
+    for (const h of assigned) hits.push({...h,p:ready.parts[h.index],bonuses:[]});
   } else {
     for (const extra of ready.rollShots) {
       const n=await die(extra.die,extra.source+' extra shots');
@@ -166,13 +167,13 @@ export async function equippedAttack({option,picks,scopes,hero,enemy,ui,getStat,
 
   if (rollOnly) {
     if (Object.keys(patch).length) updateHero(heroId,patch);
-    log.push(hits.length+' hits to assign.');
+    log.push(hits.length+(hits.length===1?' hit.':' hits.'));
     return {log,hits:hits.map(({index,r,critical},id)=>({id,index,r,critical}))};
   }
   const damageGroups=[];
   grit=patch.currentGrit ?? balance(hero,'grit');
   const beforeDamage=grit;
-  for (const [i,{p,r,critical,bonuses}] of hits.entries()) {
+  for (const [i,{id,p,r,critical,bonuses}] of hits.entries()) {
     const bypass=p.ignoresTough || bonuses.some(b=>b.ignoresTough);
     const crit=critical && (!immune || bypass);
     const ignore=p.ignoresDefense || bonuses.some(b=>b.ignoresDefense);
@@ -180,12 +181,13 @@ export async function equippedAttack({option,picks,scopes,hero,enemy,ui,getStat,
     const dice=[crit && p.critDamageDie || p.damageDie,...p.damageDice,...(crit?p.critDamageDice:[]),...bonuses.flatMap(b=>b.damageDice)];
     const diceRolled=[];
     for (const spec of dice) diceRolled.push({spec,label,value:await die(spec,label+' damage')});
-    damageGroups.push({diceRolled,p,r,crit,ignore,bypass,bonuses,label});
+    damageGroups.push({id,diceRolled,p,r,crit,ignore,bypass,bonuses,label});
   }
   await reroll('Damage',damageGroups.flatMap(g=>g.diceRolled));
   if (grit!==beforeDamage) patch.currentGrit=grit;
   let totalWounds=0;
-  for (const {diceRolled,p,r,crit,ignore,bypass,bonuses,label} of damageGroups) {
+  const byHit={};
+  for (const {id,diceRolled,p,r,crit,ignore,bypass,bonuses,label} of damageGroups) {
     const rolls=diceRolled.map(d=>d.value);
     const floor=rules.critDefense==='half' ? Math.floor(defense/2) : rules.critDefense ?? 0;
     const applied=ignore ? 0 : crit ? Math.min(defense,floor) : defense;
@@ -203,10 +205,11 @@ export async function equippedAttack({option,picks,scopes,hero,enemy,ui,getStat,
     }
     if (!(crit && p.critIgnoresArmor) && !p.ignoresArmor && !bonuses.some(b=>b.ignoresArmor)) await save(armor,'Armor');
     totalWounds+=wounds;
+    byHit[id]=wounds;
   }
   if (Object.keys(patch).length) updateHero(heroId,patch);
   log.push('Total wounds dealt: '+totalWounds);
-  return {totalWounds,log,spent:Object.keys(paid).filter(id=>paid[id])};
+  return {totalWounds,log,dealt:assigned.map(h=>({id:h.id,wounds:byHit[h.id] || 0})),spent:Object.keys(paid).filter(id=>paid[id])};
 }
 
 // Keep older callers on the same hit, save and damage path as equipped attacks.

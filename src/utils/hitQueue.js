@@ -23,13 +23,21 @@ export function saveRoll(field,id,attack) {
   return {...field,attacks:{...field.attacks,[id]:attack}};
 }
 
+/** The hits it took to bring the target down. Any left over can go to another Enemy. */
+export function usedHits(dealt,hp) {
+  let left=hp;
+  return dealt.filter(h=>{ const use=left>0; left-=h.wounds; return use; }).map(h=>h.id);
+}
+
+// hitId is one id, or the list of hits rolled together.
 export function applyHit(field,id,hitId,groupId,index,result,spent) {
   const queue=field.attacks?.[id];
+  const ids=[].concat(hitId);
   const group=field.groups.find(g=>g.id===groupId);
-  if (field.rewards || !queue?.hits.some(h=>h.id===hitId) ||
+  if (field.rewards || !ids.length || !ids.every(i=>queue?.hits.some(h=>h.id===i)) ||
       !survivors(group).some(f=>f.index===index && f.hp)) throw Error('Review the current attack.');
   const groups=field.groups.map(g=>g.id===groupId ? changeFigure(g,index,result.totalWounds,undefined,id) : g);
-  const hits=queue.hits.filter(h=>h.id!==hitId);
+  const hits=queue.hits.filter(h=>!ids.includes(h.id));
   const next=hits.length && groups.some(g=>survivors(g).length) ?
     {...queue,hits,spent:[...queue.spent,...spent],log:result.log} : null;
   return {...field,groups,attacks:{...field.attacks,[id]:next}};

@@ -180,7 +180,7 @@ export default function HeroScreen({startDM=false}) {
     if (dm && !groups.length && !state.active && state.mission?.arrival && drawer!=='loot' && field.loot.some(c=>!c.claimedBy)) return ['Loot to hand out',()=>setDrawer('loot')];
     if (actor) {
       if (dm && field.attacks?.[actor.id] && drawer!=='battle')
-        return [actor.name+' · Assign hits',()=>setDrawer('battle')];
+        return [actor.name+' · Roll damage',()=>setDrawer('battle')];
       if (actor.type==='hero' && dm && mode==='Both' && actor.id===resolvedHeroId)
         return [actor.name+' · View hero',()=>{selectTab('Stats');switchSide(false);}];
       if (dm && drawer==='battle') return null;

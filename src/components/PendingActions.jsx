@@ -31,7 +31,7 @@ export default function PendingActions({dm,active,hero,state,field,heldHits,go})
     const incoming=heldHits.filter(hit=>hit.heroId===id).length;
     if (incoming && !dm) add('Defend · '+incoming+' pending','Stats');
     const hits=field.attacks?.[id]?.hits?.length;
-    if (hits) add(prefix+'Assign hits · '+hits,dm?'battle':'Stats');
+    if (hits) add(prefix+'Roll damage · '+hits,dm?'battle':'Stats');
     const owed=owedRolls(h);
     if (owed.length) add(prefix+'Chart rolls owed · '+owed.length,dm?'charts':'Conditions');
   }
