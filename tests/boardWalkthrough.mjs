@@ -120,6 +120,18 @@ export async function boardRound(page,click) {
   await press('Close');
   await board.getByRole('button',{name:'End turn'}).click();
   await board.locator('.battle-status b').getByText(/Stranglers/).waitFor();
+  const stats = board.locator('.acting-enemy .enemy-combat-stats').first();
+  await stats.waitFor();
+  assert.deepEqual(await stats.locator('dt').allTextContents(),['To hit','Combat','Damage','Defense']);
+  const screen = page.viewportSize();
+  for (const width of [320,390]) {
+    await page.setViewportSize({width,height:screen.height});
+    assert.ok(await stats.evaluate(row=>row.scrollWidth<=row.clientWidth &&
+      row.getBoundingClientRect().right<=innerWidth &&
+      [...row.querySelectorAll('dd')].every(value=>value.innerText!=='—' &&
+        parseFloat(getComputedStyle(value).fontSize)>=22)));
+  }
+  await page.setViewportSize(screen);
   // Roll the Stranglers at the table. Ending their activation must not roll again.
   const vitals=()=>page.evaluate(()=>game.posse.posse.map(h=>[h.currentHealth,h.currentSanity]));
   const before=await vitals();

@@ -1,0 +1,30 @@
+.enemy-combat-stats {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  margin:6px 0;
+  border:1px solid #94633e;
+  border-radius:7px;
+  background:#f9edd1;
+  overflow:hidden;
+  font-variant-numeric:tabular-nums;
+  text-align:center;
+}
+.enemy-combat-stats > div {
+  display:grid;
+  grid-template-rows:1fr auto;
+  align-items:center;
+  padding:5px 2px;
+  overflow-wrap:anywhere;
+}
+.enemy-combat-stats > div + div {border-left:1px solid #c8a67c}
+.enemy-combat-stats dt {font:700 .78rem/1.15 system-ui,sans-serif;color:#452511}
+.enemy-combat-stats dd {margin:2px 0 0;font:800 1.5rem/1.05 system-ui,sans-serif;color:#841d1e}
+.enemy-combat-stats > div:last-child {background:#e3edf1}
+.enemy-combat-stats > div:last-child :is(dt,dd) {color:#143c56}
+.battle-heading > .enemy-defense {
+  padding:2px 7px;
+  border-radius:5px;
+  color:#143c56;
+  background:#e3edf1;
+  font-weight:700;
+}

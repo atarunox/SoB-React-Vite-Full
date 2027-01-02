@@ -1,4 +1,5 @@
 import ThreatCards from './ThreatCards';
+import EnemyCombatStats from './EnemyCombatStats';
 import { liveStats } from '../../utils/eliteStats';
 import {sameSavedValue} from '../../utils/sameSavedValue';
 import React,{useLayoutEffect,useRef,useState} from 'react';
@@ -149,7 +150,7 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
       <ThreatCards groups={groups} compact />
       {actor && <article className="acting-enemy">
         <strong>{actor.name} · Initiative {current.initiative}</strong>
-        <p>Hit {enemyStats.melee?.toHit ?? enemyStats.ranged?.toHit ?? '—'} · Combat {enemyStats.combat} · Damage {enemyStats.melee?.damage ?? enemyStats.damage} · Def {enemyStats.defense}</p>
+        <EnemyCombatStats stats={enemyStats}/>
         <EnemyAbilities group={actor} compact/>
         <EnemyRules group={actor}/>
         <EnemySpells key={actor.id+field.turn?.round} group={actor} world={actor.baseStats?.world} manual={diceMode==='manual'}/>
@@ -160,7 +161,7 @@ export default function BattleBoard({current,turnOrder,undoSlot,round,done,prevT
         const fallen=all.filter(f=>!f.alive);
         const stacks=tiles ? enemyStacks(state,g) : [{key:g.id,indices:survivors(g).map(f=>f.index)}];
         return <article key={g.id}>
-          <div className="battle-heading"><strong>{g.name} ×{survivors(g).length}{horrorSign(g) && <span className="horror-tag">{horrorSign(g).name}</span>}</strong><span>Def {statsFor(g).defense ?? '?'}</span></div>
+          <div className="battle-heading"><strong>{g.name} ×{survivors(g).length}{horrorSign(g) && <span className="horror-tag">{horrorSign(g).name}</span>}</strong><span className="enemy-defense">Def {statsFor(g).defense ?? '?'}</span></div>
           {stacks.map(stack=><div key={stack.key}>
           {tiles && <div className="battle-location">
             <div><strong>Tile {stack.on.join('/')} · {stack.on.map(n=>state.mission.tiles[n-1].name).join(' / ')}</strong>

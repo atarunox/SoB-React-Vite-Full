@@ -1,3 +1,4 @@
+import EnemyCombatStats from './EnemyCombatStats';
 import {Keyword} from '../KeywordHelp';
 import { liveStats } from '../../utils/eliteStats';
 import { useAdventure } from '../../context/AdventureContext';
@@ -79,15 +80,6 @@ export default function EnemyGroupCard({
 
   const headerBg = isBrutal ? 'bg-red-950' : hasStatSystem ? 'bg-[#352015]' : 'bg-leather-dark';
   const borderColor = isBrutal ? 'border-red-800' : hasStatSystem ? 'border-amber-900' : 'border-leather';
-  const statBarBg = isBrutal ? 'bg-red-950' : hasStatSystem ? 'bg-[#352015]' : 'bg-leather-dark';
-
-  const statCell = (label, value, highlight = false) => (
-    <div className={`flex flex-col items-center justify-center px-2 py-1 ${highlight ? 'bg-black/20' : ''}`}>
-      <span className="text-sm uppercase tracking-normal text-parchment/70 font-semibold">{label}</span>
-      <span className="text-xl font-bold text-parchment leading-none mt-0.5">{value ?? '—'}</span>
-    </div>
-  );
-
   return (
     <div className={`rounded-lg overflow-hidden shadow-horror border-2 ${borderColor} text-sm`}>
       <StatBreakdownModal
@@ -128,7 +120,8 @@ export default function EnemyGroupCard({
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-3 mt-1 text-sm text-parchment/70">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-sm text-parchment/70">
+          <span>Health: <b className="text-parchment">{bs.health ?? '—'}</b></span>
           <span>Size: <b className="text-parchment">{bs.Size || bs.size || '—'}</b></span>
           <span>Move: <b className="text-parchment">{bs.move ?? '—'}</b></span>
           <span>Escape: <b className="text-parchment">{bs.escape || '—'}</b></span>
@@ -136,6 +129,7 @@ export default function EnemyGroupCard({
         </div>
       </div>
 
+      <div className="px-2"><EnemyCombatStats stats={bs}/></div>
       <EliteRolls group={group} setCombatGroups={setCombatGroups} />
       <EnemyTraits manual={manual} group={group} setCombatGroups={setCombatGroups} />
       <EnemyAbilities group={group} />
@@ -157,29 +151,6 @@ export default function EnemyGroupCard({
           </ul>
         </div>
       )}
-
-      {/* ── Stats bar ── */}
-      <div className={`${statBarBg} border-t border-parchment/20`}>
-        <div className="grid grid-cols-6 divide-x divide-parchment/20 text-center">
-          <div className="flex flex-col items-center col-span-2 divide-y divide-parchment/20">
-            <span className="text-sm uppercase tracking-normal text-parchment pt-1">To Hit</span>
-            <div className="grid grid-cols-2 w-full divide-x divide-parchment/20">
-              {statCell('Range', bs.ranged ? bs.ranged.toHit : '—')}
-              {statCell('Melee', bs.melee ? bs.melee.toHit : '—')}
-            </div>
-          </div>
-          {statCell('Combat', bs.combat ?? '—', true)}
-          {statCell('Damage', bs.melee?.damage ?? '—', true)}
-          <div className="col-span-2 flex flex-col items-center justify-center px-1 py-1">
-            <span className="text-sm uppercase tracking-normal text-parchment">Health</span>
-            <span className="text-2xl font-bold text-parchment leading-none">{bs.health ?? '—'}</span>
-            <div className="flex items-center gap-1 mt-0.5">
-              <span className="text-sm text-parchment">Defense</span>
-              <span className="text-sm font-bold text-parchment bg-black/30 rounded-full w-5 h-5 flex items-center justify-center">{bs.defense ?? '—'}</span>
-            </div>
-          </div>
-        </div>
-      </div>
 
       {/* ── Controls ── */}
       <div className="bg-parchment border-t border-leather px-3 py-2 flex flex-wrap gap-2 items-center">
