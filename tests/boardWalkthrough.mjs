@@ -86,6 +86,7 @@ export async function boardRound(page,click) {
   await press('Enter To Hit');
   await dialog.getByRole('heading',{name:/Roll damage · 2 hits/}).waitFor();
   await dialog.getByRole('button',{name:/^#1 ·/}).first().click();
+  await dialog.getByRole('button',{name:/^Hit 1 /}).click();
   await press('Enter damage dice');
   await dialog.getByRole('heading',{name:/Roll damage · 1 hit /}).waitFor();
   await press('Close');
